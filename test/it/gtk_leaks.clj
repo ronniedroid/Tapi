@@ -30,8 +30,8 @@
   (let [s (ffi/alloc :pointer)] (ffi/write s :pointer p) (g-weak p s) s))
 (defn alive? [s] (not (ffi/null? (ffi/read s :pointer))))
 (defn settle! [] (own/collect!) (own/collect!))
-(defn new-button [label] (own/acquire (button/make-with-label label)))
-(defn new-window [] (own/acquire (window/make)))
+(defn new-button [label] (button/make-with-label label))
+(defn new-window [] (window/make))
 
 (gtk-init)
 (settle!)
@@ -59,7 +59,7 @@
        (reset! wslot (track (obj/ptr w))) (reset! bslot (track (obj/ptr b)))
        (reset! w-ptr (obj/ptr w))        (reset! b-ptr (obj/ptr b))
        (signal/connect! b "clicked" clicked (fn [self] (swap! fired inc) (obj/ptr b)))
-       (window/set-child! (obj/ptr w) (obj/ptr b)))))
+       (window/set-child! w b))))
   (settle!)
   (check "child stays alive while its window does" (alive? @bslot))
   (emit-by-name @b-ptr "clicked")
@@ -77,8 +77,8 @@
      (let [b (new-button "removed")]
        (reset! bslot (track (obj/ptr b)))
        (signal/connect! b "clicked" clicked (fn [self] (obj/ptr b)))
-       (window/set-child! (obj/ptr w) (obj/ptr b))
-       (window/set-child! (obj/ptr w) nil))))
+       (window/set-child! w b)
+       (window/set-child! w nil))))
   (settle!)
   (check "child removed from a live window is freed" (not (alive? @bslot)))
   (check "and so are its handlers" (= baseline (signal/handler-count))
@@ -95,7 +95,7 @@
        (reset! wslot (track (obj/ptr w))) (reset! bslot (track (obj/ptr b)))
        (reset! w-ptr (obj/ptr w))
        (signal/connect! b "clicked" clicked (fn [self] (obj/ptr w)))     ; child captures the window
-       (window/set-child! (obj/ptr w) (obj/ptr b))
+       (window/set-child! w b)
        (gtk-window-destroy (obj/ptr w)))))
   (settle!)
   (check "KNOWN LIMITATION: child capturing its window keeps both alive after destroy"

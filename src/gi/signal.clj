@@ -65,13 +65,15 @@
   [marshal v]
   (case marshal
     :boolean (gi/gboolean->bool v)
-    :object  (gi/ptr->obj v)
-    :record  (gi/ptr->obj v)
+    :object      (own/acquire v)
+    :fundamental (gi/ptr->obj v)
+    :record      (gi/ptr->obj v)
     v))
 
 (defn- to-c [marshal r]
   (case marshal
     :boolean (gi/->gboolean r)
+    :object  (gi/->ptr (obj/ptr r))
     :none    nil
     r))
 
@@ -86,8 +88,9 @@
 
       {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}}
 
-  (instance and user_data are implicit). f is called with the instance
-  followed by the signal's arguments. If f throws, the exception is reported to
+  (instance and user_data are implicit). f is called with the instance's
+  handle followed by the signal's arguments; GObject arguments arrive as
+  handles too (borrowed from C, so through `acquire`). If f throws, the exception is reported to
   the `on-error` function and C gets a zero result; an exception never
   crosses into C. Returns GLib's handler id."
   [obj signal {:keys [args ret]} f]
@@ -99,7 +102,7 @@
                   :fn (fn [instance & more]
                         (try
                           (let [vals (map from-c marshals (butlast more))
-                                r    (apply f (gi/ptr->obj instance) vals)]
+                                r    (apply f (own/acquire instance) vals)]
                             (to-c (:marshal ret) r))
                           (catch Exception e
                             (try (@on-error signal e) (catch Exception _ nil))

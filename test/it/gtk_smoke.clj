@@ -4,6 +4,8 @@
       xvfb-run -a jolt run -m it.gtk-smoke"
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.object :as obj]
+            [gi.ownership :as own]
             [gi.signal :as signal]
             [gtk.button :as button]
             [gtk.window :as window]))
@@ -22,6 +24,9 @@
 
 ;; --- Button ---------------------------------------------------------------
 (let [b (button/make-with-label "Hello")]
+  (check "constructor returns a handle" (obj/object? b) b)
+  (check "acquiring its pointer again answers the same handle"
+         (identical? b (own/acquire (obj/ptr b))))
   (check "label read back" (= "Hello" (button/label b)) (button/label b))
   (check "chaining returns self" (= b (button/set-label! b "Bye")))
   (check "label updated" (= "Bye" (button/label b)))
@@ -30,8 +35,8 @@
   (check "boolean false round-trips" (false? (button/has-frame? b)))
   (button/set-has-frame! b true)
   (check "boolean true round-trips" (true? (button/has-frame? b)))
-  (check "child of label button is a widget or nil"
-         (let [c (button/child b)] (or (nil? c) (integer? c))))
+  (check "child of label button is a handle or nil"
+         (let [c (button/child b)] (or (nil? c) (obj/object? c))))
   (button/set-child! b nil)
   (check "set-child! nil accepted" (nil? (button/child b)))
 
@@ -39,10 +44,10 @@
   (let [calls (atom [])
         id    (button/connect-clicked! b (fn [self] (swap! calls conj self) nil))]
     (check "connect returns a handler id" (and (integer? id) (pos? id)) id)
-    (emit-by-name b "clicked")
-    (emit-by-name b "clicked")
-    (check "clicked handler ran twice with the button"
-           (= [b b] @calls) @calls)
+    (emit-by-name (obj/ptr b) "clicked")
+    (emit-by-name (obj/ptr b) "clicked")
+    (check "clicked handler ran twice with the button's own handle"
+           (and (= 2 (count @calls)) (every? #(identical? b %) @calls)) @calls)
     (signal/disconnect! b id)))
 
 ;; --- Window ---------------------------------------------------------------
@@ -58,7 +63,10 @@
   (check "decorated? false" (false? (window/decorated? w)))
   (let [b (button/make-with-label "x")]
     (window/set-child! w b)
-    (check "window child is the button" (= b (window/child w)) (window/child w)))
+    (check "window child is the button's own handle" (identical? b (window/child w)) (window/child w))
+    (window/set-child! w nil)
+    (window/set-child! w (obj/ptr b))
+    (check "a raw pointer is accepted as an argument" (identical? b (window/child w))))
   (let [seen (atom nil)]
     (window/connect-close-request! w (fn [self] (reset! seen self) false))
     (window/present! w)

@@ -6,6 +6,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.object :as obj]
+            [gi.ownership :as own]
             [gi.signal :as signal]))
 
 (ffi/defcfn ^:private c-gtk-window-new "gtk_window_new" [] :pointer)
@@ -22,6 +24,7 @@
 (ffi/defcfn ^:private c-gtk-window-get-destroy-with-parent "gtk_window_get_destroy_with_parent" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-window-get-focus "gtk_window_get_focus" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-window-get-focus-visible "gtk_window_get_focus_visible" [:pointer] :int)
+(ffi/defcfn ^:private c-gtk-window-get-gravity "gtk_window_get_gravity" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-window-get-group "gtk_window_get_group" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-window-get-handle-menubar-accel "gtk_window_get_handle_menubar_accel" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-window-get-hide-on-close "gtk_window_get_hide_on_close" [:pointer] :int)
@@ -50,6 +53,7 @@
 (ffi/defcfn ^:private c-gtk-window-set-display "gtk_window_set_display" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-window-set-focus "gtk_window_set_focus" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-window-set-focus-visible "gtk_window_set_focus_visible" [:pointer :int] :void)
+(ffi/defcfn ^:private c-gtk-window-set-gravity "gtk_window_set_gravity" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-window-set-handle-menubar-accel "gtk_window_set_handle_menubar_accel" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-window-set-hide-on-close "gtk_window_set_hide_on_close" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-window-set-icon-name "gtk_window_set_icon_name" [:pointer :pointer] :void)
@@ -74,14 +78,14 @@
 
   () -> Widget"
   []
-  (c-gtk-window-new))
+  (own/acquire (c-gtk-window-new)))
 
 (defn close!
   "gtk_window_close
 
   (self) -> none"
   [self]
-  (c-gtk-window-close self)
+  (c-gtk-window-close (obj/ptr self))
   self)
 
 (defn destroy!
@@ -89,7 +93,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-destroy self)
+  (c-gtk-window-destroy (obj/ptr self))
   self)
 
 (defn fullscreen!
@@ -97,7 +101,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-fullscreen self)
+  (c-gtk-window-fullscreen (obj/ptr self))
   self)
 
 (defn fullscreen-on-monitor!
@@ -105,7 +109,7 @@
 
   (self, monitor: Gdk.Monitor) -> none"
   [self monitor]
-  (c-gtk-window-fullscreen-on-monitor self monitor)
+  (c-gtk-window-fullscreen-on-monitor (obj/ptr self) (obj/ptr monitor))
   self)
 
 (defn application
@@ -113,21 +117,21 @@
 
   (self) -> Application"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-application self)))
+  (own/acquire (c-gtk-window-get-application (obj/ptr self))))
 
 (defn child
   "gtk_window_get_child
 
   (self) -> Widget"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-child self)))
+  (own/acquire (c-gtk-window-get-child (obj/ptr self))))
 
 (defn decorated?
   "gtk_window_get_decorated
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-decorated self)))
+  (gi/gboolean->bool (c-gtk-window-get-decorated (obj/ptr self))))
 
 (defn get-default-size
   "gtk_window_get_default_size
@@ -137,7 +141,7 @@
   (let [width-out (ffi/alloc :int)
         height-out (ffi/alloc :int)]
     (try
-      (let [_ (c-gtk-window-get-default-size self width-out height-out)]
+      (let [_ (c-gtk-window-get-default-size (obj/ptr self) width-out height-out)]
         [(ffi/read width-out :int) (ffi/read height-out :int)])
       (finally
         (ffi/free width-out)
@@ -148,147 +152,154 @@
 
   (self) -> Widget"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-default-widget self)))
+  (own/acquire (c-gtk-window-get-default-widget (obj/ptr self))))
 
 (defn deletable?
   "gtk_window_get_deletable
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-deletable self)))
+  (gi/gboolean->bool (c-gtk-window-get-deletable (obj/ptr self))))
 
 (defn destroy-with-parent?
   "gtk_window_get_destroy_with_parent
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-destroy-with-parent self)))
+  (gi/gboolean->bool (c-gtk-window-get-destroy-with-parent (obj/ptr self))))
 
 (defn focus
   "gtk_window_get_focus
 
   (self) -> Widget"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-focus self)))
+  (own/acquire (c-gtk-window-get-focus (obj/ptr self))))
 
 (defn focus-visible?
   "gtk_window_get_focus_visible
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-focus-visible self)))
+  (gi/gboolean->bool (c-gtk-window-get-focus-visible (obj/ptr self))))
+
+(defn gravity
+  "gtk_window_get_gravity
+
+  (self) -> WindowGravity"
+  [self]
+  (c-gtk-window-get-gravity (obj/ptr self)))
 
 (defn group
   "gtk_window_get_group
 
   (self) -> WindowGroup"
   [self]
-  (c-gtk-window-get-group self))
+  (own/acquire (c-gtk-window-get-group (obj/ptr self))))
 
 (defn handle-menubar-accel?
   "gtk_window_get_handle_menubar_accel
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-handle-menubar-accel self)))
+  (gi/gboolean->bool (c-gtk-window-get-handle-menubar-accel (obj/ptr self))))
 
 (defn hide-on-close?
   "gtk_window_get_hide_on_close
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-hide-on-close self)))
+  (gi/gboolean->bool (c-gtk-window-get-hide-on-close (obj/ptr self))))
 
 (defn icon-name
   "gtk_window_get_icon_name
 
   (self) -> utf8"
   [self]
-  (c-gtk-window-get-icon-name self))
+  (c-gtk-window-get-icon-name (obj/ptr self)))
 
 (defn mnemonics-visible?
   "gtk_window_get_mnemonics_visible
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-mnemonics-visible self)))
+  (gi/gboolean->bool (c-gtk-window-get-mnemonics-visible (obj/ptr self))))
 
 (defn modal?
   "gtk_window_get_modal
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-modal self)))
+  (gi/gboolean->bool (c-gtk-window-get-modal (obj/ptr self))))
 
 (defn resizable?
   "gtk_window_get_resizable
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-get-resizable self)))
+  (gi/gboolean->bool (c-gtk-window-get-resizable (obj/ptr self))))
 
 (defn title
   "gtk_window_get_title
 
   (self) -> utf8"
   [self]
-  (c-gtk-window-get-title self))
+  (c-gtk-window-get-title (obj/ptr self)))
 
 (defn titlebar
   "gtk_window_get_titlebar
 
   (self) -> Widget"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-titlebar self)))
+  (own/acquire (c-gtk-window-get-titlebar (obj/ptr self))))
 
 (defn transient-for
   "gtk_window_get_transient_for
 
   (self) -> Window"
   [self]
-  (gi/ptr->obj (c-gtk-window-get-transient-for self)))
+  (own/acquire (c-gtk-window-get-transient-for (obj/ptr self))))
 
 (defn has-group?
   "gtk_window_has_group
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-has-group self)))
+  (gi/gboolean->bool (c-gtk-window-has-group (obj/ptr self))))
 
 (defn active?
   "gtk_window_is_active
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-is-active self)))
+  (gi/gboolean->bool (c-gtk-window-is-active (obj/ptr self))))
 
 (defn fullscreen?
   "gtk_window_is_fullscreen
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-is-fullscreen self)))
+  (gi/gboolean->bool (c-gtk-window-is-fullscreen (obj/ptr self))))
 
 (defn maximized?
   "gtk_window_is_maximized
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-is-maximized self)))
+  (gi/gboolean->bool (c-gtk-window-is-maximized (obj/ptr self))))
 
 (defn suspended?
   "gtk_window_is_suspended
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-window-is-suspended self)))
+  (gi/gboolean->bool (c-gtk-window-is-suspended (obj/ptr self))))
 
 (defn maximize!
   "gtk_window_maximize
 
   (self) -> none"
   [self]
-  (c-gtk-window-maximize self)
+  (c-gtk-window-maximize (obj/ptr self))
   self)
 
 (defn minimize!
@@ -296,7 +307,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-minimize self)
+  (c-gtk-window-minimize (obj/ptr self))
   self)
 
 (defn present!
@@ -304,7 +315,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-present self)
+  (c-gtk-window-present (obj/ptr self))
   self)
 
 (defn set-application!
@@ -312,7 +323,7 @@
 
   (self, application: Application) -> none"
   [self application]
-  (c-gtk-window-set-application self (gi/->ptr application))
+  (c-gtk-window-set-application (obj/ptr self) (gi/->ptr (obj/ptr application)))
   self)
 
 (defn set-child!
@@ -320,7 +331,7 @@
 
   (self, child: Widget) -> none"
   [self child]
-  (c-gtk-window-set-child self (gi/->ptr child))
+  (c-gtk-window-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
   self)
 
 (defn set-decorated!
@@ -328,7 +339,7 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-decorated self (gi/->gboolean setting))
+  (c-gtk-window-set-decorated (obj/ptr self) (gi/->gboolean setting))
   self)
 
 (defn set-default-size!
@@ -336,7 +347,7 @@
 
   (self, width: gint, height: gint) -> none"
   [self width height]
-  (c-gtk-window-set-default-size self width height)
+  (c-gtk-window-set-default-size (obj/ptr self) width height)
   self)
 
 (defn set-default-widget!
@@ -344,7 +355,7 @@
 
   (self, default_widget: Widget) -> none"
   [self default-widget]
-  (c-gtk-window-set-default-widget self (gi/->ptr default-widget))
+  (c-gtk-window-set-default-widget (obj/ptr self) (gi/->ptr (obj/ptr default-widget)))
   self)
 
 (defn set-deletable!
@@ -352,7 +363,7 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-deletable self (gi/->gboolean setting))
+  (c-gtk-window-set-deletable (obj/ptr self) (gi/->gboolean setting))
   self)
 
 (defn set-destroy-with-parent!
@@ -360,7 +371,7 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-destroy-with-parent self (gi/->gboolean setting))
+  (c-gtk-window-set-destroy-with-parent (obj/ptr self) (gi/->gboolean setting))
   self)
 
 (defn set-display!
@@ -368,7 +379,7 @@
 
   (self, display: Gdk.Display) -> none"
   [self display]
-  (c-gtk-window-set-display self display)
+  (c-gtk-window-set-display (obj/ptr self) (obj/ptr display))
   self)
 
 (defn set-focus!
@@ -376,7 +387,7 @@
 
   (self, focus: Widget) -> none"
   [self focus]
-  (c-gtk-window-set-focus self (gi/->ptr focus))
+  (c-gtk-window-set-focus (obj/ptr self) (gi/->ptr (obj/ptr focus)))
   self)
 
 (defn set-focus-visible!
@@ -384,7 +395,15 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-focus-visible self (gi/->gboolean setting))
+  (c-gtk-window-set-focus-visible (obj/ptr self) (gi/->gboolean setting))
+  self)
+
+(defn set-gravity!
+  "gtk_window_set_gravity
+
+  (self, gravity: WindowGravity) -> none"
+  [self gravity]
+  (c-gtk-window-set-gravity (obj/ptr self) gravity)
   self)
 
 (defn set-handle-menubar-accel!
@@ -392,7 +411,7 @@
 
   (self, handle_menubar_accel: gboolean) -> none"
   [self handle-menubar-accel]
-  (c-gtk-window-set-handle-menubar-accel self (gi/->gboolean handle-menubar-accel))
+  (c-gtk-window-set-handle-menubar-accel (obj/ptr self) (gi/->gboolean handle-menubar-accel))
   self)
 
 (defn set-hide-on-close!
@@ -400,7 +419,7 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-hide-on-close self (gi/->gboolean setting))
+  (c-gtk-window-set-hide-on-close (obj/ptr self) (gi/->gboolean setting))
   self)
 
 (defn set-icon-name!
@@ -408,7 +427,7 @@
 
   (self, name: utf8) -> none"
   [self name]
-  (gi/call-with-cstring name (fn [name-p] (c-gtk-window-set-icon-name self name-p)))
+  (gi/call-with-cstring name (fn [name-p] (c-gtk-window-set-icon-name (obj/ptr self) name-p)))
   self)
 
 (defn set-mnemonics-visible!
@@ -416,7 +435,7 @@
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (c-gtk-window-set-mnemonics-visible self (gi/->gboolean setting))
+  (c-gtk-window-set-mnemonics-visible (obj/ptr self) (gi/->gboolean setting))
   self)
 
 (defn set-modal!
@@ -424,7 +443,7 @@
 
   (self, modal: gboolean) -> none"
   [self modal]
-  (c-gtk-window-set-modal self (gi/->gboolean modal))
+  (c-gtk-window-set-modal (obj/ptr self) (gi/->gboolean modal))
   self)
 
 (defn set-resizable!
@@ -432,7 +451,7 @@
 
   (self, resizable: gboolean) -> none"
   [self resizable]
-  (c-gtk-window-set-resizable self (gi/->gboolean resizable))
+  (c-gtk-window-set-resizable (obj/ptr self) (gi/->gboolean resizable))
   self)
 
 (defn set-startup-id!
@@ -440,7 +459,7 @@
 
   (self, startup_id: utf8) -> none"
   [self startup-id]
-  (c-gtk-window-set-startup-id self startup-id)
+  (c-gtk-window-set-startup-id (obj/ptr self) startup-id)
   self)
 
 (defn set-title!
@@ -448,7 +467,7 @@
 
   (self, title: utf8) -> none"
   [self title]
-  (gi/call-with-cstring title (fn [title-p] (c-gtk-window-set-title self title-p)))
+  (gi/call-with-cstring title (fn [title-p] (c-gtk-window-set-title (obj/ptr self) title-p)))
   self)
 
 (defn set-titlebar!
@@ -456,7 +475,7 @@
 
   (self, titlebar: Widget) -> none"
   [self titlebar]
-  (c-gtk-window-set-titlebar self (gi/->ptr titlebar))
+  (c-gtk-window-set-titlebar (obj/ptr self) (gi/->ptr (obj/ptr titlebar)))
   self)
 
 (defn set-transient-for!
@@ -464,7 +483,7 @@
 
   (self, parent: Window) -> none"
   [self parent]
-  (c-gtk-window-set-transient-for self (gi/->ptr parent))
+  (c-gtk-window-set-transient-for (obj/ptr self) (gi/->ptr (obj/ptr parent)))
   self)
 
 (defn unfullscreen!
@@ -472,7 +491,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-unfullscreen self)
+  (c-gtk-window-unfullscreen (obj/ptr self))
   self)
 
 (defn unmaximize!
@@ -480,7 +499,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-unmaximize self)
+  (c-gtk-window-unmaximize (obj/ptr self))
   self)
 
 (defn unminimize!
@@ -488,7 +507,7 @@
 
   (self) -> none"
   [self]
-  (c-gtk-window-unminimize self)
+  (c-gtk-window-unminimize (obj/ptr self))
   self)
 
 (defn default-icon-name
@@ -503,7 +522,7 @@
 
   () -> Gio.ListModel"
   []
-  (c-gtk-window-get-toplevels))
+  (own/acquire (c-gtk-window-get-toplevels)))
 
 (defn set-auto-startup-notification!
   "gtk_window_set_auto_startup_notification
@@ -563,6 +582,15 @@
   (signal/connect! self "enable-debugging"
                    {:args [{:ffi :int :marshal :boolean}]
                     :ret {:ffi :int :marshal :boolean}}
+                   f))
+
+(defn connect-force-close!
+  "Connects f to the `force-close` signal. f is called with the
+  instance. Returns the handler id."
+  [self f]
+  (signal/connect! self "force-close"
+                   {:args []
+                    :ret {:ffi :void :marshal :none}}
                    f))
 
 (defn connect-keys-changed!

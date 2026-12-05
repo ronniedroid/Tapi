@@ -6,6 +6,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.object :as obj]
+            [gi.ownership :as own]
             [gi.signal :as signal]))
 
 (ffi/defcfn ^:private c-gtk-button-new "gtk_button_new" [] :pointer)
@@ -30,77 +32,77 @@
 
   () -> Widget"
   []
-  (c-gtk-button-new))
+  (own/acquire (c-gtk-button-new)))
 
 (defn make-from-icon-name
   "gtk_button_new_from_icon_name
 
   (icon_name: utf8) -> Widget"
   [icon-name]
-  (c-gtk-button-new-from-icon-name icon-name))
+  (own/acquire (c-gtk-button-new-from-icon-name icon-name)))
 
 (defn make-with-label
   "gtk_button_new_with_label
 
   (label: utf8) -> Widget"
   [label]
-  (c-gtk-button-new-with-label label))
+  (own/acquire (c-gtk-button-new-with-label label)))
 
 (defn make-with-mnemonic
   "gtk_button_new_with_mnemonic
 
   (label: utf8) -> Widget"
   [label]
-  (c-gtk-button-new-with-mnemonic label))
+  (own/acquire (c-gtk-button-new-with-mnemonic label)))
 
 (defn can-shrink?
   "gtk_button_get_can_shrink
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-button-get-can-shrink self)))
+  (gi/gboolean->bool (c-gtk-button-get-can-shrink (obj/ptr self))))
 
 (defn child
   "gtk_button_get_child
 
   (self) -> Widget"
   [self]
-  (gi/ptr->obj (c-gtk-button-get-child self)))
+  (own/acquire (c-gtk-button-get-child (obj/ptr self))))
 
 (defn has-frame?
   "gtk_button_get_has_frame
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-button-get-has-frame self)))
+  (gi/gboolean->bool (c-gtk-button-get-has-frame (obj/ptr self))))
 
 (defn icon-name
   "gtk_button_get_icon_name
 
   (self) -> utf8"
   [self]
-  (c-gtk-button-get-icon-name self))
+  (c-gtk-button-get-icon-name (obj/ptr self)))
 
 (defn label
   "gtk_button_get_label
 
   (self) -> utf8"
   [self]
-  (c-gtk-button-get-label self))
+  (c-gtk-button-get-label (obj/ptr self)))
 
 (defn use-underline?
   "gtk_button_get_use_underline
 
   (self) -> gboolean"
   [self]
-  (gi/gboolean->bool (c-gtk-button-get-use-underline self)))
+  (gi/gboolean->bool (c-gtk-button-get-use-underline (obj/ptr self))))
 
 (defn set-can-shrink!
   "gtk_button_set_can_shrink
 
   (self, can_shrink: gboolean) -> none"
   [self can-shrink]
-  (c-gtk-button-set-can-shrink self (gi/->gboolean can-shrink))
+  (c-gtk-button-set-can-shrink (obj/ptr self) (gi/->gboolean can-shrink))
   self)
 
 (defn set-child!
@@ -108,7 +110,7 @@
 
   (self, child: Widget) -> none"
   [self child]
-  (c-gtk-button-set-child self (gi/->ptr child))
+  (c-gtk-button-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
   self)
 
 (defn set-has-frame!
@@ -116,7 +118,7 @@
 
   (self, has_frame: gboolean) -> none"
   [self has-frame]
-  (c-gtk-button-set-has-frame self (gi/->gboolean has-frame))
+  (c-gtk-button-set-has-frame (obj/ptr self) (gi/->gboolean has-frame))
   self)
 
 (defn set-icon-name!
@@ -124,7 +126,7 @@
 
   (self, icon_name: utf8) -> none"
   [self icon-name]
-  (c-gtk-button-set-icon-name self icon-name)
+  (c-gtk-button-set-icon-name (obj/ptr self) icon-name)
   self)
 
 (defn set-label!
@@ -132,7 +134,7 @@
 
   (self, label: utf8) -> none"
   [self label]
-  (c-gtk-button-set-label self label)
+  (c-gtk-button-set-label (obj/ptr self) label)
   self)
 
 (defn set-use-underline!
@@ -140,7 +142,7 @@
 
   (self, use_underline: gboolean) -> none"
   [self use-underline]
-  (c-gtk-button-set-use-underline self (gi/->gboolean use-underline))
+  (c-gtk-button-set-use-underline (obj/ptr self) (gi/->gboolean use-underline))
   self)
 
 (defn connect-activate!
