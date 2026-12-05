@@ -1,0 +1,20 @@
+{:paths ["src" "generated" "dev" "test"]
+
+ ;; Jolt loads these at startup, before any namespace is required, so the
+ ;; bindings resolve their C symbols. Add the library of any namespace you
+ ;; generate (see the header comment of each generated file).
+ :jolt/native
+ [{:name "glib"
+   :linux ["libglib-2.0.so.0"]}
+
+  {:name "gobject"
+   :linux ["libgobject-2.0.so.0"]}
+
+  {:name "gio"
+   :linux ["libgio-2.0.so.0"]}
+
+  {:name "gtk"
+   :linux ["libgtk-4.so.1"]}
+
+  {:name "adwaita"
+   :linux ["libadwaita-1.so.0"]}]}
