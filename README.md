@@ -1,0 +1,75 @@
+# clj-gi
+
+GTK4 and libadwaita bindings for Clojure on [Jolt](https://jolt-lang.net/),
+generated from GObject Introspection (GIR) data.
+
+See [ROADMAP.md](ROADMAP.md) for status and next steps.
+
+## Layout
+
+```
+deps.edn
+src/gi/xml.clj     dependency-free XML reader (Jolt has no clojure.xml)
+src/gi/gir.clj     GIR XML -> plain Clojure data           (done)
+src/gi/names.clj   gtk_window_set_title -> set-title!       (done)
+src/gi/types.clj   GIR type -> FFI type + marshalling       (done)
+src/gi/gen.clj     data -> generated .clj namespaces        (Button, Window)
+src/gi/core.clj    runtime: booleans, strings, GError                 (done)
+src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its handlers (done)
+src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done, not yet used by generated code)
+src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
+src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
+generated/         output of gi.gen, committed (gtk.button, gtk.window)
+gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
+dev/inspect.clj    print what the parser sees
+test/              clojure.test suites; test/it/ needs a display
+```
+
+## Try it
+
+```
+jolt run -m runner                                   # tests
+jolt run -m inspect /usr/share/gir-1.0/Gtk-4.0.gir   # namespace summary
+jolt run -m inspect /usr/share/gir-1.0/Adw-1.gir ToolbarView
+jolt run -m stats /usr/share/gir-1.0/Gtk-4.0.gir        # naming rules over a whole namespace
+jolt run -m typestats Gtk Adw Gio                       # how much is expressible as FFI signatures
+```
+
+(`gir1.2-gtk-4.0` and `gir1.2-adw-1` on Debian/Ubuntu.)
+
+## Generate and use
+
+```
+jolt run -m generate Gtk Button Window      # writes generated/gtk/button.clj, window.clj
+xvfb-run -a jolt run -m it.gtk-smoke        # 19 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
+```
+
+```clojure
+(require '[gtk.button :as button] '[gtk.window :as window])
+
+(-> (window/make)
+    (window/set-title! "Hello")
+    (window/set-default-size! 640 480)
+    (window/set-child! (doto (button/make-with-label "Click me")
+                         (button/connect-clicked! (fn [self] (println "clicked!")))))
+    (window/present!))
+```
+
+## Native libraries
+
+Libraries are declared in `deps.edn` under `:jolt/native`, and Jolt loads them
+before any namespace is required (no `load-library!` calls anywhere). Each
+generated file says which library it needs in its header comment, and
+`jolt run -m generate` prints the list.
+
+## Ownership in one paragraph
+
+Each object with a Clojure handle gets one GObject *toggle reference*, held by
+its canonical `GIObject`. While C owns the object too (a parent container, say)
+the handle is held strongly, so its signal handlers keep working. When Clojure
+is the only owner, the handle and any closure that captures it are ordinary
+garbage and the object is freed with them. This is what PyGObject and gjs do.
+Known limitation: a descendant's handler that captures an *ancestor's* handle
+forms a cycle through C that the collector cannot see; `g_object_run_dispose`
+on the ancestor breaks it (see `test/it/gtk_leaks.clj`).
