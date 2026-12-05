@@ -74,11 +74,11 @@
                              (c :method "is_visible" {:ret "gboolean"})])]
       (is (= "visible?"    (m "x_get_visible")))
       (is (= "is-visible?" (m "x_is_visible")))))
-  (testing "get_has_focus and has_focus both want has-focus?: plain names"
-    (let [m (n/assign-names [(c :method "get_has_focus" {:ret "gboolean"})
-                             (c :method "has_focus" {:ret "gboolean"})])]
-      (is (= "get-has-focus" (m "x_get_has_focus")))
-      (is (= "has-focus"     (m "x_has_focus"))))))
+  (testing "the one real clash (Gio.File): get_parse_name and parse_name both want parse-name"
+    (let [m (n/assign-names [(c :method "get_parse_name" {:ret "utf8"})
+                             (c :function "parse_name" {:ret "File" :params [(p :in)]})])]
+      (is (= "get-parse-name" (m "x_get_parse_name")))
+      (is (= "parse-name"     (m "x_parse_name"))))))
 
 (deftest core-clash
   (is (n/core-clash? "name"))
