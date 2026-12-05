@@ -249,6 +249,7 @@
      :includes            (mapv (fn [el] {:name (:name (attrs el))
                                           :version (:version (attrs el))})
                                 (children repo :include))
+     :packages            (mapv #(:name (attrs %)) (children repo :package))
      :classes     (mapv #(parse-object % :class) (children ns-el :class))
      :interfaces  (mapv #(parse-object % :interface) (children ns-el :interface))
      :records     (mapv parse-record (children ns-el :record))

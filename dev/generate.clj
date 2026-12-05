@@ -8,6 +8,7 @@
             [gi.gen :as gen]
             [gi.names :as names]
             [gi.types :as types]
+            [clojure.java.shell :as sh]
             [clojure.string :as str]
             [jolt.ffi :as ffi]))
 
@@ -36,15 +37,27 @@
   (mkdir-p! (subs path 0 (str/last-index-of path "/")))
   (spit path text))
 
+(defn- package-version
+  "The installed release of a pkg-config package, or nil."
+  [pkg]
+  (when pkg
+    (try
+      (let [{:keys [exit out]} (sh/sh "pkg-config" "--modversion" pkg)]
+        (when (zero? exit) (str/trim out)))
+      (catch Exception _ nil))))
+
 (defn -main [ns-name & type-names]
   (let [girs (keep load-gir dependencies)
         reg  (types/registry girs)
-        g    (first (filter #(= ns-name (:name %)) girs))]
+        g    (first (filter #(= ns-name (:name %)) girs))
+        ver  (package-version (first (:packages g)))]
+    (when-not ver
+      (println "warning: no pkg-config version for" (:packages g)))
     (doseq [tn type-names]
       (let [target (str "generated/"
                         (str/replace (names/type-ns ns-name tn) "." "/")
                         ".clj")
-            src    (gen/type-source g reg tn {})]
+            src    (gen/type-source g reg tn {:library-version ver})]
         (write-file! target (str src "\n"))
         (println "wrote" target)))
     (println "\nDeclare in deps.edn :jolt/native:" (:shared-libraries g))))

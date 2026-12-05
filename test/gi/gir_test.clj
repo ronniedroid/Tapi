@@ -21,6 +21,7 @@
   "<?xml version=\"1.0\"?>
 <repository version=\"1.2\" xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
   <include name=\"Gdk\" version=\"4.0\"/>
+  <package name=\"demo-1\"/>
   <namespace name=\"Demo\" version=\"1.0\" shared-library=\"libdemo.so.1\"
              c:identifier-prefixes=\"Demo\" c:symbol-prefixes=\"demo\">
     <class name=\"Button\" c:symbol-prefix=\"button\" c:type=\"DemoButton\"
@@ -66,6 +67,7 @@
     (is (= "Demo" (:name g)))
     (is (= ["libdemo.so.1"] (:shared-libraries g)))
     (is (= [{:name "Gdk" :version "4.0"}] (:includes g)))
+    (is (= ["demo-1"] (:packages g)))
     (is (= "Widget" (:parent btn)))
     (is (= ["Buildable"] (:implements btn)))
     (is (= "demo_button_get_type" (:get-type btn)))

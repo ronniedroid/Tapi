@@ -100,7 +100,12 @@
   (is (has? "(ns demo.thing"))
   (is (has? ";; Needs libdemo.so.1 declared under :jolt/native in deps.edn."))
   (is (not (has? "load-library!")))
-  (is (has? "GENERATED")))
+  (is (has? "GENERATED"))
+  (testing "library version in the header"
+    (is (has? ";; Generated against Demo (version unknown)."))
+    (is (str/includes? (gen/type-source (assoc g :packages ["demo-1"]) reg "Thing"
+                                        {:library-version "1.2.3"})
+                       ";; Generated against demo-1 1.2.3."))))
 
 (deftest wrappers
   (testing "constructor"
