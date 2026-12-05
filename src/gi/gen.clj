@@ -93,7 +93,12 @@
                                             (not (supported-out-inner
                                                   (get-in % [:inner :marshal])))))
                                   (:args sig)))]
-        (str "out parameter not supported: " (:name a)))))
+        (str "out parameter not supported: " (:name a)))
+      ;; C writes a whole struct into storage we provide, and we don't know
+      ;; struct sizes yet: a pointer-sized slot would overflow.
+      (when-let [a (first (filter #(and (= :out (:marshal %)) (:caller-allocates? %))
+                                  (:args sig)))]
+        (str "caller-allocated out parameter not supported: " (:name a)))))
 
 ;; ---------------------------------------------------------------------------
 ;; Expressions

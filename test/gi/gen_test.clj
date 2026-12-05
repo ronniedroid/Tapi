@@ -69,9 +69,17 @@
         <return-value nullable=\"1\"><type name=\"Node\" c:type=\"DemoNode*\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
+      <method name=\"get_bounds\" c:identifier=\"demo_thing_get_bounds\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"bounds\" direction=\"out\" caller-allocates=\"1\"><type name=\"Rect\" c:type=\"DemoRect*\"/></parameter>
+        </parameters>
+      </method>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
     </class>
     <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
+    <record name=\"Rect\" c:type=\"DemoRect\"/>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
   </namespace>
 </repository>")
@@ -138,4 +146,7 @@
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))
   (is (has? ";;   demo_thing_each -- marshalling not implemented: callback"))
-  (is (not (has? "(defn each"))))
+  (is (not (has? "(defn each")))
+  (testing "caller-allocated out parameters are skipped, not given a pointer-sized slot"
+    (is (has? ";;   demo_thing_get_bounds -- caller-allocated out parameter not supported: bounds"))
+    (is (not (has? "(defn get-bounds")))))
