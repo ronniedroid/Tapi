@@ -1,0 +1,82 @@
+(ns it.gtk-smoke
+  "Integration test against real GTK. Needs a display:
+
+      xvfb-run -a jolt run -m it.gtk-smoke"
+  (:require [jolt.ffi :as ffi]
+            [gi.core :as gi]
+            [gi.signal :as signal]
+            [gtk.button :as button]
+            [gtk.window :as window]))
+
+(ffi/defcfn gtk-init "gtk_init" [] :void)
+(ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
+(ffi/defcfn g-error-new-literal "g_error_new_literal" [:uint32 :int :string] :pointer)
+(ffi/defcfn g-quark-from-string "g_quark_from_string" [:string] :uint32)
+
+(def results (atom []))
+(defn check [label ok? & [detail]]
+  (swap! results conj ok?)
+  (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
+
+(gtk-init)
+
+;; --- Button ---------------------------------------------------------------
+(let [b (button/make-with-label "Hello")]
+  (check "label read back" (= "Hello" (button/label b)) (button/label b))
+  (check "chaining returns self" (= b (button/set-label! b "Bye")))
+  (check "label updated" (= "Bye" (button/label b)))
+  (check "nullable icon-name is nil" (nil? (button/icon-name b)) (button/icon-name b))
+  (button/set-has-frame! b false)
+  (check "boolean false round-trips" (false? (button/has-frame? b)))
+  (button/set-has-frame! b true)
+  (check "boolean true round-trips" (true? (button/has-frame? b)))
+  (check "child of label button is a widget or nil"
+         (let [c (button/child b)] (or (nil? c) (integer? c))))
+  (button/set-child! b nil)
+  (check "set-child! nil accepted" (nil? (button/child b)))
+
+  ;; signals
+  (let [calls (atom [])
+        id    (button/connect-clicked! b (fn [self] (swap! calls conj self) nil))]
+    (check "connect returns a handler id" (and (integer? id) (pos? id)) id)
+    (emit-by-name b "clicked")
+    (emit-by-name b "clicked")
+    (check "clicked handler ran twice with the button"
+           (= [b b] @calls) @calls)
+    (signal/disconnect! b id)))
+
+;; --- Window ---------------------------------------------------------------
+(let [w (window/make)]
+  (window/set-title! w "Jolt")
+  (check "title round-trips" (= "Jolt" (window/title w)) (window/title w))
+  (window/set-title! w nil)
+  (check "nil title accepted" (nil? (window/title w)) (window/title w))
+  (window/set-default-size! w 640 480)
+  (check "get-default-size returns [w h]" (= [640 480] (window/get-default-size w))
+         (window/get-default-size w))
+  (window/set-decorated! w false)
+  (check "decorated? false" (false? (window/decorated? w)))
+  (let [b (button/make-with-label "x")]
+    (window/set-child! w b)
+    (check "window child is the button" (= b (window/child w)) (window/child w)))
+  (let [seen (atom nil)]
+    (window/connect-close-request! w (fn [self] (reset! seen self) false))
+    (window/present! w)
+    (window/close! w)
+    (check "close-request handler ran and returned false" (= w @seen) @seen)))
+
+;; --- GError ---------------------------------------------------------------
+(let [slot (ffi/alloc :pointer)]
+  (ffi/write slot :pointer (g-error-new-literal (g-quark-from-string "demo-error") 7 "boom"))
+  (let [e (try (gi/check-error! slot) nil (catch Exception e e))]
+    (check "GError becomes ex-info with message" (= "boom" (ex-message e)) e)
+    (check "ex-data has domain and code"
+           (= {:type :gi/gerror :domain "demo-error" :code 7} (ex-data e)) (some-> e ex-data)))
+  (ffi/free slot))
+(let [slot (ffi/alloc :pointer)]
+  (check "no error leaves check-error! quiet" (nil? (gi/check-error! slot)))
+  (ffi/free slot))
+
+(let [n (count @results) bad (count (remove true? @results))]
+  (println (format "\n%d checks, %d failed" n bad))
+  (System/exit (if (zero? bad) 0 1)))
