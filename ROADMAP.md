@@ -8,7 +8,8 @@ with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
 ## Done
 
 - GIR parsing (`gi.xml`, `gi.gir`) verified on 18 system GIR files.
-- Naming rules (`gi.names`): `x?` for boolean getters, `x` for other getters,
+- Naming rules (`gi.names`): `x?` for boolean getters (`is_x` keeps its
+  prefix: `is-x?`), `x` for other getters,
   `verb!` for commands, `make` for constructors, plain kebab-case otherwise.
 - Type descriptors and FFI signatures (`gi.types`): 99%+ of Gtk, Adw and Gio
   callables are expressible. "Expressible" is not "marshalled".

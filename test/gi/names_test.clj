@@ -35,13 +35,14 @@
                            {:ret "Widget" :params [(p :in)]}))))))
 
 (deftest predicates
-  (is (= "visible?"     (n/base-name (c :method "is_visible" {:ret "gboolean"}))))
+  (is (= "visible?"     (n/base-name (c :method "get_visible" {:ret "gboolean"}))))
+  (is (= "is-visible?"  (n/base-name (c :method "is_visible" {:ret "gboolean"}))))
   (is (= "can-shrink?"  (n/base-name (c :method "get_can_shrink" {:ret "gboolean"}))))
   (is (= "has-frame?"   (n/base-name (c :method "get_has_frame" {:ret "gboolean"}))))
   (is (= "has-focus?"   (n/base-name (c :method "has_focus" {:ret "gboolean"}))))
   (is (= "can-focus?"   (n/base-name (c :method "can_focus" {:ret "gboolean"}))))
   (testing "is_x with arguments is still a predicate"
-    (is (= "ancestor?"
+    (is (= "is-ancestor?"
            (n/base-name (c :method "is_ancestor" {:ret "gboolean" :params [(p :in)]}))))))
 
 (deftest commands
@@ -68,11 +69,16 @@
       (is (= "get-foo"  (m "x_get_foo")))
       (is (= "foo"      (m "x_foo")))
       (is (= "set-bar!" (m "x_set_bar")))))
-  (testing "get_visible and is_visible both want visible?"
+  (testing "get_visible and is_visible no longer collide"
     (let [m (n/assign-names [(c :method "get_visible" {:ret "gboolean"})
                              (c :method "is_visible" {:ret "gboolean"})])]
-      (is (= "get-visible" (m "x_get_visible")))
-      (is (= "is-visible"  (m "x_is_visible"))))))
+      (is (= "visible?"    (m "x_get_visible")))
+      (is (= "is-visible?" (m "x_is_visible")))))
+  (testing "get_has_focus and has_focus both want has-focus?: plain names"
+    (let [m (n/assign-names [(c :method "get_has_focus" {:ret "gboolean"})
+                             (c :method "has_focus" {:ret "gboolean"})])]
+      (is (= "get-has-focus" (m "x_get_has_focus")))
+      (is (= "has-focus"     (m "x_has_focus"))))))
 
 (deftest core-clash
   (is (n/core-clash? "name"))

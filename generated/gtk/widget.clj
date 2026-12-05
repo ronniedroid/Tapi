@@ -577,7 +577,7 @@
   [self]
   (c-gtk-widget-get-scale-factor (obj/ptr self)))
 
-(defn get-sensitive
+(defn sensitive?
   "gtk_widget_get_sensitive
 
   (self) -> gboolean"
@@ -661,7 +661,7 @@
   [self]
   (gi/gboolean->bool (c-gtk-widget-get-vexpand-set (obj/ptr self))))
 
-(defn get-visible
+(defn visible?
   "gtk_widget_get_visible
 
   (self) -> gboolean"
@@ -749,35 +749,35 @@
   (c-gtk-widget-insert-before (obj/ptr self) (obj/ptr parent) (gi/->ptr (obj/ptr next-sibling)))
   self)
 
-(defn ancestor?
+(defn is-ancestor?
   "gtk_widget_is_ancestor
 
   (self, ancestor: Widget) -> gboolean"
   [self ancestor]
   (gi/gboolean->bool (c-gtk-widget-is-ancestor (obj/ptr self) (obj/ptr ancestor))))
 
-(defn drawable?
+(defn is-drawable?
   "gtk_widget_is_drawable
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-widget-is-drawable (obj/ptr self))))
 
-(defn focus?
+(defn is-focus?
   "gtk_widget_is_focus
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-widget-is-focus (obj/ptr self))))
 
-(defn is-sensitive
+(defn is-sensitive?
   "gtk_widget_is_sensitive
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-widget-is-sensitive (obj/ptr self))))
 
-(defn is-visible
+(defn is-visible?
   "gtk_widget_is_visible
 
   (self) -> gboolean"

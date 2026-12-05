@@ -266,28 +266,28 @@
   [self]
   (gi/gboolean->bool (c-gtk-window-has-group (obj/ptr self))))
 
-(defn active?
+(defn is-active?
   "gtk_window_is_active
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-window-is-active (obj/ptr self))))
 
-(defn fullscreen?
+(defn is-fullscreen?
   "gtk_window_is_fullscreen
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-window-is-fullscreen (obj/ptr self))))
 
-(defn maximized?
+(defn is-maximized?
   "gtk_window_is_maximized
 
   (self) -> gboolean"
   [self]
   (gi/gboolean->bool (c-gtk-window-is-maximized (obj/ptr self))))
 
-(defn suspended?
+(defn is-suspended?
   "gtk_window_is_suspended
 
   (self) -> gboolean"

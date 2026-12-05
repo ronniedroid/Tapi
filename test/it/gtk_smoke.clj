@@ -78,7 +78,7 @@
 (let [b (button/make-with-label "inherit")]
   (check "a widget command on a button returns the button's handle"
          (identical? b (widget/set-visible! b false)))
-  (check "widget getter reads it back" (false? (widget/get-visible b)))
+  (check "widget getter reads it back" (false? (widget/visible? b)))
   (widget/set-name! b "my-button")
   (check "widget name on a button" (= "my-button" (widget/name b)) (widget/name b))
   (widget/add-css-class! b "suggested-action")
@@ -96,7 +96,7 @@
     (window/set-child! w b)
     (check "parent of the child is the window's handle" (identical? w (widget/parent b)) (widget/parent b))
     (check "root (an interface return) is the window's handle" (identical? w (widget/root b)) (widget/root b))
-    (check "ancestor? across Button and Window" (widget/ancestor? b w))
+    (check "is-ancestor? across Button and Window" (widget/is-ancestor? b w))
     (check "widget functions on a window" (identical? w (widget/set-size-request! w 100 50)))
     (window/destroy! w)))
 

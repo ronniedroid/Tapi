@@ -2,8 +2,8 @@
   "Turns GObject identifiers into idiomatic Clojure names.
 
       gtk_window_set_title      ->  gtk.window/set-title!
-      gtk_widget_get_visible    ->  gtk.widget/visible
-      gtk_widget_is_visible     ->  gtk.widget/visible?
+      gtk_widget_get_visible    ->  gtk.widget/visible?
+      gtk_widget_is_visible     ->  gtk.widget/is-visible?
       gtk_button_new_with_label ->  gtk.button/make-with-label
       AdwToolbarView            ->  adw.toolbar-view
       GLArea                    ->  gl-area
@@ -70,6 +70,7 @@
 ;; Naming depends on what a function *does*, not just how its C name starts:
 ;;
 ;;   returns a boolean (getter/query)   x?        can-shrink?  visible?  has-focus?
+;;                                                is-visible?  (is_ is kept)
 ;;   returns another value (getter)     x         label  child  title
 ;;   returns nothing, no out-params     verb!     set-label!  add-top-bar!  present!
 ;;   constructor                        make...   make  make-with-label
@@ -118,12 +119,12 @@
        (not (returns-bool? callable))))
 
 (defn- predicate-stem
-  "Name before the `?`: drops get_/is_, keeps has_/can_ (has-frame?, can-focus?)."
+  "Name before the `?`: drops get_, keeps is_/has_/can_ (is-visible?,
+  has-frame?, can-focus?). Keeping is_ means get_visible (visible?) and
+  is_visible (is-visible?) don't collide, and is_ often means something
+  different from the property getter (is_visible also checks the parents)."
   [n]
-  (cond
-    (str/starts-with? n "get_") (subs n 4)
-    (str/starts-with? n "is_")  (subs n 3)
-    :else                       n))
+  (if (str/starts-with? n "get_") (subs n 4) n))
 
 (defn base-name
   "Clojure name for a callable, ignoring collisions. `callable` is a map as
@@ -153,8 +154,8 @@
 
 (defn assign-names
   "Given the callables of one type, returns a map of c-name -> clojure name.
-  If two callables want the same name (e.g. get_visible and is_visible both
-  want `visible?`), every callable in that clash falls back to its plain name."
+  If two callables want the same name (e.g. get_foo and foo both want `foo`),
+  every callable in that clash falls back to its plain name."
   [callables]
   (let [wanted  (map (fn [c] [c (base-name c)]) callables)
         by-name (group-by second wanted)

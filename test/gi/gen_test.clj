@@ -111,7 +111,7 @@
     (is (has? "(gi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title (obj/ptr self) title-p)))"))
     (is (has? "[:pointer :pointer] :void)")))
   (testing "predicate converts the gboolean"
-    (is (has? "(defn ok?"))
+    (is (has? "(defn is-ok?"))
     (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok (obj/ptr self)))")))
   (testing "out-params become a returned vector"
     (is (has? "(defn get-size"))
