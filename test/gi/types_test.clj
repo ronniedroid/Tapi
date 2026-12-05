@@ -1,0 +1,147 @@
+(ns gi.types-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [gi.gir :as gir]
+            [gi.types :as t]))
+
+(def sample
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"Demo\" version=\"1.0\">
+    <alias name=\"Id\" c:type=\"DemoId\"><type name=\"guint32\"/></alias>
+    <enumeration name=\"Mode\" c:type=\"DemoMode\"><member name=\"a\" value=\"0\"/></enumeration>
+    <bitfield name=\"Flags\" c:type=\"DemoFlags\"><member name=\"a\" value=\"1\"/></bitfield>
+    <record name=\"Rect\" c:type=\"DemoRect\"/>
+    <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
+    <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\">
+      <method name=\"get_label\" c:identifier=\"demo_thing_get_label\">
+        <return-value transfer-ownership=\"none\"><type name=\"utf8\" c:type=\"const char*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\" c:type=\"DemoThing*\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"dup_label\" c:identifier=\"demo_thing_dup_label\">
+        <return-value transfer-ownership=\"full\"><type name=\"utf8\" c:type=\"char*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"is_ok\" c:identifier=\"demo_thing_is_ok\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"load\" c:identifier=\"demo_thing_load\" throws=\"1\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"id\"><type name=\"Id\" c:type=\"DemoId\"/></parameter>
+          <parameter name=\"mode\"><type name=\"Mode\" c:type=\"DemoMode\"/></parameter>
+          <parameter name=\"flags\"><type name=\"Flags\" c:type=\"DemoFlags\"/></parameter>
+          <parameter name=\"parent\" nullable=\"1\"><type name=\"Thing\" c:type=\"DemoThing*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"watch\" c:identifier=\"demo_thing_watch\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cb\" closure=\"1\" destroy=\"2\" scope=\"notified\"><type name=\"Func\" c:type=\"DemoFunc\"/></parameter>
+          <parameter name=\"user_data\"><type name=\"gpointer\" c:type=\"gpointer\"/></parameter>
+          <parameter name=\"notify\"><type name=\"GLib.DestroyNotify\" c:type=\"GDestroyNotify\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"set_names\" c:identifier=\"demo_thing_set_names\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"names\"><array length=\"1\" c:type=\"char**\"><type name=\"utf8\"/></array></parameter>
+          <parameter name=\"n\"><type name=\"gint\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"size\" c:identifier=\"demo_thing_size\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"w\" direction=\"out\" caller-allocates=\"0\"><type name=\"gint\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"bounds\" c:identifier=\"demo_thing_bounds\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"r\"><type name=\"Rect\" c:type=\"DemoRect\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"log\" c:identifier=\"demo_thing_log\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><parameter name=\"fmt\"><varargs/></parameter></parameters>
+      </method>
+    </class>
+  </namespace>
+</repository>")
+
+(def g   (gir/parse-string sample))
+(def reg (t/registry [g]))
+
+(defn- sig [method-name]
+  (let [m (first (filter #(= method-name (:name %)) (:methods (gir/find-type g "Thing"))))]
+    (t/signature reg "Demo" m)))
+
+(deftest basics
+  (is (= {:ffi :int :marshal :boolean}
+         (select-keys (t/describe-type reg "Demo" {:name "gboolean"}) [:ffi :marshal])))
+  (is (= :uint8  (:ffi (t/describe-type reg "Demo" {:name "guint8"}))))
+  (is (= :size_t (:ffi (t/describe-type reg "Demo" {:name "GType"}))))
+  (is (= :double (:ffi (t/describe-type reg "Demo" {:name "gdouble"}))))
+  (is (= :string (:ffi (t/describe-type reg "Demo" {:name "utf8"}))))
+  (is (= :pointer (:ffi (t/describe-type reg "Demo" {:name "gpointer"})))))
+
+(deftest named-types
+  (testing "alias resolves to its target"
+    (is (= :uint32 (:ffi (t/describe-type reg "Demo" {:name "Id"})))))
+  (testing "enum and flags"
+    (is (= [:int :enum "Demo.Mode"]
+           ((juxt :ffi :marshal :type) (t/describe-type reg "Demo" {:name "Mode"}))))
+    (is (= [:uint :flags] ((juxt :ffi :marshal) (t/describe-type reg "Demo" {:name "Flags"})))))
+  (testing "objects and records are pointers"
+    (is (= [:pointer :object "Demo.Thing"]
+           ((juxt :ffi :marshal :type) (t/describe-type reg "Demo" {:name "Thing"}))))
+    (is (= :record (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect*"})))))
+  (testing "struct by value is unsupported"
+    (is (= :unsupported (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect"})))))
+  (testing "unknown types say so"
+    (is (re-find #"unknown type Other.Widget"
+                 (:reason (t/describe-type reg "Demo" {:name "Other.Widget"}))))))
+
+(deftest return-values
+  (is (= {:ffi :string :marshal :string} (select-keys (:ret (sig "get_label")) [:ffi :marshal])))
+  (testing "transfer=full strings come back as pointers so they can be freed"
+    (is (= {:ffi :pointer :marshal :string-owned}
+           (select-keys (:ret (sig "dup_label")) [:ffi :marshal]))))
+  (is (= {:ffi :int :marshal :boolean} (select-keys (:ret (sig "is_ok")) [:ffi :marshal]))))
+
+(deftest argument-lists
+  (testing "instance first, GError** last"
+    (is (= [:pointer :uint32 :int :uint :pointer :pointer] (t/ffi-arg-types (sig "load"))))
+    (is (= :gerror (:marshal (last (:args (sig "load")))))))
+  (testing "no throws, no error arg"
+    (is (= [:pointer] (t/ffi-arg-types (sig "is_ok")))))
+  (testing "callback + user_data + destroy"
+    (let [s (sig "watch")
+          [self cb ud dn] (:args s)]
+      (is (= :callback (:marshal cb)))
+      (is (= :notified (:scope cb)))
+      (is (= {:hidden :user-data :for 0} (select-keys ud [:hidden :for])))
+      (is (= {:hidden :destroy-notify :for 0} (select-keys dn [:hidden :for])))
+      (is (= [:pointer :pointer :pointer :pointer] (t/ffi-arg-types s)))))
+  (testing "array length parameter is hidden"
+    (let [[_ names n] (:args (sig "set_names"))]
+      (is (= :array (:marshal names)))
+      (is (= {:hidden :array-length :for 0} (select-keys n [:hidden :for])))))
+  (testing "out parameters are pointers to storage"
+    (let [[_ w] (:args (sig "size"))]
+      (is (= [:pointer :out :out] [(:ffi w) (:marshal w) (:direction w)]))
+      (is (= :int (get-in w [:inner :ffi]))))))
+
+(deftest unsupported-signatures
+  (is (nil? (:unsupported (sig "load"))))
+  (is (re-find #"unknown type Other.Widget"
+               (:unsupported (t/signature reg "Demo"
+                                          {:kind :function :params [{:name "w" :direction :in
+                                                                     :type {:name "Other.Widget"}}]
+                                           :return {:type {:name "none"}}}))))
+  (is (re-find #"struct by value" (:unsupported (sig "bounds"))))
+  (is (= "varargs" (:unsupported (sig "log")))))

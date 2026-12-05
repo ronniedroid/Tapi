@@ -1,0 +1,286 @@
+(ns gi.types
+  "Maps GIR types to Jolt FFI types, plus a description of how the generated
+  wrapper has to marshal each value.
+
+  Two layers, on purpose:
+
+    :ffi      the keyword handed to jolt.ffi/defcfn (:int :pointer :string ...)
+    :marshal  what the wrapper does around the raw call
+
+  so the generator can emit `[:pointer :int]` for the defcfn and separate code
+  for turning a gboolean into true/false or wrapping a GObject pointer.
+
+  A *descriptor* looks like
+
+      {:ffi :int, :marshal :boolean}
+      {:ffi :pointer, :marshal :object, :type \"Gtk.Widget\"}
+      {:ffi :pointer, :marshal :string-owned}     ; transfer full: read, then g_free
+      {:marshal :unsupported, :reason \"...\"}
+
+  and a *signature* (see `signature`) is the descriptors for every FFI
+  argument in order, including the hidden ones (GError**, user_data,
+  destroy notify, array lengths).
+
+  Facts about Jolt's FFI that this relies on (from the native-interop docs and
+  checked in a REPL): :string returns nil for a NULL char*, :pointer returns
+  0 for NULL, and a :string argument is copied for the duration of the call.
+  Because :string returns copy, `transfer=full` strings must come back as
+  :pointer so the wrapper can free them."
+  (:require [clojure.string :as str]))
+
+;; ---------------------------------------------------------------------------
+;; Fundamental types
+
+(def ^:private basic-ffi
+  "GIR fundamental type name -> FFI keyword. Only types that need no
+  marshalling; gboolean, strings and friends are handled separately."
+  {"gint"      :int      "guint"     :uint
+   "gshort"    :short    "gushort"   :ushort
+   "glong"     :long     "gulong"    :ulong
+   "gint8"     :int8     "guint8"    :uint8
+   "gint16"    :int16    "guint16"   :uint16
+   "gint32"    :int32    "guint32"   :uint32
+   "gint64"    :int64    "guint64"   :uint64
+   "gchar"     :char     "guchar"    :uint8
+   "gfloat"    :float    "gdouble"   :double
+   "gsize"     :size_t   "gssize"    :ssize_t
+   "goffset"   :int64
+   "gintptr"   :iptr     "guintptr"  :uptr
+   "gunichar"  :uint32
+   "GType"     :size_t           ; GType is a gsize
+   "time_t"    :long     "pid_t"     :int
+   "uid_t"     :uint     "gid_t"     :uint
+   "int"       :int      "uint"      :uint
+   "long"      :long     "ulong"     :ulong
+   "short"     :short    "ushort"    :ushort
+   "char"      :char     "uchar"     :uint8
+   "float"     :float    "double"    :double
+   "size_t"    :size_t   "ssize_t"   :ssize_t
+   "int8_t"    :int8     "uint8_t"   :uint8
+   "int16_t"   :int16    "uint16_t"  :uint16
+   "int32_t"   :int32    "uint32_t"  :uint32
+   "int64_t"   :int64    "uint64_t"  :uint64})
+
+(def ^:private string-types #{"utf8" "filename"})
+(def ^:private pointer-types #{"gpointer" "gconstpointer"})
+
+(def ^:private glib-containers
+  "GLib containers: a pointer on the wire, with element handling that depends on
+  the element type. The generator treats them opaquely for now."
+  #{"GLib.List" "GLib.SList" "GLib.HashTable" "GLib.PtrArray"
+    "GLib.Array" "GLib.ByteArray" "GLib.Queue" "GLib.Tree"})
+
+;; ---------------------------------------------------------------------------
+;; Registry of known types, across namespaces
+
+(defn- register-ns [gir]
+  (let [ns-name (:name gir)
+        q       #(str ns-name "." %)]
+    (concat
+     (for [t (:classes gir)]    [(q (:name t)) {:kind :class     :c-type (:c-type t)}])
+     (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)}])
+     (for [t (:records gir)]    [(q (:name t)) {:kind :record    :c-type (:c-type t)
+                                                :disguised? (:disguised? t)}])
+     (for [t (:enums gir)]      [(q (:name t)) {:kind :enum      :c-type (:c-type t)}])
+     (for [t (:bitfields gir)]  [(q (:name t)) {:kind :bitfield  :c-type (:c-type t)}])
+     (for [t (:callbacks gir)]  [(q (:name t)) {:kind :callback  :c-type (:c-name t)}])
+     (for [t (:aliases gir)]    [(q (:name t)) {:kind :alias     :type (:type t)
+                                                :ns ns-name}]))))
+
+(defn registry
+  "Builds a lookup of every named type in the given parsed GIR namespaces:
+  \"Gtk.Button\" -> {:kind :class ...}. Pass every namespace the code you
+  generate can refer to (Gtk needs Gdk, Gsk, Gio, GObject, GLib, Pango, ...)."
+  [girs]
+  (into {} (mapcat register-ns) girs))
+
+(defn qualify
+  "GIR names are unqualified inside their own namespace (\"Widget\" in Gtk) and
+  qualified across namespaces (\"Gtk.Widget\" from Adw)."
+  [current-ns type-name]
+  (if (str/includes? type-name ".")
+    type-name
+    (str current-ns "." type-name)))
+
+;; ---------------------------------------------------------------------------
+;; Describing one type
+
+(declare describe-type)
+
+(defn- by-value?
+  "A struct or union passed by value has a C type without the trailing `*`."
+  [t]
+  (let [c (:c-type t)]
+    (and c (not (str/ends-with? c "*")))))
+
+(defn- describe-named
+  [reg current-ns t depth]
+  (let [n (:name t)]
+    (cond
+      (= n "none")                  {:ffi :void :marshal :none}
+      (= n "gboolean")              {:ffi :int :marshal :boolean}
+      (contains? string-types n)    {:ffi :string :marshal :string
+                                     :encoding (if (= n "filename") :filename :utf8)}
+      (contains? pointer-types n)   {:ffi :pointer :marshal :none}
+      (contains? basic-ffi n)       {:ffi (basic-ffi n) :marshal :none}
+
+      :else
+      (let [qn    (qualify current-ns n)
+            entry (get reg qn)]
+        (cond
+          (nil? entry)
+          {:marshal :unsupported :reason (str "unknown type " qn)}
+
+          (> depth 8)
+          {:marshal :unsupported :reason (str "alias loop at " qn)}
+
+          :else
+          (case (:kind entry)
+            :alias     (describe-type reg (:ns entry) (:type entry) (inc depth))
+            :enum      {:ffi :int  :marshal :enum  :type qn}
+            :bitfield  {:ffi :uint :marshal :flags :type qn}
+            :callback  {:ffi :pointer :marshal :callback :type qn}
+            (:class :interface)
+            {:ffi :pointer :marshal :object :type qn}
+            :record
+            (if (by-value? t)
+              {:marshal :unsupported :reason (str "struct by value: " qn)}
+              {:ffi :pointer :marshal :record :type qn})))))))
+
+(defn describe-type
+  "Descriptor for a GIR type map (as produced by gi.gir). `current-ns` is the
+  namespace the declaration appears in, for resolving unqualified names."
+  ([reg current-ns t] (describe-type reg current-ns t 0))
+  ([reg current-ns t depth]
+   (cond
+     (nil? t)
+     {:marshal :unsupported :reason "missing type"}
+
+     (:varargs? t)
+     {:marshal :unsupported :reason "varargs"}
+
+     (:array? t)
+     (let [elem (describe-type reg current-ns (:elem t) depth)]
+       (if (= :unsupported (:marshal elem))
+         elem
+         {:ffi :pointer :marshal :array :elem elem
+          :zero-terminated? (:zero-terminated? t)
+          :length-param (:length t)
+          :fixed-size (:fixed-size t)}))
+
+     (contains? glib-containers (:name t))
+     {:ffi :pointer :marshal :container :type (:name t)
+      :elem (some->> (:params t) first (describe-type reg current-ns))}
+
+     :else
+     (describe-named reg current-ns t depth))))
+
+;; ---------------------------------------------------------------------------
+;; Signatures
+
+(defn- describe-param
+  "Descriptor for one <parameter>, accounting for direction and ownership."
+  [reg current-ns p]
+  (let [inner (describe-type reg current-ns (:type p))
+        base  (assoc inner
+                     :name      (:name p)
+                     :nullable? (:nullable? p)
+                     :transfer  (:transfer p))]
+    (cond
+      (= :unsupported (:marshal inner))
+      base
+
+      (= :in (:direction p))
+      (cond-> base
+        (= :callback (:marshal inner))
+        (assoc :scope (:scope p)
+               :closure (:closure p)
+               :destroy (:destroy p))
+        ;; an array's length is another parameter; mark-hidden needs it here
+        (some? (:length-param inner))
+        (assoc :length-param (:length-param inner)))
+
+      ;; out and inout: C wants a pointer to storage for the value
+      :else
+      {:ffi :pointer :marshal :out :name (:name p)
+       :direction (:direction p)
+       :caller-allocates? (:caller-allocates? p)
+       :optional? (:optional? p)
+       :nullable? (:nullable? p)
+       :transfer (:transfer p)
+       :inner inner})))
+
+(defn- describe-return [reg current-ns r]
+  (let [inner (describe-type reg current-ns (:type r))]
+    (cond
+      (= :unsupported (:marshal inner)) inner
+
+      ;; Jolt's :string return copies and forgets the pointer. For
+      ;; transfer=full we must keep the pointer to g_free it.
+      (and (= :string (:marshal inner)) (= :full (:transfer r)))
+      (assoc inner :ffi :pointer :marshal :string-owned :nullable? (:nullable? r))
+
+      :else
+      (assoc inner :nullable? (:nullable? r) :transfer (:transfer r)))))
+
+(defn- mark-hidden
+  "GIR describes some C parameters only by reference from another one:
+  a callback's user_data (`closure`), its GDestroyNotify (`destroy`) and an
+  array's length. Those are not parameters of the Clojure function; the
+  generated wrapper fills them in. Indices count <parameter>s only, not the
+  instance parameter."
+  [args]
+  (let [hidden-by (into {}
+                        (for [[i a] (map-indexed vector args)
+                              [k what] [[:closure :user-data]
+                                        [:destroy :destroy-notify]
+                                        [:length-param :array-length]]
+                              :let [idx (get a k)]
+                              :when (some? idx)]
+                          [idx {:hidden what :for i}]))]
+    (vec (map-indexed
+          (fn [i a]
+            (if-let [h (get hidden-by i)]
+              (if (#{:user-data :destroy-notify} (:hidden h))
+                ;; always a raw pointer, whatever GIR calls its type
+                (merge {:name (:name a) :ffi :pointer :marshal :none} h)
+                (merge a h))
+              a))
+          args))))
+
+(defn signature
+  "FFI-level signature for a callable:
+
+      {:args [descriptor ...]   ; in C order: instance, params, GError**
+       :ret  descriptor
+       :unsupported nil | \"reason\"}
+
+  Hidden params carry `:hidden` (:user-data, :destroy-notify, :array-length)
+  and `:for`, the index in :params they belong to."
+  [reg current-ns callable]
+  (let [instance (when-let [i (:instance callable)]
+                   {:name (:name i) :ffi :pointer :marshal :object :instance? true
+                    :type (some-> (:type i) :name (->> (qualify current-ns)))})
+        params   (mark-hidden (mapv #(describe-param reg current-ns %) (:params callable)))
+        err      (when (:throws? callable)
+                   {:name "error" :ffi :pointer :marshal :gerror :hidden :error})
+        ret      (if-let [r (:return callable)]
+                   (describe-return reg current-ns r)
+                   {:ffi :void :marshal :none})
+        all      (cond-> []
+                   instance (conj instance)
+                   true     (into params)
+                   err      (conj err))
+        bad      (first (filter #(= :unsupported (:marshal %))
+                                (cons ret all)))]
+    {:args        all
+     :ret         ret
+     :unsupported (:reason bad)}))
+
+(defn ffi-arg-types
+  "Vector of FFI keywords for defcfn's argument list."
+  [sig]
+  (mapv :ffi (:args sig)))
+
+(defn ffi-return-type [sig]
+  (get-in sig [:ret :ffi]))
