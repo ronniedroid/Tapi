@@ -36,6 +36,9 @@
 (defn -main [& _]
   (gtk-init)
   (let [running? (atom true)]
+    ;; The window handle is not kept. That is safe: GTK's toplevel list holds
+    ;; a reference to the window, so its handle (and the close-request handler
+    ;; it owns) stays alive until the window is destroyed.
     (-> (window/make)
         (window/set-title! "Hello from clj-gi")
         (window/set-default-size! 360 200)

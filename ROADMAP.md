@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
 Status as of Gtk.Widget and inheritance. Everything under "Done"
-has tests; run them with `jolt run -m runner` (44 tests, 251 assertions) and,
+has tests; run them with `jolt run -m runner` (44 tests, 257 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -92,6 +92,9 @@ with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
 - **Not yet tested:** behaviour inside a running `g_application_run`; whether
   the queue-and-idle release holds up under load; platforms other than x86-64
   Linux.
+- **Signal cost.** Each emission looks up the handle once with
+  `own/acquire`. Cheap, but not measured on high-frequency signals
+  (motion, draw).
 - **XML.** `gi.xml` is hand-written and parses every system GIR file tried.
   `jolt-lang/xml` (libxml2-based) is an alternative: less code, one more
   native dependency. Undecided.
@@ -120,3 +123,8 @@ with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
   to be used through an alias (`gtk.widget/name`, not `:refer`).
 - Generated files are committed and carry a header saying which library they
   need under `:jolt/native`.
+- Bindings target the latest GTK and libadwaita. There is no minimum-version
+  filter: regenerate on a current system, and a function newer than the
+  running library is an unresolved symbol on older systems. Each generated
+  header records the library release it was generated against
+  (`pkg-config --modversion` of the GIR file's `<package>`).
