@@ -13,10 +13,10 @@ src/gi/xml.clj     dependency-free XML reader (Jolt has no clojure.xml)
 src/gi/gir.clj     GIR XML -> plain Clojure data           (done)
 src/gi/names.clj   gtk_window_set_title -> set-title!       (done)
 src/gi/types.clj   GIR type -> FFI type + marshalling       (done)
-src/gi/gen.clj     data -> generated .clj namespaces        (Button, Window)
+src/gi/gen.clj     data -> generated .clj namespaces; objects are handles (Button, Window)
 src/gi/core.clj    runtime: booleans, strings, GError                 (done)
 src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its handlers (done)
-src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done, not yet used by generated code)
+src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done)
 src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
 src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
 generated/         output of gi.gen, committed (gtk.button, gtk.window)
@@ -41,7 +41,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 
 ```
 jolt run -m generate Gtk Button Window      # writes generated/gtk/button.clj, window.clj
-xvfb-run -a jolt run -m it.gtk-smoke        # 19 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 22 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
@@ -64,6 +64,10 @@ generated file says which library it needs in its header comment, and
 `jolt run -m generate` prints the list.
 
 ## Ownership in one paragraph
+
+Generated functions return GObjects as handles (`gi.object/GIObject`), one
+canonical handle per object, so `identical?` works. They accept a handle or a
+raw pointer; a raw pointer is borrowed.
 
 Each object with a Clojure handle gets one GObject *toggle reference*, held by
 its canonical `GIObject`. While C owns the object too (a parent container, say)

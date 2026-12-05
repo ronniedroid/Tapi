@@ -1,8 +1,9 @@
 # clj-gi roadmap
 
-Status as of the toggle-reference ownership work. Everything under "Done" has
-tests; run them with `jolt run -m runner` (43 tests, 237 assertions) and, with
-a display, `xvfb-run -a jolt run -m it.gtk-smoke` and `it.gtk-leaks`.
+Status as of step 4 (generated code uses handles). Everything under "Done"
+has tests; run them with `jolt run -m runner` (44 tests, 249 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (22 checks) and `it.gtk-leaks`
+(10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -18,26 +19,17 @@ a display, `xvfb-run -a jolt run -m it.gtk-smoke` and `it.gtk-leaks`.
 - Ownership (`gi.object`, `gi.ownership`): toggle references, one canonical
   handle per object, main-thread release dispatcher.
 - Signals (`gi.signal`): handlers owned by the handle; exceptions never reach C.
+- Generated code uses handles: object returns go through `own/adopt`
+  (transfer=full) or `own/acquire` (transfer=none, sinks floating
+  constructor results), object arguments through `obj/ptr` (a handle or a
+  borrowed raw pointer), transfer=full arguments pass `(own/ref! x)`, and
+  signal handlers receive handles. Classes rooted at a fundamental type other
+  than GObject (ParamSpec, Gdk events, Gsk render nodes, Gtk expressions) are
+  marked `:fundamental` and stay raw pointers.
 
-## Next: step 4, teach the generator about handles
+## Next: `Gtk.Widget` and inheritance
 
-Generated code still returns and accepts raw pointers. The ownership layer is
-tested but unused by it.
-
-1. **Object returns.** Wrap with `own/adopt` when the GIR return has
-   `transfer=full`, with `own/acquire` when `transfer=none`. Nullable returns
-   already map NULL to nil (both functions return nil for NULL).
-2. **Object arguments.** Unwrap with `obj/ptr`, so a handle or a raw pointer
-   both work. A raw pointer is borrowed.
-3. **Transfer-full arguments.** Pass `(own/ref! x)`: C consumes that reference
-   and the handle keeps its own.
-4. **Signal handlers.** Pass handles, not raw pointers, for object arguments
-   (`acquire`; costs one canonical-handle lookup per object argument).
-5. **Constructors.** Floating widgets come back `transfer=none`, so they go
-   through `acquire`, which sinks the floating reference.
-6. Update `gi.gen` tests, regenerate Button and Window, rerun the GTK checks.
-
-Then generate **`Gtk.Widget`** and decide how inheritance is exposed. The
+Generate **`Gtk.Widget`** and decide how inheritance is exposed. The
 open question is whether `gtk.button` re-exports widget functions, or callers
 use `gtk.widget/show!` on a button handle. `gi.gir/parent-chain` already gives
 the ancestry; interfaces (`Gtk.Buildable`, `Gtk.Actionable`) need the same
@@ -59,6 +51,12 @@ treatment.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has
   `layout`, which may make them possible.
 - **`inout` parameters:** rejected for now.
+- **Non-GObject fundamental types** (`GParamSpec`, `GdkEvent`,
+  `GskRenderNode`, `GtkExpression`): passed as raw pointers with no lifetime
+  management. They need handles that use their own ref/unref functions
+  (`glib:ref-func` in the GIR).
+- **Objects returned from signal handlers** are passed back as borrowed
+  pointers; a signal whose return is transfer=full would need `own/ref!`.
 - **Adw:** `Adw.Application`, `ToolbarView`, `HeaderBar`, `StatusPage`,
   `Toast`, `ToastOverlay`, enough to run the toast example.
 - **Namespace-level generation:** constants, enum definitions, free functions,
