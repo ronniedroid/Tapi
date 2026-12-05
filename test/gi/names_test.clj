@@ -1,0 +1,80 @@
+(ns gi.names-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [gi.names :as n]))
+
+(deftest camel->kebab
+  (is (= "window" (n/camel->kebab "Window")))
+  (is (= "toolbar-view" (n/camel->kebab "ToolbarView")))
+  (is (= "gl-area" (n/camel->kebab "GLArea")))
+  (is (= "svg-image" (n/camel->kebab "SVGImage")))
+  (is (= "css-provider" (n/camel->kebab "CssProvider")))
+  (is (= "x11-surface" (n/camel->kebab "X11Surface"))))
+
+(deftest type-ns
+  (is (= "adw.toolbar-view" (n/type-ns "Adw" "ToolbarView")))
+  (is (= "gobject.object" (n/type-ns "GObject" "Object"))))
+
+(defn- p [dir] {:name "p" :direction dir})
+
+(defn- c [kind name & [{:keys [params ret] :or {ret "none"}}]]
+  {:kind kind :name name :c-name (str "x_" name)
+   :params (or params [])
+   :return {:type {:name ret}}})
+
+(deftest constructors
+  (is (= "make"            (n/base-name (c :constructor "new" {:ret "Widget"}))))
+  (is (= "make-with-label" (n/base-name (c :constructor "new_with_label" {:ret "Widget"}))))
+  (is (= "from-string"     (n/base-name (c :constructor "from_string" {:ret "Widget"})))))
+
+(deftest getters
+  (is (= "title"  (n/base-name (c :method "get_title" {:ret "utf8"}))))
+  (is (= "child"  (n/base-name (c :method "get_child" {:ret "Widget"}))))
+  (testing "getters with arguments keep their verb"
+    (is (= "get-row-at-index"
+           (n/base-name (c :method "get_row_at_index"
+                           {:ret "Widget" :params [(p :in)]}))))))
+
+(deftest predicates
+  (is (= "visible?"     (n/base-name (c :method "is_visible" {:ret "gboolean"}))))
+  (is (= "can-shrink?"  (n/base-name (c :method "get_can_shrink" {:ret "gboolean"}))))
+  (is (= "has-frame?"   (n/base-name (c :method "get_has_frame" {:ret "gboolean"}))))
+  (is (= "has-focus?"   (n/base-name (c :method "has_focus" {:ret "gboolean"}))))
+  (is (= "can-focus?"   (n/base-name (c :method "can_focus" {:ret "gboolean"}))))
+  (testing "is_x with arguments is still a predicate"
+    (is (= "ancestor?"
+           (n/base-name (c :method "is_ancestor" {:ret "gboolean" :params [(p :in)]}))))))
+
+(deftest commands
+  (is (= "set-title!"    (n/base-name (c :method "set_title" {:params [(p :in)]}))))
+  (is (= "add-top-bar!"  (n/base-name (c :method "add_top_bar" {:params [(p :in)]}))))
+  (is (= "present!"      (n/base-name (c :method "present"))))
+  (is (= "init!"         (n/base-name (c :function "init")))))
+
+(deftest undecorated
+  (testing "returns a value and has effects: no ! or ?"
+    (is (= "grab-focus"  (n/base-name (c :method "grab_focus" {:ret "gboolean"}))))
+    (is (= "set-focus-child"
+           (n/base-name (c :method "set_focus_child" {:ret "gboolean" :params [(p :in)]})))))
+  (testing "returns data through out-params: not a command"
+    (is (= "get-size-request"
+           (n/base-name (c :method "get_size_request"
+                           {:params [(p :out) (p :out)]}))))))
+
+(deftest assign-names-collisions
+  (testing "get_foo vs foo"
+    (let [m (n/assign-names [(c :method "get_foo" {:ret "utf8"})
+                             (c :method "foo" {:ret "utf8"})
+                             (c :method "set_bar" {:params [(p :in)]})])]
+      (is (= "get-foo"  (m "x_get_foo")))
+      (is (= "foo"      (m "x_foo")))
+      (is (= "set-bar!" (m "x_set_bar")))))
+  (testing "get_visible and is_visible both want visible?"
+    (let [m (n/assign-names [(c :method "get_visible" {:ret "gboolean"})
+                             (c :method "is_visible" {:ret "gboolean"})])]
+      (is (= "get-visible" (m "x_get_visible")))
+      (is (= "is-visible"  (m "x_is_visible"))))))
+
+(deftest core-clash
+  (is (n/core-clash? "name"))
+  (is (n/core-clash? "type"))
+  (is (not (n/core-clash? "label"))))
