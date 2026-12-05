@@ -1,0 +1,50 @@
+(ns generate
+  "Generate binding namespaces into ./generated.
+
+      jolt run -m generate Gtk Button Window
+
+  First argument is the GIR namespace, the rest are type names."
+  (:require [gi.gir :as gir]
+            [gi.gen :as gen]
+            [gi.names :as names]
+            [gi.types :as types]
+            [clojure.string :as str]
+            [jolt.ffi :as ffi]))
+
+(def dirs ["/usr/share/gir-1.0/" "/usr/lib/x86_64-linux-gnu/gir-1.0/"])
+
+(def dependencies
+  ["GLib-2.0" "GObject-2.0" "Gio-2.0" "GModule-2.0" "cairo-1.0" "Graphene-1.0"
+   "HarfBuzz-0.0" "Pango-1.0" "GdkPixbuf-2.0" "Gdk-4.0" "Gsk-4.0" "Gtk-4.0" "Adw-1"])
+
+(defn- load-gir [n]
+  (some (fn [d] (try (gir/parse-file (str d n ".gir")) (catch Exception _ nil))) dirs))
+
+(ffi/defcfn ^:private c-mkdir "mkdir" [:string :int] :int)
+
+(defn- mkdir-p!
+  "Creates each directory along `dir`; existing ones are fine."
+  [dir]
+  (reduce (fn [acc seg]
+            (let [p (if acc (str acc "/" seg) seg)]
+              (c-mkdir p 0755)
+              p))
+          nil
+          (remove str/blank? (str/split dir #"/"))))
+
+(defn- write-file! [path text]
+  (mkdir-p! (subs path 0 (str/last-index-of path "/")))
+  (spit path text))
+
+(defn -main [ns-name & type-names]
+  (let [girs (keep load-gir dependencies)
+        reg  (types/registry girs)
+        g    (first (filter #(= ns-name (:name %)) girs))]
+    (doseq [tn type-names]
+      (let [target (str "generated/"
+                        (str/replace (names/type-ns ns-name tn) "." "/")
+                        ".clj")
+            src    (gen/type-source g reg tn {})]
+        (write-file! target (str src "\n"))
+        (println "wrote" target)))
+    (println "\nDeclare in deps.edn :jolt/native:" (:shared-libraries g))))

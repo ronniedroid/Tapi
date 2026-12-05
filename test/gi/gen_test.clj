@@ -1,0 +1,101 @@
+(ns gi.gen-test
+  (:require [clojure.test :refer [deftest is testing]]
+            [clojure.string :as str]
+            [gi.gir :as gir]
+            [gi.gen :as gen]
+            [gi.types :as types]))
+
+(def sample
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"Demo\" version=\"1.0\" shared-library=\"libdemo.so.1\">
+    <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\">
+      <constructor name=\"new\" c:identifier=\"demo_thing_new\">
+        <return-value><type name=\"Thing\" c:type=\"DemoThing*\"/></return-value>
+      </constructor>
+      <method name=\"set_title\" c:identifier=\"demo_thing_set_title\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"title\" nullable=\"1\"><type name=\"utf8\" c:type=\"const char*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"is_ok\" c:identifier=\"demo_thing_is_ok\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"get_size\" c:identifier=\"demo_thing_get_size\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"w\" direction=\"out\" caller-allocates=\"0\"><type name=\"gint\"/></parameter>
+          <parameter name=\"h\" direction=\"out\" caller-allocates=\"0\"><type name=\"gint\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"load\" c:identifier=\"demo_thing_load\" throws=\"1\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"dup_name\" c:identifier=\"demo_thing_dup_name\">
+        <return-value transfer-ownership=\"full\"><type name=\"utf8\" c:type=\"char*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"each\" c:identifier=\"demo_thing_each\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cb\" closure=\"1\"><type name=\"Func\" c:type=\"DemoFunc\"/></parameter>
+          <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+        </parameters>
+      </method>
+      <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
+    </class>
+    <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
+  </namespace>
+</repository>")
+
+(def g   (gir/parse-string sample))
+(def reg (types/registry [g]))
+(def src (gen/type-source g reg "Thing" {}))
+
+(defn- has? [s] (str/includes? src s))
+
+(deftest output-is-valid-clojure
+  (let [rdr (java.io.PushbackReader. (java.io.StringReader. src))]
+    (is (seq (loop [forms []]
+               (let [f (read {:eof ::eof} rdr)]
+                 (if (= ::eof f) forms (recur (conj forms f)))))))))
+
+(deftest header-and-ns
+  (is (has? "(ns demo.thing"))
+  (is (has? ";; Needs libdemo.so.1 declared under :jolt/native in deps.edn."))
+  (is (not (has? "load-library!")))
+  (is (has? "GENERATED")))
+
+(deftest wrappers
+  (testing "constructor"
+    (is (has? "(defn make\n"))
+    (is (has? "(ffi/defcfn ^:private c-demo-thing-new \"demo_thing_new\" [] :pointer)")))
+  (testing "command returns self; nullable string goes through call-with-cstring"
+    (is (has? "(defn set-title!"))
+    (is (has? "(gi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title self title-p)))"))
+    (is (has? "[:pointer :pointer] :void)")))
+  (testing "predicate converts the gboolean"
+    (is (has? "(defn ok?"))
+    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok self))")))
+  (testing "out-params become a returned vector"
+    (is (has? "(defn get-size"))
+    (is (has? "[(ffi/read w-out :int) (ffi/read h-out :int)]"))
+    (is (has? "(ffi/free w-out)")))
+  (testing "GError is checked and its slot freed"
+    (is (has? "(gi/check-error! err)"))
+    (is (has? "(ffi/free err)")))
+  (testing "owned strings are read then freed"
+    (is (has? "(gi/take-string (c-demo-thing-dup-name self))")))
+  (testing "signals"
+    (is (has? "(defn connect-changed!"))
+    (is (has? "(signal/connect! self \"changed\""))))
+
+(deftest skips-are-reported
+  (is (has? ";; Skipped (not generated yet):"))
+  (is (has? ";;   demo_thing_each -- marshalling not implemented: callback"))
+  (is (not (has? "(defn each"))))

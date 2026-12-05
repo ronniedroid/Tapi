@@ -1,0 +1,290 @@
+(ns gi.gen
+  "Turns parsed GIR into Clojure source: one namespace per GObject type.
+
+  For each callable we emit
+
+      (ffi/defcfn ^:private c-gtk-button-set-label \"gtk_button_set_label\" [:pointer :string] :void)
+
+      (defn set-label! \"doc\" [self label]
+        (c-gtk-button-set-label self label)
+        self)
+
+  The raw `defcfn` is private; the public `defn` does the marshalling decided
+  by gi.types (booleans, nullable pointers, owned strings, out-params,
+  GError). Callables whose signature needs marshalling we don't have yet
+  (callbacks, arrays, GLib containers) are skipped and listed in a comment at
+  the end of the file, so nothing disappears silently.
+
+  Conventions:
+    * a command (returns nothing) returns its first argument, so calls chain
+      with `->`
+    * out-parameters become return values: one is returned bare, several as a
+      vector, after the function's own return value if it has one
+    * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}"
+  (:require [gi.gir :as gir]
+            [gi.names :as names]
+            [gi.types :as types]
+            [clojure.string :as str]))
+
+(def ^:private supported-marshals
+  #{:none :boolean :string :string-owned :object :record :enum :flags :out :gerror})
+
+(def ^:private supported-out-inner
+  #{:none :boolean :enum :flags :object :record})
+
+(def ^:private supported-signal-marshals
+  #{:none :boolean :string :object :record :enum :flags})
+
+;; ---------------------------------------------------------------------------
+;; Small helpers
+
+(defn- indent [n lines]
+  (let [pad (apply str (repeat n " "))]
+    (map #(if (str/blank? %) % (str pad %)) lines)))
+
+(defn- join-lines [lines] (str/join "\n" lines))
+
+(defn- escape-doc [s]
+  (-> s (str/replace "\\" "\\\\") (str/replace "\"" "\\\"")))
+
+(def ^:private reserved-locals #{"self" "ret" "err" "f" "_"})
+
+(defn- local-name
+  "Clojure local for a GIR parameter name."
+  [s]
+  (let [k (names/snake->kebab s)]
+    (if (reserved-locals k) (str k "*") k)))
+
+(defn- cfn-name [c-name]
+  (str "c-" (names/snake->kebab c-name)))
+
+(defn- nullable-string-arg? [a]
+  (and (= :string (:marshal a)) (:nullable? a)))
+
+(defn- ffi-type-of [a]
+  (if (nullable-string-arg? a) :pointer (:ffi a)))
+
+(defn- type-label [t]
+  (cond (nil? t) "?"
+        (:varargs? t) "..."
+        (:array? t) (str (type-label (:elem t)) "[]")
+        :else (:name t)))
+
+;; ---------------------------------------------------------------------------
+;; Skip decisions
+
+(defn- unsupported-reason
+  "Why this signature can't be emitted yet, or nil."
+  [sig]
+  (or (:unsupported sig)
+      (when-let [a (first (filter #(not (supported-marshals (:marshal %)))
+                                  (cons (:ret sig) (:args sig))))]
+        (str "marshalling not implemented: " (name (:marshal a))))
+      (when-let [a (first (filter #(and (= :out (:marshal %))
+                                        (or (= :inout (:direction %))
+                                            (not (supported-out-inner
+                                                  (get-in % [:inner :marshal])))))
+                                  (:args sig)))]
+        (str "out parameter not supported: " (:name a)))))
+
+;; ---------------------------------------------------------------------------
+;; Expressions
+
+(defn- arg-expr
+  "Expression for passing parameter `sym` to the C function."
+  [a sym]
+  (case (:marshal a)
+    :boolean (str "(gi/->gboolean " sym ")")
+    (:object :record) (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    sym))
+
+(defn- convert-expr
+  "Expression converting a raw C value `expr` described by `d`."
+  [d expr]
+  (case (:marshal d)
+    :boolean      (str "(gi/gboolean->bool " expr ")")
+    :string-owned (str "(gi/take-string " expr ")")
+    (:object :record) (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    expr))
+
+;; ---------------------------------------------------------------------------
+;; One callable
+
+(defn- doc-string [callable sig]
+  (let [params (map (fn [p] (str (:name p) ": " (type-label (:type p)))) (:params callable))
+        ret    (type-label (get-in callable [:return :type]))]
+    (escape-doc
+     (str (:c-name callable) "\n\n  ("
+          (str/join ", " (concat (when (:instance callable) ["self"]) params))
+          ") -> " ret
+          (when (:deprecated? callable) "\n\n  Deprecated.")))))
+
+(defn- emit-callable
+  "Returns {:cfn string :defn string :name string} or {:skipped reason}."
+  [reg current-ns callable clj-name]
+  (let [sig    (types/signature reg current-ns callable)
+        reason (unsupported-reason sig)]
+    (if reason
+      {:skipped reason :name clj-name :c-name (:c-name callable)}
+      (let [args      (:args sig)
+            ;; classify C arguments in order
+            instance  (first (filter :instance? args))
+            ins       (remove #(or (:instance? %) (= :out (:marshal %))
+                                   (= :gerror (:marshal %))) args)
+            outs      (filter #(= :out (:marshal %)) args)
+            err?      (some #(= :gerror (:marshal %)) args)
+            ret       (:ret sig)
+            void?     (= :void (:ffi ret))
+            ;; Clojure-side parameter symbols
+            sym-of    (into {} (map (fn [a] [a (local-name (:name a))]) ins))
+            params    (vec (concat (when instance ["self"]) (map sym-of ins)))
+            out-sym   (fn [a] (str (local-name (:name a)) "-out"))
+            ;; the C call
+            c-args    (map (fn [a]
+                             (cond
+                               (:instance? a) "self"
+                               (= :gerror (:marshal a)) "err"
+                               (= :out (:marshal a)) (out-sym a)
+                               (nullable-string-arg? a) (str (sym-of a) "-p")
+                               :else (arg-expr a (sym-of a))))
+                           args)
+            cfn       (cfn-name (:c-name callable))
+            call      (str "(" cfn (apply str (map #(str " " %) c-args)) ")")
+            ;; wrap nullable string args: (gi/call-with-cstring s (fn [s-p] ...))
+            wrap      (fn [expr]
+                        (reduce (fn [e a]
+                                  (str "(gi/call-with-cstring " (sym-of a)
+                                       " (fn [" (sym-of a) "-p] " e "))"))
+                                expr
+                                (reverse (filter nullable-string-arg? ins))))
+            call*     (wrap call)
+            ;; results
+            read-out  (fn [a]
+                        (convert-expr (assoc (:inner a) :nullable? (:nullable? a))
+                                      (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")")))
+            out-vals  (map read-out outs)
+            ret-val   (when-not void? (convert-expr ret "%RET%"))
+            vals      (concat (when ret-val [ret-val]) out-vals)
+            command?  (and void? (empty? outs))
+            result    (cond
+                        command?          (if instance "self" "nil")
+                        (= 1 (count vals)) (first vals)
+                        :else              (str "[" (str/join " " vals) "]"))
+            slots     (concat (map (fn [a] [(out-sym a) (str "(ffi/alloc " (:ffi (:inner a)) ")")]) outs)
+                              (when err? [["err" "(ffi/alloc :pointer)"]]))
+            body
+            (cond
+              ;; common case: just call, convert (or return self)
+              (and (empty? slots) command?)
+              [call* result]
+
+              ;; no slots: inline the call where the raw value is used
+              (empty? slots)
+              [(str/replace result "%RET%" call*)]
+
+              :else
+              (let [slot-lines (map (fn [[s e]] (str s " " e)) slots)
+                    free-lines (map (fn [[s _]] (str "(ffi/free " s ")")) slots)
+                    bind-lines (concat [(str "(let [" (first slot-lines))]
+                                       (map #(str "      " %) (rest slot-lines)))
+                    bind-lines (concat (butlast bind-lines)
+                                       [(str (last bind-lines) "]")])
+                    free-lines (concat [(str "      " (first free-lines))]
+                                       (map #(str "      " %) (rest free-lines)))
+                    free-lines (concat (butlast free-lines)
+                                       [(str (last free-lines) ")))")])]
+                (concat
+                 bind-lines
+                 ["  (try"
+                  (str "    (let [" (if void? "_" "ret") " " call* "]")]
+                 (when err? ["      (gi/check-error! err)"])
+                 [(str "      " (str/replace result "%RET%" "ret") ")")
+                  "    (finally"]
+                 free-lines)))
+            defn-src
+            (join-lines
+             (concat
+              [(str "(defn " clj-name)
+               (str "  \"" (doc-string callable sig) "\"")
+               (str "  [" (str/join " " params) "]")]
+              (indent 2 body)
+              [")"]))
+            ;; closing paren goes on the last body line
+            defn-src  (str/replace defn-src #"\n\)$" ")")
+            cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
+                           (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
+        {:name clj-name :cfn cfn-src :defn defn-src}))))
+
+;; ---------------------------------------------------------------------------
+;; Signals
+
+(defn- emit-signal [reg current-ns signal]
+  (let [sig    (types/signature reg current-ns signal)
+        bad    (or (:unsupported sig)
+                   (when-let [a (first (filter #(not (supported-signal-marshals (:marshal %)))
+                                               (cons (:ret sig) (:args sig))))]
+                     (str "signal marshalling not implemented: " (name (:marshal a)))))
+        nm     (str "connect-" (names/snake->kebab (:name signal)) "!")]
+    (if bad
+      {:skipped bad :name nm}
+      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a) "}"))]
+        {:name nm
+         :defn
+         (join-lines
+          [(str "(defn " nm)
+           (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
+                "  instance" (when (seq (:args sig)) " followed by the signal's arguments")
+                ". Returns the handler id.\"")
+           "  [self f]"
+           (str "  (signal/connect! self \"" (:name signal) "\"")
+           (str "                   {:args [" (str/join " " (map descr (:args sig))) "]")
+           (str "                    :ret " (descr (:ret sig)) "}")
+           "                   f))"])}))))
+
+;; ---------------------------------------------------------------------------
+;; One type -> one namespace
+
+(defn- skip-callable? [c skip-deprecated?]
+  (or (not (gir/usable? c))
+      (and skip-deprecated? (:deprecated? c))))
+
+(defn type-source
+  "Source text for the namespace of one GIR type. `gir-ns` is the parsed
+  namespace map, `reg` the type registry (see gi.types/registry)."
+  [gir-ns reg type-name {:keys [skip-deprecated?] :or {skip-deprecated? true}}]
+  (let [t         (gir/find-type gir-ns type-name)
+        _         (when-not t (throw (ex-info (str "No such type " type-name) {})))
+        current   (:name gir-ns)
+        ns-name   (names/type-ns current type-name)
+        callables (remove #(skip-callable? % skip-deprecated?)
+                          (concat (:constructors t) (:methods t) (:functions t)))
+        nm        (names/assign-names callables)
+        emitted   (map #(emit-callable reg current % (nm (:c-name %))) callables)
+        signals   (map #(emit-signal reg current %) (:signals t))
+        ok        (remove :skipped (concat emitted signals))
+        skipped   (filter :skipped (concat emitted signals))
+        clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
+        libs      (:shared-libraries gir-ns)
+        needs-signal? (some #(str/starts-with? (:name %) "connect-") ok)]
+    (str/join
+     "\n"
+     (concat
+      [(str ";; GENERATED by gi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
+       (str ";; Needs " (str/join ", " libs) " declared under :jolt/native in deps.edn.")
+       ""
+       (str "(ns " ns-name)
+       (str "  \"" (escape-doc (str current "." type-name " (" (:c-type t) ")"
+                                  (when (:parent t) (str ", parent " (:parent t)))))
+            "\"")
+       (str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
+       (str "  (:require [jolt.ffi :as ffi]")
+       (str "            [gi.core :as gi]" (if needs-signal? "" "))"))]
+      (when needs-signal? ["            [gi.signal :as signal]))"])
+      [""]
+      (for [e ok :when (:cfn e)] (:cfn e))
+      [""]
+      (for [e ok] (str (:defn e) "\n"))
+      (when (seq skipped)
+        (concat [";; Skipped (not generated yet):"]
+                (for [s skipped]
+                  (str ";;   " (or (:c-name s) (:name s)) " -- " (:skipped s)))))))))
