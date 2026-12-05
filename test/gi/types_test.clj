@@ -11,6 +11,8 @@
     <bitfield name=\"Flags\" c:type=\"DemoFlags\"><member name=\"a\" value=\"1\"/></bitfield>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
+    <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
+    <class name=\"TextNode\" c:type=\"DemoTextNode\" parent=\"Node\"/>
     <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\">
       <method name=\"get_label\" c:identifier=\"demo_thing_get_label\">
         <return-value transfer-ownership=\"none\"><type name=\"utf8\" c:type=\"const char*\"/></return-value>
@@ -100,6 +102,11 @@
     (is (= [:pointer :object "Demo.Thing"]
            ((juxt :ffi :marshal :type) (t/describe-type reg "Demo" {:name "Thing"}))))
     (is (= :record (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect*"})))))
+  (testing "classes rooted at another fundamental type are not GObjects"
+    (is (t/gobject-class? reg "Demo.Thing"))
+    (is (not (t/gobject-class? reg "Demo.Node")))
+    (is (not (t/gobject-class? reg "Demo.TextNode")))
+    (is (= :fundamental (:marshal (t/describe-type reg "Demo" {:name "TextNode"})))))
   (testing "struct by value is unsupported"
     (is (= :unsupported (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect"})))))
   (testing "unknown types say so"

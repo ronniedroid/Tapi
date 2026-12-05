@@ -185,6 +185,7 @@
      :type-struct     (:glib:type-struct a)
      :abstract?       (flag el :abstract)
      :final?          (flag el :final)
+     :fundamental?    (flag el :glib:fundamental)
      :deprecated?     (flag el :deprecated)
      :implements      (mapv (comp :name attrs) (children el :implements))
      :prerequisites   (mapv (comp :name attrs) (children el :prerequisite))

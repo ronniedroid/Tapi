@@ -14,6 +14,7 @@
 
       {:ffi :int, :marshal :boolean}
       {:ffi :pointer, :marshal :object, :type \"Gtk.Widget\"}
+      {:ffi :pointer, :marshal :fundamental, :type \"Gdk.Event\"} ; not a GObject
       {:ffi :pointer, :marshal :string-owned}     ; transfer full: read, then g_free
       {:marshal :unsupported, :reason \"...\"}
 
@@ -73,11 +74,21 @@
 ;; ---------------------------------------------------------------------------
 ;; Registry of known types, across namespaces
 
+(defn qualify
+  "GIR names are unqualified inside their own namespace (\"Widget\" in Gtk) and
+  qualified across namespaces (\"Gtk.Widget\" from Adw)."
+  [current-ns type-name]
+  (if (str/includes? type-name ".")
+    type-name
+    (str current-ns "." type-name)))
+
 (defn- register-ns [gir]
   (let [ns-name (:name gir)
         q       #(str ns-name "." %)]
     (concat
-     (for [t (:classes gir)]    [(q (:name t)) {:kind :class     :c-type (:c-type t)}])
+     (for [t (:classes gir)]    [(q (:name t)) {:kind :class     :c-type (:c-type t)
+                                                :parent (some->> (:parent t) (qualify ns-name))
+                                                :fundamental? (:fundamental? t)}])
      (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)}])
      (for [t (:records gir)]    [(q (:name t)) {:kind :record    :c-type (:c-type t)
                                                 :disguised? (:disguised? t)}])
@@ -94,18 +105,26 @@
   [girs]
   (into {} (mapcat register-ns) girs))
 
-(defn qualify
-  "GIR names are unqualified inside their own namespace (\"Widget\" in Gtk) and
-  qualified across namespaces (\"Gtk.Widget\" from Adw)."
-  [current-ns type-name]
-  (if (str/includes? type-name ".")
-    type-name
-    (str current-ns "." type-name)))
-
 ;; ---------------------------------------------------------------------------
 ;; Describing one type
 
 (declare describe-type)
+
+(defn gobject-class?
+  "True when class `qn` derives from GObject.Object, so the ownership layer can
+  manage it. Some classes are rooted at another fundamental type instead
+  (GParamSpec, GdkEvent, GskRenderNode, GtkExpression): they have their own
+  ref functions, and g_object_ref on them would crash. A parent outside the
+  registry is assumed to be a GObject, the common case."
+  [reg qn]
+  (loop [n qn, seen #{}]
+    (let [e (get reg n)]
+      (cond
+        (= n "GObject.Object") true
+        (or (nil? e) (seen n))  true
+        (:fundamental? e)       false
+        (nil? (:parent e))      true
+        :else (recur (:parent e) (conj seen n))))))
 
 (defn- by-value?
   "A struct or union passed by value has a C type without the trailing `*`."
@@ -140,7 +159,11 @@
             :enum      {:ffi :int  :marshal :enum  :type qn}
             :bitfield  {:ffi :uint :marshal :flags :type qn}
             :callback  {:ffi :pointer :marshal :callback :type qn}
-            (:class :interface)
+            :class
+            (if (gobject-class? reg qn)
+              {:ffi :pointer :marshal :object :type qn}
+              {:ffi :pointer :marshal :fundamental :type qn})
+            :interface
             {:ffi :pointer :marshal :object :type qn}
             :record
             (if (by-value? t)
