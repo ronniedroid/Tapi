@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of step 4 (generated code uses handles). Everything under "Done"
-has tests; run them with `jolt run -m runner` (44 tests, 249 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (22 checks) and `it.gtk-leaks`
+Status as of Gtk.Widget and inheritance. Everything under "Done"
+has tests; run them with `jolt run -m runner` (44 tests, 251 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -12,8 +12,8 @@ with a display, `jolt run -m it.gtk-smoke` (22 checks) and `it.gtk-leaks`
   `verb!` for commands, `make` for constructors, plain kebab-case otherwise.
 - Type descriptors and FFI signatures (`gi.types`): 99%+ of Gtk, Adw and Gio
   callables are expressible. "Expressible" is not "marshalled".
-- Generator (`gi.gen`) for one type per namespace; Button and Window are
-  generated and committed under `generated/`. Unsupported marshalling is
+- Generator (`gi.gen`) for one type per namespace; Button, Window and Widget
+  are generated and committed under `generated/`. Unsupported marshalling is
   skipped and listed at the end of each file.
 - Native libraries come from `deps.edn` under `:jolt/native`.
 - Ownership (`gi.object`, `gi.ownership`): toggle references, one canonical
@@ -27,13 +27,22 @@ with a display, `jolt run -m it.gtk-smoke` (22 checks) and `it.gtk-leaks`
   than GObject (ParamSpec, Gdk events, Gsk render nodes, Gtk expressions) are
   marked `:fundamental` and stay raw pointers.
 
-## Next: `Gtk.Widget` and inheritance
+- Inheritance: functions are not re-exported. A parent type's functions are
+  called on the child's handle (`(widget/set-visible! button true)`), and
+  chains can mix namespaces. Checked against real GTK, including signals
+  from `gtk.widget` on a button and interface returns (`widget/root`).
 
-Generate **`Gtk.Widget`** and decide how inheritance is exposed. The
-open question is whether `gtk.button` re-exports widget functions, or callers
-use `gtk.widget/show!` on a button handle. `gi.gir/parent-chain` already gives
-the ancestry; interfaces (`Gtk.Buildable`, `Gtk.Actionable`) need the same
-treatment.
+## Next: interfaces and the rest of the type tree
+
+- Generate the interfaces Widget implements (`Gtk.Accessible`,
+  `Gtk.Buildable`, `Gtk.ConstraintTarget`) and the ones Button and Window add
+  (`Gtk.Actionable`, `Gtk.Native`, `Gtk.Root`, `Gtk.ShortcutManager`). They
+  are called the same way, on any implementing handle.
+- `GObject.Object` itself (`g_object_*`: notify, data, bindings), probably
+  hand-written in part, since GObject's GIR is mostly fundamental machinery.
+- Optional: a dev check that a handle's type really is (or implements) the
+  namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
+  call into an exception instead of a GTK critical.
 
 ## After that
 
@@ -50,6 +59,9 @@ treatment.
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has
   `layout`, which may make them possible.
+- **Caller-allocated out parameters** (`gtk_widget_compute_bounds`,
+  `get_color`, `get_preferred_size`, ...): skipped, because they need the
+  struct's size; same fix as struct by value.
 - **`inout` parameters:** rejected for now.
 - **Non-GObject fundamental types** (`GParamSpec`, `GdkEvent`,
   `GskRenderNode`, `GtkExpression`): passed as raw pointers with no lifetime
@@ -85,6 +97,9 @@ treatment.
 - **`filename` strings** are treated as UTF-8; GLib filename encoding can differ.
 - **GError layout** is read at fixed offsets (stable public ABI, but could be
   derived from a layout).
+- **Deprecated callables are skipped**, so `widget/show!` and `hide!` (GTK
+  4.10) do not exist; use `set-visible!`. Should deprecated ones be
+  generated behind a flag?
 - **Relationship to glimmer / glimmer-gtk / glitter.** They appear to
   hand-write their own GTK bindings and add reactive UI on top. clj-gi aims to
   be the broad, generated low-level layer underneath; not yet verified against
@@ -98,6 +113,8 @@ treatment.
 - Commands return their first argument, so calls chain with `->`.
 - Out-parameters become return values (one bare, several as a vector).
 - `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
+- Inherited functions are called through their own namespace on the child's
+  handle; nothing is re-exported.
 - Generated namespaces exclude `clojure.core` names they shadow and are meant
   to be used through an alias (`gtk.widget/name`, not `:refer`).
 - Generated files are committed and carry a header saying which library they

@@ -19,7 +19,7 @@ src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its 
 src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done)
 src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
 src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
-generated/         output of gi.gen, committed (gtk.button, gtk.window)
+generated/         output of gi.gen, committed (gtk.button, gtk.window, gtk.widget)
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
 test/              clojure.test suites; test/it/ needs a display
@@ -40,21 +40,25 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ## Generate and use
 
 ```
-jolt run -m generate Gtk Button Window      # writes generated/gtk/button.clj, window.clj
-xvfb-run -a jolt run -m it.gtk-smoke        # 22 checks against real GTK
+jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
+xvfb-run -a jolt run -m it.gtk-smoke        # 32 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
 ```clojure
-(require '[gtk.button :as button] '[gtk.window :as window])
+(require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window])
 
 (-> (window/make)
     (window/set-title! "Hello")
     (window/set-default-size! 640 480)
     (window/set-child! (doto (button/make-with-label "Click me")
+                         (widget/add-css-class! "suggested-action")   ; Widget function on a Button
                          (button/connect-clicked! (fn [self] (println "clicked!")))))
     (window/present!))
 ```
+
+Inherited functions are not re-exported: call a parent type's namespace on the
+child's handle (`widget/add-css-class!` on a button above).
 
 ## Native libraries
 
