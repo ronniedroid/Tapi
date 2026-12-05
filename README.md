@@ -22,6 +22,7 @@ src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not
 generated/         output of gi.gen, committed (gtk.button, gtk.window, gtk.widget)
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
+examples/hello.clj a window with a button, using the generated bindings
 test/              clojure.test suites; test/it/ needs a display
 ```
 
@@ -40,6 +41,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ## Generate and use
 
 ```
+jolt run -m hello                           # examples/hello.clj: a window with a button
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 xvfb-run -a jolt run -m it.gtk-smoke        # 32 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)

@@ -1,4 +1,4 @@
-{:paths ["src" "generated" "dev" "test"]
+{:paths ["src" "generated" "dev" "test" "examples"]
 
  ;; Jolt loads these at startup, before any namespace is required, so the
  ;; bindings resolve their C symbols. Add the library of any namespace you
