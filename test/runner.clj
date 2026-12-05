@@ -1,0 +1,14 @@
+(ns runner
+  "jolt run -m runner"
+  (:require [clojure.test :as t]
+            gi.names-test
+            gi.gir-test
+            gi.types-test
+            gi.gen-test
+            gi.ownership-test
+            gi.signal-leak-test))
+
+(defn -main [& _]
+  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.ownership-test 'gi.signal-leak-test)]
+    (when (pos? (+ (:fail r) (:error r)))
+      (System/exit 1))))
