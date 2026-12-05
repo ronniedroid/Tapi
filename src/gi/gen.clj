@@ -11,7 +11,7 @@
 
   The raw `defcfn` is private; the public `defn` does the marshalling decided
   by gi.types (booleans, nullable pointers, owned strings, out-params,
-  GError). Callables whose signature needs marshalling we don't have yet
+  GError, object handles). Callables whose signature needs marshalling we don't have yet
   (callbacks, arrays, GLib containers) are skipped and listed in a comment at
   the end of the file, so nothing disappears silently.
 
@@ -20,20 +20,28 @@
       with `->`
     * out-parameters become return values: one is returned bare, several as a
       vector, after the function's own return value if it has one
-    * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}"
+    * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}
+    * GObjects come back as canonical handles (gi.object): `own/adopt` when
+      the return is transfer=full, `own/acquire` when it is transfer=none,
+      which also sinks a floating constructor result. Object arguments go
+      through `obj/ptr`, so a handle or a raw (borrowed) pointer both work; a
+      transfer=full argument passes `(own/ref! x)`, a reference of its own
+      for C to consume. Classes rooted at another fundamental type
+      (marshal :fundamental) stay raw pointers."
   (:require [gi.gir :as gir]
             [gi.names :as names]
             [gi.types :as types]
             [clojure.string :as str]))
 
 (def ^:private supported-marshals
-  #{:none :boolean :string :string-owned :object :record :enum :flags :out :gerror})
+  #{:none :boolean :string :string-owned :object :fundamental :record :enum :flags
+    :out :gerror})
 
 (def ^:private supported-out-inner
-  #{:none :boolean :enum :flags :object :record})
+  #{:none :boolean :enum :flags :object :fundamental :record})
 
 (def ^:private supported-signal-marshals
-  #{:none :boolean :string :object :record :enum :flags})
+  #{:none :boolean :string :object :fundamental :record :enum :flags})
 
 ;; ---------------------------------------------------------------------------
 ;; Small helpers
@@ -95,7 +103,15 @@
   [a sym]
   (case (:marshal a)
     :boolean (str "(gi/->gboolean " sym ")")
-    (:object :record) (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    :object  (cond
+               ;; C consumes a reference: give it one of its own
+               (= :full (:transfer a))
+               (if (:nullable? a)
+                 (str "(gi/->ptr (some-> " sym " own/ref!))")
+                 (str "(own/ref! " sym ")"))
+               (:nullable? a) (str "(gi/->ptr (obj/ptr " sym "))")
+               :else          (str "(obj/ptr " sym ")"))
+    (:fundamental :record) (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
     sym))
 
 (defn- convert-expr
@@ -104,7 +120,10 @@
   (case (:marshal d)
     :boolean      (str "(gi/gboolean->bool " expr ")")
     :string-owned (str "(gi/take-string " expr ")")
-    (:object :record) (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    :object       (if (= :full (:transfer d))
+                    (str "(own/adopt " expr ")")
+                    (str "(own/acquire " expr ")"))
+    (:fundamental :record) (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
     expr))
 
 ;; ---------------------------------------------------------------------------
@@ -142,7 +161,7 @@
             ;; the C call
             c-args    (map (fn [a]
                              (cond
-                               (:instance? a) "self"
+                               (:instance? a) "(obj/ptr self)"
                                (= :gerror (:marshal a)) "err"
                                (= :out (:marshal a)) (out-sym a)
                                (nullable-string-arg? a) (str (sym-of a) "-p")
@@ -160,7 +179,9 @@
             call*     (wrap call)
             ;; results
             read-out  (fn [a]
-                        (convert-expr (assoc (:inner a) :nullable? (:nullable? a))
+                        (convert-expr (assoc (:inner a)
+                                             :nullable? (:nullable? a)
+                                             :transfer (:transfer a))
                                       (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")")))
             out-vals  (map read-out outs)
             ret-val   (when-not void? (convert-expr ret "%RET%"))
@@ -265,7 +286,11 @@
         skipped   (filter :skipped (concat emitted signals))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         libs      (:shared-libraries gir-ns)
-        needs-signal? (some #(str/starts-with? (:name %) "connect-") ok)]
+        bodies    (str/join "\n" (map :defn ok))
+        requires  (concat ["[jolt.ffi :as ffi]" "[gi.core :as gi]"]
+                          (when (str/includes? bodies "(obj/") ["[gi.object :as obj]"])
+                          (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
+                          (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"]))]
     (str/join
      "\n"
      (concat
@@ -277,10 +302,8 @@
                                   (when (:parent t) (str ", parent " (:parent t)))))
             "\"")
        (str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
-       (str "  (:require [jolt.ffi :as ffi]")
-       (str "            [gi.core :as gi]" (if needs-signal? "" "))"))]
-      (when needs-signal? ["            [gi.signal :as signal]))"])
-      [""]
+       (str "  (:require " (str/join "\n            " requires) "))")
+       ""]
       (for [e ok :when (:cfn e)] (:cfn e))
       [""]
       (for [e ok] (str (:defn e) "\n"))

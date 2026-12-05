@@ -47,8 +47,31 @@
           <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
         </parameters>
       </method>
+      <method name=\"dup_parent\" c:identifier=\"demo_thing_dup_parent\">
+        <return-value transfer-ownership=\"full\" nullable=\"1\"><type name=\"Thing\" c:type=\"DemoThing*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"set_parent\" c:identifier=\"demo_thing_set_parent\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"parent\" nullable=\"1\"><type name=\"Thing\" c:type=\"DemoThing*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"take_child\" c:identifier=\"demo_thing_take_child\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"child\" transfer-ownership=\"full\"><type name=\"Thing\" c:type=\"DemoThing*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"get_node\" c:identifier=\"demo_thing_get_node\">
+        <return-value nullable=\"1\"><type name=\"Node\" c:type=\"DemoNode*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
     </class>
+    <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
   </namespace>
 </repository>")
@@ -77,11 +100,11 @@
     (is (has? "(ffi/defcfn ^:private c-demo-thing-new \"demo_thing_new\" [] :pointer)")))
   (testing "command returns self; nullable string goes through call-with-cstring"
     (is (has? "(defn set-title!"))
-    (is (has? "(gi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title self title-p)))"))
+    (is (has? "(gi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title (obj/ptr self) title-p)))"))
     (is (has? "[:pointer :pointer] :void)")))
   (testing "predicate converts the gboolean"
     (is (has? "(defn ok?"))
-    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok self))")))
+    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok (obj/ptr self)))")))
   (testing "out-params become a returned vector"
     (is (has? "(defn get-size"))
     (is (has? "[(ffi/read w-out :int) (ffi/read h-out :int)]"))
@@ -90,10 +113,27 @@
     (is (has? "(gi/check-error! err)"))
     (is (has? "(ffi/free err)")))
   (testing "owned strings are read then freed"
-    (is (has? "(gi/take-string (c-demo-thing-dup-name self))")))
+    (is (has? "(gi/take-string (c-demo-thing-dup-name (obj/ptr self)))")))
   (testing "signals"
     (is (has? "(defn connect-changed!"))
     (is (has? "(signal/connect! self \"changed\""))))
+
+(deftest object-handles
+  (testing "requires the ownership namespaces"
+    (is (has? "[gi.object :as obj]"))
+    (is (has? "[gi.ownership :as own]")))
+  (testing "constructors (transfer=none, maybe floating) go through acquire"
+    (is (has? "(own/acquire (c-demo-thing-new))")))
+  (testing "transfer=full returns are adopted"
+    (is (has? "(own/adopt (c-demo-thing-dup-parent (obj/ptr self)))")))
+  (testing "the instance is unwrapped"
+    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok (obj/ptr self)))")))
+  (testing "nullable object arguments are unwrapped, nil becomes NULL"
+    (is (has? "(c-demo-thing-set-parent (obj/ptr self) (gi/->ptr (obj/ptr parent)))")))
+  (testing "transfer=full arguments get a reference of their own"
+    (is (has? "(c-demo-thing-take-child (obj/ptr self) (own/ref! child))")))
+  (testing "non-GObject classes stay raw pointers"
+    (is (has? "(gi/ptr->obj (c-demo-thing-get-node (obj/ptr self)))"))))
 
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))
