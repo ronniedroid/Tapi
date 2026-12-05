@@ -8,6 +8,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]
             [gtk.button :as button]
+            [gtk.widget :as widget]
             [gtk.window :as window]))
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
@@ -72,6 +73,32 @@
     (window/present! w)
     (window/close! w)
     (check "close-request handler ran and returned false" (= w @seen) @seen)))
+
+;; --- Inheritance: gtk.widget functions on Button and Window handles ---------
+(let [b (button/make-with-label "inherit")]
+  (check "a widget command on a button returns the button's handle"
+         (identical? b (widget/set-visible! b false)))
+  (check "widget getter reads it back" (false? (widget/get-visible b)))
+  (widget/set-name! b "my-button")
+  (check "widget name on a button" (= "my-button" (widget/name b)) (widget/name b))
+  (widget/add-css-class! b "suggested-action")
+  (check "css class via widget" (widget/has-css-class? b "suggested-action"))
+  (check "button and widget functions mix in one -> chain"
+         (= "chained" (-> b
+                          (button/set-label! "chained")
+                          (widget/set-tooltip-text! "tip")
+                          (button/label))))
+  (let [shown (atom nil)]
+    (widget/connect-show! b (fn [self] (reset! shown self)))
+    (widget/set-visible! b true)
+    (check "widget signal on a button gets the button's handle" (identical? b @shown) @shown))
+  (let [w (window/make)]
+    (window/set-child! w b)
+    (check "parent of the child is the window's handle" (identical? w (widget/parent b)) (widget/parent b))
+    (check "root (an interface return) is the window's handle" (identical? w (widget/root b)) (widget/root b))
+    (check "ancestor? across Button and Window" (widget/ancestor? b w))
+    (check "widget functions on a window" (identical? w (widget/set-size-request! w 100 50)))
+    (window/destroy! w)))
 
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]
