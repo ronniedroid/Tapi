@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.widget
-  "Gtk.Widget (GtkWidget), parent GObject.InitiallyUnowned"
+  "Gtk.Widget (GtkWidget). Parent: gobject.initially-unowned.
+
+  Interfaces (their functions also take this type's handles):
+  gtk.accessible, gtk.buildable, gtk.constraint-target"
   (:refer-clojure :exclude [name realized?])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]

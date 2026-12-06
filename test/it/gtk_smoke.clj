@@ -7,7 +7,12 @@
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [gtk.accessible :as accessible]
+            [gtk.actionable :as actionable]
+            [gtk.buildable :as buildable]
             [gtk.button :as button]
+            [gtk.native :as native]
+            [gtk.root :as root]
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
@@ -15,6 +20,17 @@
 (ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
 (ffi/defcfn g-error-new-literal "g_error_new_literal" [:uint32 :int :string] :pointer)
 (ffi/defcfn g-quark-from-string "g_quark_from_string" [:string] :uint32)
+(ffi/defcfn main-iteration "g_main_context_iteration" [:pointer :int] :int)
+
+(defn spin-until
+  "Runs the default main context without blocking until (pred) or ~2 s pass."
+  [pred]
+  (loop [n 0]
+    (cond (pred) true
+          (> n 200) false
+          :else (do (while (pos? (main-iteration 0 0)))
+                    (Thread/sleep 10)
+                    (recur (inc n))))))
 
 (def results (atom []))
 (defn check [label ok? & [detail]]
@@ -99,6 +115,45 @@
     (check "is-ancestor? across Button and Window" (widget/is-ancestor? b w))
     (check "widget functions on a window" (identical? w (widget/set-size-request! w 100 50)))
     (window/destroy! w)))
+
+;; --- Interfaces: their functions on Button and Window handles --------------
+(let [b (button/make-with-label "iface")
+      w (window/make)]
+  (check "accessible role of a button (GTK_ACCESSIBLE_ROLE_BUTTON = 3)"
+         (= 3 (accessible/accessible-role b)) (accessible/accessible-role b))
+  (check "accessible role of a window (GTK_ACCESSIBLE_ROLE_WINDOW = 77)"
+         (= 77 (accessible/accessible-role w)) (accessible/accessible-role w))
+  (check "an actionable command on a button returns the button's handle"
+         (identical? b (actionable/set-action-name! b "app.quit")))
+  (check "action name reads back" (= "app.quit" (actionable/action-name b)) (actionable/action-name b))
+  (check "a button made in code has no buildable id"
+         (nil? (buildable/buildable-id b)) (buildable/buildable-id b))
+  (check "interface, class and widget functions mix in one -> chain"
+         (= "app.mixed" (-> b
+                            (button/set-label! "mixed")
+                            (actionable/set-action-name! "app.mixed")
+                            (widget/set-tooltip-text! "tip")
+                            (actionable/action-name))))
+  (check "an action name with no such action makes the button insensitive"
+         (false? (widget/is-sensitive? b)))
+  (actionable/set-action-name! b nil)
+  (check "nil clears the action name" (nil? (actionable/action-name b)) (actionable/action-name b))
+  (let [b (button/make-with-label "focus me")]   ; sensitive, unlike the one above
+    (window/set-child! w b)
+    (check "an interface return used as an interface argument: widget/root then root/display"
+           (identical? (root/display w) (root/display (widget/root b))))
+    (window/present! w)
+    ;; until the window is active, set_focus only records the initial focus
+    (check "window becomes active" (spin-until #(window/is-active? w)))
+    (root/set-focus! w b)
+    (check "root focus is the button's own handle" (identical? b (root/focus w)) (root/focus w)))
+  (check "root/display on a window is a handle" (obj/object? (root/display w)) (root/display w))
+  (let [s (native/surface w)]
+    (check "native surface of a presented window is a handle" (obj/object? s) s)
+    (check "native/get-for-surface answers the window's own handle"
+           (identical? w (native/get-for-surface s)) (native/get-for-surface s)))
+  (check "native renderer is a handle" (obj/object? (native/renderer w)) (native/renderer w))
+  (window/destroy! w))
 
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]

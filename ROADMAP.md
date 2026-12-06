@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of Gtk.Widget and inheritance. Everything under "Done"
-has tests; run them with `jolt run -m runner` (44 tests, 257 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
+Status as of Gtk interfaces. Everything under "Done"
+has tests; run them with `jolt run -m runner` (46 tests, 269 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (47 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -33,12 +33,17 @@ with a display, `jolt run -m it.gtk-smoke` (32 checks) and `it.gtk-leaks`
   chains can mix namespaces. Checked against real GTK, including signals
   from `gtk.widget` on a button and interface returns (`widget/root`).
 
-## Next: interfaces and the rest of the type tree
+- Interfaces: generated like classes, one namespace each (`gtk.accessible`,
+  `gtk.actionable`, `gtk.buildable`, `gtk.constraint-target`, `gtk.native`,
+  `gtk.root`, `gtk.shortcut-manager`), and called the same way, on any
+  implementing handle. A class's namespace docstring lists its parent and its
+  interfaces as namespaces; an interface's lists its prerequisites. A type
+  with nothing of its own to bind (ConstraintTarget, ShortcutManager: only
+  virtual methods) still gets a namespace, saying so. Checked against real
+  GTK on Button and Window handles.
 
-- Generate the interfaces Widget implements (`Gtk.Accessible`,
-  `Gtk.Buildable`, `Gtk.ConstraintTarget`) and the ones Button and Window add
-  (`Gtk.Actionable`, `Gtk.Native`, `Gtk.Root`, `Gtk.ShortcutManager`). They
-  are called the same way, on any implementing handle.
+## Next: the rest of the type tree
+
 - `GObject.Object` itself (`g_object_*`: notify, data, bindings), probably
   hand-written in part, since GObject's GIR is mostly fundamental machinery.
 - Optional: a dev check that a handle's type really is (or implements) the

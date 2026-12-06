@@ -274,6 +274,44 @@
   (or (not (gir/usable? c))
       (and skip-deprecated? (:deprecated? c))))
 
+(defn- related-nss
+  "Clojure namespaces for GIR type names as they appear in <implements> or
+  <prerequisite>: \"Accessible\" (current namespace) or \"Gio.ListModel\"."
+  [current type-names]
+  (for [n type-names]
+    (let [[q t] (if (str/includes? n ".") (str/split n #"\." 2) [current n])]
+      (names/type-ns q t))))
+
+(defn- wrap-words
+  "Joins `words` with \", \" into lines of at most ~72 characters, each
+  indented two spaces (docstring body indentation)."
+  [words]
+  (->> (reduce (fn [lines w]
+                 (let [cur (peek lines)]
+                   (if (and cur (< (+ (count cur) (count w) 2) 72))
+                     (conj (pop lines) (str cur ", " w))
+                     (conj (if cur (conj (pop lines) (str cur ",")) lines) w))))
+               [] words)
+       (map #(str "  " %))
+       (str/join "\n")))
+
+(defn- ns-doc
+  "Docstring of a generated namespace: what the type is, its parent, and the
+  interface namespaces whose functions also apply to its handles."
+  [current type-name t]
+  (str current "." type-name " (" (:c-type t) ")"
+       (if (= :interface (:kind t))
+         (str ", an interface."
+              (when (seq (:prerequisites t))
+                (str "\n\n  Implemented only by types that are also:\n"
+                     (wrap-words (related-nss current (:prerequisites t))))))
+         (str "."
+              (when (:parent t)
+                (str " Parent: " (first (related-nss current [(:parent t)])) "."))
+              (when (seq (:implements t))
+                (str "\n\n  Interfaces (their functions also take this type's handles):\n"
+                     (wrap-words (related-nss current (:implements t)))))))))
+
 (defn type-source
   "Source text for the namespace of one GIR type. `gir-ns` is the parsed
   namespace map, `reg` the type registry (see gi.types/registry).
@@ -297,7 +335,8 @@
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         libs      (:shared-libraries gir-ns)
         bodies    (str/join "\n" (map :defn ok))
-        requires  (concat ["[jolt.ffi :as ffi]" "[gi.core :as gi]"]
+        nothing?  (and (empty? ok) (empty? skipped))
+        requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
                           (when (str/includes? bodies "(obj/") ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"]))]
@@ -310,12 +349,14 @@
        (str ";; Needs " (str/join ", " libs) " declared under :jolt/native in deps.edn.")
        ""
        (str "(ns " ns-name)
-       (str "  \"" (escape-doc (str current "." type-name " (" (:c-type t) ")"
-                                  (when (:parent t) (str ", parent " (:parent t)))))
-            "\"")
-       (str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
-       (str "  (:require " (str/join "\n            " requires) "))")
-       ""]
+       (str "  \"" (escape-doc (ns-doc current type-name t)) "\"" (when nothing? ")"))]
+      (cond
+        nothing?        ["" ";; This type has no functions or signals of its own to bind."]
+        (seq requires)  [(str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
+                         (str "  (:require " (str/join "\n            " requires) "))")
+                         ""]
+        :else           [(str "  (:refer-clojure :exclude [" (str/join " " clashes) "]))")
+                         ""])
       (for [e ok :when (:cfn e)] (:cfn e))
       [""]
       (for [e ok] (str (:defn e) "\n"))

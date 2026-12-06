@@ -9,6 +9,8 @@
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
   <namespace name=\"Demo\" version=\"1.0\" shared-library=\"libdemo.so.1\">
     <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\">
+      <implements name=\"Shape\"/>
+      <implements name=\"Gio.ListModel\"/>
       <constructor name=\"new\" c:identifier=\"demo_thing_new\">
         <return-value><type name=\"Thing\" c:type=\"DemoThing*\"/></return-value>
       </constructor>
@@ -78,6 +80,18 @@
       </method>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
     </class>
+    <interface name=\"Shape\" c:type=\"DemoShape\">
+      <prerequisite name=\"Thing\"/>
+      <method name=\"get_area\" c:identifier=\"demo_shape_get_area\">
+        <return-value><type name=\"gint\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Shape\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"get_owner\" c:identifier=\"demo_shape_get_owner\">
+        <return-value><type name=\"Shape\" c:type=\"DemoShape*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Shape\"/></instance-parameter></parameters>
+      </method>
+    </interface>
+    <interface name=\"Marker\" c:type=\"DemoMarker\"/>
     <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
@@ -90,11 +104,14 @@
 
 (defn- has? [s] (str/includes? src s))
 
+(defn- read-all [text]
+  (let [rdr (java.io.PushbackReader. (java.io.StringReader. text))]
+    (loop [forms []]
+      (let [f (read {:eof ::eof} rdr)]
+        (if (= ::eof f) forms (recur (conj forms f)))))))
+
 (deftest output-is-valid-clojure
-  (let [rdr (java.io.PushbackReader. (java.io.StringReader. src))]
-    (is (seq (loop [forms []]
-               (let [f (read {:eof ::eof} rdr)]
-                 (if (= ::eof f) forms (recur (conj forms f)))))))))
+  (is (seq (read-all src))))
 
 (deftest header-and-ns
   (is (has? "(ns demo.thing"))
@@ -155,3 +172,27 @@
   (testing "caller-allocated out parameters are skipped, not given a pointer-sized slot"
     (is (has? ";;   demo_thing_get_bounds -- caller-allocated out parameter not supported: bounds"))
     (is (not (has? "(defn get-bounds")))))
+
+(deftest interfaces
+  (let [shape (gen/type-source g reg "Shape" {})]
+    (testing "an interface generates like a class: methods on handles"
+      (is (seq (read-all shape)))
+      (is (str/includes? shape "(ns demo.shape"))
+      (is (str/includes? shape "(defn area\n"))
+      (is (str/includes? shape "(c-demo-shape-get-area (obj/ptr self))"))
+      (is (str/includes? shape "(own/acquire (c-demo-shape-get-owner (obj/ptr self)))")))
+    (testing "its docstring names it an interface and lists prerequisites as namespaces"
+      (is (str/includes? shape "Demo.Shape (DemoShape), an interface."))
+      (is (str/includes? shape "Implemented only by types that are also:\n  demo.thing"))))
+  (testing "a class lists its parent and interfaces as namespaces, other GIR namespaces included"
+    (is (has? "Demo.Thing (DemoThing). Parent: gobject.object."))
+    (is (has? "Interfaces (their functions also take this type's handles):\n  demo.shape, gio.list-model\""))))
+
+(deftest type-with-nothing-to-bind
+  (let [marker (gen/type-source g reg "Marker" {})
+        forms  (read-all marker)]
+    (testing "still gets a namespace, with no unused requires"
+      (is (= 1 (count forms)))
+      (is (= '(ns demo.marker "Demo.Marker (DemoMarker), an interface.") (first forms))))
+    (testing "and says why it is empty"
+      (is (str/includes? marker ";; This type has no functions or signals of its own to bind.")))))

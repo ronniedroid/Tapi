@@ -19,7 +19,8 @@ src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its 
 src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done)
 src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
 src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
-generated/         output of gi.gen, committed (gtk.button, gtk.window, gtk.widget)
+generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widget
+                   and their interfaces (gtk.accessible, gtk.actionable, ...)
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
 examples/hello.clj a window with a button, using the generated bindings

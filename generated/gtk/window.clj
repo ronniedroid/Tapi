@@ -3,7 +3,11 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.window
-  "Gtk.Window (GtkWindow), parent Widget"
+  "Gtk.Window (GtkWindow). Parent: gtk.widget.
+
+  Interfaces (their functions also take this type's handles):
+  gtk.accessible, gtk.buildable, gtk.constraint-target, gtk.native,
+  gtk.root, gtk.shortcut-manager"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.button
-  "Gtk.Button (GtkButton), parent Widget"
+  "Gtk.Button (GtkButton). Parent: gtk.widget.
+
+  Interfaces (their functions also take this type's handles):
+  gtk.accessible, gtk.actionable, gtk.buildable, gtk.constraint-target"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
