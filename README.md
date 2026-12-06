@@ -109,3 +109,14 @@ garbage and the object is freed with them. This is what PyGObject and gjs do.
 Known limitation: a descendant's handler that captures an *ancestor's* handle
 forms a cycle through C that the collector cannot see; `g_object_run_dispose`
 on the ancestor breaks it (see `test/it/gtk_leaks.clj`).
+
+## License
+
+Copyright (C) 2026 ronniedroid
+
+clj-gi is free software: you can redistribute it and/or modify it under the
+terms of the GNU Lesser General Public License as published by the Free
+Software Foundation, either version 2.1 of the License, or (at your option)
+any later version. See [LICENSE](LICENSE).
+
+SPDX-License-Identifier: LGPL-2.1-or-later
