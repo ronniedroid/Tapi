@@ -55,7 +55,9 @@
       (println "warning: no pkg-config version for" (:packages g)))
     (doseq [tn type-names]
       (let [target (str "generated/"
-                        (str/replace (names/type-ns ns-name tn) "." "/")
+                        (-> (names/type-ns ns-name tn)
+                            (str/replace "-" "_")   ; gtk.constraint-target -> gtk/constraint_target
+                            (str/replace "." "/"))
                         ".clj")
             src    (gen/type-source g reg tn {:library-version ver})]
         (write-file! target (str src "\n"))
