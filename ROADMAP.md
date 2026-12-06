@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of Gtk interfaces. Everything under "Done"
-has tests; run them with `jolt run -m runner` (46 tests, 269 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (47 checks) and `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (47 tests, 280 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -42,21 +42,36 @@ with a display, `jolt run -m it.gtk-smoke` (47 checks) and `it.gtk-leaks`
   virtual methods) still gets a namespace, saying so. Checked against real
   GTK on Button and Window handles.
 
-## Next: the rest of the type tree
+- GObject itself: `gobject.object`, `gobject.initially-unowned` and
+  `gobject.binding` are generated. `connect-notify!` takes an optional
+  detail (`(gobject/connect-notify! w "title" f)` connects to
+  `notify::title`), as does every detailed signal. `bind-property` answers a
+  Binding handle; flags are integers until enums land (2 = sync-create).
+  `freeze-notify!`, `thaw-notify!`, `notify!` and `run-dispose!` work on any
+  handle. Withheld on purpose and listed in the file's skip list:
+  `ref`/`unref`/`ref_sink`/`force_floating` (ownership is gi.ownership's
+  job), `get/set/steal_data` and `qdata` (raw pointers with no lifetime),
+  and `get/set_property` (raw GValue, waiting for properties). Checked
+  against real GTK.
 
-- `GObject.Object` itself (`g_object_*`: notify, data, bindings), probably
-  hand-written in part, since GObject's GIR is mostly fundamental machinery.
+## Next
+
+- **Enums and flags:** keyword tables, so `(set-orientation! w :vertical)`
+  works and `bind-property` takes `#{:sync-create}`. Today they are plain
+  integers.
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.
 
 ## After that
 
-- **Enums and flags:** keyword tables, so `(set-orientation! w :vertical)`
-  works. Today they are plain integers.
 - **Properties:** `(prop w :label)` / `(set-prop! w :label "x")` over
   `g_object_get_property`/`set_property`, with `GValue` marshalling. Generated
-  accessors cover most uses, but properties give a uniform path.
+  accessors cover most uses, but properties give a uniform path. The
+  `notify` handler's ParamSpec argument is a raw pointer until then.
+- **Object data:** `g_object_set_data` is withheld. If Clojure values need
+  to ride on an object, store them on the handle (like signal handlers),
+  not in C.
 - **Callbacks with user_data and destroy notify** (GIR scopes `call`, `async`,
   `notified`). Signals do not cover these.
 - **Arrays and GLib containers** (`GList`, `GSList`, `GHashTable`): recognised

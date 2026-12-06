@@ -19,8 +19,9 @@ src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its 
 src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done)
 src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
 src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
-generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widget
-                   and their interfaces (gtk.accessible, gtk.actionable, ...)
+generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
+                   their interfaces (gtk.accessible, gtk.actionable, ...), and
+                   gobject.object, gobject.initially-unowned, gobject.binding
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
 examples/hello.clj a window with a button, using the generated bindings
@@ -44,7 +45,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj: a window with a button
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 32 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 62 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
@@ -61,7 +62,15 @@ xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets 
 ```
 
 Inherited functions are not re-exported: call a parent type's namespace on the
-child's handle (`widget/add-css-class!` on a button above).
+child's handle (`widget/add-css-class!` on a button above). That goes all the
+way up to GObject:
+
+```clojure
+(require '[gobject.object :as gobject])
+
+(gobject/connect-notify! win "title" (fn [w _] (println "title:" (window/title w))))
+(gobject/bind-property button "label" win "title" 2)   ; 2 = sync-create
+```
 
 ## Native libraries
 

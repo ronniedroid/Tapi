@@ -7,6 +7,8 @@
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [gobject.binding :as binding]
+            [gobject.object :as gobject]
             [gtk.accessible :as accessible]
             [gtk.actionable :as actionable]
             [gtk.buildable :as buildable]
@@ -153,6 +155,44 @@
     (check "native/get-for-surface answers the window's own handle"
            (identical? w (native/get-for-surface s)) (native/get-for-surface s)))
   (check "native renderer is a handle" (obj/object? (native/renderer w)) (native/renderer w))
+  (window/destroy! w))
+
+;; --- GObject.Object -------------------------------------------------------
+(let [w      (window/make)
+      titles (atom [])
+      any    (atom 0)]
+  (gobject/connect-notify! w "title" (fn [self _pspec] (swap! titles conj (window/title self))))
+  (gobject/connect-notify! w (fn [_ _] (swap! any inc)))
+  (window/set-title! w "one")
+  (check "notify::title fires with the new value" (= ["one"] @titles) @titles)
+  (widget/set-tooltip-text! w "tip")
+  (check "the detail filters: another property does not fire notify::title" (= ["one"] @titles) @titles)
+  (check "notify with no detail fires for every property" (<= 2 @any) @any)
+  (check "freeze-notify! chains" (identical? w (gobject/freeze-notify! w)))
+  (window/set-title! w "two")
+  (window/set-title! w "three")
+  (check "frozen: nothing delivered yet" (= ["one"] @titles) @titles)
+  (gobject/thaw-notify! w)
+  (check "thawed: one notification for the queued change" (= ["one" "three"] @titles) @titles)
+  (gobject/notify! w "title")
+  (check "notify! emits by hand" (= ["one" "three" "three"] @titles) @titles)
+  (check "a handle is not floating" (false? (gobject/is-floating? w)))
+  (window/destroy! w))
+
+(let [b  (button/make-with-label "start")
+      w  (window/make)
+      bd (gobject/bind-property b "label" w "title" 2)]   ; G_BINDING_SYNC_CREATE
+  (check "bind-property answers a Binding handle" (obj/object? bd) bd)
+  (check "sync-create copies the value at once" (= "start" (window/title w)) (window/title w))
+  (button/set-label! b "moved")
+  (check "the binding follows the source" (= "moved" (window/title w)) (window/title w))
+  (check "binding knows its properties"
+         (= ["label" "title"] [(binding/source-property bd) (binding/target-property bd)]))
+  (check "dup-source answers the source's own handle" (identical? b (binding/dup-source bd)))
+  (check "flags read back as an integer" (= 2 (binding/flags bd)) (binding/flags bd))
+  (binding/unbind! bd)
+  (button/set-label! b "after")
+  (check "after unbind! the target stays put" (= "moved" (window/title w)) (window/title w))
   (window/destroy! w))
 
 ;; --- GError ---------------------------------------------------------------

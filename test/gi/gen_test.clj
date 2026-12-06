@@ -79,6 +79,10 @@
         </parameters>
       </method>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
+      <glib:signal name=\"poked\" detailed=\"1\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><parameter name=\"n\"><type name=\"gint\"/></parameter></parameters>
+      </glib:signal>
     </class>
     <interface name=\"Shape\" c:type=\"DemoShape\">
       <prerequisite name=\"Thing\"/>
@@ -146,7 +150,13 @@
     (is (has? "(gi/take-string (c-demo-thing-dup-name (obj/ptr self)))")))
   (testing "signals"
     (is (has? "(defn connect-changed!"))
-    (is (has? "(signal/connect! self \"changed\""))))
+    (is (has? "(signal/connect! self \"changed\""))
+    (is (not (has? "connects to `changed::detail`"))))
+  (testing "a detailed signal also takes a detail: poked::detail"
+    (is (has? "(defn connect-poked!"))
+    (is (has? "([self f] (connect-poked! self nil f))"))
+    (is (has? "With `detail`, connects to `poked::detail` only."))
+    (is (has? "(signal/connect! self (cond-> \"poked\" detail (str \"::\" detail))"))))
 
 (deftest object-handles
   (testing "requires the ownership namespaces"
@@ -196,3 +206,39 @@
       (is (= '(ns demo.marker "Demo.Marker (DemoMarker), an interface.") (first forms))))
     (testing "and says why it is empty"
       (is (str/includes? marker ";; This type has no functions or signals of its own to bind.")))))
+
+(def gobject-sample
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"GObject\" version=\"2.0\" shared-library=\"libgobject-2.0.so.0\">
+    <class name=\"Object\" c:type=\"GObject\">
+      <method name=\"ref\" c:identifier=\"g_object_ref\">
+        <return-value><type name=\"Object\" c:type=\"gpointer\"/></return-value>
+        <parameters><instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"get_data\" c:identifier=\"g_object_get_data\">
+        <return-value><type name=\"gpointer\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter>
+          <parameter name=\"key\"><type name=\"utf8\" c:type=\"const gchar*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"freeze_notify\" c:identifier=\"g_object_freeze_notify\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter></parameters>
+      </method>
+    </class>
+  </namespace>
+</repository>")
+
+(deftest withheld-callables
+  (let [g   (gir/parse-string gobject-sample)
+        src (gen/type-source g (types/registry [g]) "Object" {})]
+    (testing "reference counting and raw data are listed as skipped, with the reason"
+      (is (str/includes? src ";;   g_object_ref -- reference counting belongs to gi.ownership; use handles"))
+      (is (str/includes? src ";;   g_object_get_data -- raw gpointer data"))
+      (is (not (str/includes? src "(defn ref")))
+      (is (not (str/includes? src "(defn get-data"))))
+    (testing "the rest of GObject.Object is generated as usual"
+      (is (str/includes? src "(defn freeze-notify!"))
+      (is (seq (read-all src))))))
+

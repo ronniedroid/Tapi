@@ -81,10 +81,30 @@
 ;; ---------------------------------------------------------------------------
 ;; Skip decisions
 
+(def ^:private withheld
+  "Callables that marshal fine but must not be bound as they stand, by C name,
+  with the reason that goes into the file's skip list."
+  (let [own  "reference counting belongs to gi.ownership; use handles"
+        data "raw gpointer data with no lifetime management"
+        prop "takes a raw GValue; needs property marshalling (planned)"]
+    {"g_object_ref"            own
+     "g_object_ref_sink"       own
+     "g_object_unref"          own
+     "g_object_force_floating" own
+     "g_object_get_data"       data
+     "g_object_set_data"       data
+     "g_object_steal_data"     data
+     "g_object_get_qdata"      data
+     "g_object_steal_qdata"    data
+     "g_object_get_property"   prop
+     "g_object_set_property"   prop
+     "g_object_compat_control" "GLib-internal compatibility hook"}))
+
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
-  [sig]
-  (or (:unsupported sig)
+  [c-name sig]
+  (or (withheld c-name)
+      (:unsupported sig)
       (when-let [a (first (filter #(not (supported-marshals (:marshal %)))
                                   (cons (:ret sig) (:args sig))))]
         (str "marshalling not implemented: " (name (:marshal a))))
@@ -147,7 +167,7 @@
   "Returns {:cfn string :defn string :name string} or {:skipped reason}."
   [reg current-ns callable clj-name]
   (let [sig    (types/signature reg current-ns callable)
-        reason (unsupported-reason sig)]
+        reason (unsupported-reason (:c-name callable) sig)]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}
       (let [args      (:args sig)
@@ -253,19 +273,32 @@
         nm     (str "connect-" (names/snake->kebab (:name signal)) "!")]
     (if bad
       {:skipped bad :name nm}
-      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a) "}"))]
+      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a) "}"))
+            shape (str "{:args [" (str/join " " (map descr (:args sig))) "]\n"
+                       "                    :ret " (descr (:ret sig)) "}")
+            doc   (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
+                       "  instance" (when (seq (:args sig)) " followed by the signal's arguments")
+                       ". Returns the handler id."
+                       (when (:detailed? signal)
+                         (str "\n\n  With `detail`, connects to `" (:name signal) "::detail` only."))
+                       "\"")]
         {:name nm
          :defn
          (join-lines
-          [(str "(defn " nm)
-           (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
-                "  instance" (when (seq (:args sig)) " followed by the signal's arguments")
-                ". Returns the handler id.\"")
-           "  [self f]"
-           (str "  (signal/connect! self \"" (:name signal) "\"")
-           (str "                   {:args [" (str/join " " (map descr (:args sig))) "]")
-           (str "                    :ret " (descr (:ret sig)) "}")
-           "                   f))"])}))))
+          (if (:detailed? signal)
+            [(str "(defn " nm)
+             doc
+             (str "  ([self f] (" nm " self nil f))")
+             "  ([self detail f]"
+             (str "   (signal/connect! self (cond-> \"" (:name signal) "\" detail (str \"::\" detail))")
+             (str "                    " (str/replace shape "\n" "\n "))
+             "                    f)))"]
+            [(str "(defn " nm)
+             doc
+             "  [self f]"
+             (str "  (signal/connect! self \"" (:name signal) "\"")
+             (str "                   " shape)
+             "                   f))"]))}))))
 
 ;; ---------------------------------------------------------------------------
 ;; One type -> one namespace
