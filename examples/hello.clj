@@ -23,7 +23,7 @@
     (doto (button/make-with-label "Click me")
       ;; Widget functions, called on the button's handle
       (widget/add-css-class! "suggested-action")
-      (widget/add-css-class! "pill")
+      (widget/add-css-class! "flat")
       ;; enums are keywords: GTK_ALIGN_CENTER
       (widget/set-halign! :center)
       (widget/set-valign! :center)
@@ -50,7 +50,7 @@
       (gobject/connect-notify! w :title (fn [self _] (println "title:" (window/title self))))
       (window/connect-close-request! w
        ;; false lets GTK go on and destroy the window
-       (fn [_] (reset! running? false) false))
+                                     (fn [_] (reset! running? false) false))
       (window/present! w))
     (while @running?
       (main-iteration 0 1))   ; NULL = default main context; 1 = block until something happens
