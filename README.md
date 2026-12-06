@@ -26,6 +26,7 @@ generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widg
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
 examples/hello.clj a window with a button, using the generated bindings
+examples/hello_repl.clj  experiment: the same, rebuilt live on each REPL reload
 test/              clojure.test suites; test/it/ needs a display
 ```
 
