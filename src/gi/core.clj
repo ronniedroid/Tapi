@@ -73,3 +73,84 @@
             message (ffi/ptr->string (ffi/read e :pointer 8))]
         (g-error-free e)
         (throw (ex-info message {:type :gi/gerror :domain domain :code code}))))))
+
+;; ---------------------------------------------------------------------------
+;; Names
+
+(defn ->name
+  "A property name or signal detail: a keyword or a string, as GObject wants
+  it (GObject's canonical names are already kebab-case, so `:default-width`
+  is \"default-width\"). nil stays nil."
+  [x]
+  (cond
+    (nil? x)     nil
+    (string? x)  x
+    (keyword? x) (name x)
+    :else (throw (ex-info (str "Not a property or detail name: " (pr-str x))
+                          {:type :gi/not-a-name :value x}))))
+
+;; ---------------------------------------------------------------------------
+;; Enums and flags
+;;
+;; Generated `<lib>.enums` namespaces hold one table per GIR enumeration or
+;; bitfield. An enum value is a keyword, a flags value a set of keywords.
+;; Integers are accepted going in (an escape hatch, and how a value newer than
+;; the bindings is written) and come back out for values the table does not
+;; know.
+
+(defn enum-table
+  "Table for one enumeration. `members` is [[:keyword value] ...] in GIR
+  order; when two members share a value, the first names it on the way out."
+  [c-type members]
+  {:c-type c-type
+   :->c    (into {} members)
+   :<-c    (reduce (fn [m [k v]] (if (contains? m v) m (assoc m v k))) {} members)})
+
+(defn- single-bit? [v] (and (pos? v) (zero? (bit-and v (dec v)))))
+
+(defn flags-table
+  "Table for one bitfield. Members whose value is one bit name that bit on
+  the way out; the others (zero, masks, combinations) are accepted going in."
+  [c-type members]
+  (assoc (enum-table c-type members)
+         :bits (vec (filter (fn [[_ v]] (single-bit? v)) members))))
+
+(defn- unknown-member [t k]
+  (ex-info (str "No " (:c-type t) " value " k "; expected one of "
+                (pr-str (sort (keys (:->c t)))))
+           {:type :gi/unknown-enum :enum (:c-type t) :value k}))
+
+(defn ->enum
+  "An enum value for C: a keyword from the table, or an integer as is."
+  [t x]
+  (cond
+    (keyword? x) (or (get (:->c t) x) (throw (unknown-member t x)))
+    (integer? x) x
+    :else (throw (ex-info (str "Not a " (:c-type t) " value: " (pr-str x))
+                          {:type :gi/unknown-enum :enum (:c-type t) :value x}))))
+
+(defn enum->
+  "The keyword for a C enum value, or the integer when the table has none."
+  [t n]
+  (get (:<-c t) n n))
+
+(defn ->flags
+  "A flags value for C: a collection of keywords (or integers), one keyword,
+  an integer, or nil for none."
+  [t x]
+  (cond
+    (nil? x)     0
+    (integer? x) x
+    (keyword? x) (->enum t x)
+    (coll? x)    (reduce (fn [acc k] (bit-or acc (->enum t k))) 0 x)
+    :else (throw (ex-info (str "Not a " (:c-type t) " value: " (pr-str x))
+                          {:type :gi/unknown-enum :enum (:c-type t) :value x}))))
+
+(defn flags->
+  "The set of keywords for a C flags value. Bits the table does not name stay
+  in the set as one integer, so nothing is lost."
+  [t n]
+  (let [[ks rest] (reduce (fn [[ks r] [k v]]
+                            (if (zero? (bit-and r v)) [ks r] [(conj ks k) (bit-and-not r v)]))
+                          [#{} n] (:bits t))]
+    (if (zero? rest) ks (conj ks rest))))

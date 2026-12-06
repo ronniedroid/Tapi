@@ -46,20 +46,34 @@
         (when (zero? exit) (str/trim out)))
       (catch Exception _ nil))))
 
-(defn -main [ns-name & type-names]
+(defn- target-path [clj-ns]
+  (str "generated/" (-> clj-ns
+                        (str/replace "-" "_")   ; gtk.constraint-target -> gtk/constraint_target
+                        (str/replace "." "/"))
+       ".clj"))
+
+(defn -main
+  "Writes the namespace of each type, then the enum tables (`<lib>.enums`) of
+  every GIR namespace those files refer to."
+  [ns-name & type-names]
   (let [girs (keep load-gir dependencies)
         reg  (types/registry girs)
         g    (first (filter #(= ns-name (:name %)) girs))
-        ver  (package-version (first (:packages g)))]
-    (when-not ver
-      (println "warning: no pkg-config version for" (:packages g)))
-    (doseq [tn type-names]
-      (let [target (str "generated/"
-                        (-> (names/type-ns ns-name tn)
-                            (str/replace "-" "_")   ; gtk.constraint-target -> gtk/constraint_target
-                            (str/replace "." "/"))
-                        ".clj")
-            src    (gen/type-source g reg tn {:library-version ver})]
-        (write-file! target (str src "\n"))
+        srcs (doall
+              (for [tn type-names]
+                (let [ver (package-version (first (:packages g)))]
+                  (when-not ver
+                    (println "warning: no pkg-config version for" (:packages g)))
+                  (let [target (target-path (names/type-ns ns-name tn))
+                        src    (gen/type-source g reg tn {:library-version ver})]
+                    (write-file! target (str src "\n"))
+                    (println "wrote" target)
+                    src))))
+        used (set (mapcat #(map second (re-seq #"\[([a-z0-9-]+\.enums)\]" %)) srcs))]
+    (doseq [eg girs :when (used (gen/enums-ns (:name eg)))]
+      (let [target (target-path (gen/enums-ns (:name eg)))]
+        (write-file! target (str (gen/enums-source eg {:library-version
+                                                       (package-version (first (:packages eg)))})
+                                 "\n"))
         (println "wrote" target)))
     (println "\nDeclare in deps.edn :jolt/native:" (:shared-libraries g))))

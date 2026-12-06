@@ -62,17 +62,21 @@
 
 (defn- from-c
   "Converts one callback argument from its C representation."
-  [marshal v]
+  [{:keys [marshal table]} v]
   (case marshal
     :boolean (gi/gboolean->bool v)
+    :enum        (gi/enum-> table v)
+    :flags       (gi/flags-> table v)
     :object      (own/acquire v)
     :fundamental (gi/ptr->obj v)
     :record      (gi/ptr->obj v)
     v))
 
-(defn- to-c [marshal r]
+(defn- to-c [{:keys [marshal table]} r]
   (case marshal
     :boolean (gi/->gboolean r)
+    :enum    (gi/->enum table r)
+    :flags   (gi/->flags table r)
     :object  (gi/->ptr (obj/ptr r))
     :none    nil
     r))
@@ -88,6 +92,8 @@
 
       {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}}
 
+  (enum and flags descriptors also carry `:table`, see gi.core/enum-table)
+
   (instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
   handles too (borrowed from C, so through `acquire`). If f throws, the exception is reported to
@@ -96,14 +102,14 @@
   [obj signal {:keys [args ret]} f]
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
-        marshals (mapv :marshal args)
+        descrs   (vec args)
         c-args   (-> [:pointer] (into (map :ffi args)) (conj :pointer))
         handler  {:id id
                   :fn (fn [instance & more]
                         (try
-                          (let [vals (map from-c marshals (butlast more))
+                          (let [vals (map from-c descrs (butlast more))
                                 r    (apply f (own/acquire instance) vals)]
-                            (to-c (:marshal ret) r))
+                            (to-c ret r))
                           (catch Exception e
                             (try (@on-error signal e) (catch Exception _ nil))
                             (zero-return ret))))}

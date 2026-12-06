@@ -78,6 +78,38 @@
           <parameter name=\"bounds\" direction=\"out\" caller-allocates=\"1\"><type name=\"Rect\" c:type=\"DemoRect*\"/></parameter>
         </parameters>
       </method>
+      <method name=\"set_mode\" c:identifier=\"demo_thing_set_mode\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"mode\"><type name=\"Mode\" c:type=\"DemoMode\"/></parameter>
+          <parameter name=\"opts\"><type name=\"Opts\" c:type=\"DemoOpts\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"get_opts\" c:identifier=\"demo_thing_get_opts\">
+        <return-value><type name=\"Opts\" c:type=\"DemoOpts\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"get_mode_out\" c:identifier=\"demo_thing_get_mode_out\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"mode\" direction=\"out\" caller-allocates=\"0\"><type name=\"Mode\" c:type=\"DemoMode*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"watch\" c:identifier=\"demo_thing_watch\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"property_name\"><type name=\"utf8\" c:type=\"const char*\"/></parameter>
+          <parameter name=\"source_property\" nullable=\"1\"><type name=\"utf8\" c:type=\"const char*\"/></parameter>
+          <parameter name=\"note\"><type name=\"utf8\" c:type=\"const char*\"/></parameter>
+        </parameters>
+      </method>
+      <glib:signal name=\"switched\">
+        <return-value><type name=\"Opts\"/></return-value>
+        <parameters><parameter name=\"mode\"><type name=\"Mode\"/></parameter></parameters>
+      </glib:signal>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
       <glib:signal name=\"poked\" detailed=\"1\">
         <return-value><type name=\"none\"/></return-value>
@@ -98,6 +130,19 @@
     <interface name=\"Marker\" c:type=\"DemoMarker\"/>
     <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
+    <enumeration name=\"Mode\" c:type=\"DemoMode\">
+      <member name=\"off\" value=\"0\" c:identifier=\"DEMO_MODE_OFF\"/>
+      <member name=\"on_hold\" value=\"1\" c:identifier=\"DEMO_MODE_ON_HOLD\"/>
+      <member name=\"3d\" value=\"-1\" c:identifier=\"DEMO_MODE_3D\"/>
+    </enumeration>
+    <bitfield name=\"Opts\" c:type=\"DemoOpts\">
+      <member name=\"none\" value=\"0\" c:identifier=\"DEMO_OPTS_NONE\"/>
+      <member name=\"fast\" value=\"1\" c:identifier=\"DEMO_OPTS_FAST\"/>
+      <member name=\"big\" value=\"2147483648\" c:identifier=\"DEMO_OPTS_BIG\"/>
+    </bitfield>
+    <enumeration name=\"Type\" c:type=\"DemoType\">
+      <member name=\"a\" value=\"0\" c:identifier=\"DEMO_TYPE_A\"/>
+    </enumeration>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
   </namespace>
 </repository>")
@@ -156,7 +201,7 @@
     (is (has? "(defn connect-poked!"))
     (is (has? "([self f] (connect-poked! self nil f))"))
     (is (has? "With `detail`, connects to `poked::detail` only."))
-    (is (has? "(signal/connect! self (cond-> \"poked\" detail (str \"::\" detail))"))))
+    (is (has? "(signal/connect! self (cond-> \"poked\" detail (str \"::\" (gi/->name detail)))"))))
 
 (deftest object-handles
   (testing "requires the ownership namespaces"
@@ -242,3 +287,27 @@
       (is (str/includes? src "(defn freeze-notify!"))
       (is (seq (read-all src))))))
 
+(deftest enums-and-flags
+  (testing "arguments go through the tables in the namespace's enums file"
+    (is (has? "(c-demo-thing-set-mode (obj/ptr self) (gi/->enum demo.enums/mode mode) (gi/->flags demo.enums/opts opts))"))
+    (is (has? "            [demo.enums]")))
+  (testing "returns and out-params come back as keywords and sets"
+    (is (has? "(gi/flags-> demo.enums/opts (c-demo-thing-get-opts (obj/ptr self)))"))
+    (is (has? "(gi/enum-> demo.enums/mode (ffi/read mode-out :int))")))
+  (testing "signal descriptors carry their table"
+    (is (has? "{:args [{:ffi :int :marshal :enum :table demo.enums/mode}]"))
+    (is (has? ":ret {:ffi :uint :marshal :flags :table demo.enums/opts}}")))
+  (testing "property-name strings take keywords; other strings do not"
+    (is (has? "(gi/call-with-cstring (gi/->name source-property) (fn [source-property-p] (c-demo-thing-watch (obj/ptr self) (gi/->name property-name) source-property-p note)))")))
+  (let [esrc  (gen/enums-source g {})
+        forms (read-all esrc)]
+    (testing "the enums namespace is valid Clojure, one def per type"
+      (is (= 4 (count forms)))
+      (is (str/includes? esrc "(ns demo.enums"))
+      (is (str/includes? esrc "(:refer-clojure :exclude [type])")))
+    (testing "members in GIR order, kebab-cased; values as numbers"
+      (is (str/includes? esrc "(gi/enum-table \"DemoMode\"\n    [[:off 0]\n     [:on-hold 1]\n     [:3d -1]]))"))
+      (is (str/includes? esrc "(gi/flags-table \"DemoOpts\""))
+      (is (str/includes? esrc "[:big 2147483648]")))
+    (testing "the docstring lists the keywords"
+      (is (str/includes? esrc "\"DemoOpts flags:\n  :none, :fast, :big\"")))))

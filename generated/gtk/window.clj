@@ -13,7 +13,8 @@
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]
-            [gi.signal :as signal]))
+            [gi.signal :as signal]
+            [gtk.enums]))
 
 (ffi/defcfn ^:private c-gtk-window-new "gtk_window_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-window-close "gtk_window_close" [:pointer] :void)
@@ -192,7 +193,7 @@
 
   (self) -> WindowGravity"
   [self]
-  (c-gtk-window-get-gravity (obj/ptr self)))
+  (gi/enum-> gtk.enums/window-gravity (c-gtk-window-get-gravity (obj/ptr self))))
 
 (defn group
   "gtk_window_get_group
@@ -408,7 +409,7 @@
 
   (self, gravity: WindowGravity) -> none"
   [self gravity]
-  (c-gtk-window-set-gravity (obj/ptr self) gravity)
+  (c-gtk-window-set-gravity (obj/ptr self) (gi/->enum gtk.enums/window-gravity gravity))
   self)
 
 (defn set-handle-menubar-accel!

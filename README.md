@@ -21,7 +21,8 @@ src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exception
 src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
 generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                    their interfaces (gtk.accessible, gtk.actionable, ...), and
-                   gobject.object, gobject.initially-unowned, gobject.binding
+                   gobject.object, gobject.initially-unowned, gobject.binding,
+                   and the enum and flags tables gtk.enums, gobject.enums
 gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj    print what the parser sees
 examples/hello.clj a window with a button, using the generated bindings
@@ -68,9 +69,23 @@ way up to GObject:
 ```clojure
 (require '[gobject.object :as gobject])
 
-(gobject/connect-notify! win "title" (fn [w _] (println "title:" (window/title w))))
-(gobject/bind-property button "label" win "title" 2)   ; 2 = sync-create
+(gobject/connect-notify! win :title (fn [w _] (println "title:" (window/title w))))
+(gobject/bind-property button :label win :title #{:sync-create})
 ```
+
+Enums are keywords and flags are sets of keywords, both ways:
+
+```clojure
+(widget/set-halign! button :center)
+(widget/halign button)                                ; => :center
+(widget/set-state-flags! button #{:active :selected} false)
+(widget/state-flags button)                           ; => #{:active :selected ...}
+```
+
+The keywords of each enum are in its table's docstring (`gtk.enums/align`).
+An integer is accepted going in, and a value the table does not know (a
+library newer than the bindings) comes back as an integer. Property names
+(`bind-property`, `notify!`, a `notify` detail) take a keyword or a string.
 
 ## Native libraries
 

@@ -5,10 +5,11 @@
             gi.gir-test
             gi.types-test
             gi.gen-test
+            gi.core-test
             gi.ownership-test
             gi.signal-leak-test))
 
 (defn -main [& _]
-  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.ownership-test 'gi.signal-leak-test)]
+  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.core-test 'gi.ownership-test 'gi.signal-leak-test)]
     (when (pos? (+ (:fail r) (:error r)))
       (System/exit 1))))

@@ -9,7 +9,8 @@
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]
-            [gi.signal :as signal]))
+            [gi.signal :as signal]
+            [gobject.enums]))
 
 (ffi/defcfn ^:private c-g-object-bind-property "g_object_bind_property" [:pointer :string :pointer :string :uint] :pointer)
 (ffi/defcfn ^:private c-g-object-bind-property-with-closures "g_object_bind_property_with_closures" [:pointer :string :pointer :string :uint :pointer :pointer] :pointer)
@@ -26,14 +27,14 @@
 
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags) -> Binding"
   [self source-property target target-property flags]
-  (own/acquire (c-g-object-bind-property (obj/ptr self) source-property (obj/ptr target) target-property flags)))
+  (own/acquire (c-g-object-bind-property (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags))))
 
 (defn bind-property-with-closures
   "g_object_bind_property_with_closures
 
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags, transform_to: Closure, transform_from: Closure) -> Binding"
   [self source-property target target-property flags transform-to transform-from]
-  (own/acquire (c-g-object-bind-property-with-closures (obj/ptr self) source-property (obj/ptr target) target-property flags transform-to transform-from)))
+  (own/acquire (c-g-object-bind-property-with-closures (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags) transform-to transform-from)))
 
 (defn freeze-notify!
   "g_object_freeze_notify
@@ -55,7 +56,7 @@
 
   (self, property_name: utf8) -> none"
   [self property-name]
-  (c-g-object-notify (obj/ptr self) property-name)
+  (c-g-object-notify (obj/ptr self) (gi/->name property-name))
   self)
 
 (defn notify-by-pspec!
@@ -97,7 +98,7 @@
   With `detail`, connects to `notify::detail` only."
   ([self f] (connect-notify! self nil f))
   ([self detail f]
-   (signal/connect! self (cond-> "notify" detail (str "::" detail))
+   (signal/connect! self (cond-> "notify" detail (str "::" (gi/->name detail)))
                     {:args [{:ffi :pointer :marshal :fundamental}]
                      :ret {:ffi :void :marshal :none}}
                     f)))

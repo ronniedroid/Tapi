@@ -21,6 +21,9 @@
     * out-parameters become return values: one is returned bare, several as a
       vector, after the function's own return value if it has one
     * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}
+    * enums are keywords and flags sets of keywords, through the tables in
+      `<lib>.enums` (see `enums-source` and gi.core/enum-table); parameters
+      that name a property take a keyword
     * GObjects come back as canonical handles (gi.object): `own/adopt` when
       the return is transfer=full, `own/acquire` when it is transfer=none,
       which also sinks a floating constructor result. Object arguments go
@@ -123,6 +126,30 @@
 ;; ---------------------------------------------------------------------------
 ;; Expressions
 
+(defn enums-ns
+  "Namespace of the enum and flags tables for a GIR namespace: \"Gtk\" ->
+  \"gtk.enums\"."
+  [gir-namespace]
+  (str (names/ns-prefix gir-namespace) ".enums"))
+
+(defn- table-sym
+  "Qualified symbol of the table for enum or bitfield `qn` (\"Gtk.Orientation\"
+  -> gtk.enums/orientation)."
+  [qn]
+  (let [[q t] (str/split qn #"\." 2)]
+    (str (enums-ns q) "/" (names/camel->kebab t))))
+
+(def ^:private property-name-params
+  "String parameters that name a property, so they take a keyword too."
+  #{"property_name" "source_property" "target_property" "property"})
+
+(defn- string-sym
+  "`sym`, or `(gi/->name sym)` when parameter `a` is a property name."
+  [a sym]
+  (if (and (#{:string} (:marshal a)) (property-name-params (:name a)))
+    (str "(gi/->name " sym ")")
+    sym))
+
 (defn- arg-expr
   "Expression for passing parameter `sym` to the C function."
   [a sym]
@@ -137,6 +164,9 @@
                (:nullable? a) (str "(gi/->ptr (obj/ptr " sym "))")
                :else          (str "(obj/ptr " sym ")"))
     (:fundamental :record) (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    :enum    (str "(gi/->enum " (table-sym (:type a)) " " sym ")")
+    :flags   (str "(gi/->flags " (table-sym (:type a)) " " sym ")")
+    :string  (string-sym a sym)
     sym))
 
 (defn- convert-expr
@@ -149,6 +179,8 @@
                     (str "(own/adopt " expr ")")
                     (str "(own/acquire " expr ")"))
     (:fundamental :record) (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    :enum         (str "(gi/enum-> " (table-sym (:type d)) " " expr ")")
+    :flags        (str "(gi/flags-> " (table-sym (:type d)) " " expr ")")
     expr))
 
 ;; ---------------------------------------------------------------------------
@@ -197,7 +229,7 @@
             ;; wrap nullable string args: (gi/call-with-cstring s (fn [s-p] ...))
             wrap      (fn [expr]
                         (reduce (fn [e a]
-                                  (str "(gi/call-with-cstring " (sym-of a)
+                                  (str "(gi/call-with-cstring " (string-sym a (sym-of a))
                                        " (fn [" (sym-of a) "-p] " e "))"))
                                 expr
                                 (reverse (filter nullable-string-arg? ins))))
@@ -273,7 +305,10 @@
         nm     (str "connect-" (names/snake->kebab (:name signal)) "!")]
     (if bad
       {:skipped bad :name nm}
-      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a) "}"))
+      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a)
+                               (when (#{:enum :flags} (:marshal a))
+                                 (str " :table " (table-sym (:type a))))
+                               "}"))
             shape (str "{:args [" (str/join " " (map descr (:args sig))) "]\n"
                        "                    :ret " (descr (:ret sig)) "}")
             doc   (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
@@ -290,7 +325,7 @@
              doc
              (str "  ([self f] (" nm " self nil f))")
              "  ([self detail f]"
-             (str "   (signal/connect! self (cond-> \"" (:name signal) "\" detail (str \"::\" detail))")
+             (str "   (signal/connect! self (cond-> \"" (:name signal) "\" detail (str \"::\" (gi/->name detail)))")
              (str "                    " (str/replace shape "\n" "\n "))
              "                    f)))"]
             [(str "(defn " nm)
@@ -372,7 +407,9 @@
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
                           (when (str/includes? bodies "(obj/") ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
-                          (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"]))]
+                          (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
+                          (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" bodies))))]
+                            (str "[" n "]")))]
     (str/join
      "\n"
      (concat
@@ -397,3 +434,44 @@
         (concat [";; Skipped (not generated yet):"]
                 (for [s skipped]
                   (str ";;   " (or (:c-name s) (:name s)) " -- " (:skipped s)))))))))
+
+;; ---------------------------------------------------------------------------
+;; Enum and flags tables: one namespace per GIR namespace
+
+(defn- member-value [m]
+  (Long/parseLong (:value m)))
+
+(defn- table-source [t]
+  (let [ctor    (if (= :bitfield (:kind t)) "gi/flags-table" "gi/enum-table")
+        members (map (fn [m] [(str ":" (names/snake->kebab (:name m))) (member-value m)])
+                     (:members t))]
+    (join-lines
+     [(str "(def " (names/camel->kebab (:name t)))
+      (str "  \"" (:c-type t) (if (= :bitfield (:kind t)) " flags" "") ":\n"
+           (wrap-words (map first members)) "\"")
+      (str "  (" ctor " \"" (:c-type t) "\"")
+      (str "    [" (str/join "\n     " (map (fn [[k v]] (str "[" k " " v "]")) members)) "]))")
+      ""])))
+
+(defn enums-source
+  "Source text for the enum and flags tables of a GIR namespace (see gi.core:
+  enum-table, flags-table). Generated code refers to these tables to turn
+  keywords into integers and back."
+  [gir-ns {:keys [library-version]}]
+  (let [current (:name gir-ns)
+        types   (sort-by :name (concat (:enums gir-ns) (:bitfields gir-ns)))
+        clashes (sort (filter names/core-clash? (map (comp names/camel->kebab :name) types)))]
+    (str/join
+     "\n"
+     (concat
+      [(str ";; GENERATED by gi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
+       (str ";; Generated against " (or (first (:packages gir-ns)) current) " "
+            (or library-version "(version unknown)") ".")
+       ""
+       (str "(ns " (enums-ns current))
+       (str "  \"Enum and flags tables of " current ". Generated functions take and"
+            "\n  return keywords (an enum) and sets of keywords (flags) through these.\"")
+       (str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
+       "  (:require [gi.core :as gi]))"
+       ""]
+      (map table-source types)))))

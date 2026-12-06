@@ -12,7 +12,8 @@
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]
-            [gi.signal :as signal]))
+            [gi.signal :as signal]
+            [gtk.enums]))
 
 (ffi/defcfn ^:private c-gtk-widget-action-set-enabled "gtk_widget_action_set_enabled" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-activate "gtk_widget_activate" [:pointer] :int)
@@ -227,14 +228,14 @@
 
   (self, direction: DirectionType) -> gboolean"
   [self direction]
-  (gi/gboolean->bool (c-gtk-widget-child-focus (obj/ptr self) direction)))
+  (gi/gboolean->bool (c-gtk-widget-child-focus (obj/ptr self) (gi/->enum gtk.enums/direction-type direction))))
 
 (defn compute-expand
   "gtk_widget_compute_expand
 
   (self, orientation: Orientation) -> gboolean"
   [self orientation]
-  (gi/gboolean->bool (c-gtk-widget-compute-expand (obj/ptr self) orientation)))
+  (gi/gboolean->bool (c-gtk-widget-compute-expand (obj/ptr self) (gi/->enum gtk.enums/orientation orientation))))
 
 (defn contains
   "gtk_widget_contains
@@ -341,7 +342,7 @@
 
   (self) -> TextDirection"
   [self]
-  (c-gtk-widget-get-direction (obj/ptr self)))
+  (gi/enum-> gtk.enums/text-direction (c-gtk-widget-get-direction (obj/ptr self))))
 
 (defn display
   "gtk_widget_get_display
@@ -397,7 +398,7 @@
 
   (self) -> Align"
   [self]
-  (c-gtk-widget-get-halign (obj/ptr self)))
+  (gi/enum-> gtk.enums/align (c-gtk-widget-get-halign (obj/ptr self))))
 
 (defn has-tooltip?
   "gtk_widget_get_has_tooltip
@@ -516,7 +517,7 @@
 
   (self) -> Overflow"
   [self]
-  (c-gtk-widget-get-overflow (obj/ptr self)))
+  (gi/enum-> gtk.enums/overflow (c-gtk-widget-get-overflow (obj/ptr self))))
 
 (defn pango-context
   "gtk_widget_get_pango_context
@@ -565,7 +566,7 @@
 
   (self) -> SizeRequestMode"
   [self]
-  (c-gtk-widget-get-request-mode (obj/ptr self)))
+  (gi/enum-> gtk.enums/size-request-mode (c-gtk-widget-get-request-mode (obj/ptr self))))
 
 (defn root
   "gtk_widget_get_root
@@ -600,7 +601,7 @@
 
   (self, orientation: Orientation) -> gint"
   [self orientation]
-  (c-gtk-widget-get-size (obj/ptr self) orientation))
+  (c-gtk-widget-get-size (obj/ptr self) (gi/->enum gtk.enums/orientation orientation)))
 
 (defn get-size-request
   "gtk_widget_get_size_request
@@ -621,7 +622,7 @@
 
   (self) -> StateFlags"
   [self]
-  (c-gtk-widget-get-state-flags (obj/ptr self)))
+  (gi/flags-> gtk.enums/state-flags (c-gtk-widget-get-state-flags (obj/ptr self))))
 
 (defn get-template-child
   "gtk_widget_get_template_child
@@ -649,7 +650,7 @@
 
   (self) -> Align"
   [self]
-  (c-gtk-widget-get-valign (obj/ptr self)))
+  (gi/enum-> gtk.enums/align (c-gtk-widget-get-valign (obj/ptr self))))
 
 (defn vexpand?
   "gtk_widget_get_vexpand
@@ -793,7 +794,7 @@
 
   (self, direction: DirectionType) -> gboolean"
   [self direction]
-  (gi/gboolean->bool (c-gtk-widget-keynav-failed (obj/ptr self) direction)))
+  (gi/gboolean->bool (c-gtk-widget-keynav-failed (obj/ptr self) (gi/->enum gtk.enums/direction-type direction))))
 
 (defn map!
   "gtk_widget_map
@@ -813,7 +814,7 @@
         minimum-baseline-out (ffi/alloc :int)
         natural-baseline-out (ffi/alloc :int)]
     (try
-      (let [_ (c-gtk-widget-measure (obj/ptr self) orientation for-size minimum-out natural-out minimum-baseline-out natural-baseline-out)]
+      (let [_ (c-gtk-widget-measure (obj/ptr self) (gi/->enum gtk.enums/orientation orientation) for-size minimum-out natural-out minimum-baseline-out natural-baseline-out)]
         [(ffi/read minimum-out :int) (ffi/read natural-out :int) (ffi/read minimum-baseline-out :int) (ffi/read natural-baseline-out :int)])
       (finally
         (ffi/free minimum-out)
@@ -847,7 +848,7 @@
 
   (self, x: gdouble, y: gdouble, flags: PickFlags) -> Widget"
   [self x y flags]
-  (own/acquire (c-gtk-widget-pick (obj/ptr self) x y flags)))
+  (own/acquire (c-gtk-widget-pick (obj/ptr self) x y (gi/->flags gtk.enums/pick-flags flags))))
 
 (defn queue-allocate!
   "gtk_widget_queue_allocate
@@ -958,7 +959,7 @@
 
   (self, dir: TextDirection) -> none"
   [self dir]
-  (c-gtk-widget-set-direction (obj/ptr self) dir)
+  (c-gtk-widget-set-direction (obj/ptr self) (gi/->enum gtk.enums/text-direction dir))
   self)
 
 (defn set-focus-child!
@@ -998,7 +999,7 @@
 
   (self, align: Align) -> none"
   [self align]
-  (c-gtk-widget-set-halign (obj/ptr self) align)
+  (c-gtk-widget-set-halign (obj/ptr self) (gi/->enum gtk.enums/align align))
   self)
 
 (defn set-has-tooltip!
@@ -1094,7 +1095,7 @@
 
   (self, overflow: Overflow) -> none"
   [self overflow]
-  (c-gtk-widget-set-overflow (obj/ptr self) overflow)
+  (c-gtk-widget-set-overflow (obj/ptr self) (gi/->enum gtk.enums/overflow overflow))
   self)
 
 (defn set-parent!
@@ -1134,7 +1135,7 @@
 
   (self, flags: StateFlags, clear: gboolean) -> none"
   [self flags clear]
-  (c-gtk-widget-set-state-flags (obj/ptr self) flags (gi/->gboolean clear))
+  (c-gtk-widget-set-state-flags (obj/ptr self) (gi/->flags gtk.enums/state-flags flags) (gi/->gboolean clear))
   self)
 
 (defn set-tooltip-markup!
@@ -1158,7 +1159,7 @@
 
   (self, align: Align) -> none"
   [self align]
-  (c-gtk-widget-set-valign (obj/ptr self) align)
+  (c-gtk-widget-set-valign (obj/ptr self) (gi/->enum gtk.enums/align align))
   self)
 
 (defn set-vexpand!
@@ -1237,7 +1238,7 @@
 
   (self, flags: StateFlags) -> none"
   [self flags]
-  (c-gtk-widget-unset-state-flags (obj/ptr self) flags)
+  (c-gtk-widget-unset-state-flags (obj/ptr self) (gi/->flags gtk.enums/state-flags flags))
   self)
 
 (defn default-direction
@@ -1245,14 +1246,14 @@
 
   () -> TextDirection"
   []
-  (c-gtk-widget-get-default-direction))
+  (gi/enum-> gtk.enums/text-direction (c-gtk-widget-get-default-direction)))
 
 (defn set-default-direction!
   "gtk_widget_set_default_direction
 
   (dir: TextDirection) -> none"
   [dir]
-  (c-gtk-widget-set-default-direction dir)
+  (c-gtk-widget-set-default-direction (gi/->enum gtk.enums/text-direction dir))
   nil)
 
 (defn connect-destroy!
@@ -1269,7 +1270,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "direction-changed"
-                   {:args [{:ffi :int :marshal :enum}]
+                   {:args [{:ffi :int :marshal :enum :table gtk.enums/text-direction}]
                     :ret {:ffi :void :marshal :none}}
                    f))
 
@@ -1287,7 +1288,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "keynav-failed"
-                   {:args [{:ffi :int :marshal :enum}]
+                   {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
                     :ret {:ffi :int :marshal :boolean}}
                    f))
 
@@ -1314,7 +1315,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "move-focus"
-                   {:args [{:ffi :int :marshal :enum}]
+                   {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
                     :ret {:ffi :void :marshal :none}}
                    f))
 
@@ -1350,7 +1351,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "state-flags-changed"
-                   {:args [{:ffi :uint :marshal :flags}]
+                   {:args [{:ffi :uint :marshal :flags :table gtk.enums/state-flags}]
                     :ret {:ffi :void :marshal :none}}
                    f))
 

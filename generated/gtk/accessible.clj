@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
             [gi.object :as obj]
-            [gi.ownership :as own]))
+            [gi.ownership :as own]
+            [gtk.enums]))
 
 (ffi/defcfn ^:private c-gtk-accessible-announce "gtk_accessible_announce" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-accessible-get-accessible-id "gtk_accessible_get_accessible_id" [:pointer] :pointer)
@@ -31,7 +32,7 @@
 
   (self, message: utf8, priority: AccessibleAnnouncementPriority) -> none"
   [self message priority]
-  (c-gtk-accessible-announce (obj/ptr self) message priority)
+  (c-gtk-accessible-announce (obj/ptr self) message (gi/->enum gtk.enums/accessible-announcement-priority priority))
   self)
 
 (defn accessible-id
@@ -53,7 +54,7 @@
 
   (self) -> AccessibleRole"
   [self]
-  (c-gtk-accessible-get-accessible-role (obj/ptr self)))
+  (gi/enum-> gtk.enums/accessible-role (c-gtk-accessible-get-accessible-role (obj/ptr self))))
 
 (defn at-context
   "gtk_accessible_get_at_context
@@ -99,14 +100,14 @@
 
   (self, state: AccessiblePlatformState) -> gboolean"
   [self state]
-  (gi/gboolean->bool (c-gtk-accessible-get-platform-state (obj/ptr self) state)))
+  (gi/gboolean->bool (c-gtk-accessible-get-platform-state (obj/ptr self) (gi/->enum gtk.enums/accessible-platform-state state))))
 
 (defn reset-property!
   "gtk_accessible_reset_property
 
   (self, property: AccessibleProperty) -> none"
   [self property]
-  (c-gtk-accessible-reset-property (obj/ptr self) property)
+  (c-gtk-accessible-reset-property (obj/ptr self) (gi/->enum gtk.enums/accessible-property property))
   self)
 
 (defn reset-relation!
@@ -114,7 +115,7 @@
 
   (self, relation: AccessibleRelation) -> none"
   [self relation]
-  (c-gtk-accessible-reset-relation (obj/ptr self) relation)
+  (c-gtk-accessible-reset-relation (obj/ptr self) (gi/->enum gtk.enums/accessible-relation relation))
   self)
 
 (defn reset-state!
@@ -122,7 +123,7 @@
 
   (self, state: AccessibleState) -> none"
   [self state]
-  (c-gtk-accessible-reset-state (obj/ptr self) state)
+  (c-gtk-accessible-reset-state (obj/ptr self) (gi/->enum gtk.enums/accessible-state state))
   self)
 
 (defn set-accessible-parent!
@@ -146,7 +147,7 @@
 
   (self, state: AccessiblePlatformState) -> none"
   [self state]
-  (c-gtk-accessible-update-platform-state (obj/ptr self) state)
+  (c-gtk-accessible-update-platform-state (obj/ptr self) (gi/->enum gtk.enums/accessible-platform-state state))
   self)
 
 ;; Skipped (not generated yet):

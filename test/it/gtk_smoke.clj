@@ -121,10 +121,10 @@
 ;; --- Interfaces: their functions on Button and Window handles --------------
 (let [b (button/make-with-label "iface")
       w (window/make)]
-  (check "accessible role of a button (GTK_ACCESSIBLE_ROLE_BUTTON = 3)"
-         (= 3 (accessible/accessible-role b)) (accessible/accessible-role b))
-  (check "accessible role of a window (GTK_ACCESSIBLE_ROLE_WINDOW = 77)"
-         (= 77 (accessible/accessible-role w)) (accessible/accessible-role w))
+  (check "accessible role of a button is :button"
+         (= :button (accessible/accessible-role b)) (accessible/accessible-role b))
+  (check "accessible role of a window is :window"
+         (= :window (accessible/accessible-role w)) (accessible/accessible-role w))
   (check "an actionable command on a button returns the button's handle"
          (identical? b (actionable/set-action-name! b "app.quit")))
   (check "action name reads back" (= "app.quit" (actionable/action-name b)) (actionable/action-name b))
@@ -161,7 +161,7 @@
 (let [w      (window/make)
       titles (atom [])
       any    (atom 0)]
-  (gobject/connect-notify! w "title" (fn [self _pspec] (swap! titles conj (window/title self))))
+  (gobject/connect-notify! w :title (fn [self _pspec] (swap! titles conj (window/title self))))
   (gobject/connect-notify! w (fn [_ _] (swap! any inc)))
   (window/set-title! w "one")
   (check "notify::title fires with the new value" (= ["one"] @titles) @titles)
@@ -174,14 +174,14 @@
   (check "frozen: nothing delivered yet" (= ["one"] @titles) @titles)
   (gobject/thaw-notify! w)
   (check "thawed: one notification for the queued change" (= ["one" "three"] @titles) @titles)
-  (gobject/notify! w "title")
-  (check "notify! emits by hand" (= ["one" "three" "three"] @titles) @titles)
+  (gobject/notify! w :title)
+  (check "notify! emits by hand, property named by keyword" (= ["one" "three" "three"] @titles) @titles)
   (check "a handle is not floating" (false? (gobject/is-floating? w)))
   (window/destroy! w))
 
 (let [b  (button/make-with-label "start")
       w  (window/make)
-      bd (gobject/bind-property b "label" w "title" 2)]   ; G_BINDING_SYNC_CREATE
+      bd (gobject/bind-property b :label w :title #{:sync-create})]
   (check "bind-property answers a Binding handle" (obj/object? bd) bd)
   (check "sync-create copies the value at once" (= "start" (window/title w)) (window/title w))
   (button/set-label! b "moved")
@@ -189,11 +189,38 @@
   (check "binding knows its properties"
          (= ["label" "title"] [(binding/source-property bd) (binding/target-property bd)]))
   (check "dup-source answers the source's own handle" (identical? b (binding/dup-source bd)))
-  (check "flags read back as an integer" (= 2 (binding/flags bd)) (binding/flags bd))
+  (check "flags read back as a set" (= #{:sync-create} (binding/flags bd)) (binding/flags bd))
   (binding/unbind! bd)
   (button/set-label! b "after")
   (check "after unbind! the target stays put" (= "moved" (window/title w)) (window/title w))
   (window/destroy! w))
+
+;; --- Enums and flags ------------------------------------------------------
+(let [b (button/make-with-label "align me")]
+  (check "an enum setter takes a keyword and chains" (identical? b (widget/set-halign! b :center)))
+  (check "an enum getter answers a keyword" (= :center (widget/halign b)) (widget/halign b))
+  (widget/set-halign! b 1)   ; GTK_ALIGN_START, as a raw integer
+  (check "an integer is accepted as is" (= :start (widget/halign b)) (widget/halign b))
+  (let [e (try (widget/set-halign! b :middle) nil (catch Exception e e))]
+    (check "an unknown keyword throws with the enum's name"
+           (= {:type :gi/unknown-enum :enum "GtkAlign" :value :middle} (some-> e ex-data)) e))
+  (check "flags come back as a set" (set? (widget/state-flags b)) (widget/state-flags b))
+  (widget/set-state-flags! b #{:active :selected} false)
+  (check "a set of flags goes in"
+         (every? (widget/state-flags b) [:active :selected]) (widget/state-flags b))
+  (widget/unset-state-flags! b :selected)
+  (check "one keyword is a set of one"
+         (and ((widget/state-flags b) :active) (not ((widget/state-flags b) :selected)))
+         (widget/state-flags b))
+  (let [seen (atom nil)]
+    (widget/connect-state-flags-changed! b (fn [_ old] (reset! seen old)))
+    (widget/set-state-flags! b #{:prelight} false)
+    (check "a signal's flags argument arrives as a set"
+           (and (set? @seen) (contains? @seen :active)) @seen))
+  (let [seen (atom nil)]
+    (widget/connect-direction-changed! b (fn [_ old] (reset! seen old)))
+    (widget/set-direction! b (if (= :rtl (widget/direction b)) :ltr :rtl))
+    (check "a signal's enum argument arrives as a keyword" (contains? #{:ltr :rtl :none} @seen) @seen)))
 
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]

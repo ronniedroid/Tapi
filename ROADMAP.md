@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of Gtk interfaces. Everything under "Done"
-has tests; run them with `jolt run -m runner` (47 tests, 280 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (51 tests, 318 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (71 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -46,7 +46,7 @@ with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
   `gobject.binding` are generated. `connect-notify!` takes an optional
   detail (`(gobject/connect-notify! w "title" f)` connects to
   `notify::title`), as does every detailed signal. `bind-property` answers a
-  Binding handle; flags are integers until enums land (2 = sync-create).
+  Binding handle.
   `freeze-notify!`, `thaw-notify!`, `notify!` and `run-dispose!` work on any
   handle. Withheld on purpose and listed in the file's skip list:
   `ref`/`unref`/`ref_sink`/`force_floating` (ownership is gi.ownership's
@@ -54,21 +54,35 @@ with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
   and `get/set_property` (raw GValue, waiting for properties). Checked
   against real GTK.
 
+- Enums and flags: an enum is a keyword, flags a set of keywords, in
+  arguments, returns, out-parameters and signal arguments
+  (`(widget/set-halign! b :center)`, `#{:sync-create}`). Tables are generated
+  per GIR namespace (`gtk.enums`, `gobject.enums`) with the keywords in each
+  docstring; `jolt run -m generate` writes the ones the generated files use.
+  Integers are accepted going in; values a table does not know come back as
+  integers (an enum) or as one integer inside the set (flags). Members with
+  one bit name the bits coming out; zero and mask members (`:default`,
+  `:readwrite`) are accepted going in only. An unknown keyword throws
+  `{:type :gi/unknown-enum :enum "GtkAlign" :value :middle}`.
+- Property names as keywords: `property_name`, `source_property`,
+  `target_property` and `property` string parameters, and signal details,
+  take a keyword or a string (`(gobject/bind-property b :label w :title
+  #{:sync-create})`). Returned names (`binding/source-property`) are still
+  strings, until properties.
+
 ## Next
 
-- **Enums and flags:** keyword tables, so `(set-orientation! w :vertical)`
-  works and `bind-property` takes `#{:sync-create}`. Today they are plain
-  integers.
+- **Properties:** `(prop w :label)` / `(set-prop! w :label "x")` over
+  `g_object_get_property`/`set_property`, with `GValue` marshalling. Generated
+  accessors cover most uses, but properties give a uniform path. The
+  `notify` handler's ParamSpec argument is a raw pointer until then, and
+  returned property names become keywords with it.
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.
 
 ## After that
 
-- **Properties:** `(prop w :label)` / `(set-prop! w :label "x")` over
-  `g_object_get_property`/`set_property`, with `GValue` marshalling. Generated
-  accessors cover most uses, but properties give a uniform path. The
-  `notify` handler's ParamSpec argument is a raw pointer until then.
 - **Object data:** `g_object_set_data` is withheld. If Clojure values need
   to ride on an object, store them on the handle (like signal handlers),
   not in C.
@@ -92,7 +106,7 @@ with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
   pointers; a signal whose return is transfer=full would need `own/ref!`.
 - **Adw:** `Adw.Application`, `ToolbarView`, `HeaderBar`, `StatusPage`,
   `Toast`, `ToastOverlay`, enough to run the toast example.
-- **Namespace-level generation:** constants, enum definitions, free functions,
+- **Namespace-level generation:** constants, free functions,
   and a command that generates a whole namespace in one go.
 - **Support matrix:** a generated table of which GIR constructs are understood,
   implemented, or unsupported (the numbers already exist in `dev/typestats.clj`).
@@ -136,6 +150,8 @@ with a display, `jolt run -m it.gtk-smoke` (62 checks) and `it.gtk-leaks`
 
 - Commands return their first argument, so calls chain with `->`.
 - Out-parameters become return values (one bare, several as a vector).
+- Enums are keywords, flags sets of keywords; integers pass through.
+- Property names are keywords (strings work too).
 - `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
 - Inherited functions are called through their own namespace on the child's
   handle; nothing is re-exported.

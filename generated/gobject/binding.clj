@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
             [gi.object :as obj]
-            [gi.ownership :as own]))
+            [gi.ownership :as own]
+            [gobject.enums]))
 
 (ffi/defcfn ^:private c-g-binding-dup-source "g_binding_dup_source" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-binding-dup-target "g_binding_dup_target" [:pointer] :pointer)
@@ -36,7 +37,7 @@
 
   (self) -> BindingFlags"
   [self]
-  (c-g-binding-get-flags (obj/ptr self)))
+  (gi/flags-> gobject.enums/binding-flags (c-g-binding-get-flags (obj/ptr self))))
 
 (defn source-property
   "g_binding_get_source_property
