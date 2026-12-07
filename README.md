@@ -9,25 +9,25 @@ See [ROADMAP.md](ROADMAP.md) for status and next steps.
 
 ```
 deps.edn
-src/gi/xml.clj     dependency-free XML reader (Jolt has no clojure.xml)
-src/gi/gir.clj     GIR XML -> plain Clojure data           (done)
-src/gi/names.clj   gtk_window_set_title -> set-title!       (done)
-src/gi/types.clj   GIR type -> FFI type + marshalling       (done)
-src/gi/gen.clj     data -> generated .clj namespaces; objects are handles (Button, Window)
-src/gi/core.clj    runtime: booleans, strings, GError                 (done)
-src/gi/object.clj   GIObject: canonical handle, owns a toggle reference and its handlers (done)
-src/gi/ownership.clj adopt/acquire, toggle-ref ownership, main-thread release   (done)
-src/gi/signal.clj  connect!/disconnect!; handlers owned by the handle; exceptions never reach C  (done)
-src/gi/main.clj    run-on-main (g_idle_add), application helpers   (planned, not written)
-generated/         output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
-                   their interfaces (gtk.accessible, gtk.actionable, ...), and
-                   gobject.object, gobject.initially-unowned, gobject.binding,
-                   and the enum and flags tables gtk.enums, gobject.enums
-gir/               vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
-dev/inspect.clj    print what the parser sees
-examples/hello.clj a window with a button, using the generated bindings
-examples/hello_repl.clj  experiment: the same, rebuilt live on each REPL reload
-test/              clojure.test suites; test/it/ needs a display
+src/gi/xml.clj        dependency-free XML reader (Jolt has no clojure.xml)
+src/gi/gir.clj        GIR XML -> plain Clojure data                             (done)
+src/gi/names.clj      gtk_window_set_title -> set-title!                        (done)
+src/gi/types.clj      GIR type -> FFI type + marshalling                        (done)
+src/gi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
+src/gi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
+src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
+src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
+src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
+src/gi/main.clj       run-on-main (g_idle_add), application helpers             (planned, not written)
+generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
+                      gtk.box, their interfaces (gtk.accessible, gtk.actionable,
+                      gtk.orientable, ...), gobject.object, gobject.initially-unowned,
+                      gobject.binding, and the enum and flags tables gtk.enums, gobject.enums
+gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
+dev/inspect.clj       print what the parser sees
+examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
+examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
+test/                 clojure.test suites; test/it/ needs a display
 ```
 
 ## Try it
@@ -45,9 +45,9 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ## Generate and use
 
 ```
-jolt run -m hello                           # examples/hello.clj: a window with a button
+jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 62 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 71 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 

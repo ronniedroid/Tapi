@@ -1,8 +1,7 @@
 (ns hello
-  "Opens a window with a button, using only the generated bindings
-  (gtk.window, gtk.button, gtk.widget, gobject.object). Click the button to
-  count clicks; the window title follows the button's label through a
-  property binding, and each new title is printed. Close the window to quit.
+  "Testing ground: a window for trying generated bindings against real GTK.
+  What it shows changes with each experiment; the README is the
+  documentation. Close the window to quit.
 
       jolt run -m hello
 
@@ -41,26 +40,25 @@
     ;; The window handle is not kept. That is safe: GTK's toplevel list holds
     ;; a reference to the window, so its handle (and the close-request handler
     ;; it owns) stays alive until the window is destroyed.
-    (let [b (make-button)
+    (let [b   (make-button)
+          rss (doto (button/make-from-icon-name "application-rss+xml-symbolic")
+                (widget/add-css-class! "destructive-action")
+                (button/connect-clicked!
+                 (fn [self] (println "I am destructive:" (button/icon-name self)))))
           box (doto (box/make :horizontal 6)
                 (box/append! b)
-                (box/append!
-                 (doto
-                  (button/make-from-icon-name "application-rss+xml-symbolic")
-                   (widget/add-css-class! "destructive-action")
-                   (button/connect-clicked! (fn [self] (println (str "I am destructive " (button/icon-name self)))))))
-                (widget/set-valign! :center)
-                (widget/set-halign! :center))
-          w (-> (window/make)
-                (window/set-default-size! 360 200)
-                (window/set-child! box))]
+                (box/append! rss)
+                (widget/set-halign! :center)
+                (widget/set-valign! :center))
+          w   (-> (window/make)
+                  (window/set-default-size! 360 200)
+                  (window/set-child! box))]
       ;; GObject functions work on any handle. Property names are keywords,
       ;; flags a set: sync-create copies the label into the title right away.
       (gobject/bind-property b :label w :title #{:sync-create})
       (gobject/connect-notify! w :title (fn [self _] (println "title:" (window/title self))))
-      (window/connect-close-request! w
-       ;; false lets GTK go on and destroy the window
-                                     (fn [_] (reset! running? false) false))
+      ;; false lets GTK go on and destroy the window
+      (window/connect-close-request! w (fn [_] (reset! running? false) false))
       (window/present! w))
     (while @running?
       (main-iteration 0 1))   ; NULL = default main context; 1 = block until something happens
