@@ -10,6 +10,7 @@
   (:require [jolt.ffi :as ffi]
             [gi.ownership :as own]
             [gobject.object :as gobject]
+            [gi.property :as prop]
             [gtk.box :as box]
             [gtk.button :as button]
             [gtk.widget :as widget]
@@ -21,13 +22,10 @@
 (defn- make-button []
   (let [clicks (atom 0)]
     (doto (button/make-with-label "Click me")
-      ;; Widget functions, called on the button's handle
       (widget/add-css-class! "suggested-action")
       (widget/add-css-class! "flat")
       ;; enums are keywords: GTK_ALIGN_CENTER
-      (widget/set-halign! :center)
-      (widget/set-valign! :center)
-      (widget/set-tooltip-text! "Counts your clicks")
+      (prop/set! :halign :center :valign :center :tooltip-text "Counts your clicks")
       ;; `self` is this button's own handle
       (button/connect-clicked!
        (fn [self]
@@ -44,19 +42,18 @@
           rss (doto (button/make-from-icon-name "application-rss+xml-symbolic")
                 (widget/add-css-class! "destructive-action")
                 (button/connect-clicked!
-                 (fn [self] (println "I am destructive:" (button/icon-name self)))))
-          box (doto (box/make :horizontal 6)
-                (box/append! b)
-                (box/append! rss)
-                (widget/set-halign! :center)
-                (widget/set-valign! :center))
-          w   (-> (window/make)
-                  (window/set-default-size! 360 200)
-                  (window/set-child! box))]
+                 (fn [self] (println "I am destructive:" (prop/get self :icon-name)))))
+          container (doto (box/make :horizontal 6)
+                      (box/append! b)
+                      (box/append! rss)
+                      (prop/set! :valign :center :halign :center :orientation :horizontal))
+          w   (doto (window/make)
+                (window/set-default-size! 360 200)
+                (window/set-child! container))]
       ;; GObject functions work on any handle. Property names are keywords,
       ;; flags a set: sync-create copies the label into the title right away.
       (gobject/bind-property b :label w :title #{:sync-create})
-      (gobject/connect-notify! w :title (fn [self _] (println "title:" (window/title self))))
+      (gobject/connect-notify! w :title (fn [self _] (println "title:" (prop/get self :title))))
       ;; false lets GTK go on and destroy the window
       (window/connect-close-request! w (fn [_] (reset! running? false) false))
       (window/present! w))
