@@ -55,16 +55,49 @@ xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets 
 ```
 
 ```clojure
-(require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window])
+(require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window]
+         '[gi.property :as prop])
 
+(def btn (button/make-with-label "Click me"))
+(prop/set! btn :halign :center :tooltip-text "Says hello")      ; any property, by name
+(widget/add-css-class! btn "suggested-action")                  ; a Widget function on a Button
+(button/connect-clicked! btn (fn [self] (println "clicked!")))
+
+(def win (window/make))
+(window/set-title! win "Hello")
+(window/set-child! win btn)
+(window/present! win)
+```
+
+A widget is a plain value, and every function takes it as its first argument.
+That makes `doto` a good fit: it passes one handle to each call and returns it.
+The same window, built in one expression:
+
+```clojure
+(doto (window/make)
+  (window/set-title! "Hello")
+  (window/set-child! (doto (button/make-with-label "Click me")
+                       (prop/set! :halign :center :tooltip-text "Says hello")
+                       (widget/add-css-class! "suggested-action")
+                       (button/connect-clicked! (fn [self] (println "clicked!")))))
+  (window/present!))
+```
+
+Prefer `doto` to `->` for building widgets. A generated function whose C
+function returns nothing (`set-title!`, `present!`) returns its `self`, so a
+`->` chain of them works too:
+
+```clojure
 (-> (window/make)
     (window/set-title! "Hello")
-    (window/set-default-size! 640 480)
-    (window/set-child! (doto (button/make-with-label "Click me")
-                         (widget/add-css-class! "suggested-action")   ; Widget function on a Button
-                         (button/connect-clicked! (fn [self] (println "clicked!")))))
     (window/present!))
 ```
+
+But `->` passes each call's result to the next call, and not every call
+returns `self`: `connect-clicked!` returns a handler id, a getter returns its
+value. Put one of those in a `->` chain and the next call gets the id instead
+of the widget. `doto` passes the same handle to every call and returns it, so
+it keeps working whatever the calls return.
 
 Inherited functions are not re-exported: call a parent type's namespace on the
 child's handle (`widget/add-css-class!` on a button above). That goes all the
@@ -74,16 +107,16 @@ way up to GObject:
 (require '[gobject.object :as gobject])
 
 (gobject/connect-notify! win :title (fn [w _] (println "title:" (window/title w))))
-(gobject/bind-property button :label win :title #{:sync-create})
+(gobject/bind-property btn :label win :title #{:sync-create})
 ```
 
 Enums are keywords and flags are sets of keywords, both ways:
 
 ```clojure
-(widget/set-halign! button :center)
-(widget/halign button)                                ; => :center
-(widget/set-state-flags! button #{:active :selected} false)
-(widget/state-flags button)                           ; => #{:active :selected ...}
+(widget/set-halign! btn :center)
+(widget/halign btn)                                   ; => :center
+(widget/set-state-flags! btn #{:active :selected} false)
+(widget/state-flags btn)                              ; => #{:active :selected ...}
 ```
 
 The keywords of each enum are in its table's docstring (`gtk.enums/align`).
@@ -96,10 +129,10 @@ Any property can be read and written by name, with the same conversions:
 ```clojure
 (require '[gi.property :as prop])
 
-(prop/get button :label)                            ; => "Click me"
+(prop/get btn :label)                               ; => "Click me"
 (prop/set! win :title "Hi" :default-width 640)     ; pairs; answers win
-(prop/set! button :css-classes ["flat" "pill"])     ; GStrv is a vector
-(prop/names button)                                 ; => [:accessible-role ...]
+(prop/set! btn :css-classes ["flat" "pill"])        ; GStrv is a vector
+(prop/names btn)                                    ; => [:accessible-role ...]
 (gobject/connect-notify! win (fn [_ pspec] (println (prop/spec-name pspec))))
 ```
 

@@ -45,9 +45,9 @@
            (button/set-label! self (str "Clicked " n (if (= 1 n) " time" " times")))))))))
 
 (defn- build! [win]
-  (-> win
-      (window/set-title! "Hello from reloaded window")
-      (window/set-child! (make-button))))
+  (doto win
+    (window/set-title! "Hello from reloaded window")
+    (window/set-child! (make-button))))
 
 ;; ---------------------------------------------------------------------------
 ;; Plumbing: GTK on its own thread, the window kept across reloads
