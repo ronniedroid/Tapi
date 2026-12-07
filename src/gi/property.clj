@@ -11,9 +11,11 @@
 
   Values convert as they do in generated functions: booleans, numbers,
   strings (nil for NULL), enums as keywords, flags as sets of keywords,
-  objects as handles, string arrays (GStrv) as vectors of strings. A raw
-  gpointer property is a raw pointer. Other boxed types, GVariant and
-  ParamSpec values are not converted yet and throw
+  objects as handles, string arrays (GStrv) as vectors of strings, and other
+  boxed values (GdkRGBA, PangoFontDescription, ...) as gi.boxed handles that
+  own a copy. A boxed property takes a boxed handle of its type or a raw
+  pointer, and GLib copies the value. A raw gpointer property is a raw
+  pointer. GVariant and ParamSpec values are not converted yet and throw
   `{:type :gi/unsupported-property-type}`.
 
   Enum and flags keywords come from GObject's own type data at run time (the
@@ -40,6 +42,7 @@
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:refer-clojure :exclude [get set!])
   (:require [jolt.ffi :as ffi]
+            [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]))
@@ -81,6 +84,7 @@
 (ffi/defcfn ^:private get-pointer "g_value_get_pointer" [:pointer] :pointer)
 (ffi/defcfn ^:private get-object "g_value_get_object" [:pointer] :pointer)
 (ffi/defcfn ^:private get-boxed "g_value_get_boxed" [:pointer] :pointer)
+(ffi/defcfn ^:private dup-boxed "g_value_dup_boxed" [:pointer] :pointer)       ; a copy of our own
 
 (ffi/defcfn ^:private set-boolean "g_value_set_boolean" [:pointer :int] :void)
 (ffi/defcfn ^:private set-schar "g_value_set_schar" [:pointer :int8] :void)
@@ -202,6 +206,7 @@
     :string  (let [p (get-string v)] (when-not (ffi/null? p) (ffi/ptr->string p)))
     :pointer (gi/ptr->obj (get-pointer v))
     :strv    (read-strv (get-boxed v))
+    :boxed   (boxed/adopt t (dup-boxed v))
     ;; the GValue holds a reference until it is unset; acquire takes our own
     :object  (own/acquire (get-object v))))
 
@@ -225,6 +230,7 @@
     :string  (gi/call-with-cstring x #(set-string v %))
     :pointer (set-pointer v (gi/->ptr x))
     :strv    (with-strv x #(set-boxed v %))
+    :boxed   (set-boxed v (gi/->ptr (boxed/ptr x)))
     :object  (set-object v (gi/->ptr (obj/ptr x)))))
 
 (defn- with-gvalue
@@ -326,7 +332,7 @@
   [p n ps]
   (let [t (pspec-value-type ps)
         k (kind t)]
-    (when (#{:boxed :param :variant :unknown} k)
+    (when (#{:param :variant :unknown} k)
       (throw (error p n :gi/unsupported-property-type
                     (str "has type " (type-name t) ", which is not converted yet")
                     {:value-type (type-name t)})))
@@ -370,6 +376,12 @@
                  (let [it (instance-type (obj/ptr x))]
                    (when (zero? (type-is-a it t))
                      (bad (str "a " tn) nil (str "a " (type-name it))))))
+      :boxed   (cond
+                 (or (nil? x) (integer? x)) nil
+                 (not (boxed/boxed? x))
+                 (bad (str "a " tn " (boxed handle) or nil"))
+                 (zero? (type-is-a (boxed/gtype x) t))
+                 (bad (str "a " tn) nil (str "a " (boxed/type-name x))))
       nil)))
 
 (defn- pointer-of [x]

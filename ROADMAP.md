@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of properties. Everything under "Done"
-has tests; run them with `jolt run -m runner` (59 tests, 370 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (89 checks) and `it.gtk-leaks`
+Status as of boxed property values. Everything under "Done"
+has tests; run them with `jolt run -m runner` (60 tests, 383 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (97 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -86,14 +86,29 @@ with a display, `jolt run -m it.gtk-smoke` (89 checks) and `it.gtk-leaks`
   the `notify` handler's ParamSpec into a keyword. Checked against Gio
   without a display and against real GTK.
 
+- Boxed values (`gi.boxed`): a GIBoxed handle owns a pointer and its GType,
+  and frees it with `g_boxed_free` when collected, on the main thread through
+  gi.ownership's dispatcher (`own/dispatch!`). `boxed/adopt` takes a
+  transfer=full pointer, `boxed/copy` copies a borrowed one. Boxed
+  properties (`GdkRGBA`, `PangoFontDescription`, `GBytes`, `GVariantType`,
+  ...) read as handles that own a copy (`g_value_dup_boxed`) and take a
+  handle of the property's type, a raw pointer or nil; a handle of another
+  boxed type throws `:gi/bad-property-value` naming both. Fields are not
+  readable yet (needs struct layouts). Checked against Gio (reads, and that
+  a collected handle drops its GBytes reference) and against real GTK
+  (GtkTextTag colours and fonts).
+
 ## Next
 
-- **Property follow-ups:** boxed values other than GStrv (`GdkRGBA`,
-  `PangoFontDescription`, ...) throw `:gi/unsupported-property-type`; they
-  need boxed handles (copy in, `g_boxed_free` when collected), the same
-  work as struct returns. Not yet decided: pass the `notify` handler a
-  keyword instead of the raw ParamSpec, and return property names from
-  generated functions (`binding/source-property`) as keywords.
+- **Boxed handles in generated functions:** record arguments and returns
+  are still raw pointers, so a GIBoxed cannot be passed to a generated
+  function yet. Arguments should go through `boxed/ptr`; returns of a record
+  with a `glib:get-type` should become `boxed/adopt` (transfer=full) or
+  `boxed/copy` (transfer=none). Records without a GType stay raw pointers.
+- **Property follow-ups:** GVariant and ParamSpec values still throw
+  `:gi/unsupported-property-type`. Not yet decided: pass the `notify`
+  handler a keyword instead of the raw ParamSpec, and return property names
+  from generated functions (`binding/source-property`) as keywords.
 - **Value checks in generated functions:** `(widget/set-margin-top! b "10")`
   still fails inside the FFI with Jolt's message (`invalid
   foreign-procedure argument`). `prop/set!` checks types before the call;

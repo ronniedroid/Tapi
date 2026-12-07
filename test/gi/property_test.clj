@@ -1,9 +1,13 @@
 (ns gi.property-test
   "gi.property against Gio types, which need no display: GSocketClient (enum,
   flags, uint, boolean and interface-typed object properties), GApplication
-  (nullable string, flags, read-only) and GSimpleAction (construct-only)."
+  (nullable string, flags, read-only), GSimpleAction (construct-only, and a
+  boxed GVariantType) and GBytesIcon (a boxed GBytes). Writing a boxed
+  property is checked against real GTK (it.gtk-smoke): Gio's are all
+  construct-only."
   (:require [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
+            [gi.boxed :as boxed]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.property :as p]
@@ -12,8 +16,17 @@
 (ffi/defcfn ^:private socket-client-new "g_socket_client_new" [] :pointer)
 (ffi/defcfn ^:private application-new "g_application_new" [:pointer :int] :pointer)
 (ffi/defcfn ^:private simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
+(ffi/defcfn ^:private simple-action-new-typed "g_simple_action_new" [:string :pointer] :pointer)
 (ffi/defcfn ^:private resolver-get-default "g_proxy_resolver_get_default" [] :pointer)
 (ffi/defcfn ^:private binding-flags-type "g_binding_flags_get_type" [] :size_t)
+(ffi/defcfn ^:private variant-type-new "g_variant_type_new" [:string] :pointer)
+(ffi/defcfn ^:private variant-type-free "g_variant_type_free" [:pointer] :void)
+(ffi/defcfn ^:private variant-type-dup-string "g_variant_type_dup_string" [:pointer] :pointer)
+(ffi/defcfn ^:private bytes-new "g_bytes_new" [:string :size_t] :pointer)
+(ffi/defcfn ^:private bytes-unref "g_bytes_unref" [:pointer] :void)
+(ffi/defcfn ^:private bytes-get-size "g_bytes_get_size" [:pointer] :size_t)
+(ffi/defcfn ^:private g-object-unref "g_object_unref" [:pointer] :void)
+(ffi/defcfn ^:private bytes-icon-new "g_bytes_icon_new" [:pointer] :pointer)
 
 (defn- thrown-data [f]
   (try (f) nil (catch Exception e (ex-data e))))
@@ -82,6 +95,52 @@
       (p/set! c :proxy-resolver nil)
       (p/set! c :proxy-resolver (obj/ptr r))
       (is (identical? r (p/get c :proxy-resolver))))))
+
+(defn- variant-type-string [p]
+  (let [s (variant-type-dup-string p)]
+    (try (ffi/ptr->string s) (finally (ffi/free s)))))
+
+;; GBytes is { gconstpointer data; gsize size; gatomicrefcount ref_count; ... }.
+;; Private, but stable for over a decade; only this test reads it.
+(defn- bytes-refcount [p] (ffi/read p :int32 16))
+
+;; Runs in its own frame so the handle is unreachable afterwards.
+(defn- get-and-drop [o n] (p/get o n) nil)
+
+(deftest boxed-values
+  (testing "a boxed property is a handle that owns a copy"
+    (let [vt (variant-type-new "s")
+          s  (own/adopt (simple-action-new-typed "go" vt))
+          b  (p/get s :parameter-type)]
+      (variant-type-free vt)                 ; the action has its own copy
+      (is (boxed/boxed? b))
+      (is (= "GVariantType" (boxed/type-name b)))
+      (is (= "s" (variant-type-string (boxed/ptr b))))
+      (is (re-find #"^#GIBoxed\[GVariantType 0x" (str b)))
+      (is (not= (boxed/ptr b) (boxed/ptr (p/get s :parameter-type)))
+          "each read is a copy of its own")))
+  (testing "NULL is nil"
+    (is (nil? (p/get (own/adopt (simple-action-new "go" 0)) :parameter-type))))
+  (testing "a collected handle frees its copy"
+    ;; The test owns the icon (a plain reference, not a handle), so the icon's
+    ;; own reference to the bytes does not depend on when a handle is collected.
+    (let [bs     (bytes-new "hello" 5)
+          ip     (bytes-icon-new bs)
+          before (bytes-refcount bs)]            ; ours and the icon's
+      (is (= 2 before))
+      (let [b (p/get ip :bytes)]
+        (is (= 5 (bytes-get-size (boxed/ptr b))))
+        (is (= 3 (bytes-refcount bs)) "a GBytes copy is a reference")
+        (get-and-drop ip :bytes)
+        (own/collect!)
+        (is (= 3 (bytes-refcount bs)) "only the dropped handle's reference went")
+        ;; b's last use: once this returns, b is garbage
+        (is (= 5 (bytes-get-size (boxed/ptr b)))))
+      (own/collect!)
+      (is (= 2 (bytes-refcount bs)) "every handle has let go")
+      (g-object-unref ip)
+      (is (= 1 (bytes-refcount bs)))
+      (bytes-unref bs))))
 
 (deftest errors
   (let [c (own/adopt (socket-client-new))

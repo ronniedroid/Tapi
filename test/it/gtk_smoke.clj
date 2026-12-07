@@ -3,6 +3,7 @@
 
       xvfb-run -a jolt run -m it.gtk-smoke"
   (:require [jolt.ffi :as ffi]
+            [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]
@@ -26,6 +27,11 @@
 (ffi/defcfn g-quark-from-string "g_quark_from_string" [:string] :uint32)
 (ffi/defcfn g-type-from-name "g_type_from_name" [:string] :size_t)
 (ffi/defcfn main-iteration "g_main_context_iteration" [:pointer :int] :int)
+(ffi/defcfn text-tag-new "gtk_text_tag_new" [:pointer] :pointer)
+(ffi/defcfn rgba-to-string "gdk_rgba_to_string" [:pointer] :pointer)
+(ffi/defcfn font-description-from-string "pango_font_description_from_string" [:string] :pointer)
+(ffi/defcfn font-description-to-string "pango_font_description_to_string" [:pointer] :pointer)
+(ffi/defcfn font-description-get-type "pango_font_description_get_type" [] :size_t)
 
 (defn spin-until
   "Runs the default main context without blocking until (pred) or ~2 s pass."
@@ -268,6 +274,34 @@
     (gobject/connect-notify! w (fn [_ ps] (swap! seen conj (prop/spec-name ps))))
     (prop/set! w :title "Again")
     (check "prop/spec-name turns notify's ParamSpec into a keyword" (boolean (some #{:title} @seen)) @seen)))
+
+;; --- Boxed properties -------------------------------------------------------
+(defn- take-str [p] (gi/take-string p))
+
+(let [t1 (own/adopt (text-tag-new 0))
+      t2 (own/adopt (text-tag-new 0))]
+  (prop/set! t1 :foreground "red")              ; a string GTK parses into a GdkRGBA
+  (let [c (prop/get t1 :foreground-rgba)]
+    (check "a boxed property answers a GIBoxed handle"
+           (and (boxed/boxed? c) (= "GdkRGBA" (boxed/type-name c))) c)
+    (check "the handle holds the value" (= "rgb(255,0,0)" (take-str (rgba-to-string (boxed/ptr c)))))
+    (prop/set! t2 :foreground-rgba c)
+    (check "a boxed handle goes into a property of its type"
+           (= "rgb(255,0,0)" (take-str (rgba-to-string (boxed/ptr (prop/get t2 :foreground-rgba)))))))
+  (prop/set! t2 :foreground-rgba nil)
+  (check "nil sets NULL, and NULL reads back as nil" (nil? (prop/get t2 :foreground-rgba)))
+  (let [fd (boxed/adopt (font-description-get-type) (font-description-from-string "Sans Bold 12"))]
+    (prop/set! t1 :font-desc fd)
+    (check "a PangoFontDescription made by hand goes in (GLib copies it)"
+           (= "Sans Bold 12" (take-str (font-description-to-string (boxed/ptr (prop/get t1 :font-desc)))))))
+  (let [e (try (prop/set! t2 :foreground-rgba (prop/get t1 :font-desc)) nil (catch Exception e (ex-data e)))]
+    (check "a boxed value of the wrong type names both types"
+           (= [:gi/bad-property-value "GdkRGBA"] ((juxt :type :value-type) e)) e))
+  (check "a boxed property wants a handle, not a string"
+         (= :gi/bad-property-value
+            (:type (ex-data (try (prop/set! t2 :foreground-rgba "red") nil (catch Exception e e))))))
+  (own/collect!)
+  (check "collected boxed handles are freed without trouble" true))
 
 (let [tables  (for [[_ v] (ns-publics 'gtk.enums)
                     :let [tbl @v t (g-type-from-name (:c-type tbl))]

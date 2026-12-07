@@ -19,6 +19,7 @@ src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and it
 src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
+src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
 src/gi/main.clj       run-on-main (g_idle_add), application helpers             (planned, not written)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, their interfaces (gtk.accessible, gtk.actionable,
@@ -48,7 +49,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 89 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 97 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 

@@ -151,11 +151,18 @@
 
 (defn set-dispatcher!
   "Replaces the function that performs a release. It is called with a no-argument
-  function that drops the object's toggle reference, once per released handle,
-  and decides when and where to call it. Pass default-dispatch! to restore the
+  function that drops an object's toggle reference or frees a boxed value
+  (gi.boxed), once per released handle, and decides when and where to call it. Pass default-dispatch! to restore the
   default."
   [f]
   (reset! dispatcher f))
+
+(defn dispatch!
+  "Hands `release`, a no-argument function, to the current dispatcher. For
+  other kinds of handle (gi.boxed) whose release must also run on the main
+  thread."
+  [release]
+  (@dispatcher release))
 
 (defn- release-toggle!
   "Drops handle `id`'s toggle reference on `p`, once. Safe to call twice."
