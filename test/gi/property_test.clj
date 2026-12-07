@@ -46,8 +46,16 @@
       (p/set! c :family 2)
       (is (= :ipv4 (p/get c :family))))
     (testing "an unknown keyword says what was expected"
-      (is (= {:type :gi/unknown-enum :enum "GSocketFamily" :value :ipv5}
-             (thrown-data #(p/set! c :family :ipv5))))))
+      (is (= {:type :gi/unknown-enum :enum "GSocketFamily" :value :ipv5
+              :expected [:invalid :ipv4 :ipv6 :unix] :did-you-mean :ipv4
+              :property "family" :object "GSocketClient"}
+             (thrown-data #(p/set! c :family :ipv5)))))
+    (testing "the message names the object, the property and the guess"
+      (is (re-find #"^Cannot set GSocketClient:family: No GSocketFamily value :ipv5; did you mean :ipv4\?"
+                   (try (p/set! c :timeout 1 :family :ipv5) "" (catch Exception e (ex-message e))))))
+    (testing "a value with no error type of its own"
+      (is (= {:type :gi/bad-property-value :value "soon" :property "timeout" :object "GSocketClient"}
+             (thrown-data #(p/set! c :timeout "soon"))))))
   (let [a (own/adopt (application-new 0 0))]
     (testing "flags are a set of keywords"
       (is (= #{} (p/get a :flags)))
@@ -92,7 +100,10 @@
     (is (= "go" (p/get s :name)) "construct-only properties still read")
     (is (= {:type :gi/unsupported-property-type :property "state" :value-type "GVariant"}
            (thrown-data #(p/get s :state))))
-    (is (= :gi/odd-arguments (:type (thrown-data #(p/set! c :timeout 1 :family)))))
+    (is (= {:type :gi/odd-arguments :property :family}
+           (thrown-data #(p/set! c :timeout 1 :family))))
+    (is (re-find #":family has no value"
+                 (try (p/set! c :timeout 1 :family) "" (catch Exception e (ex-message e)))))
     (is (= :gi/not-an-object (:type (thrown-data #(p/get nil :timeout)))))))
 
 (deftest names-and-pspecs

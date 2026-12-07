@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of properties. Everything under "Done"
-has tests; run them with `jolt run -m runner` (58 tests, 352 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (84 checks) and `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (58 tests, 359 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (86 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -169,6 +169,9 @@ with a display, `jolt run -m it.gtk-smoke` (84 checks) and `it.gtk-leaks`
 - Enums are keywords, flags sets of keywords; integers pass through.
 - Property names are keywords (strings work too).
 - `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
+- Errors say what failed and what would work: an unknown enum keyword lists
+  the members (`:expected`) and suggests a near miss (`:did-you-mean`), and
+  `prop/set!` adds the `:property` and `:object` of the pair that failed.
 - Inherited functions are called through their own namespace on the child's
   handle; nothing is re-exported.
 - Generated namespaces exclude `clojure.core` names they shadow and are meant

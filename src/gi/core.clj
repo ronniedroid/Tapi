@@ -115,10 +115,37 @@
   (assoc (enum-table c-type members)
          :bits (vec (filter (fn [[_ v]] (single-bit? v)) members))))
 
+(defn- edit-distance
+  "Levenshtein distance between strings a and b."
+  [a b]
+  (peek
+   (reduce (fn [prev ca]
+             (reduce (fn [row [j cb]]
+                       (conj row (min (inc (peek row))
+                                      (inc (nth prev (inc j)))
+                                      (+ (nth prev j) (if (= ca cb) 0 1)))))
+                     [(inc (first prev))]
+                     (map-indexed vector b)))
+           (vec (range (inc (count b))))
+           a)))
+
+(defn- nearest
+  "The member keyword closest to keyword `k`, if it is close enough to be a
+  likely misspelling (at most 2 edits, and fewer than the name is long)."
+  [members k]
+  (let [s (name k)
+        [d m] (first (sort (for [m members] [(edit-distance s (name m)) m])))]
+    (when (and d (<= d 2) (< d (count s)))
+      m)))
+
 (defn- unknown-member [t k]
-  (ex-info (str "No " (:c-type t) " value " k "; expected one of "
-                (pr-str (sort (keys (:->c t)))))
-           {:type :gi/unknown-enum :enum (:c-type t) :value k}))
+  (let [expected (vec (sort (keys (:->c t))))
+        guess    (nearest expected k)]
+    (ex-info (str "No " (:c-type t) " value " k "; "
+                  (if guess (str "did you mean " guess "? Expected") "expected")
+                  " one of " (pr-str (seq expected)))
+             (cond-> {:type :gi/unknown-enum :enum (:c-type t) :value k :expected expected}
+               guess (assoc :did-you-mean guess)))))
 
 (defn ->enum
   "An enum value for C: a keyword from the table, or an integer as is."

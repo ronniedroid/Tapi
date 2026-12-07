@@ -206,7 +206,10 @@
   (check "an integer is accepted as is" (= :start (widget/halign b)) (widget/halign b))
   (let [e (try (widget/set-halign! b :middle) nil (catch Exception e e))]
     (check "an unknown keyword throws with the enum's name"
-           (= {:type :gi/unknown-enum :enum "GtkAlign" :value :middle} (some-> e ex-data)) e))
+           (= {:type :gi/unknown-enum :enum "GtkAlign" :value :middle}
+              (some-> e ex-data (select-keys [:type :enum :value]))) e))
+  (let [e (try (widget/set-halign! b :centre) nil (catch Exception e e))]
+    (check "a misspelt keyword suggests the member" (= :center (:did-you-mean (ex-data e))) e))
   (check "flags come back as a set" (set? (widget/state-flags b)) (widget/state-flags b))
   (widget/set-state-flags! b #{:active :selected} false)
   (check "a set of flags goes in"
@@ -246,6 +249,10 @@
          (= [300 "Props"] [(prop/get w :default-width) (window/title w)]))
   (check "a property of an interface (GtkAccessible)" (= :button (prop/get b :accessible-role))
          (prop/get b :accessible-role))
+  (let [e (try (prop/set! b :valign :center :halign :centre) nil (catch Exception e e))]
+    (check "prop/set! names the pair that failed"
+           (= ["halign" "GtkButton" :center] ((juxt :property :object :did-you-mean) (ex-data e)))
+           e))
   (check "prop/names includes inherited and interface properties"
          (every? (set (prop/names b)) [:label :opacity :accessible-role :action-name]))
   (let [seen (atom [])]

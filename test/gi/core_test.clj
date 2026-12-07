@@ -24,8 +24,19 @@
     (is (= :none (gi/enum-> response -1))))
   (testing "an unknown keyword says what was expected"
     (let [e (try (gi/->enum orientation :diagonal) nil (catch Exception e e))]
-      (is (= {:type :gi/unknown-enum :enum "GtkOrientation" :value :diagonal} (ex-data e)))
-      (is (re-find #":horizontal :vertical" (ex-message e))))))
+      (is (= {:type :gi/unknown-enum :enum "GtkOrientation" :value :diagonal
+              :expected [:horizontal :vertical]}
+             (ex-data e)))
+      (is (re-find #":horizontal :vertical" (ex-message e)))
+      (is (not (re-find #"did you mean" (ex-message e))) "nothing close, no guess")))
+  (testing "a near miss suggests the member"
+    (let [e (try (gi/->enum orientation :vertcal) nil (catch Exception e e))]
+      (is (= :vertical (:did-you-mean (ex-data e))))
+      (is (re-find #"did you mean :vertical\? Expected one of" (ex-message e)))))
+  (testing "flags suggest too"
+    (is (= :sync-create
+           (:did-you-mean (ex-data (try (gi/->flags binding-flags #{:sync-crate}) nil
+                                        (catch Exception e e))))))))
 
 (deftest flags
   (is (= 2 (gi/->flags binding-flags #{:sync-create})))

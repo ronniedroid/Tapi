@@ -24,7 +24,11 @@
   Errors are exceptions, not GLib warnings: an unknown name throws
   `{:type :gi/unknown-property}`, reading a write-only property
   `:gi/property-not-readable`, and writing a read-only or construct-only one
-  `:gi/property-not-writable`.
+  `:gi/property-not-writable`. A value that does not convert keeps its own
+  error (`:gi/unknown-enum`, say), or `:gi/bad-property-value` when it has
+  none, with `:property` and `:object` added and both named in the message:
+  \"Cannot set GtkBox:halign: No GtkAlign value :centre; did you mean
+  :center? ...\"
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:refer-clojure :exclude [get set!])
@@ -310,7 +314,15 @@
         k  (marshal-kind p n ps)
         t  (pspec-value-type ps)]
     (with-gvalue t (fn [v]
-                     (clj->value! v t k x)
+                     (try
+                       (clj->value! v t k x)
+                       (catch Exception e
+                         (let [o (type-name-from-instance p)]
+                           (throw (ex-info (str "Cannot set " o ":" n ": " (ex-message e))
+                                           (merge {:type :gi/bad-property-value :value x}
+                                                  (ex-data e)
+                                                  {:property n :object o})
+                                           e)))))
                      (set-property p n v)))))
 
 (defn set!
@@ -320,7 +332,9 @@
       (-> w (prop/set! :title \"Hi\" :resizable false) (window/present!))"
   [obj name value & more]
   (when (odd? (count more))
-    (throw (ex-info "prop/set! takes name/value pairs" {:type :gi/odd-arguments})))
+    (let [k (last more)]
+      (throw (ex-info (str "prop/set! takes name/value pairs, but " (pr-str k) " has no value")
+                      {:type :gi/odd-arguments :property k}))))
   (let [p (pointer-of obj)]
     (doseq [[n x] (cons [name value] (partition 2 more))]
       (set-one! p n x)))
