@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of Gtk interfaces. Everything under "Done"
-has tests; run them with `jolt run -m runner` (51 tests, 318 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (71 checks) and `it.gtk-leaks`
+Status as of properties. Everything under "Done"
+has tests; run them with `jolt run -m runner` (58 tests, 352 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (84 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -51,7 +51,7 @@ with a display, `jolt run -m it.gtk-smoke` (71 checks) and `it.gtk-leaks`
   handle. Withheld on purpose and listed in the file's skip list:
   `ref`/`unref`/`ref_sink`/`force_floating` (ownership is gi.ownership's
   job), `get/set/steal_data` and `qdata` (raw pointers with no lifetime),
-  and `get/set_property` (raw GValue, waiting for properties). Checked
+  and `get/set_property` (raw GValue; `gi.property` covers them). Checked
   against real GTK.
 
 - Enums and flags: an enum is a keyword, flags a set of keywords, in
@@ -68,15 +68,31 @@ with a display, `jolt run -m it.gtk-smoke` (71 checks) and `it.gtk-leaks`
   `target_property` and `property` string parameters, and signal details,
   take a keyword or a string (`(gobject/bind-property b :label w :title
   #{:sync-create})`). Returned names (`binding/source-property`) are still
-  strings, until properties.
+  strings (see Next).
+
+- Properties (`gi.property`, used as `prop`): `(prop/get w :label)`,
+  `(prop/set! w :title "x" :default-width 640)` (pairs, answers the object)
+  and `prop/names`, on any
+  handle or raw pointer, through `g_object_get/set_property` and a GValue.
+  Booleans, all numeric types, strings (nil is NULL), enums, flags, objects
+  (interface-typed too; answered as the canonical handle), raw gpointers and
+  GStrv (a vector of strings). Enum and flags tables are built from the
+  type's class at run time (value nicks), which match the generated tables:
+  the smoke test compares every registered Gtk enum. Unknown names,
+  write-only reads and read-only or construct-only writes throw ex-info
+  (`:gi/unknown-property`, `:gi/property-not-readable`,
+  `:gi/property-not-writable`) before GLib can warn. `prop/spec-name` turns
+  the `notify` handler's ParamSpec into a keyword. Checked against Gio
+  without a display and against real GTK.
 
 ## Next
 
-- **Properties:** `(prop w :label)` / `(set-prop! w :label "x")` over
-  `g_object_get_property`/`set_property`, with `GValue` marshalling. Generated
-  accessors cover most uses, but properties give a uniform path. The
-  `notify` handler's ParamSpec argument is a raw pointer until then, and
-  returned property names become keywords with it.
+- **Property follow-ups:** boxed values other than GStrv (`GdkRGBA`,
+  `PangoFontDescription`, ...) throw `:gi/unsupported-property-type`; they
+  need boxed handles (copy in, `g_boxed_free` when collected), the same
+  work as struct returns. Not yet decided: pass the `notify` handler a
+  keyword instead of the raw ParamSpec, and return property names from
+  generated functions (`binding/source-property`) as keywords.
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.

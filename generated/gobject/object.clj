@@ -107,13 +107,13 @@
 ;;   g_object_bind_property_full -- marshalling not implemented: callback
 ;;   g_object_force_floating -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_get_data -- raw gpointer data with no lifetime management
-;;   g_object_get_property -- takes a raw GValue; needs property marshalling (planned)
+;;   g_object_get_property -- takes a raw GValue; use gi.property (prop/get, prop/set!)
 ;;   g_object_get_qdata -- raw gpointer data with no lifetime management
 ;;   g_object_getv -- struct by value: GObject.Value
 ;;   g_object_ref -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_ref_sink -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_set_data -- raw gpointer data with no lifetime management
-;;   g_object_set_property -- takes a raw GValue; needs property marshalling (planned)
+;;   g_object_set_property -- takes a raw GValue; use gi.property (prop/get, prop/set!)
 ;;   g_object_steal_data -- raw gpointer data with no lifetime management
 ;;   g_object_steal_qdata -- raw gpointer data with no lifetime management
 ;;   g_object_unref -- reference counting belongs to gi.ownership; use handles

@@ -89,7 +89,7 @@
   with the reason that goes into the file's skip list."
   (let [own  "reference counting belongs to gi.ownership; use handles"
         data "raw gpointer data with no lifetime management"
-        prop "takes a raw GValue; needs property marshalling (planned)"]
+        prop "takes a raw GValue; use gi.property (prop/get, prop/set!)"]
     {"g_object_ref"            own
      "g_object_ref_sink"       own
      "g_object_unref"          own

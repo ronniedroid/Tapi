@@ -18,6 +18,7 @@ src/gi/core.clj       runtime: booleans, strings, GError, enums and flags       
 src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
 src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
+src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/main.clj       run-on-main (g_idle_add), application helpers             (planned, not written)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, their interfaces (gtk.accessible, gtk.actionable,
@@ -47,7 +48,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 71 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 84 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
@@ -87,6 +88,21 @@ The keywords of each enum are in its table's docstring (`gtk.enums/align`).
 An integer is accepted going in, and a value the table does not know (a
 library newer than the bindings) comes back as an integer. Property names
 (`bind-property`, `notify!`, a `notify` detail) take a keyword or a string.
+
+Any property can be read and written by name, with the same conversions:
+
+```clojure
+(require '[gi.property :as prop])
+
+(prop/get button :label)                            ; => "Click me"
+(prop/set! win :title "Hi" :default-width 640)     ; pairs; answers win
+(prop/set! button :css-classes ["flat" "pill"])     ; GStrv is a vector
+(prop/names button)                                 ; => [:accessible-role ...]
+(gobject/connect-notify! win (fn [_ pspec] (println (prop/spec-name pspec))))
+```
+
+Unknown, read-only and construct-only properties throw instead of printing
+a GLib warning. Boxed values other than string arrays are not converted yet.
 
 ## Native libraries
 

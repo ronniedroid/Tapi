@@ -1,0 +1,109 @@
+(ns gi.property-test
+  "gi.property against Gio types, which need no display: GSocketClient (enum,
+  flags, uint, boolean and interface-typed object properties), GApplication
+  (nullable string, flags, read-only) and GSimpleAction (construct-only)."
+  (:require [clojure.test :refer [deftest is testing]]
+            [jolt.ffi :as ffi]
+            [gi.object :as obj]
+            [gi.ownership :as own]
+            [gi.property :as p]
+            [gobject.enums]))
+
+(ffi/defcfn ^:private socket-client-new "g_socket_client_new" [] :pointer)
+(ffi/defcfn ^:private application-new "g_application_new" [:pointer :int] :pointer)
+(ffi/defcfn ^:private simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
+(ffi/defcfn ^:private resolver-get-default "g_proxy_resolver_get_default" [] :pointer)
+(ffi/defcfn ^:private binding-flags-type "g_binding_flags_get_type" [] :size_t)
+
+(defn- thrown-data [f]
+  (try (f) nil (catch Exception e (ex-data e))))
+
+(deftest scalars
+  (let [c (own/adopt (socket-client-new))]
+    (testing "uint"
+      (is (= 0 (p/get c :timeout)))
+      (p/set! c :timeout 30)
+      (is (= 30 (p/get c :timeout))))
+    (testing "boolean, both ways"
+      (is (true? (p/get c :enable-proxy)))
+      (p/set! c :enable-proxy false)
+      (is (false? (p/get c :enable-proxy))))
+    (testing "names are keywords or strings"
+      (is (= 30 (p/get c "timeout"))))
+    (testing "set! takes several pairs and answers its object"
+      (is (identical? c (p/set! c :timeout 5 :enable-proxy true)))
+      (is (= [5 true] [(p/get c :timeout) (p/get c :enable-proxy)])))))
+
+(deftest enums-and-flags
+  (let [c (own/adopt (socket-client-new))]
+    (testing "an enum is a keyword"
+      (is (= :invalid (p/get c :family)))
+      (p/set! c :family :ipv6)
+      (is (= :ipv6 (p/get c :family)))
+      (p/set! c :protocol :tcp)
+      (is (= :tcp (p/get c :protocol))))
+    (testing "an integer goes in too"
+      (p/set! c :family 2)
+      (is (= :ipv4 (p/get c :family))))
+    (testing "an unknown keyword says what was expected"
+      (is (= {:type :gi/unknown-enum :enum "GSocketFamily" :value :ipv5}
+             (thrown-data #(p/set! c :family :ipv5))))))
+  (let [a (own/adopt (application-new 0 0))]
+    (testing "flags are a set of keywords"
+      (is (= #{} (p/get a :flags)))
+      (p/set! a :flags #{:handles-open :non-unique})
+      (is (= #{:handles-open :non-unique} (p/get a :flags))))))
+
+(deftest strings
+  (let [a (own/adopt (application-new 0 0))]
+    (is (nil? (p/get a :application-id)) "NULL is nil")
+    (p/set! a :application-id "org.example.Test")
+    (is (= "org.example.Test" (p/get a :application-id)))
+    (p/set! a :application-id nil)
+    (is (nil? (p/get a :application-id)))))
+
+(deftest objects
+  (let [c (own/adopt (socket-client-new))
+        r (own/acquire (resolver-get-default))]
+    (testing "an interface-typed property holds the canonical handle"
+      ;; unset, GSocketClient answers the default resolver
+      (is (identical? r (p/get c :proxy-resolver)))
+      (p/set! c :proxy-resolver r)
+      (is (identical? r (p/get c :proxy-resolver))))
+    (testing "nil and a raw pointer go in as well"
+      (p/set! c :proxy-resolver nil)
+      (p/set! c :proxy-resolver (obj/ptr r))
+      (is (identical? r (p/get c :proxy-resolver))))))
+
+(deftest errors
+  (let [c (own/adopt (socket-client-new))
+        a (own/adopt (application-new 0 0))
+        s (own/adopt (simple-action-new "go" 0))]
+    (is (= {:type :gi/unknown-property :property "timeot" :object "GSocketClient"}
+           (thrown-data #(p/get c :timeot))))
+    (is (= {:type :gi/unknown-property :property "timeot" :object "GSocketClient"}
+           (thrown-data #(p/set! c :timeot 1))))
+    (is (= :gi/property-not-writable
+           (:type (thrown-data #(p/set! a :is-registered true))))
+        "read-only")
+    (is (re-find #"construction"
+                 (try (p/set! s :name "stop") "" (catch Exception e (ex-message e))))
+        "construct-only")
+    (is (= "go" (p/get s :name)) "construct-only properties still read")
+    (is (= {:type :gi/unsupported-property-type :property "state" :value-type "GVariant"}
+           (thrown-data #(p/get s :state))))
+    (is (= :gi/odd-arguments (:type (thrown-data #(p/set! c :timeout 1 :family)))))
+    (is (= :gi/not-an-object (:type (thrown-data #(p/get nil :timeout)))))))
+
+(deftest names-and-pspecs
+  (let [c (own/adopt (socket-client-new))
+        ns (p/names c)]
+    (is (vector? ns))
+    (is (= ns (sort ns)))
+    (is (every? (set ns) [:family :timeout :proxy-resolver :enable-proxy]))))
+
+(deftest runtime-tables-match-generated-ones
+  (let [t (p/table (binding-flags-type))]
+    (is (= "GBindingFlags" (:c-type t)))
+    (is (= (:->c gobject.enums/binding-flags) (:->c t)))
+    (is (= (:bits gobject.enums/binding-flags) (:bits t)))))

@@ -6,6 +6,7 @@
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]
+            [gi.property :as prop]
             [gi.signal :as signal]
             [gobject.binding :as binding]
             [gobject.object :as gobject]
@@ -13,6 +14,7 @@
             [gtk.actionable :as actionable]
             [gtk.buildable :as buildable]
             [gtk.button :as button]
+            [gtk.enums]
             [gtk.native :as native]
             [gtk.root :as root]
             [gtk.widget :as widget]
@@ -22,6 +24,7 @@
 (ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
 (ffi/defcfn g-error-new-literal "g_error_new_literal" [:uint32 :int :string] :pointer)
 (ffi/defcfn g-quark-from-string "g_quark_from_string" [:string] :uint32)
+(ffi/defcfn g-type-from-name "g_type_from_name" [:string] :size_t)
 (ffi/defcfn main-iteration "g_main_context_iteration" [:pointer :int] :int)
 
 (defn spin-until
@@ -221,6 +224,43 @@
     (widget/connect-direction-changed! b (fn [_ old] (reset! seen old)))
     (widget/set-direction! b (if (= :rtl (widget/direction b)) :ltr :rtl))
     (check "a signal's enum argument arrives as a keyword" (contains? #{:ltr :rtl :none} @seen) @seen)))
+
+;; --- Properties -----------------------------------------------------------
+(let [b (button/make-with-label "Hi")
+      w (window/make)]
+  (check "string property" (= "Hi" (prop/get b :label)) (prop/get b :label))
+  (prop/set! b :label "There")
+  (check "string set through a property shows in the accessor" (= "There" (button/label b)))
+  (check "double property" (== 1.0 (prop/get b :opacity)) (prop/get b :opacity))
+  (prop/set! b :opacity 0)   ; GTK keeps 8 bits of opacity, so 0 reads back exactly
+  (check "double set from an integer" (== 0.0 (widget/opacity b)) (widget/opacity b))
+  (prop/set! b :halign :center)
+  (check "enum property is the generated keyword" (= :center (prop/get b :halign) (widget/halign b)))
+  (prop/set! b :css-classes ["flat" "pill"])
+  (check "GStrv property is a vector of strings" (= ["flat" "pill"] (prop/get b :css-classes))
+         (prop/get b :css-classes))
+  (check "GStrv set shows in the accessor" (widget/has-css-class? b "pill"))
+  (prop/set! w :child b :default-width 300 :title "Props")
+  (check "object property answers the canonical handle" (identical? b (prop/get w :child)))
+  (check "int and string pairs in one prop/set!"
+         (= [300 "Props"] [(prop/get w :default-width) (window/title w)]))
+  (check "a property of an interface (GtkAccessible)" (= :button (prop/get b :accessible-role))
+         (prop/get b :accessible-role))
+  (check "prop/names includes inherited and interface properties"
+         (every? (set (prop/names b)) [:label :opacity :accessible-role :action-name]))
+  (let [seen (atom [])]
+    (gobject/connect-notify! w (fn [_ ps] (swap! seen conj (prop/spec-name ps))))
+    (prop/set! w :title "Again")
+    (check "prop/spec-name turns notify's ParamSpec into a keyword" (boolean (some #{:title} @seen)) @seen)))
+
+(let [tables  (for [[_ v] (ns-publics 'gtk.enums)
+                    :let [tbl @v t (g-type-from-name (:c-type tbl))]
+                    :when (pos? t)]
+                [tbl (prop/table t)])
+      differ  (remove (fn [[a b]] (= (select-keys a [:->c :bits]) (select-keys b [:->c :bits]))) tables)]
+  (check (str "runtime enum tables match gtk.enums (" (count tables) " registered types)")
+         (and (< 20 (count tables)) (empty? differ))
+         (map (comp :c-type first) differ)))
 
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]
