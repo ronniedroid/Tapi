@@ -165,26 +165,6 @@
 
 (def ^:private gvalue-size 24)   ; struct GValue { GType g_type; union { ... } data[2]; }
 
-(defn- read-strv [p]
-  (when-not (ffi/null? p)
-    (loop [i 0 acc []]
-      (let [s (ffi/read p :pointer (* 8 i))]
-        (if (ffi/null? s) acc (recur (inc i) (conj acc (ffi/ptr->string s))))))))
-
-(defn- with-strv
-  "Calls (f p) with `xs` as a NULL-terminated char**, or NULL for nil."
-  [xs f]
-  (if (nil? xs)
-    (f 0)
-    (let [ss  (mapv #(ffi/string->ptr (str %)) xs)
-          arr (ffi/alloc (* 8 (inc (count ss))))]
-      (try
-        (doseq [[i s] (map-indexed vector ss)] (ffi/write arr :pointer s (* 8 i)))
-        (f arr)
-        (finally
-          (run! ffi/free ss)
-          (ffi/free arr))))))
-
 (defn- value->clj
   "Reads GValue `v` of type `t`, marshalled as `k`."
   [v t k]
@@ -204,7 +184,7 @@
     :flags   (gi/flags-> (table t) (get-flags v))
     :string  (let [p (get-string v)] (when-not (ffi/null? p) (ffi/ptr->string p)))
     :pointer (gi/ptr->obj (get-pointer v))
-    :strv    (read-strv (get-boxed v))
+    :strv    (gi/read-strv (get-boxed v))
     :boxed   (boxed/adopt t (dup-boxed v))
     ;; the GValue holds a reference until it is unset; acquire takes our own
     :object  (own/acquire (get-object v))))
@@ -228,7 +208,7 @@
     :flags   (set-flags v (gi/->flags (table t) x))
     :string  (gi/call-with-cstring x #(set-string v %))
     :pointer (set-pointer v (gi/->ptr x))
-    :strv    (with-strv x #(set-boxed v %))
+    :strv    (gi/call-with-strv x #(set-boxed v %))
     :boxed   (set-boxed v (gi/->ptr (boxed/ptr x)))
     :object  (set-object v (gi/->ptr (obj/ptr x)))))
 
@@ -367,7 +347,7 @@
 
       :string  (when-not (or (nil? x) (string? x)) (bad "a string or nil"))
       :pointer (when-not (or (nil? x) (integer? x)) (bad "a raw pointer or nil"))
-      :strv    (when-not (or (nil? x) (and (coll? x) (not (map? x)) (every? string? x)))
+      :strv    (when-not (or (nil? x) (gi/strings? x))
                  (bad "a collection of strings or nil (GStrv)"))
       :object  (when-not (nil? x)
                  (when-not (or (obj/object? x) (integer? x))

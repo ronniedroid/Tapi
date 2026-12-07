@@ -37,6 +37,43 @@
         <return-value><type name=\"gboolean\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
+      <method name=\"run\" c:identifier=\"demo_thing_run\">
+        <return-value><type name=\"gint\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"argc\"><type name=\"gint\"/></parameter>
+          <parameter name=\"argv\" nullable=\"1\"><array length=\"0\" zero-terminated=\"0\" c:type=\"char**\"><type name=\"filename\"/></array></parameter>
+        </parameters>
+      </method>
+      <method name=\"set_tags\" c:identifier=\"demo_thing_set_tags\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"tags\"><array c:type=\"const char* const*\"><type name=\"utf8\"/></array></parameter>
+        </parameters>
+      </method>
+      <method name=\"dup_tags\" c:identifier=\"demo_thing_dup_tags\">
+        <return-value transfer-ownership=\"full\"><array c:type=\"char**\"><type name=\"utf8\"/></array></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"peek_tags\" c:identifier=\"demo_thing_peek_tags\">
+        <return-value transfer-ownership=\"none\"><array c:type=\"const char* const*\"><type name=\"utf8\"/></array></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"set_children\" c:identifier=\"demo_thing_set_children\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"children\"><array c:type=\"DemoThing**\"><type name=\"Thing\"/></array></parameter>
+        </parameters>
+      </method>
+      <method name=\"give_tags\" c:identifier=\"demo_thing_give_tags\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"tags\" transfer-ownership=\"full\"><array c:type=\"char**\"><type name=\"utf8\"/></array></parameter>
+        </parameters>
+      </method>
       <method name=\"dup_name\" c:identifier=\"demo_thing_dup_name\">
         <return-value transfer-ownership=\"full\"><type name=\"utf8\" c:type=\"char*\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
@@ -323,6 +360,24 @@
     (is (not (has? "(when (nil? spare)"))))
   (testing "enums and flags are left to their tables"
     (is (not (has? "(when-not (integer? mode)")))))
+
+(deftest string-arrays
+  (testing "argv: a collection of strings or nil; argc is hidden and passed as its count"
+    (is (has? "(defn run\n"))
+    (is (has? "  [self argv]"))
+    (is (has? "(when-not (or (nil? argv) (gi/strings? argv))\n    (gi/bad-argument! \"demo.thing/run\" \"argv\" :strings-or-nil \"filename[]\" argv))"))
+    (is (has? "(gi/call-with-strv argv (fn [argv-p] (c-demo-thing-run (obj/ptr self) (count argv) argv-p)))"))
+    (is (has? "\"demo_thing_run\" [:pointer :int :pointer] :int)")))
+  (testing "a NULL-terminated array argument; nil is refused where GIR does not allow NULL"
+    (is (has? "(when-not (gi/strings? tags)\n    (gi/bad-argument! \"demo.thing/set-tags!\" \"tags\" :strings \"utf8[]\" tags))"))
+    (is (has? "(gi/call-with-strv tags (fn [tags-p] (c-demo-thing-set-tags (obj/ptr self) tags-p)))")))
+  (testing "returned arrays become vectors, freed according to their transfer"
+    (is (has? "(gi/take-strv (c-demo-thing-dup-tags (obj/ptr self)))"))
+    (is (has? "(gi/read-strv (c-demo-thing-peek-tags (obj/ptr self)))")))
+  (testing "other arrays, and arrays C would keep, are still skipped"
+    (is (has? ";;   demo_thing_set_children -- marshalling not implemented: array"))
+    (is (has? ";;   demo_thing_give_tags -- marshalling not implemented: array passed with transfer"))
+    (is (not (has? "(defn set-children!")))))
 
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))

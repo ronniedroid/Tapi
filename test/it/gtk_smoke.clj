@@ -10,10 +10,12 @@
             [gi.property :as prop]
             [gi.signal :as signal]
             [gdk.rgba :as rgba]
+            [gio.application :as gio-app]
             [gobject.binding :as binding]
             [gobject.object :as gobject]
             [gtk.accessible :as accessible]
             [gtk.actionable :as actionable]
+            [gtk.application :as gtk-app]
             [gtk.buildable :as buildable]
             [gtk.button :as button]
             [gtk.enums]
@@ -380,6 +382,49 @@
 (let [slot (ffi/alloc :pointer)]
   (check "no error leaves check-error! quiet" (nil? (gi/check-error! slot)))
   (ffi/free slot))
+
+;; --- String arrays ----------------------------------------------------------
+(let [b (button/make-with-label "x")]
+  (check "set-css-classes! takes a vector and chains" (identical? b (widget/set-css-classes! b ["flat" "pill"])))
+  (check "css-classes reads them back as a vector (transfer=full, freed)"
+         (= ["flat" "pill"] (widget/css-classes b)) (widget/css-classes b))
+  (check "an empty vector clears them" (= [] (widget/css-classes (widget/set-css-classes! b []))))
+  (check "one string is not a string array"
+         (= :gi/bad-argument
+            (:type (ex-data (try (widget/set-css-classes! b "flat") nil (catch Exception e e)))))))
+
+;; --- Gtk.Application ----------------------------------------------------------
+(let [app       (gtk-app/make "org.cljgi.Smoke" #{:non-unique})
+      started   (atom 0)
+      activated (atom [])
+      shut-down (atom 0)]
+  (check "set-accels-for-action! takes a vector and chains"
+         (identical? app (gtk-app/set-accels-for-action! app "app.quit" ["<Control>q" "<Control>w"])))
+  (check "get-accels-for-action answers a vector"
+         (= ["<Control>q" "<Control>w"] (gtk-app/get-accels-for-action app "app.quit"))
+         (gtk-app/get-accels-for-action app "app.quit"))
+  (check "get-actions-for-accel finds the action"
+         (= ["app.quit"] (gtk-app/get-actions-for-accel app "<Control>q"))
+         (gtk-app/get-actions-for-accel app "<Control>q"))
+  (gio-app/connect-startup! app (fn [_] (swap! started inc)))
+  (gio-app/connect-shutdown! app (fn [_] (swap! shut-down inc)))
+  (gio-app/connect-activate!
+   app
+   (fn [a]
+     (let [w (window/make)]
+       (gtk-app/add-window! a w)
+       (swap! activated conj {:same-app? (identical? app a)
+                              :window-app? (identical? app (window/application w))})
+       (window/destroy! w)
+       (gio-app/quit! a))))
+  (let [status (gio-app/run app ["smoke"])]
+    (check "run returns the exit status" (= 0 status) status)
+    (check "startup and shutdown ran once" (= [1 1] [@started @shut-down]) [@started @shut-down])
+    (check "activate ran once, with the application's own handle"
+           (= [{:same-app? true :window-app? true}] @activated) @activated))
+  (check "argv must be strings"
+         (= :gi/bad-argument
+            (:type (ex-data (try (gio-app/run app ["smoke" :x]) nil (catch Exception e e)))))))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

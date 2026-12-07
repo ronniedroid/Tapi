@@ -71,4 +71,25 @@
     (is (= "f: c must be a character (gchar), got 97" (first (bad-arg "f" "c" :char "gchar" 97))))
     (is (= "f: s must be a string, got nil" (first (bad-arg "f" "s" :string "utf8" nil))))
     (is (= "f: s must be a string or nil, got a collection, [1]" (first (bad-arg "f" "s" :string-or-nil "utf8" [1]))))
-    (is (= "f: self must be a Gtk.Widget, got nil" (first (bad-arg "f" "self" :not-nil "Gtk.Widget" nil))))))
+    (is (= "f: self must be a Gtk.Widget, got nil" (first (bad-arg "f" "self" :not-nil "Gtk.Widget" nil))))
+    (is (= "f: argv must be a collection of strings, got the string \"-v\""
+           (first (bad-arg "f" "argv" :strings "utf8[]" "-v"))))
+    (is (= "f: argv must be a collection of strings or nil, got 5"
+           (first (bad-arg "f" "argv" :strings-or-nil "utf8[]" 5))))))
+
+(deftest string-arrays
+  (testing "what counts as a string array"
+    (is (gi/strings? ["a" "b"]))
+    (is (gi/strings? '("a")))
+    (is (gi/strings? []))
+    (is (not (gi/strings? "ab")))
+    (is (not (gi/strings? ["a" 1])))
+    (is (not (gi/strings? {"a" "b"})))
+    (is (not (gi/strings? nil))))
+  (testing "a collection round-trips through a NULL-terminated char**"
+    (is (= ["hello" "-v" "über"] (gi/call-with-strv ["hello" "-v" "über"] gi/read-strv)))
+    (is (= [] (gi/call-with-strv [] gi/read-strv))))
+  (testing "nil is passed as NULL and NULL reads back as nil"
+    (is (= 0 (gi/call-with-strv nil identity)))
+    (is (nil? (gi/read-strv 0)))
+    (is (nil? (gi/take-strv 0)))))

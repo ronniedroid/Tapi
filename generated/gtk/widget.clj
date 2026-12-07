@@ -39,6 +39,7 @@
 (ffi/defcfn ^:private c-gtk-widget-get-can-target "gtk_widget_get_can_target" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-get-child-visible "gtk_widget_get_child_visible" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-get-clipboard "gtk_widget_get_clipboard" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-widget-get-css-classes "gtk_widget_get_css_classes" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-css-name "gtk_widget_get_css_name" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-widget-get-cursor "gtk_widget_get_cursor" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-direction "gtk_widget_get_direction" [:pointer] :int)
@@ -122,6 +123,7 @@
 (ffi/defcfn ^:private c-gtk-widget-set-can-focus "gtk_widget_set_can_focus" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-can-target "gtk_widget_set_can_target" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-child-visible "gtk_widget_set_child_visible" [:pointer :int] :void)
+(ffi/defcfn ^:private c-gtk-widget-set-css-classes "gtk_widget_set_css_classes" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-cursor "gtk_widget_set_cursor" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-cursor-from-name "gtk_widget_set_cursor_from_name" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-direction "gtk_widget_set_direction" [:pointer :int] :void)
@@ -402,6 +404,15 @@
   (when (nil? self)
     (gi/bad-argument! "gtk.widget/clipboard" "self" :not-nil "Gtk.Widget" self))
   (own/acquire (c-gtk-widget-get-clipboard (obj/ptr self))))
+
+(defn css-classes
+  "gtk_widget_get_css_classes
+
+  (self) -> utf8[]"
+  [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/css-classes" "self" :not-nil "Gtk.Widget" self))
+  (gi/take-strv (c-gtk-widget-get-css-classes (obj/ptr self))))
 
 (defn css-name
   "gtk_widget_get_css_name
@@ -1212,6 +1223,18 @@
   (c-gtk-widget-set-child-visible (obj/ptr self) (gi/->gboolean child-visible))
   self)
 
+(defn set-css-classes!
+  "gtk_widget_set_css_classes
+
+  (self, classes: utf8[]) -> none"
+  [self classes]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-css-classes!" "self" :not-nil "Gtk.Widget" self))
+  (when-not (gi/strings? classes)
+    (gi/bad-argument! "gtk.widget/set-css-classes!" "classes" :strings "utf8[]" classes))
+  (gi/call-with-strv classes (fn [classes-p] (c-gtk-widget-set-css-classes (obj/ptr self) classes-p)))
+  self)
+
 (defn set-cursor!
   "gtk_widget_set_cursor
 
@@ -1757,8 +1780,6 @@
 ;;   gtk_widget_compute_point -- caller-allocated out parameter not supported: out_point
 ;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform
 ;;   gtk_widget_get_color -- caller-allocated out parameter not supported: color
-;;   gtk_widget_get_css_classes -- marshalling not implemented: array
 ;;   gtk_widget_get_preferred_size -- caller-allocated out parameter not supported: minimum_size
 ;;   gtk_widget_list_mnemonic_labels -- marshalling not implemented: container
-;;   gtk_widget_set_css_classes -- marshalling not implemented: array
 ;;   gtk_widget_size_allocate -- struct by value: Gdk.Rectangle

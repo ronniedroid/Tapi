@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of property names as keywords. Everything under "Done"
-has tests; run them with `jolt run -m runner` (63 tests, 425 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (106 checks) and `it.gtk-leaks`
+Status as of string arrays and a first Gtk.Application. Everything under "Done"
+has tests; run them with `jolt run -m runner` (65 tests, 451 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -131,13 +131,31 @@ with a display, `jolt run -m it.gtk-smoke` (106 checks) and `it.gtk-leaks`
   `obj/ptr`/`boxed/ptr`; whether a handle is of the right GObject type is
   not checked (see Next).
 
+- String arrays in generated code: a `utf8[]`/`filename[]` argument takes a
+  collection of strings (nil where GIR allows NULL), passed as a
+  NULL-terminated `char**` that C borrows; a length argument of its own
+  (`argc`) is hidden and passed as the count. A returned NULL-terminated
+  array comes back as a vector, freed by its transfer (`g_strfreev` for
+  full). The conversion lives in `gi.core` and `gi.property` uses it for
+  GStrv properties. This brings `gio.application/run`,
+  `gtk.application/set-accels-for-action!` and its getters, and
+  `widget/css-classes`/`set-css-classes!`. Arrays C would keep
+  (transfer=full arguments), arrays returned with a length, fixed-size
+  arrays and arrays of anything but strings are still skipped.
+- Gio.Application and Gtk.Application are generated (`gio.application`,
+  `gtk.application`). Checked against real GTK: an application with
+  `:non-unique` runs, `startup`, `activate` and `shutdown` fire once each,
+  the `activate` handler gets the application's own handle, a window added
+  in it knows its application, and `run` returns the exit status. `run`
+  takes argv as C does, program name first:
+  `(gio-app/run app (cons "hello" args))`.
+
 ## Next
 
-- **Gtk.Application:** generate `Gio.Application` and `Gtk.Application`
-  (their `startup` and `activate` are ordinary signals), move
-  `examples/hello.clj` onto one, and run the leak checks inside
-  `g_application_run`. Then write a few more small examples on
-  Gtk.Application, to see that it holds up before moving on to Adw.
+- **Gtk.Application, continued:** move `examples/hello.clj` onto one and
+  run the leak checks inside `g_application_run`. Then write a few more
+  small examples on Gtk.Application, to see that it holds up before moving
+  on to Adw.
 - GVariant and ParamSpec property values still throw
   `:gi/unsupported-property-type`. Few widgets have them (`action-target`),
   and GVariant belongs with unions and fundamental types (below).
@@ -153,7 +171,11 @@ with a display, `jolt run -m it.gtk-smoke` (106 checks) and `it.gtk-leaks`
 - **Callbacks with user_data and destroy notify** (GIR scopes `call`, `async`,
   `notified`). Signals do not cover these.
 - **Arrays and GLib containers** (`GList`, `GSList`, `GHashTable`): recognised
-  by `gi.types`, not yet marshalled.
+  by `gi.types`. String arrays are marshalled; other arrays and the
+  containers are not (`gtk.application/get-windows` is a GList).
+- **Sugar layer:** conveniences over the generated layer, which stays a
+  plain mirror of C. First candidate: a `run` that adds the program name to
+  `-main`'s args itself (the generated `run` takes argv as C does).
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has

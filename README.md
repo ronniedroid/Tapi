@@ -24,8 +24,9 @@ src/gi/main.clj       run-on-main (g_idle_add)                                  
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, their interfaces (gtk.accessible, gtk.actionable,
                       gtk.orientable, ...), gobject.object, gobject.initially-unowned,
-                      gobject.binding, gdk.rgba (a boxed record), and the enum and
-                      flags tables gtk.enums, gobject.enums
+                      gobject.binding, gdk.rgba (a boxed record), gio.application,
+                      gtk.application, and the enum and flags tables gtk.enums,
+                      gobject.enums, gio.enums, glib.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
@@ -51,7 +52,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 106 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 117 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 

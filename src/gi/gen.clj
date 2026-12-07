@@ -55,7 +55,7 @@
 
 (def ^:private supported-marshals
   #{:none :boolean :string :string-owned :object :fundamental :record :enum :flags
-    :out :gerror})
+    :out :gerror :array})
 
 (def ^:private supported-out-inner
   #{:none :boolean :enum :flags :object :fundamental :record})
@@ -107,6 +107,12 @@
 (defn- nullable-string-arg? [a]
   (and (= :string (:marshal a)) (:nullable? a)))
 
+(defn- strv-arg?
+  "A string array argument (argv, GStrv): a collection of strings in Clojure,
+  a char** for C."
+  [a]
+  (and (= :array (:marshal a)) (= :string (get-in a [:elem :marshal]))))
+
 (defn- ffi-type-of [a]
   (if (nullable-string-arg? a) :pointer (:ffi a)))
 
@@ -147,6 +153,21 @@
     (and (= :record (:marshal i)) (:get-type i)
          (#{"free" "unref"} (:name callable)))))
 
+(defn- unsupported-array
+  "Why array argument or return `a` can't be marshalled yet, or nil. Only
+  string arrays are: as an argument borrowed by C (transfer=none), with a
+  NULL at the end or a length argument of their own; as a return, with a
+  NULL at the end."
+  [a ret?]
+  (cond
+    (not (strv-arg? a))   "marshalling not implemented: array"
+    (:fixed-size a)       "marshalling not implemented: fixed-size array"
+    ret?                  (when-not (:zero-terminated? a)
+                            "marshalling not implemented: array returned with a length")
+    (not= :none (:transfer a)) "marshalling not implemented: array passed with transfer"
+    (not (or (:zero-terminated? a) (:length-param a)))
+    "marshalling not implemented: array without a length"))
+
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
   [c-name sig]
@@ -155,6 +176,13 @@
       (when-let [a (first (filter #(not (supported-marshals (:marshal %)))
                                   (cons (:ret sig) (:args sig))))]
         (str "marshalling not implemented: " (name (:marshal a))))
+      (when (= :array (:marshal (:ret sig))) (unsupported-array (:ret sig) true))
+      (some #(when (= :array (:marshal %)) (unsupported-array % false)) (:args sig))
+      ;; a length that is not a plain in-argument (an out-parameter, say)
+      (when-let [a (first (filter #(and (= :array-length (:hidden %))
+                                        (not= :none (:marshal %)))
+                                  (:args sig)))]
+        (str "marshalling not implemented: array length " (:name a)))
       (when-let [a (first (filter #(and (= :out (:marshal %))
                                         (or (= :inout (:direction %))
                                             (not (supported-out-inner
@@ -233,6 +261,9 @@
                            :integer label (str lo " " hi)))
                     (#{:float :double} t) (bad (str "(number? " sym ")") :number label)
                     (= :char t)           (bad (str "(char? " sym ")") :char label)))
+        :array  (if (:nullable? a)
+                  (bad (str "(or (nil? " sym ") (gi/strings? " sym "))") :strings-or-nil label)
+                  (bad (str "(gi/strings? " sym ")") :strings label))
         :string (when-not (property-name-params (:name a))   ; gi/->name checks those
                   (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
@@ -285,6 +316,10 @@
                     :else                   (str "(boxed/copy " (gtype-call d) " " expr ")"))
     :enum         (str "(gi/enum-> " (table-sym (:type d)) " " expr ")")
     :flags        (str "(gi/flags-> " (table-sym (:type d)) " " expr ")")
+    :array        (case (:transfer d)
+                    :full      (str "(gi/take-strv " expr ")")
+                    :container (str "(gi/take-strv-container " expr ")")
+                    (str "(gi/read-strv " expr ")"))
     expr))
 
 ;; ---------------------------------------------------------------------------
@@ -312,7 +347,8 @@
       (let [args      (:args sig)
             ;; classify C arguments in order
             instance  (first (filter :instance? args))
-            ins       (remove #(or (:instance? %) (= :out (:marshal %))
+            ;; hidden arguments (an array's length) are not Clojure parameters
+            ins       (remove #(or (:instance? %) (:hidden %) (= :out (:marshal %))
                                    (= :gerror (:marshal %))) args)
             outs      (filter #(= :out (:marshal %)) args)
             err?      (some #(= :gerror (:marshal %)) args)
@@ -338,18 +374,25 @@
                                                 "(obj/ptr self)")
                                (= :gerror (:marshal a)) "err"
                                (= :out (:marshal a)) (out-sym a)
-                               (nullable-string-arg? a) (str (sym-of a) "-p")
+                               ;; an array's length is the count of the array argument
+                               (= :array-length (:hidden a))
+                               (str "(count " (local-name (:name (nth (:params callable) (:for a)))) ")")
+                               (or (nullable-string-arg? a) (strv-arg? a)) (str (sym-of a) "-p")
                                :else (arg-expr a (sym-of a))))
                            args)
             cfn       (cfn-name (:c-name callable))
             call      (str "(" cfn (apply str (map #(str " " %) c-args)) ")")
-            ;; wrap nullable string args: (gi/call-with-cstring s (fn [s-p] ...))
+            ;; wrap nullable string and string array args, innermost last:
+            ;; (gi/call-with-cstring s (fn [s-p] ...)), (gi/call-with-strv xs (fn [xs-p] ...))
             wrap      (fn [expr]
                         (reduce (fn [e a]
-                                  (str "(gi/call-with-cstring " (string-sym a (sym-of a))
-                                       " (fn [" (sym-of a) "-p] " e "))"))
+                                  (if (strv-arg? a)
+                                    (str "(gi/call-with-strv " (sym-of a)
+                                         " (fn [" (sym-of a) "-p] " e "))")
+                                    (str "(gi/call-with-cstring " (string-sym a (sym-of a))
+                                         " (fn [" (sym-of a) "-p] " e "))")))
                                 expr
-                                (reverse (filter nullable-string-arg? ins))))
+                                (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %)) ins))))
             call*     (wrap call)
             ;; results
             read-out  (fn [a]

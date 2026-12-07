@@ -12,6 +12,7 @@
 ;; them before any namespace is required. glib is needed by this namespace.
 
 (ffi/defcfn ^:private g-free "g_free" [:pointer] :void)
+(ffi/defcfn ^:private g-strfreev "g_strfreev" [:pointer] :void)
 (ffi/defcfn ^:private g-error-free "g_error_free" [:pointer] :void)
 (ffi/defcfn ^:private g-quark-to-string "g_quark_to_string" [:uint32] :string)
 
@@ -58,6 +59,60 @@
         (finally (ffi/free p))))))
 
 ;; ---------------------------------------------------------------------------
+;; String arrays (char**: GStrv, argv)
+
+(defn strings?
+  "Whether `x` can be passed as a string array: a collection of strings
+  (not a map, not one string)."
+  [x]
+  (and (coll? x) (not (map? x)) (every? string? x)))
+
+(defn read-strv
+  "A NULL-terminated char** as a vector of strings; nil for NULL. Borrowed:
+  nothing is freed (transfer=none)."
+  [p]
+  (when-not (ffi/null? p)
+    (loop [i 0 acc []]
+      (let [s (ffi/read p :pointer (* 8 i))]
+        (if (ffi/null? s) acc (recur (inc i) (conj acc (ffi/ptr->string s))))))))
+
+(defn take-strv
+  "Reads a char** we own along with its strings (transfer=full) and frees it
+  with g_strfreev."
+  [p]
+  (when-not (ffi/null? p)
+    (try
+      (read-strv p)
+      (finally (g-strfreev p)))))
+
+(defn take-strv-container
+  "Reads a char** whose array we own but whose strings we do not
+  (transfer=container), and frees the array alone."
+  [p]
+  (when-not (ffi/null? p)
+    (try
+      (read-strv p)
+      (finally (g-free p)))))
+
+(defn call-with-strv
+  "Calls (f ptr) with `xs` as a NULL-terminated char**, or NULL when xs is
+  nil. The array and its strings are freed when f returns, so C must not
+  keep them (transfer=none). C functions that take a length as well get it
+  from `count`; the NULL at the end does no harm there."
+  [xs f]
+  (if (nil? xs)
+    (f 0)
+    (let [ss  (mapv #(ffi/string->ptr (str %)) xs)
+          arr (ffi/alloc (* 8 (inc (count ss))))]
+      (try
+        (doseq [[i s] (map-indexed vector ss)] (ffi/write arr :pointer s (* 8 i)))
+        (ffi/write arr :pointer 0 (* 8 (count ss)))
+        (f arr)
+        (finally
+          (run! ffi/free ss)
+          (ffi/free arr))))))
+
+;; ---------------------------------------------------------------------------
 ;; Argument errors
 
 (defn- describe-value
@@ -87,6 +142,8 @@
       :string         ... must be a string, got nil
       :string-or-nil  ... must be a string or nil, got 5
       :not-nil        ... must be a Gtk.Widget, got nil
+      :strings        ... must be a collection of strings, got the string \"-v\"
+      :strings-or-nil ... must be a collection of strings or nil, got 5
 
   ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
   :value ..}; :expected is the part after \"must be\". An integer out of
@@ -102,6 +159,8 @@
                     :char          (str "a character (" label ")")
                     :string        "a string"
                     :string-or-nil "a string or nil"
+                    :strings        "a collection of strings"
+                    :strings-or-nil "a collection of strings or nil"
                     :not-nil       (str "a " label))]
      (throw (ex-info (str f ": " param " must be " expected ", got " (describe-value x))
                      (cond-> {:type :gi/bad-argument :function (symbol f) :param (keyword param)
