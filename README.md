@@ -30,6 +30,7 @@ gir/                  vendored .gir files (planned; empty, generate reads /usr/s
 dev/inspect.clj       print what the parser sees
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
+examples/notify_bindings.clj  notify handlers and binding names as keywords (jolt run -m notify-bindings)
 test/                 clojure.test suites; test/it/ needs a display
 ```
 
