@@ -32,7 +32,21 @@
   (testing "getters with arguments keep their verb"
     (is (= "get-row-at-index"
            (n/base-name (c :method "get_row_at_index"
-                           {:ret "Widget" :params [(p :in)]}))))))
+                           {:ret "Widget" :params [(p :in)]})))))
+  (testing "parameters the caller never sees do not count: a returned array's length"
+    (is (= "arguments"
+           (n/base-name (assoc-in (c :method "get_arguments" {:params [(p :out)]})
+                                  [:return :type] {:array? true :length 0 :elem {:name "utf8"}}))))))
+
+(deftest hidden-parameters
+  (testing "an argument's length and a callback's user_data are not parameters of the name"
+    (is (= "set-items!"
+           (n/base-name (c :method "set_items"
+                           {:params [(assoc (p :in) :type {:array? true :length 1})
+                                     (p :in)]}))))
+    (is (= "watch!"
+           (n/base-name (c :method "watch"
+                           {:params [(assoc (p :in) :closure 1 :destroy 2) (p :in) (p :in)]}))))))
 
 (deftest predicates
   (is (= "visible?"     (n/base-name (c :method "get_visible" {:ret "gboolean"}))))

@@ -7,21 +7,16 @@
   and state, and prints them. The window's title and close button are bound
   to the Hickey button's label and sensitivity; the bindings are printed at
   start. \"Unbind title\" removes the binding that drives the title, found by
-  its target property. Close the window to quit.
-
-  There is no gi.main or generated Gtk.Application yet, so this calls
-  gtk_init and runs the main loop by hand, like hello.clj."
-  (:require [jolt.ffi :as ffi]
-            [gi.ownership :as own]
+  its target property. Close the window to quit."
+  (:require [gi.ownership :as own]
             [gi.property :as prop]
+            [gio.application :as gio-app]
             [gobject.binding :as binding]
             [gobject.object :as gobject]
+            [gtk.application :as gtk-app]
             [gtk.box :as box]
             [gtk.button :as button]
             [gtk.window :as window]))
-
-(ffi/defcfn ^:private gtk-init "gtk_init" [] :void)
-(ffi/defcfn ^:private main-iteration "g_main_context_iteration" [:pointer :int] :int)
 
 (def settings
   "The window's size and maximized state, kept up to date by notify."
@@ -42,17 +37,16 @@
    :to    (binding/target-property bd)
    :flags (binding/flags bd)})
 
-(defn -main [& _]
-  (gtk-init)
-  (let [running? (atom true)
-        hickey   (button/make-with-label "Hickey")
+(defn- activate [app]
+  (let [hickey   (button/make-with-label "Hickey")
         unbind   (button/make-with-label "Unbind title")
         w        (doto (window/make)
                    (window/set-default-size! 640 480)
                    (window/set-child! (doto (box/make :vertical 12)
                                         (prop/set! :halign :center :valign :center)
                                         (box/append! hickey)
-                                        (box/append! unbind))))
+                                        (box/append! unbind)))
+                   (window/set-application! app))
         bindings (atom [(gobject/bind-property hickey :label w :title #{:sync-create})
                         (gobject/bind-property hickey :sensitive w :deletable #{:sync-create})])]
     (println "bindings:")
@@ -77,10 +71,12 @@
            (binding/unbind! bd))
          (reset! bindings (vec others)))
        (window/set-title! w "Unbound")))
-    ;; false lets GTK go on and destroy the window
-    (window/connect-close-request! w (fn [_] (reset! running? false) false))
-    (window/present! w)
-    (while @running?
-      (main-iteration 0 1))
+    (window/present! w)))
+
+(defn -main [& args]
+  (let [app    (doto (gtk-app/make "org.cljgi.NotifyBindings" #{})
+                 (gio-app/connect-activate! activate))
+        status (gio-app/run app (cons "notify-bindings" args))]
     (println "final settings:" @settings)
-    (own/shutdown!)))
+    (own/shutdown!)
+    (System/exit status)))

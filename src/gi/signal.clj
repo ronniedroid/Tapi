@@ -81,14 +81,27 @@
     :record      (if gtype (boxed/copy gtype v) (gi/ptr->obj v))
     v))
 
-(defn- to-c [{:keys [marshal table]} r]
+(defn- bad-return!
+  "Throws for a handler result C cannot take. Thrown inside the handler's
+  try, so it is reported like any other handler error and C gets 0."
+  [signal expected r]
+  (throw (ex-info (str "the " signal " handler must return " expected ", got " (pr-str r))
+                  {:type :gi/bad-return :signal signal :expected expected :value r})))
+
+(defn- to-c
+  "A handler's result `r` for C, as signal `signal`'s return descriptor says."
+  [signal {:keys [marshal table ffi]} r]
   (case marshal
     :boolean (gi/->gboolean r)
     :enum    (gi/->enum table r)
     :flags   (gi/->flags table r)
     :object  (gi/->ptr (obj/ptr r))
     :record  (gi/->ptr (boxed/ptr r))
-    :none    nil
+    ;; a plain number, or nothing for void: the handler's own value is ignored
+    :none    (case ffi
+               :void nil
+               (:float :double) (if (number? r) (double r) (bad-return! signal "a number" r))
+               (if (integer? r) r (bad-return! signal "an integer" r)))
     r))
 
 (defn- zero-return
@@ -107,9 +120,12 @@
   (instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
   handles too (borrowed from C, so through `acquire`), and a `:param-name`
-  argument (notify's GParamSpec) as the property's name, a keyword. If f throws, the exception is reported to
-  the `on-error` function and C gets a zero result; an exception never
-  crosses into C. Returns GLib's handler id."
+  argument (notify's GParamSpec) as the property's name, a keyword. f's
+  result goes back to C converted by `:ret`; for a void signal it is
+  ignored. If f throws, or returns something C cannot take (nil for a gint
+  status), the exception is reported to the `on-error` function and C gets
+  a zero result; an exception never crosses into C. Returns GLib's handler
+  id."
   [obj signal {:keys [args ret]} f]
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
@@ -120,7 +136,7 @@
                         (try
                           (let [vals (map from-c descrs (butlast more))
                                 r    (apply f (own/acquire instance) vals)]
-                            (to-c ret r))
+                            (to-c signal ret r))
                           (catch Exception e
                             (try (@on-error signal e) (catch Exception _ nil))
                             (zero-return ret))))}

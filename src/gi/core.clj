@@ -94,6 +94,19 @@
       (read-strv p)
       (finally (g-free p)))))
 
+(defn take-string-array
+  "Reads `n` strings from a char** returned with its length, and frees
+  according to `transfer`: :full frees the strings and the array, :container
+  the array alone, :none nothing."
+  [p n transfer]
+  (when-not (ffi/null? p)
+    (let [ptrs (mapv #(ffi/read p :pointer (* 8 %)) (range n))]
+      (try
+        (mapv #(when-not (ffi/null? %) (ffi/ptr->string %)) ptrs)
+        (finally
+          (when (= :full transfer) (run! g-free ptrs))
+          (when (#{:full :container} transfer) (g-free p)))))))
+
 (defn call-with-strv
   "Calls (f ptr) with `xs` as a NULL-terminated char**, or NULL when xs is
   nil. The array and its strings are freed when f returns, so C must not

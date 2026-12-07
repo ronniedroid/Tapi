@@ -89,6 +89,10 @@
   (testing "a collection round-trips through a NULL-terminated char**"
     (is (= ["hello" "-v" "über"] (gi/call-with-strv ["hello" "-v" "über"] gi/read-strv)))
     (is (= [] (gi/call-with-strv [] gi/read-strv))))
+  (testing "an array with a length reads that many strings"
+    (is (= ["a" "b"] (gi/call-with-strv ["a" "b" "c"] #(gi/take-string-array % 2 :none))))
+    (is (= [] (gi/call-with-strv [] #(gi/take-string-array % 0 :none))))
+    (is (nil? (gi/take-string-array 0 3 :full))))
   (testing "nil is passed as NULL and NULL reads back as nil"
     (is (= 0 (gi/call-with-strv nil identity)))
     (is (nil? (gi/read-strv 0)))

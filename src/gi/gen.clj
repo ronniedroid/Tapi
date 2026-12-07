@@ -153,6 +153,13 @@
     (and (= :record (:marshal i)) (:get-type i)
          (#{"free" "unref"} (:name callable)))))
 
+(defn- return-length
+  "The out-parameter that receives the length of the returned array, or nil."
+  [sig]
+  (first (filter #(and (= :return (:for %)) (= :out (:marshal %))
+                       (= :none (get-in % [:inner :marshal])))
+                 (:args sig))))
+
 (defn- unsupported-array
   "Why array argument or return `a` can't be marshalled yet, or nil. Only
   string arrays are: as an argument borrowed by C (transfer=none), with a
@@ -162,8 +169,7 @@
   (cond
     (not (strv-arg? a))   "marshalling not implemented: array"
     (:fixed-size a)       "marshalling not implemented: fixed-size array"
-    ret?                  (when-not (:zero-terminated? a)
-                            "marshalling not implemented: array returned with a length")
+    ret?                  nil   ; with a length: see ret-length-out
     (not= :none (:transfer a)) "marshalling not implemented: array passed with transfer"
     (not (or (:zero-terminated? a) (:length-param a)))
     "marshalling not implemented: array without a length"))
@@ -178,11 +184,18 @@
         (str "marshalling not implemented: " (name (:marshal a))))
       (when (= :array (:marshal (:ret sig))) (unsupported-array (:ret sig) true))
       (some #(when (= :array (:marshal %)) (unsupported-array % false)) (:args sig))
-      ;; a length that is not a plain in-argument (an out-parameter, say)
+      ;; an argument's length must be a plain in-argument
       (when-let [a (first (filter #(and (= :array-length (:hidden %))
+                                        (not= :return (:for %))
                                         (not= :none (:marshal %)))
                                   (:args sig)))]
         (str "marshalling not implemented: array length " (:name a)))
+      ;; a returned array needs a NULL at the end, or its length in an
+      ;; integer out-parameter
+      (let [r (:ret sig)]
+        (when (and (= :array (:marshal r)) (not (:zero-terminated? r))
+                   (not (some? (return-length sig))))
+          "marshalling not implemented: array returned with a length"))
       (when-let [a (first (filter #(and (= :out (:marshal %))
                                         (or (= :inout (:direction %))
                                             (not (supported-out-inner
@@ -400,9 +413,14 @@
                                              :nullable? (:nullable? a)
                                              :transfer (:transfer a))
                                       (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")")))
-            out-vals  (map read-out outs)
+            ret-len   (return-length sig)
+            ;; the length of a returned array is the count of the vector
+            out-vals  (map read-out (remove #(= ret-len %) outs))
             ret-val   (when-not void?
-                        (cond->> (convert-expr ret "%RET%")
+                        (cond->> (if ret-len
+                                   (str "(gi/take-string-array %RET% (ffi/read " (out-sym ret-len)
+                                        " " (:ffi (:inner ret-len)) ") " (:transfer ret) ")")
+                                   (convert-expr ret "%RET%"))
                           (and (= :string (:marshal ret))
                                (property-name-returns (:name callable)))
                           (format "(keyword %s)")))

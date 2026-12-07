@@ -294,7 +294,8 @@
        :unsupported nil | \"reason\"}
 
   Hidden params carry `:hidden` (:user-data, :destroy-notify, :array-length)
-  and `:for`, the index in :params they belong to."
+  and `:for`, the index in :params they belong to, or :return for the length
+  of a returned array (an out-parameter)."
   [reg current-ns callable]
   (let [instance (when-let [i (:instance callable)]
                    (let [qn    (some-> (:type i) :name (->> (qualify current-ns)))
@@ -304,12 +305,18 @@
                        ;; a method of a record: the instance is a struct pointer
                        (= :record (:kind entry))
                        (assoc :marshal :record :get-type (:get-type entry)))))
-        params   (mark-hidden (mapv #(describe-param reg current-ns %) (:params callable)))
-        err      (when (:throws? callable)
-                   {:name "error" :ffi :pointer :marshal :gerror :hidden :error})
         ret      (if-let [r (:return callable)]
                    (describe-return reg current-ns r)
                    {:ffi :void :marshal :none})
+        params   (mark-hidden (mapv #(describe-param reg current-ns %) (:params callable)))
+        ;; the length of a returned array is an out-parameter the caller
+        ;; does not see either
+        params   (let [i (when (= :array (:marshal ret)) (:length-param ret))]
+                   (if (and i (< -1 i (count params)))
+                     (update params i assoc :hidden :array-length :for :return)
+                     params))
+        err      (when (:throws? callable)
+                   {:name "error" :ffi :pointer :marshal :gerror :hidden :error})
         all      (cond-> []
                    instance (conj instance)
                    true     (into params)

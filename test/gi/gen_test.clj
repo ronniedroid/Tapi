@@ -60,6 +60,13 @@
         <return-value transfer-ownership=\"none\"><array c:type=\"const char* const*\"><type name=\"utf8\"/></array></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
+      <method name=\"get_args\" c:identifier=\"demo_thing_get_args\">
+        <return-value transfer-ownership=\"full\"><array length=\"0\" zero-terminated=\"0\" c:type=\"gchar**\"><type name=\"filename\"/></array></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"argc\" direction=\"out\" caller-allocates=\"0\" transfer-ownership=\"full\" optional=\"1\" allow-none=\"1\"><type name=\"gint\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"set_children\" c:identifier=\"demo_thing_set_children\">
         <return-value><type name=\"none\"/></return-value>
         <parameters>
@@ -374,6 +381,11 @@
   (testing "returned arrays become vectors, freed according to their transfer"
     (is (has? "(gi/take-strv (c-demo-thing-dup-tags (obj/ptr self)))"))
     (is (has? "(gi/read-strv (c-demo-thing-peek-tags (obj/ptr self)))")))
+  (testing "an array returned with its length: the length is read, not returned"
+    (is (has? "(defn args\n"))
+    (is (has? "(let [argc-out (ffi/alloc :int)]"))
+    (is (has? "(gi/take-string-array ret (ffi/read argc-out :int) :full))"))
+    (is (not (has? "[(gi/take-string-array"))))
   (testing "other arrays, and arrays C would keep, are still skipped"
     (is (has? ";;   demo_thing_set_children -- marshalling not implemented: array"))
     (is (has? ";;   demo_thing_give_tags -- marshalling not implemented: array passed with transfer"))

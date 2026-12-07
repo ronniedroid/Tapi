@@ -89,8 +89,20 @@
 (defn- returns-bool? [callable]
   (= "gboolean" (return-type-name callable)))
 
+(defn- visible-params
+  "The parameters a caller passes or gets back: without those GIR describes
+  only by reference from another one (an array's length, a callback's
+  user_data and destroy notify), which the generated function fills in."
+  [callable]
+  (let [ps     (:params callable)
+        hidden (set (concat (keep #(get-in % [:type :length]) ps)
+                            (keep :closure ps)
+                            (keep :destroy ps)
+                            (some-> (get-in callable [:return :type :length]) vector)))]
+    (vec (keep-indexed (fn [i p] (when-not (hidden i) p)) ps))))
+
 (defn- has-out-params? [callable]
-  (boolean (some #(not= :in (:direction %)) (:params callable))))
+  (boolean (some #(not= :in (:direction %)) (visible-params callable))))
 
 (defn- command?
   "Does something and reports nothing back."
@@ -108,13 +120,13 @@
          (or (str/starts-with? n "is_")
              (str/starts-with? n "has_")
              (str/starts-with? n "can_")
-             (and (str/starts-with? n "get_") (empty? (:params callable)))))))
+             (and (str/starts-with? n "get_") (empty? (visible-params callable)))))))
 
 (defn- getter?
   "get_x with no arguments that hands back a value."
   [callable]
   (and (str/starts-with? (:name callable) "get_")
-       (empty? (:params callable))
+       (empty? (visible-params callable))
        (not (returns-none? callable))
        (not (returns-bool? callable))))
 

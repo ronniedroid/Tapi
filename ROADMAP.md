@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of string arrays and a first Gtk.Application. Everything under "Done"
-has tests; run them with `jolt run -m runner` (65 tests, 451 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
+Status as of Gtk.Application examples. Everything under "Done"
+has tests; run them with `jolt run -m runner` (66 tests, 461 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (120 checks) and `it.gtk-leaks`
 (26 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -155,11 +155,26 @@ with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
   holds stays alive without Clojure handles, its child's handlers keep
   working, and destroying it frees both. The application object is freed
   once `run` returns and its handles are gone.
+- Gtk.Application examples, each checked against real GTK: actions with
+  shortcuts (`examples/app_actions.clj`: `gio.simple-action`,
+  `gio.action-map/add-action!`, a button tied to an action by name),
+  several windows with the application quitting after the last
+  (`app_windows.clj`), and a command line handled by the application,
+  also when a second run hands it to the first (`app_command_line.clj`,
+  `gio.application-command-line`). `notify_bindings.clj` and `hello.clj`
+  run as applications too.
+- A returned array with its length in an out-parameter
+  (`g_application_command_line_get_arguments`) comes back as one vector;
+  the length is read, not returned. Names ignore the parameters a caller
+  never sees (array lengths, a callback's user_data and destroy notify),
+  so `get_arguments` is the getter `arguments`.
+- Signal handlers that return a plain number (`command-line`'s gint
+  status) now reach C: the number was dropped as if the signal were void.
+  A result C cannot take (nil for a gint) throws `:gi/bad-return` inside
+  the handler's try, so it is reported through `on-error` and C gets 0.
 
 ## Next
 
-- **Gtk.Application, continued:** a few more small examples on
-  Gtk.Application, to see that it holds up before moving on to Adw.
 - GVariant and ParamSpec property values still throw
   `:gi/unsupported-property-type`. Few widgets have them (`action-target`),
   and GVariant belongs with unions and fundamental types (below).
@@ -226,6 +241,14 @@ with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
   handlers are lost. PyGObject has the same edge case.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
+- **Finalization waits for a collection.** A handle keeps its object until
+  the handle is collected, so an object whose finalization does something
+  does it late. Found with GApplicationCommandLine: GLib answers a remote
+  caller when the object is finalized, and the handler's handle kept it
+  alive, so a second `app-command-line` waited for a garbage collection.
+  `cmdline/done!` (GLib 2.80) answers at once and the example calls it. Are
+  there other such objects, and should handles given to a signal handler
+  be released when the handler returns, unless kept?
 - **Not yet tested:** whether the queue-and-idle release holds up under
   load; platforms other than x86-64
   Linux.

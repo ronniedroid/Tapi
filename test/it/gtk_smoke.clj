@@ -11,6 +11,7 @@
             [gi.signal :as signal]
             [gdk.rgba :as rgba]
             [gio.application :as gio-app]
+            [gio.application-command-line]
             [gobject.binding :as binding]
             [gobject.object :as gobject]
             [gtk.accessible :as accessible]
@@ -425,6 +426,22 @@
   (check "argv must be strings"
          (= :gi/bad-argument
             (:type (ex-data (try (gio-app/run app ["smoke" :x]) nil (catch Exception e e)))))))
+
+(let [run-cl (fn [id f]
+               (let [app (doto (gtk-app/make id #{:non-unique :handles-command-line})
+                           (gio-app/connect-command-line! f))]
+                 (gio-app/run app ["smoke" "a" "b"])))
+      seen   (atom nil)]
+  (check "a command-line handler's integer is the exit status, and it gets argv"
+         (= 7 (run-cl "org.cljgi.SmokeCl" (fn [_ cl] (reset! seen (gio.application-command-line/arguments cl)) 7))))
+  (check "ApplicationCommandLine arguments, program name first" (= ["smoke" "a" "b"] @seen) @seen)
+  (let [errors (atom []) old @signal/on-error]
+    (reset! signal/on-error (fn [sig e] (swap! errors conj [sig (:type (ex-data e))])))
+    (let [status (run-cl "org.cljgi.SmokeCl2" (fn [_ _] nil))]
+      (reset! signal/on-error old)
+      (check "nil from a gint handler is reported, and C gets 0 instead of a crash"
+             (and (= 0 status) (= [["command-line" :gi/bad-return]] @errors))
+             [status @errors]))))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))
