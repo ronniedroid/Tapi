@@ -27,8 +27,11 @@ generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.w
                       gobject.binding, gdk.rgba (a boxed record), gio.application,
                       gtk.application, gio.simple-action, gio.action,
                       gio.action-map, gio.action-group,
-                      gio.application-command-line, and the enum and flags
-                      tables gtk.enums, gobject.enums, gio.enums, glib.enums
+                      gio.application-command-line, gtk.application-window,
+                      adw.application, adw.application-window, adw.toolbar-view,
+                      adw.header-bar, adw.status-page, adw.toast,
+                      adw.toast-overlay, and the enum and flags tables
+                      gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
@@ -37,6 +40,7 @@ examples/notify_bindings.clj   notify handlers and binding names as keywords
 examples/app_actions.clj       application actions with shortcuts (Ctrl+H, Ctrl+Q)
 examples/app_windows.clj       several windows; quits when the last one closes
 examples/app_command_line.clj  handles its own command line, also from a second run
+examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
 test/                 clojure.test suites; test/it/ needs a display
 ```
@@ -58,8 +62,8 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 120 checks against real GTK
-xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (26 checks)
+xvfb-run -a jolt run -m it.gtk-smoke        # 127 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (31 checks)
 ```
 
 ```clojure

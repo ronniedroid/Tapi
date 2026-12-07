@@ -1,9 +1,9 @@
 # clj-gi roadmap
 
-Status as of Gtk.Application examples. Everything under "Done"
+Status as of the first libadwaita example. Everything under "Done"
 has tests; run them with `jolt run -m runner` (66 tests, 461 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (120 checks) and `it.gtk-leaks`
-(26 checks); prefix `xvfb-run -a` when there is no display.
+with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
+(31 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -172,6 +172,15 @@ with a display, `jolt run -m it.gtk-smoke` (120 checks) and `it.gtk-leaks`
   status) now reach C: the number was dropped as if the signal were void.
   A result C cannot take (nil for a gint) throws `:gi/bad-return` inside
   the handler's try, so it is reported through `on-error` and C gets 0.
+- libadwaita: `adw.application`, `application-window`, `toolbar-view`,
+  `header-bar`, `status-page`, `toast` and `toast-overlay` are generated
+  with nothing skipped, and `examples/adw_toast.clj` runs on them (a
+  header bar, a status page, toasts with an Undo button). Checked against
+  real GTK: an Adw.Application runs, content and child getters answer the
+  same handles, a toast's `button-clicked` and `dismissed` reach their
+  handlers, and `add-toast!` hands the overlay its own reference: a toast
+  stays alive in the overlay without handles and is freed once dismissed,
+  with a handler that captured it.
 
 ## Next
 
@@ -212,9 +221,6 @@ with a display, `jolt run -m it.gtk-smoke` (120 checks) and `it.gtk-leaks`
   (`glib:ref-func` in the GIR).
 - **Objects returned from signal handlers** are passed back as borrowed
   pointers; a signal whose return is transfer=full would need `own/ref!`.
-- **Adw:** `Adw.Application`, `ToolbarView`, `HeaderBar`, `StatusPage`,
-  `Toast`, `ToastOverlay`, enough to run the toast example. Waits until
-  Gtk.Application works in a few examples.
 - **Running code on GTK's thread (`gi.main`), research:**
   `examples/hello_repl.clj` queues functions for GTK's thread with
   `g_idle_add`, as an experiment. A working application does not need it

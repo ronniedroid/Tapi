@@ -9,6 +9,13 @@
             [gi.ownership :as own]
             [gi.property :as prop]
             [gi.signal :as signal]
+            [adw.application :as adw-app]
+            [adw.application-window :as adw-window]
+            [adw.header-bar :as header-bar]
+            [adw.status-page :as status-page]
+            [adw.toast :as toast]
+            [adw.toast-overlay :as toast-overlay]
+            [adw.toolbar-view :as toolbar-view]
             [gdk.rgba :as rgba]
             [gio.application :as gio-app]
             [gio.application-command-line]
@@ -442,6 +449,47 @@
       (check "nil from a gint handler is reported, and C gets 0 instead of a crash"
              (and (= 0 status) (= [["command-line" :gi/bad-return]] @errors))
              [status @errors]))))
+
+;; --- Adw ----------------------------------------------------------------------
+(let [app  (adw-app/make "org.cljgi.SmokeAdw" #{:non-unique})
+      seen (atom {})]
+  (gio-app/connect-activate!
+   app
+   (fn [a]
+     (let [page    (doto (status-page/make)
+                     (status-page/set-title! "Title")
+                     (status-page/set-description! "Description"))
+           overlay (doto (toast-overlay/make) (toast-overlay/set-child! page))
+           tv      (doto (toolbar-view/make)
+                     (toolbar-view/add-top-bar! (header-bar/make))
+                     (toolbar-view/set-content! overlay))
+           w       (doto (adw-window/make a) (adw-window/set-content! tv))
+           t       (doto (toast/make "Message sent")
+                     (toast/set-button-label! "Undo")
+                     (toast/set-timeout! 0)
+                     (toast/connect-button-clicked! (fn [self] (swap! seen assoc :clicked (toast/title self))))
+                     (toast/connect-dismissed! (fn [_] (swap! seen update :dismissed (fnil inc 0)))))]
+       (swap! seen assoc
+              :content    (identical? tv (adw-window/content w))
+              :overlay    (identical? page (toast-overlay/child overlay))
+              :page       [(status-page/title page) (status-page/description page)]
+              :window-app (identical? a (window/application w))
+              :button     (toast/button-label t))
+       (toast-overlay/add-toast! overlay t)
+       (emit-by-name (obj/ptr t) "button-clicked")
+       (toast/dismiss! t)
+       (window/destroy! w)
+       (gio-app/quit! a))))
+  (check "an Adw.Application runs" (= 0 (gio-app/run app ["smoke"])))
+  (check "ApplicationWindow content and ToastOverlay child answer the same handles"
+         (and (:content @seen) (:overlay @seen)) @seen)
+  (check "StatusPage reads back its title and description"
+         (= ["Title" "Description"] (:page @seen)) (:page @seen))
+  (check "adw-window/make attaches the window to the application" (:window-app @seen) @seen)
+  (check "a toast's button label reads back" (= "Undo" (:button @seen)) @seen)
+  (check "a toast's button-clicked reaches its handler with the toast's handle"
+         (= "Message sent" (:clicked @seen)) @seen)
+  (check "dismiss! fires dismissed once" (= 1 (:dismissed @seen)) @seen))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

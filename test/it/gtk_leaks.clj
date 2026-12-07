@@ -9,12 +9,15 @@
 
   The scenarios run twice: after a bare gtk_init, and again inside a running
   Gtk.Application (from its `activate` handler, so collections happen inside
-  a C callback with the main loop running). A last scenario covers a window
-  the application holds."
+  a C callback with the main loop running). Then a window the application
+  holds, and an Adw toast handed to a ToastOverlay."
   (:require [jolt.ffi :as ffi]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [adw.application :as adw-app]
+            [adw.toast :as toast]
+            [adw.toast-overlay :as toast-overlay]
             [gio.application :as gio-app]
             [gtk.application :as gtk-app]
             [gtk.button :as button]
@@ -160,6 +163,41 @@
   (check "the application itself is freed once its handles are gone"
          (not (alive? (:app @slots))))
   (check "handler registry back to baseline after the application"
+         (= baseline (signal/handler-count)) [baseline (signal/handler-count)]))
+
+;; 7. An Adw toast: the overlay keeps it until it is dismissed, then it goes,
+;; with a handler that captures the toast's own handle
+(let [slots (atom {}) fired (atom 0) status (atom nil)]
+  ((fn []
+     (let [app (adw-app/make "org.cljgi.LeaksAdw" #{:non-unique})]
+       (gio-app/connect-activate!
+        app
+        (fn [a]
+          (binding [*where* "adw"]
+            (let [overlay (toast-overlay/make) t-ptr (atom nil)]
+              ((fn []
+                 (let [t (toast/make "hello")]
+                   (swap! slots assoc :toast (track (obj/ptr t)))
+                   (reset! t-ptr (obj/ptr t))
+                   (toast/set-button-label! t "Undo")
+                   (toast/connect-button-clicked! t (fn [self] (swap! fired inc) (toast/title t)))
+                   (toast-overlay/add-toast! overlay t))))
+              (settle!)
+              (check "a toast the overlay holds stays alive without handles" (alive? (:toast @slots)))
+              (emit-by-name @t-ptr "button-clicked")
+              (check "and its handler still fires" (= 1 @fired) @fired)
+              (toast/dismiss! @t-ptr)
+              (settle!)
+              (check "a dismissed toast is freed, with the handler that captured it"
+                     (not (alive? (:toast @slots))))
+              ;; the overlay is unparented here (in an app it sits in a
+              ;; window): keep it in use, or it is collected, toast and all
+              (toast-overlay/set-child! overlay nil)))
+          (gio-app/quit! a)))
+       (reset! status (gio-app/run app ["gtk-leaks"])))))
+  (check "the Adw application ran and exited with 0" (= 0 @status) @status)
+  (settle!)
+  (check "handler registry back to baseline after the Adw application"
          (= baseline (signal/handler-count)) [baseline (signal/handler-count)]))
 
 (let [n (count @results) bad (count (remove true? @results))]
