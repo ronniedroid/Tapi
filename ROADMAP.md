@@ -3,7 +3,7 @@
 Status as of string arrays and a first Gtk.Application. Everything under "Done"
 has tests; run them with `jolt run -m runner` (65 tests, 451 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
-(10 checks); prefix `xvfb-run -a` when there is no display.
+(26 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -148,14 +148,18 @@ with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
   the `activate` handler gets the application's own handle, a window added
   in it knows its application, and `run` returns the exit status. `run`
   takes argv as C does, program name first:
-  `(gio-app/run app (cons "hello" args))`.
+  `(gio-app/run app (cons "hello" args))`. `examples/hello.clj` runs as one.
+- The leak checks pass inside a running Gtk.Application too: scenarios
+  1-5 run again from the `activate` handler (collections inside a C
+  callback, with the main loop running), and a window the application
+  holds stays alive without Clojure handles, its child's handlers keep
+  working, and destroying it frees both. The application object is freed
+  once `run` returns and its handles are gone.
 
 ## Next
 
-- **Gtk.Application, continued:** move `examples/hello.clj` onto one and
-  run the leak checks inside `g_application_run`. Then write a few more
-  small examples on Gtk.Application, to see that it holds up before moving
-  on to Adw.
+- **Gtk.Application, continued:** a few more small examples on
+  Gtk.Application, to see that it holds up before moving on to Adw.
 - GVariant and ParamSpec property values still throw
   `:gi/unsupported-property-type`. Few widgets have them (`action-target`),
   and GVariant belongs with unions and fundamental types (below).
@@ -222,8 +226,8 @@ with a display, `jolt run -m it.gtk-smoke` (117 checks) and `it.gtk-leaks`
   handlers are lost. PyGObject has the same edge case.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
-- **Not yet tested:** behaviour inside a running `g_application_run`; whether
-  the queue-and-idle release holds up under load; platforms other than x86-64
+- **Not yet tested:** whether the queue-and-idle release holds up under
+  load; platforms other than x86-64
   Linux.
 - **Signal cost.** Each emission looks up the handle once with
   `own/acquire`. Cheap, but not measured on high-frequency signals

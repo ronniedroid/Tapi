@@ -5,11 +5,18 @@
 
   Each scenario runs in its own frame, so every handle is unreachable
   afterwards, then forces a collection and checks with a weak pointer whether
-  the widget was really finalized."
+  the widget was really finalized.
+
+  The scenarios run twice: after a bare gtk_init, and again inside a running
+  Gtk.Application (from its `activate` handler, so collections happen inside
+  a C callback with the main loop running). A last scenario covers a window
+  the application holds."
   (:require [jolt.ffi :as ffi]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [gio.application :as gio-app]
+            [gtk.application :as gtk-app]
             [gtk.button :as button]
             [gtk.window :as window]))
 
@@ -22,9 +29,11 @@
 (def clicked {:args [] :ret {:ffi :void :marshal :none}})
 
 (def results (atom []))
+(def ^:dynamic *where* nil)   ; a prefix naming the run: nil, or "in app"
 (defn check [label ok? & [detail]]
   (swap! results conj ok?)
-  (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
+  (println (if ok? "PASS" "FAIL") (str (when *where* (str "[" *where* "] ")) label)
+           (if (and (not ok?) detail) (pr-str detail) "")))
 
 (defn track [p]
   (let [s (ffi/alloc :pointer)] (ffi/write s :pointer p) (g-weak p s) s))
@@ -33,10 +42,9 @@
 (defn new-button [label] (button/make-with-label label))
 (defn new-window [] (window/make))
 
-(gtk-init)
-(settle!)
-(def baseline (signal/handler-count))
-
+(defn scenarios!
+  "Scenarios 1-5; `baseline` is the handler count they must return to."
+  [baseline]
 ;; 1. an unparented floating widget
 (let [slot (atom nil)]
   ((fn [] (reset! slot (track (obj/ptr (new-button "floating"))))))
@@ -107,7 +115,52 @@
          [(alive? @wslot) (alive? @bslot)]))
 
 (check "handler registry back to baseline" (= baseline (signal/handler-count))
-       [baseline (signal/handler-count)])
+       [baseline (signal/handler-count)]))
+
+(gtk-init)
+(settle!)
+(def baseline (signal/handler-count))
+(scenarios! baseline)
+
+;; Again, inside a running Gtk.Application
+(let [slots  (atom {})
+      status (atom nil)]
+  ((fn []
+     (let [app (gtk-app/make "org.cljgi.Leaks" #{:non-unique})]
+       (reset! slots {:app (track (obj/ptr app))})
+       (gio-app/connect-activate!
+        app
+        (fn [a]
+          (binding [*where* "in app"]
+            (scenarios! (signal/handler-count))
+            ;; 6. a window the application holds: the Clojure handles go,
+            ;; the window stays, and its handlers keep working
+            (let [fired (atom 0) w-ptr (atom nil)]
+              ((fn []
+                 (let [b (new-button "held") w (new-window)]
+                   (swap! slots assoc :window (track (obj/ptr w)) :button (track (obj/ptr b)))
+                   (reset! w-ptr (obj/ptr w))
+                   (signal/connect! b "clicked" clicked (fn [self] (swap! fired inc) (obj/ptr b)))
+                   (window/set-child! w b)
+                   (gtk-app/add-window! a w))))
+              (settle!)
+              (check "a window the application holds stays alive without handles"
+                     (alive? (:window @slots)))
+              (emit-by-name (ffi/read (:button @slots) :pointer) "clicked")
+              (check "and its child's handler still fires" (= 1 @fired) @fired)
+              (gtk-window-destroy @w-ptr)
+              (settle!)
+              (check "destroying it frees window and child"
+                     (and (not (alive? (:window @slots))) (not (alive? (:button @slots))))
+                     [(alive? (:window @slots)) (alive? (:button @slots))])))
+          (gio-app/quit! a)))
+       (reset! status (gio-app/run app ["gtk-leaks"])))))
+  (check "the application ran and exited with 0" (= 0 @status) @status)
+  (settle!)
+  (check "the application itself is freed once its handles are gone"
+         (not (alive? (:app @slots))))
+  (check "handler registry back to baseline after the application"
+         (= baseline (signal/handler-count)) [baseline (signal/handler-count)]))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))
