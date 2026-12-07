@@ -11,6 +11,7 @@
   (:require [jolt.ffi :as ffi]
             [gi.ownership :as own]
             [gobject.object :as gobject]
+            [gtk.box :as box]
             [gtk.button :as button]
             [gtk.widget :as widget]
             [gtk.window :as window]))
@@ -41,9 +42,18 @@
     ;; a reference to the window, so its handle (and the close-request handler
     ;; it owns) stays alive until the window is destroyed.
     (let [b (make-button)
+          box (doto (box/make :horizontal 6)
+                (box/append! b)
+                (box/append!
+                 (doto
+                  (button/make-from-icon-name "application-rss+xml-symbolic")
+                   (widget/add-css-class! "destructive-action")
+                   (button/connect-clicked! (fn [self] (println (str "I am destructive " (button/icon-name self)))))))
+                (widget/set-valign! :center)
+                (widget/set-halign! :center))
           w (-> (window/make)
                 (window/set-default-size! 360 200)
-                (window/set-child! b))]
+                (window/set-child! box))]
       ;; GObject functions work on any handle. Property names are keywords,
       ;; flags a set: sync-create copies the label into the title right away.
       (gobject/bind-property b :label w :title #{:sync-create})
