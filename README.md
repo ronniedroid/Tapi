@@ -58,10 +58,10 @@ xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets 
 (require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window]
          '[gi.property :as prop])
 
-(def btn (button/make-with-label "Click me"))
-(prop/set! btn :halign :center :tooltip-text "Says hello")      ; any property, by name
-(widget/add-css-class! btn "suggested-action")                  ; a Widget function on a Button
-(button/connect-clicked! btn (fn [self] (println "clicked!")))
+(def btn (button/make-with-label "Hickey"))
+(prop/set! btn :halign :center :tooltip-text "Who made Clojure?")  ; any property, by name
+(widget/add-css-class! btn "suggested-action")                     ; a Widget function on a Button
+(button/connect-clicked! btn (fn [self] (println "You clicked" (prop/get self :label))))
 
 (def win (window/make))
 (window/set-title! win "Hello")
@@ -76,10 +76,11 @@ The same window, built in one expression:
 ```clojure
 (doto (window/make)
   (window/set-title! "Hello")
-  (window/set-child! (doto (button/make-with-label "Click me")
-                       (prop/set! :halign :center :tooltip-text "Says hello")
+  (window/set-child! (doto (button/make-with-label "Hickey")
+                       (prop/set! :halign :center :tooltip-text "Who made Clojure?")
                        (widget/add-css-class! "suggested-action")
-                       (button/connect-clicked! (fn [self] (println "clicked!")))))
+                       (button/connect-clicked!
+                        (fn [self] (println "You clicked" (prop/get self :label))))))
   (window/present!))
 ```
 
@@ -106,7 +107,7 @@ way up to GObject:
 ```clojure
 (require '[gobject.object :as gobject])
 
-(gobject/connect-notify! win :title (fn [w _] (println "title:" (window/title w))))
+(gobject/connect-notify! win :title (fn [w _] (println "title:" (prop/get w :title))))
 (gobject/bind-property btn :label win :title #{:sync-create})
 ```
 
@@ -129,7 +130,7 @@ Any property can be read and written by name, with the same conversions:
 ```clojure
 (require '[gi.property :as prop])
 
-(prop/get btn :label)                               ; => "Click me"
+(prop/get btn :label)                               ; => "Hickey"
 (prop/set! win :title "Hi" :default-width 640)     ; pairs; answers win
 (prop/set! btn :css-classes ["flat" "pill"])        ; GStrv is a vector
 (prop/names btn)                                    ; => [:accessible-role ...]
