@@ -31,6 +31,13 @@
       transfer=full argument passes `(own/ref! x)`, a reference of its own
       for C to consume. Classes rooted at another fundamental type
       (marshal :fundamental) stay raw pointers.
+    * arguments are checked inline before the call, where Jolt's FFI would
+      reject them with an unhelpful message, silently wrap them or pass NULL
+      to C: integers against their C type's range, floats and doubles are
+      numbers (an integer is converted), strings are strings, and `self`
+      and non-nullable object and record arguments are not nil. Only a
+      failed test calls `gi/bad-argument!`, which builds the message, so a
+      good call pays for the test alone (a few ns per argument)
     * records with a GType (boxed: GdkRGBA, PangoFontDescription, ...) come
       back as gi.boxed handles that own their value: `boxed/adopt` when the
       return is transfer=full, `boxed/copy` when it is transfer=none (and for
@@ -186,10 +193,56 @@
     (str "(gi/->name " sym ")")
     sym))
 
+(def ^:private int-ranges
+  "The range of each integer FFI type on x86-64 Linux. Jolt's FFI wraps a
+  value just outside it (2147483648 as an :int is -2147483648)."
+  (let [s8  [-128 127]                 u8  [0 255]
+        s16 [-32768 32767]             u16 [0 65535]
+        s32 [-2147483648 2147483647]   u32 [0 4294967295]
+        s64 [-9223372036854775808 9223372036854775807]
+        u64 [0 18446744073709551615]]
+    {:int8 s8 :uint8 u8 :short s16 :int16 s16 :ushort u16 :uint16 u16
+     :int s32 :int32 s32 :uint u32 :uint32 u32
+     :long s64 :int64 s64 :ssize_t s64 :iptr s64
+     :ulong u64 :uint64 u64 :size_t u64 :uptr u64}))
+
+(defn- check-expr
+  "An inline test of argument `sym` (descriptor `a`, GIR type `label`) for
+  function `f`, as two source lines: the test, and the gi/bad-argument! call
+  that runs only when it fails. nil when the argument needs no test (enums,
+  flags and handles check themselves, any value is a boolean)."
+  [f a sym label]
+  (let [call (fn [expected data]
+               (str "  (gi/bad-argument! \"" f "\" \"" sym "\" \"" (escape-doc expected) "\" "
+                    sym (when data (str " " data)) "))"))
+        bad  (fn [test expected & [data]]
+               [(str "(when-not " test) (call expected data)])]
+    (when-not (:hidden a)
+      (case (:marshal a)
+        :none   (let [t (:ffi a)]
+                  (cond
+                    (int-ranges t)
+                    (let [[lo hi] (int-ranges t)]
+                      (bad (str "(and (integer? " sym ") (<= " lo " " sym " " hi "))")
+                           (str "an integer from " lo " to " hi " (" label ")")
+                           (str "{:min " lo " :max " hi "}")))
+                    (#{:float :double} t) (bad (str "(number? " sym ")") (str "a number (" label ")"))
+                    (= :char t)           (bad (str "(char? " sym ")") (str "a character (" label ")"))))
+        :string (when-not (property-name-params (:name a))   ; gi/->name checks those
+                  (if (:nullable? a)
+                    (bad (str "(or (nil? " sym ") (string? " sym "))") "a string or nil")
+                    (bad (str "(string? " sym ")") "a string")))
+        (:object :record :fundamental)
+        (when-not (:nullable? a)
+          [(str "(when (nil? " sym ")") (call (str "a " (:type a) ", not nil") nil)])
+        nil))))
+
 (defn- arg-expr
   "Expression for passing parameter `sym` to the C function."
   [a sym]
   (case (:marshal a)
+    ;; Jolt's :double and :float take only floating-point numbers
+    :none    (if (#{:float :double} (:ffi a)) (str "(double " sym ")") sym)
     :boolean (str "(gi/->gboolean " sym ")")
     :object  (cond
                ;; C consumes a reference: give it one of its own
@@ -242,8 +295,9 @@
           (when (:deprecated? callable) "\n\n  Deprecated.")))))
 
 (defn- emit-callable
-  "Returns {:cfn string :defn string :name string} or {:skipped reason}."
-  [reg current-ns callable clj-name]
+  "Returns {:cfn string :defn string :name string} or {:skipped reason}.
+  `clj-ns` is the generated namespace, for error messages."
+  [reg current-ns clj-ns callable clj-name]
   (let [sig    (types/signature reg current-ns callable)
         reason (if (boxed-release? callable sig)
                  "the gi.boxed handle frees its value when collected"
@@ -263,6 +317,14 @@
             sym-of    (into {} (map (fn [a] [a (local-name (:name a))]) ins))
             params    (vec (concat (when instance ["self"]) (map sym-of ins)))
             out-sym   (fn [a] (str (local-name (:name a)) "-out"))
+            ;; inline argument checks
+            fq        (str clj-ns "/" clj-name)
+            labels    (into {} (map (juxt :name (comp type-label :type)) (:params callable)))
+            checks    (concat
+                       (when instance
+                         [(check-expr fq (assoc instance :nullable? false) "self" (:type instance))])
+                       (map #(check-expr fq % (sym-of %) (labels (:name %))) ins))
+            checks    (apply concat checks)
             ;; the C call
             c-args    (map (fn [a]
                              (cond
@@ -335,7 +397,7 @@
               [(str "(defn " clj-name)
                (str "  \"" (doc-string callable sig) "\"")
                (str "  [" (str/join " " params) "]")]
-              (indent 2 body)
+              (indent 2 (concat checks body))
               [")"]))
             ;; closing paren goes on the last body line
             defn-src  (str/replace defn-src #"\n\)$" ")")
@@ -451,7 +513,7 @@
         callables (remove #(skip-callable? % skip-deprecated?)
                           (concat (:constructors t) (:methods t) (:functions t)))
         nm        (names/assign-names callables)
-        emitted   (map #(emit-callable reg current % (nm (:c-name %))) callables)
+        emitted   (map #(emit-callable reg current ns-name % (nm (:c-name %))) callables)
         signals   (map #(emit-signal reg current %) (:signals t))
         ok        (remove :skipped (concat emitted signals))
         skipped   (filter :skipped (concat emitted signals))

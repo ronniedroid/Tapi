@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of boxed values. Everything under "Done"
-has tests; run them with `jolt run -m runner` (61 tests, 399 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (99 checks) and `it.gtk-leaks`
+Status as of argument checks. Everything under "Done"
+has tests; run them with `jolt run -m runner` (62 tests, 413 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -111,17 +111,30 @@ with a display, `jolt run -m it.gtk-smoke` (99 checks) and `it.gtk-leaks`
   against real GTK: `gdk.rgba` on a property's value, and a GtkTextIter
   signal argument.
 
+- Argument checks in generated functions, inline before the C call:
+  integers against their C type's range (Jolt's FFI silently wraps a value
+  just outside it: 2147483648 as a gint arrived as -2147483648), floats and
+  doubles are numbers (an integer is converted: `(widget/set-opacity! b 1)`
+  used to fail), strings are strings (nil only where GIR allows NULL; a nil
+  for a non-nullable `:string` reached C as NULL), and `self` and
+  non-nullable object and record arguments are not nil. Only a failed test
+  calls `gi/bad-argument!`, which builds `{:type :gi/bad-argument :function
+  :param :expected :value}` (plus `:min`/`:max`) and a message like
+  `gtk.widget/set-margin-top!: expected margin to be an integer from
+  -2147483648 to 2147483647 (gint), got "10"`. Measured on
+  `widget/set-margin-top!`: about 10 ns on a 58 ns call. Catching the FFI's
+  error instead was considered and measured: entering a `try` costs ~33 ns
+  even when nothing throws, and it would miss the NULL string and the
+  wrapped integer. Enums and flags are checked by their tables, handles by
+  `obj/ptr`/`boxed/ptr`; whether a handle is of the right GObject type is
+  not checked (see Next).
+
 ## Next
 
 - **Property follow-ups:** GVariant and ParamSpec values still throw
   `:gi/unsupported-property-type`. Not yet decided: pass the `notify`
   handler a keyword instead of the raw ParamSpec, and return property names
   from generated functions (`binding/source-property`) as keywords.
-- **Value checks in generated functions:** `(widget/set-margin-top! b "10")`
-  still fails inside the FFI with Jolt's message (`invalid
-  foreign-procedure argument`). `prop/set!` checks types before the call;
-  generated functions could do the same per parameter, at the cost of a
-  check on every call.
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.

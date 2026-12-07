@@ -90,6 +90,15 @@
         <return-value><type name=\"Opts\" c:type=\"DemoOpts\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
+      <method name=\"resize\" c:identifier=\"demo_thing_resize\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"level\"><type name=\"guint8\" c:type=\"guint8\"/></parameter>
+          <parameter name=\"scale\"><type name=\"gdouble\" c:type=\"double\"/></parameter>
+          <parameter name=\"ratio\"><type name=\"gfloat\" c:type=\"float\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"get_color\" c:identifier=\"demo_thing_get_color\">
         <return-value nullable=\"1\"><type name=\"Color\" c:type=\"const DemoColor*\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
@@ -292,6 +301,28 @@
     (testing "its free function is withheld: the handle frees the value"
       (is (str/includes? color ";;   demo_color_free -- the gi.boxed handle frees its value when collected"))
       (is (not (str/includes? color "(defn free"))))))
+
+(deftest argument-checks
+  (testing "integers are checked against their C type's range; the error is built only on failure"
+    (is (has? "  (when-not (and (integer? level) (<= 0 level 255))\n    (gi/bad-argument! \"demo.thing/resize!\" \"level\" \"an integer from 0 to 255 (guint8)\" level {:min 0 :max 255}))")))
+  (testing "floats and doubles take any number, converted for the FFI"
+    (is (has? "(when-not (number? scale)\n    (gi/bad-argument! \"demo.thing/resize!\" \"scale\" \"a number (gdouble)\" scale))"))
+    (is (has? "(c-demo-thing-resize (obj/ptr self) level (double scale) (double ratio))")))
+  (testing "self is not nil"
+    (is (has? "  (when (nil? self)\n    (gi/bad-argument! \"demo.thing/resize!\" \"self\" \"a Demo.Thing, not nil\" self))")))
+  (testing "strings: nil only where GIR allows NULL; property names are left to gi/->name"
+    (is (has? "(when-not (string? note)"))
+    (is (has? "(when-not (or (nil? title) (string? title))"))
+    (is (not (has? "(when-not (string? property-name)")))
+    (is (not (has? "(when-not (or (nil? source-property)"))))
+  (testing "non-nullable objects and records are not nil; nullable ones are not checked"
+    (is (has? "(when (nil? child)\n    (gi/bad-argument! \"demo.thing/take-child!\" \"child\" \"a Demo.Thing, not nil\" child))"))
+    (is (has? "(when (nil? color)"))
+    (is (has? "(when (nil? area)"))
+    (is (not (has? "(when (nil? parent)")))
+    (is (not (has? "(when (nil? spare)"))))
+  (testing "enums and flags are left to their tables"
+    (is (not (has? "(when-not (integer? mode)")))))
 
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))

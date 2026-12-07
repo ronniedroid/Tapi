@@ -34,6 +34,8 @@
 
   (orientation: Orientation, spacing: gint) -> Widget"
   [orientation spacing]
+  (when-not (and (integer? spacing) (<= -2147483648 spacing 2147483647))
+    (gi/bad-argument! "gtk.box/make" "spacing" "an integer from -2147483648 to 2147483647 (gint)" spacing {:min -2147483648 :max 2147483647}))
   (own/acquire (c-gtk-box-new (gi/->enum gtk.enums/orientation orientation) spacing)))
 
 (defn append!
@@ -41,6 +43,10 @@
 
   (self, child: Widget) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/append!" "self" "a Gtk.Box, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.box/append!" "child" "a Gtk.Widget, not nil" child))
   (c-gtk-box-append (obj/ptr self) (obj/ptr child))
   self)
 
@@ -49,6 +55,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/baseline-child" "self" "a Gtk.Box, not nil" self))
   (c-gtk-box-get-baseline-child (obj/ptr self)))
 
 (defn baseline-position
@@ -56,6 +64,8 @@
 
   (self) -> BaselinePosition"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/baseline-position" "self" "a Gtk.Box, not nil" self))
   (gi/enum-> gtk.enums/baseline-position (c-gtk-box-get-baseline-position (obj/ptr self))))
 
 (defn homogeneous?
@@ -63,6 +73,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/homogeneous?" "self" "a Gtk.Box, not nil" self))
   (gi/gboolean->bool (c-gtk-box-get-homogeneous (obj/ptr self))))
 
 (defn spacing
@@ -70,6 +82,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/spacing" "self" "a Gtk.Box, not nil" self))
   (c-gtk-box-get-spacing (obj/ptr self)))
 
 (defn insert-child-after!
@@ -77,6 +91,10 @@
 
   (self, child: Widget, sibling: Widget) -> none"
   [self child sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/insert-child-after!" "self" "a Gtk.Box, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.box/insert-child-after!" "child" "a Gtk.Widget, not nil" child))
   (c-gtk-box-insert-child-after (obj/ptr self) (obj/ptr child) (gi/->ptr (obj/ptr sibling)))
   self)
 
@@ -85,6 +103,10 @@
 
   (self, child: Widget) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/prepend!" "self" "a Gtk.Box, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.box/prepend!" "child" "a Gtk.Widget, not nil" child))
   (c-gtk-box-prepend (obj/ptr self) (obj/ptr child))
   self)
 
@@ -93,6 +115,10 @@
 
   (self, child: Widget) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/remove!" "self" "a Gtk.Box, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.box/remove!" "child" "a Gtk.Widget, not nil" child))
   (c-gtk-box-remove (obj/ptr self) (obj/ptr child))
   self)
 
@@ -101,6 +127,10 @@
 
   (self, child: Widget, sibling: Widget) -> none"
   [self child sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/reorder-child-after!" "self" "a Gtk.Box, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.box/reorder-child-after!" "child" "a Gtk.Widget, not nil" child))
   (c-gtk-box-reorder-child-after (obj/ptr self) (obj/ptr child) (gi/->ptr (obj/ptr sibling)))
   self)
 
@@ -109,6 +139,10 @@
 
   (self, child: gint) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/set-baseline-child!" "self" "a Gtk.Box, not nil" self))
+  (when-not (and (integer? child) (<= -2147483648 child 2147483647))
+    (gi/bad-argument! "gtk.box/set-baseline-child!" "child" "an integer from -2147483648 to 2147483647 (gint)" child {:min -2147483648 :max 2147483647}))
   (c-gtk-box-set-baseline-child (obj/ptr self) child)
   self)
 
@@ -117,6 +151,8 @@
 
   (self, position: BaselinePosition) -> none"
   [self position]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/set-baseline-position!" "self" "a Gtk.Box, not nil" self))
   (c-gtk-box-set-baseline-position (obj/ptr self) (gi/->enum gtk.enums/baseline-position position))
   self)
 
@@ -125,6 +161,8 @@
 
   (self, homogeneous: gboolean) -> none"
   [self homogeneous]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/set-homogeneous!" "self" "a Gtk.Box, not nil" self))
   (c-gtk-box-set-homogeneous (obj/ptr self) (gi/->gboolean homogeneous))
   self)
 
@@ -133,6 +171,10 @@
 
   (self, spacing: gint) -> none"
   [self spacing]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.box/set-spacing!" "self" "a Gtk.Box, not nil" self))
+  (when-not (and (integer? spacing) (<= -2147483648 spacing 2147483647))
+    (gi/bad-argument! "gtk.box/set-spacing!" "spacing" "an integer from -2147483648 to 2147483647 (gint)" spacing {:min -2147483648 :max 2147483647}))
   (c-gtk-box-set-spacing (obj/ptr self) spacing)
   self)
 

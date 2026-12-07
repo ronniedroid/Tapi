@@ -58,6 +58,27 @@
         (finally (ffi/free p))))))
 
 ;; ---------------------------------------------------------------------------
+;; Argument errors
+
+(defn bad-argument!
+  "Throws for an argument a generated function cannot pass to C. Generated
+  code tests each argument inline (`integer?`, a range, `string?`, nil) and
+  calls this only when the test fails, so a good call pays for the test
+  alone:
+
+      gtk.widget/set-margin-top!: expected margin to be an integer from
+        -2147483648 to 2147483647 (gint), got \"10\"
+
+  ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
+  :value ..}, plus `data` (`:min`, `:max` for integers)."
+  ([f param expected x] (bad-argument! f param expected x nil))
+  ([f param expected x data]
+   (throw (ex-info (str f ": expected " param " to be " expected ", got " (pr-str x))
+                   (merge {:type :gi/bad-argument :function (symbol f) :param (keyword param)
+                           :expected expected :value x}
+                          data)))))
+
+;; ---------------------------------------------------------------------------
 ;; GError
 
 (defn check-error!

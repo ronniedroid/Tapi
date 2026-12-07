@@ -32,6 +32,10 @@
 
   (self, message: utf8, priority: AccessibleAnnouncementPriority) -> none"
   [self message priority]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/announce!" "self" "a Gtk.Accessible, not nil" self))
+  (when-not (string? message)
+    (gi/bad-argument! "gtk.accessible/announce!" "message" "a string" message))
   (c-gtk-accessible-announce (obj/ptr self) message (gi/->enum gtk.enums/accessible-announcement-priority priority))
   self)
 
@@ -40,6 +44,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/accessible-id" "self" "a Gtk.Accessible, not nil" self))
   (gi/take-string (c-gtk-accessible-get-accessible-id (obj/ptr self))))
 
 (defn accessible-parent
@@ -47,6 +53,8 @@
 
   (self) -> Accessible"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/accessible-parent" "self" "a Gtk.Accessible, not nil" self))
   (own/adopt (c-gtk-accessible-get-accessible-parent (obj/ptr self))))
 
 (defn accessible-role
@@ -54,6 +62,8 @@
 
   (self) -> AccessibleRole"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/accessible-role" "self" "a Gtk.Accessible, not nil" self))
   (gi/enum-> gtk.enums/accessible-role (c-gtk-accessible-get-accessible-role (obj/ptr self))))
 
 (defn at-context
@@ -61,6 +71,8 @@
 
   (self) -> ATContext"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/at-context" "self" "a Gtk.Accessible, not nil" self))
   (own/adopt (c-gtk-accessible-get-at-context (obj/ptr self))))
 
 (defn get-bounds
@@ -68,6 +80,8 @@
 
   (self, x: gint, y: gint, width: gint, height: gint) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/get-bounds" "self" "a Gtk.Accessible, not nil" self))
   (let [x-out (ffi/alloc :int)
         y-out (ffi/alloc :int)
         width-out (ffi/alloc :int)
@@ -86,6 +100,8 @@
 
   (self) -> Accessible"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/first-accessible-child" "self" "a Gtk.Accessible, not nil" self))
   (own/adopt (c-gtk-accessible-get-first-accessible-child (obj/ptr self))))
 
 (defn next-accessible-sibling
@@ -93,6 +109,8 @@
 
   (self) -> Accessible"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/next-accessible-sibling" "self" "a Gtk.Accessible, not nil" self))
   (own/adopt (c-gtk-accessible-get-next-accessible-sibling (obj/ptr self))))
 
 (defn get-platform-state
@@ -100,6 +118,8 @@
 
   (self, state: AccessiblePlatformState) -> gboolean"
   [self state]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/get-platform-state" "self" "a Gtk.Accessible, not nil" self))
   (gi/gboolean->bool (c-gtk-accessible-get-platform-state (obj/ptr self) (gi/->enum gtk.enums/accessible-platform-state state))))
 
 (defn reset-property!
@@ -107,6 +127,8 @@
 
   (self, property: AccessibleProperty) -> none"
   [self property]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/reset-property!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-reset-property (obj/ptr self) (gi/->enum gtk.enums/accessible-property property))
   self)
 
@@ -115,6 +137,8 @@
 
   (self, relation: AccessibleRelation) -> none"
   [self relation]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/reset-relation!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-reset-relation (obj/ptr self) (gi/->enum gtk.enums/accessible-relation relation))
   self)
 
@@ -123,6 +147,8 @@
 
   (self, state: AccessibleState) -> none"
   [self state]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/reset-state!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-reset-state (obj/ptr self) (gi/->enum gtk.enums/accessible-state state))
   self)
 
@@ -131,6 +157,8 @@
 
   (self, parent: Accessible, next_sibling: Accessible) -> none"
   [self parent next-sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/set-accessible-parent!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-set-accessible-parent (obj/ptr self) (gi/->ptr (obj/ptr parent)) (gi/->ptr (obj/ptr next-sibling)))
   self)
 
@@ -139,6 +167,8 @@
 
   (self, new_sibling: Accessible) -> none"
   [self new-sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/update-next-accessible-sibling!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-update-next-accessible-sibling (obj/ptr self) (gi/->ptr (obj/ptr new-sibling)))
   self)
 
@@ -147,6 +177,8 @@
 
   (self, state: AccessiblePlatformState) -> none"
   [self state]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.accessible/update-platform-state!" "self" "a Gtk.Accessible, not nil" self))
   (c-gtk-accessible-update-platform-state (obj/ptr self) (gi/->enum gtk.enums/accessible-platform-state state))
   self)
 

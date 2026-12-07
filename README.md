@@ -124,6 +124,14 @@ take them back; a record's own namespace works on them:
 Their fields cannot be read yet, and a new struct cannot be allocated from
 Clojure (both need struct layouts).
 
+Generated functions check their arguments before calling C, and only build
+the error when a check fails (about 10 ns on a call):
+
+```
+gtk.widget/set-margin-top!: expected margin to be an integer from
+  -2147483648 to 2147483647 (gint), got "10"            :gi/bad-argument
+```
+
 ## Native libraries
 
 Libraries are declared in `deps.edn` under `:jolt/native`, and Jolt loads them

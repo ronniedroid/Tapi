@@ -168,6 +168,10 @@
 
   (self, action_name: utf8, enabled: gboolean) -> none"
   [self action-name enabled]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/action-set-enabled!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? action-name)
+    (gi/bad-argument! "gtk.widget/action-set-enabled!" "action-name" "a string" action-name))
   (c-gtk-widget-action-set-enabled (obj/ptr self) action-name (gi/->gboolean enabled))
   self)
 
@@ -176,6 +180,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/activate" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-activate (obj/ptr self))))
 
 (defn activate-action-variant
@@ -183,6 +189,10 @@
 
   (self, name: utf8, args: GLib.Variant) -> gboolean"
   [self name args]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/activate-action-variant" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? name)
+    (gi/bad-argument! "gtk.widget/activate-action-variant" "name" "a string" name))
   (gi/gboolean->bool (c-gtk-widget-activate-action-variant (obj/ptr self) name (gi/->ptr (boxed/ptr args)))))
 
 (defn activate-default!
@@ -190,6 +200,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/activate-default!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-activate-default (obj/ptr self))
   self)
 
@@ -198,6 +210,10 @@
 
   (self, controller: EventController) -> none"
   [self controller]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/add-controller!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? controller)
+    (gi/bad-argument! "gtk.widget/add-controller!" "controller" "a Gtk.EventController, not nil" controller))
   (c-gtk-widget-add-controller (obj/ptr self) (own/ref! controller))
   self)
 
@@ -206,6 +222,10 @@
 
   (self, css_class: utf8) -> none"
   [self css-class]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/add-css-class!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? css-class)
+    (gi/bad-argument! "gtk.widget/add-css-class!" "css-class" "a string" css-class))
   (c-gtk-widget-add-css-class (obj/ptr self) css-class)
   self)
 
@@ -214,6 +234,10 @@
 
   (self, label: Widget) -> none"
   [self label]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/add-mnemonic-label!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? label)
+    (gi/bad-argument! "gtk.widget/add-mnemonic-label!" "label" "a Gtk.Widget, not nil" label))
   (c-gtk-widget-add-mnemonic-label (obj/ptr self) (obj/ptr label))
   self)
 
@@ -222,6 +246,14 @@
 
   (self, width: gint, height: gint, baseline: gint, transform: Gsk.Transform) -> none"
   [self width height baseline transform]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/allocate!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+    (gi/bad-argument! "gtk.widget/allocate!" "width" "an integer from -2147483648 to 2147483647 (gint)" width {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+    (gi/bad-argument! "gtk.widget/allocate!" "height" "an integer from -2147483648 to 2147483647 (gint)" height {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
+    (gi/bad-argument! "gtk.widget/allocate!" "baseline" "an integer from -2147483648 to 2147483647 (gint)" baseline {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-allocate (obj/ptr self) width height baseline (boxed/dup (c-gsk-transform-get-type) transform))
   self)
 
@@ -230,6 +262,8 @@
 
   (self, direction: DirectionType) -> gboolean"
   [self direction]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/child-focus" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-child-focus (obj/ptr self) (gi/->enum gtk.enums/direction-type direction))))
 
 (defn compute-expand
@@ -237,6 +271,8 @@
 
   (self, orientation: Orientation) -> gboolean"
   [self orientation]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/compute-expand" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-compute-expand (obj/ptr self) (gi/->enum gtk.enums/orientation orientation))))
 
 (defn contains
@@ -244,13 +280,21 @@
 
   (self, x: gdouble, y: gdouble) -> gboolean"
   [self x y]
-  (gi/gboolean->bool (c-gtk-widget-contains (obj/ptr self) x y)))
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/contains" "self" "a Gtk.Widget, not nil" self))
+  (when-not (number? x)
+    (gi/bad-argument! "gtk.widget/contains" "x" "a number (gdouble)" x))
+  (when-not (number? y)
+    (gi/bad-argument! "gtk.widget/contains" "y" "a number (gdouble)" y))
+  (gi/gboolean->bool (c-gtk-widget-contains (obj/ptr self) (double x) (double y))))
 
 (defn create-pango-context
   "gtk_widget_create_pango_context
 
   (self) -> Pango.Context"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/create-pango-context" "self" "a Gtk.Widget, not nil" self))
   (own/adopt (c-gtk-widget-create-pango-context (obj/ptr self))))
 
 (defn create-pango-layout
@@ -258,6 +302,10 @@
 
   (self, text: utf8) -> Pango.Layout"
   [self text]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/create-pango-layout" "self" "a Gtk.Widget, not nil" self))
+  (when-not (or (nil? text) (string? text))
+    (gi/bad-argument! "gtk.widget/create-pango-layout" "text" "a string or nil" text))
   (own/adopt (gi/call-with-cstring text (fn [text-p] (c-gtk-widget-create-pango-layout (obj/ptr self) text-p)))))
 
 (defn dispose-template!
@@ -265,6 +313,10 @@
 
   (self, widget_type: GType) -> none"
   [self widget-type]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/dispose-template!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? widget-type) (<= 0 widget-type 18446744073709551615))
+    (gi/bad-argument! "gtk.widget/dispose-template!" "widget-type" "an integer from 0 to 18446744073709551615 (GType)" widget-type {:min 0 :max 18446744073709551615}))
   (c-gtk-widget-dispose-template (obj/ptr self) widget-type)
   self)
 
@@ -273,6 +325,16 @@
 
   (self, start_x: gint, start_y: gint, current_x: gint, current_y: gint) -> gboolean"
   [self start-x start-y current-x current-y]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/drag-check-threshold" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? start-x) (<= -2147483648 start-x 2147483647))
+    (gi/bad-argument! "gtk.widget/drag-check-threshold" "start-x" "an integer from -2147483648 to 2147483647 (gint)" start-x {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? start-y) (<= -2147483648 start-y 2147483647))
+    (gi/bad-argument! "gtk.widget/drag-check-threshold" "start-y" "an integer from -2147483648 to 2147483647 (gint)" start-y {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? current-x) (<= -2147483648 current-x 2147483647))
+    (gi/bad-argument! "gtk.widget/drag-check-threshold" "current-x" "an integer from -2147483648 to 2147483647 (gint)" current-x {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? current-y) (<= -2147483648 current-y 2147483647))
+    (gi/bad-argument! "gtk.widget/drag-check-threshold" "current-y" "an integer from -2147483648 to 2147483647 (gint)" current-y {:min -2147483648 :max 2147483647}))
   (gi/gboolean->bool (c-gtk-drag-check-threshold (obj/ptr self) start-x start-y current-x current-y)))
 
 (defn error-bell!
@@ -280,6 +342,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/error-bell!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-error-bell (obj/ptr self))
   self)
 
@@ -288,6 +352,10 @@
 
   (self, widget_type: GType) -> Widget"
   [self widget-type]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/get-ancestor" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? widget-type) (<= 0 widget-type 18446744073709551615))
+    (gi/bad-argument! "gtk.widget/get-ancestor" "widget-type" "an integer from 0 to 18446744073709551615 (GType)" widget-type {:min 0 :max 18446744073709551615}))
   (own/acquire (c-gtk-widget-get-ancestor (obj/ptr self) widget-type)))
 
 (defn baseline
@@ -295,6 +363,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/baseline" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-baseline (obj/ptr self)))
 
 (defn can-focus?
@@ -302,6 +372,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/can-focus?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-can-focus (obj/ptr self))))
 
 (defn can-target?
@@ -309,6 +381,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/can-target?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-can-target (obj/ptr self))))
 
 (defn child-visible?
@@ -316,6 +390,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/child-visible?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-child-visible (obj/ptr self))))
 
 (defn clipboard
@@ -323,6 +399,8 @@
 
   (self) -> Gdk.Clipboard"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/clipboard" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-clipboard (obj/ptr self))))
 
 (defn css-name
@@ -330,6 +408,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/css-name" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-css-name (obj/ptr self)))
 
 (defn cursor
@@ -337,6 +417,8 @@
 
   (self) -> Gdk.Cursor"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/cursor" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-cursor (obj/ptr self))))
 
 (defn direction
@@ -344,6 +426,8 @@
 
   (self) -> TextDirection"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/direction" "self" "a Gtk.Widget, not nil" self))
   (gi/enum-> gtk.enums/text-direction (c-gtk-widget-get-direction (obj/ptr self))))
 
 (defn display
@@ -351,6 +435,8 @@
 
   (self) -> Gdk.Display"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/display" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-display (obj/ptr self))))
 
 (defn first-child
@@ -358,6 +444,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/first-child" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-first-child (obj/ptr self))))
 
 (defn focus-child
@@ -365,6 +453,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/focus-child" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-focus-child (obj/ptr self))))
 
 (defn focus-on-click?
@@ -372,6 +462,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/focus-on-click?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-focus-on-click (obj/ptr self))))
 
 (defn focusable?
@@ -379,6 +471,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/focusable?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-focusable (obj/ptr self))))
 
 (defn font-map
@@ -386,6 +480,8 @@
 
   (self) -> Pango.FontMap"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/font-map" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-font-map (obj/ptr self))))
 
 (defn frame-clock
@@ -393,6 +489,8 @@
 
   (self) -> Gdk.FrameClock"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/frame-clock" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-frame-clock (obj/ptr self))))
 
 (defn halign
@@ -400,6 +498,8 @@
 
   (self) -> Align"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/halign" "self" "a Gtk.Widget, not nil" self))
   (gi/enum-> gtk.enums/align (c-gtk-widget-get-halign (obj/ptr self))))
 
 (defn has-tooltip?
@@ -407,6 +507,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/has-tooltip?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-has-tooltip (obj/ptr self))))
 
 (defn height
@@ -414,6 +516,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/height" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-height (obj/ptr self)))
 
 (defn hexpand?
@@ -421,6 +525,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/hexpand?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-hexpand (obj/ptr self))))
 
 (defn hexpand-set?
@@ -428,6 +534,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/hexpand-set?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-hexpand-set (obj/ptr self))))
 
 (defn last-child
@@ -435,6 +543,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/last-child" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-last-child (obj/ptr self))))
 
 (defn layout-manager
@@ -442,6 +552,8 @@
 
   (self) -> LayoutManager"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/layout-manager" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-layout-manager (obj/ptr self))))
 
 (defn limit-events?
@@ -449,6 +561,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/limit-events?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-limit-events (obj/ptr self))))
 
 (defn mapped?
@@ -456,6 +570,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/mapped?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-mapped (obj/ptr self))))
 
 (defn margin-bottom
@@ -463,6 +579,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/margin-bottom" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-margin-bottom (obj/ptr self)))
 
 (defn margin-end
@@ -470,6 +588,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/margin-end" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-margin-end (obj/ptr self)))
 
 (defn margin-start
@@ -477,6 +597,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/margin-start" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-margin-start (obj/ptr self)))
 
 (defn margin-top
@@ -484,6 +606,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/margin-top" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-margin-top (obj/ptr self)))
 
 (defn name
@@ -491,6 +615,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/name" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-name (obj/ptr self)))
 
 (defn native
@@ -498,6 +624,8 @@
 
   (self) -> Native"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/native" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-native (obj/ptr self))))
 
 (defn next-sibling
@@ -505,6 +633,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/next-sibling" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-next-sibling (obj/ptr self))))
 
 (defn opacity
@@ -512,6 +642,8 @@
 
   (self) -> gdouble"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/opacity" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-opacity (obj/ptr self)))
 
 (defn overflow
@@ -519,6 +651,8 @@
 
   (self) -> Overflow"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/overflow" "self" "a Gtk.Widget, not nil" self))
   (gi/enum-> gtk.enums/overflow (c-gtk-widget-get-overflow (obj/ptr self))))
 
 (defn pango-context
@@ -526,6 +660,8 @@
 
   (self) -> Pango.Context"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/pango-context" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-pango-context (obj/ptr self))))
 
 (defn parent
@@ -533,6 +669,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/parent" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-parent (obj/ptr self))))
 
 (defn prev-sibling
@@ -540,6 +678,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/prev-sibling" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-prev-sibling (obj/ptr self))))
 
 (defn primary-clipboard
@@ -547,6 +687,8 @@
 
   (self) -> Gdk.Clipboard"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/primary-clipboard" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-primary-clipboard (obj/ptr self))))
 
 (defn realized?
@@ -554,6 +696,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/realized?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-realized (obj/ptr self))))
 
 (defn receives-default?
@@ -561,6 +705,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/receives-default?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-receives-default (obj/ptr self))))
 
 (defn request-mode
@@ -568,6 +714,8 @@
 
   (self) -> SizeRequestMode"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/request-mode" "self" "a Gtk.Widget, not nil" self))
   (gi/enum-> gtk.enums/size-request-mode (c-gtk-widget-get-request-mode (obj/ptr self))))
 
 (defn root
@@ -575,6 +723,8 @@
 
   (self) -> Root"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/root" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-root (obj/ptr self))))
 
 (defn scale-factor
@@ -582,6 +732,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/scale-factor" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-scale-factor (obj/ptr self)))
 
 (defn sensitive?
@@ -589,6 +741,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/sensitive?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-sensitive (obj/ptr self))))
 
 (defn settings
@@ -596,6 +750,8 @@
 
   (self) -> Settings"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/settings" "self" "a Gtk.Widget, not nil" self))
   (own/acquire (c-gtk-widget-get-settings (obj/ptr self))))
 
 (defn get-size
@@ -603,6 +759,8 @@
 
   (self, orientation: Orientation) -> gint"
   [self orientation]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/get-size" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-size (obj/ptr self) (gi/->enum gtk.enums/orientation orientation)))
 
 (defn get-size-request
@@ -610,6 +768,8 @@
 
   (self, width: gint, height: gint) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/get-size-request" "self" "a Gtk.Widget, not nil" self))
   (let [width-out (ffi/alloc :int)
         height-out (ffi/alloc :int)]
     (try
@@ -624,6 +784,8 @@
 
   (self) -> StateFlags"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/state-flags" "self" "a Gtk.Widget, not nil" self))
   (gi/flags-> gtk.enums/state-flags (c-gtk-widget-get-state-flags (obj/ptr self))))
 
 (defn get-template-child
@@ -631,6 +793,12 @@
 
   (self, widget_type: GType, name: utf8) -> GObject.Object"
   [self widget-type name]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/get-template-child" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? widget-type) (<= 0 widget-type 18446744073709551615))
+    (gi/bad-argument! "gtk.widget/get-template-child" "widget-type" "an integer from 0 to 18446744073709551615 (GType)" widget-type {:min 0 :max 18446744073709551615}))
+  (when-not (string? name)
+    (gi/bad-argument! "gtk.widget/get-template-child" "name" "a string" name))
   (own/acquire (c-gtk-widget-get-template-child (obj/ptr self) widget-type name)))
 
 (defn tooltip-markup
@@ -638,6 +806,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/tooltip-markup" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-tooltip-markup (obj/ptr self)))
 
 (defn tooltip-text
@@ -645,6 +815,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/tooltip-text" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-tooltip-text (obj/ptr self)))
 
 (defn valign
@@ -652,6 +824,8 @@
 
   (self) -> Align"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/valign" "self" "a Gtk.Widget, not nil" self))
   (gi/enum-> gtk.enums/align (c-gtk-widget-get-valign (obj/ptr self))))
 
 (defn vexpand?
@@ -659,6 +833,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/vexpand?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-vexpand (obj/ptr self))))
 
 (defn vexpand-set?
@@ -666,6 +842,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/vexpand-set?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-vexpand-set (obj/ptr self))))
 
 (defn visible?
@@ -673,6 +851,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/visible?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-get-visible (obj/ptr self))))
 
 (defn width
@@ -680,6 +860,8 @@
 
   (self) -> gint"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/width" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-get-width (obj/ptr self)))
 
 (defn grab-focus
@@ -687,6 +869,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/grab-focus" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-grab-focus (obj/ptr self))))
 
 (defn has-css-class?
@@ -694,6 +878,10 @@
 
   (self, css_class: utf8) -> gboolean"
   [self css-class]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/has-css-class?" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? css-class)
+    (gi/bad-argument! "gtk.widget/has-css-class?" "css-class" "a string" css-class))
   (gi/gboolean->bool (c-gtk-widget-has-css-class (obj/ptr self) css-class)))
 
 (defn has-default?
@@ -701,6 +889,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/has-default?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-has-default (obj/ptr self))))
 
 (defn has-focus?
@@ -708,6 +898,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/has-focus?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-has-focus (obj/ptr self))))
 
 (defn has-visible-focus?
@@ -715,6 +907,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/has-visible-focus?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-has-visible-focus (obj/ptr self))))
 
 (defn in-destruction
@@ -722,6 +916,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/in-destruction" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-in-destruction (obj/ptr self))))
 
 (defn init-template!
@@ -729,6 +925,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/init-template!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-init-template (obj/ptr self))
   self)
 
@@ -737,6 +935,10 @@
 
   (self, name: utf8, group: Gio.ActionGroup) -> none"
   [self name group]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/insert-action-group!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? name)
+    (gi/bad-argument! "gtk.widget/insert-action-group!" "name" "a string" name))
   (c-gtk-widget-insert-action-group (obj/ptr self) name (gi/->ptr (obj/ptr group)))
   self)
 
@@ -745,6 +947,10 @@
 
   (self, parent: Widget, previous_sibling: Widget) -> none"
   [self parent previous-sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/insert-after!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? parent)
+    (gi/bad-argument! "gtk.widget/insert-after!" "parent" "a Gtk.Widget, not nil" parent))
   (c-gtk-widget-insert-after (obj/ptr self) (obj/ptr parent) (gi/->ptr (obj/ptr previous-sibling)))
   self)
 
@@ -753,6 +959,10 @@
 
   (self, parent: Widget, next_sibling: Widget) -> none"
   [self parent next-sibling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/insert-before!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? parent)
+    (gi/bad-argument! "gtk.widget/insert-before!" "parent" "a Gtk.Widget, not nil" parent))
   (c-gtk-widget-insert-before (obj/ptr self) (obj/ptr parent) (gi/->ptr (obj/ptr next-sibling)))
   self)
 
@@ -761,6 +971,10 @@
 
   (self, ancestor: Widget) -> gboolean"
   [self ancestor]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/is-ancestor?" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? ancestor)
+    (gi/bad-argument! "gtk.widget/is-ancestor?" "ancestor" "a Gtk.Widget, not nil" ancestor))
   (gi/gboolean->bool (c-gtk-widget-is-ancestor (obj/ptr self) (obj/ptr ancestor))))
 
 (defn is-drawable?
@@ -768,6 +982,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/is-drawable?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-is-drawable (obj/ptr self))))
 
 (defn is-focus?
@@ -775,6 +991,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/is-focus?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-is-focus (obj/ptr self))))
 
 (defn is-sensitive?
@@ -782,6 +1000,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/is-sensitive?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-is-sensitive (obj/ptr self))))
 
 (defn is-visible?
@@ -789,6 +1009,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/is-visible?" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-is-visible (obj/ptr self))))
 
 (defn keynav-failed
@@ -796,6 +1018,8 @@
 
   (self, direction: DirectionType) -> gboolean"
   [self direction]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/keynav-failed" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-keynav-failed (obj/ptr self) (gi/->enum gtk.enums/direction-type direction))))
 
 (defn map!
@@ -803,6 +1027,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/map!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-map (obj/ptr self))
   self)
 
@@ -811,6 +1037,10 @@
 
   (self, orientation: Orientation, for_size: gint, minimum: gint, natural: gint, minimum_baseline: gint, natural_baseline: gint) -> none"
   [self orientation for-size]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/measure" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? for-size) (<= -2147483648 for-size 2147483647))
+    (gi/bad-argument! "gtk.widget/measure" "for-size" "an integer from -2147483648 to 2147483647 (gint)" for-size {:min -2147483648 :max 2147483647}))
   (let [minimum-out (ffi/alloc :int)
         natural-out (ffi/alloc :int)
         minimum-baseline-out (ffi/alloc :int)
@@ -829,6 +1059,8 @@
 
   (self, group_cycling: gboolean) -> gboolean"
   [self group-cycling]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/mnemonic-activate" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-mnemonic-activate (obj/ptr self) (gi/->gboolean group-cycling))))
 
 (defn observe-children
@@ -836,6 +1068,8 @@
 
   (self) -> Gio.ListModel"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/observe-children" "self" "a Gtk.Widget, not nil" self))
   (own/adopt (c-gtk-widget-observe-children (obj/ptr self))))
 
 (defn observe-controllers
@@ -843,6 +1077,8 @@
 
   (self) -> Gio.ListModel"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/observe-controllers" "self" "a Gtk.Widget, not nil" self))
   (own/adopt (c-gtk-widget-observe-controllers (obj/ptr self))))
 
 (defn pick
@@ -850,13 +1086,21 @@
 
   (self, x: gdouble, y: gdouble, flags: PickFlags) -> Widget"
   [self x y flags]
-  (own/acquire (c-gtk-widget-pick (obj/ptr self) x y (gi/->flags gtk.enums/pick-flags flags))))
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/pick" "self" "a Gtk.Widget, not nil" self))
+  (when-not (number? x)
+    (gi/bad-argument! "gtk.widget/pick" "x" "a number (gdouble)" x))
+  (when-not (number? y)
+    (gi/bad-argument! "gtk.widget/pick" "y" "a number (gdouble)" y))
+  (own/acquire (c-gtk-widget-pick (obj/ptr self) (double x) (double y) (gi/->flags gtk.enums/pick-flags flags))))
 
 (defn queue-allocate!
   "gtk_widget_queue_allocate
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/queue-allocate!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-queue-allocate (obj/ptr self))
   self)
 
@@ -865,6 +1109,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/queue-draw!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-queue-draw (obj/ptr self))
   self)
 
@@ -873,6 +1119,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/queue-resize!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-queue-resize (obj/ptr self))
   self)
 
@@ -881,6 +1129,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/realize!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-realize (obj/ptr self))
   self)
 
@@ -889,6 +1139,10 @@
 
   (self, controller: EventController) -> none"
   [self controller]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/remove-controller!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? controller)
+    (gi/bad-argument! "gtk.widget/remove-controller!" "controller" "a Gtk.EventController, not nil" controller))
   (c-gtk-widget-remove-controller (obj/ptr self) (obj/ptr controller))
   self)
 
@@ -897,6 +1151,10 @@
 
   (self, css_class: utf8) -> none"
   [self css-class]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/remove-css-class!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? css-class)
+    (gi/bad-argument! "gtk.widget/remove-css-class!" "css-class" "a string" css-class))
   (c-gtk-widget-remove-css-class (obj/ptr self) css-class)
   self)
 
@@ -905,6 +1163,10 @@
 
   (self, label: Widget) -> none"
   [self label]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/remove-mnemonic-label!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? label)
+    (gi/bad-argument! "gtk.widget/remove-mnemonic-label!" "label" "a Gtk.Widget, not nil" label))
   (c-gtk-widget-remove-mnemonic-label (obj/ptr self) (obj/ptr label))
   self)
 
@@ -913,6 +1175,10 @@
 
   (self, id: guint) -> none"
   [self id]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/remove-tick-callback!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? id) (<= 0 id 4294967295))
+    (gi/bad-argument! "gtk.widget/remove-tick-callback!" "id" "an integer from 0 to 4294967295 (guint)" id {:min 0 :max 4294967295}))
   (c-gtk-widget-remove-tick-callback (obj/ptr self) id)
   self)
 
@@ -921,6 +1187,8 @@
 
   (self, can_focus: gboolean) -> none"
   [self can-focus]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-can-focus!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-can-focus (obj/ptr self) (gi/->gboolean can-focus))
   self)
 
@@ -929,6 +1197,8 @@
 
   (self, can_target: gboolean) -> none"
   [self can-target]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-can-target!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-can-target (obj/ptr self) (gi/->gboolean can-target))
   self)
 
@@ -937,6 +1207,8 @@
 
   (self, child_visible: gboolean) -> none"
   [self child-visible]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-child-visible!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-child-visible (obj/ptr self) (gi/->gboolean child-visible))
   self)
 
@@ -945,6 +1217,8 @@
 
   (self, cursor: Gdk.Cursor) -> none"
   [self cursor]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-cursor!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-cursor (obj/ptr self) (gi/->ptr (obj/ptr cursor)))
   self)
 
@@ -953,6 +1227,10 @@
 
   (self, name: utf8) -> none"
   [self name]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-cursor-from-name!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (or (nil? name) (string? name))
+    (gi/bad-argument! "gtk.widget/set-cursor-from-name!" "name" "a string or nil" name))
   (gi/call-with-cstring name (fn [name-p] (c-gtk-widget-set-cursor-from-name (obj/ptr self) name-p)))
   self)
 
@@ -961,6 +1239,8 @@
 
   (self, dir: TextDirection) -> none"
   [self dir]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-direction!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-direction (obj/ptr self) (gi/->enum gtk.enums/text-direction dir))
   self)
 
@@ -969,6 +1249,8 @@
 
   (self, child: Widget) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-focus-child!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-focus-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
   self)
 
@@ -977,6 +1259,8 @@
 
   (self, focus_on_click: gboolean) -> none"
   [self focus-on-click]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-focus-on-click!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-focus-on-click (obj/ptr self) (gi/->gboolean focus-on-click))
   self)
 
@@ -985,6 +1269,8 @@
 
   (self, focusable: gboolean) -> none"
   [self focusable]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-focusable!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-focusable (obj/ptr self) (gi/->gboolean focusable))
   self)
 
@@ -993,6 +1279,8 @@
 
   (self, font_map: Pango.FontMap) -> none"
   [self font-map]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-font-map!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-font-map (obj/ptr self) (gi/->ptr (obj/ptr font-map)))
   self)
 
@@ -1001,6 +1289,8 @@
 
   (self, align: Align) -> none"
   [self align]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-halign!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-halign (obj/ptr self) (gi/->enum gtk.enums/align align))
   self)
 
@@ -1009,6 +1299,8 @@
 
   (self, has_tooltip: gboolean) -> none"
   [self has-tooltip]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-has-tooltip!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-has-tooltip (obj/ptr self) (gi/->gboolean has-tooltip))
   self)
 
@@ -1017,6 +1309,8 @@
 
   (self, expand: gboolean) -> none"
   [self expand]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-hexpand!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-hexpand (obj/ptr self) (gi/->gboolean expand))
   self)
 
@@ -1025,6 +1319,8 @@
 
   (self, set: gboolean) -> none"
   [self set]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-hexpand-set!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-hexpand-set (obj/ptr self) (gi/->gboolean set))
   self)
 
@@ -1033,6 +1329,8 @@
 
   (self, layout_manager: LayoutManager) -> none"
   [self layout-manager]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-layout-manager!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-layout-manager (obj/ptr self) (gi/->ptr (some-> layout-manager own/ref!)))
   self)
 
@@ -1041,6 +1339,8 @@
 
   (self, limit_events: gboolean) -> none"
   [self limit-events]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-limit-events!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-limit-events (obj/ptr self) (gi/->gboolean limit-events))
   self)
 
@@ -1049,6 +1349,10 @@
 
   (self, margin: gint) -> none"
   [self margin]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-margin-bottom!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? margin) (<= -2147483648 margin 2147483647))
+    (gi/bad-argument! "gtk.widget/set-margin-bottom!" "margin" "an integer from -2147483648 to 2147483647 (gint)" margin {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-set-margin-bottom (obj/ptr self) margin)
   self)
 
@@ -1057,6 +1361,10 @@
 
   (self, margin: gint) -> none"
   [self margin]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-margin-end!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? margin) (<= -2147483648 margin 2147483647))
+    (gi/bad-argument! "gtk.widget/set-margin-end!" "margin" "an integer from -2147483648 to 2147483647 (gint)" margin {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-set-margin-end (obj/ptr self) margin)
   self)
 
@@ -1065,6 +1373,10 @@
 
   (self, margin: gint) -> none"
   [self margin]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-margin-start!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? margin) (<= -2147483648 margin 2147483647))
+    (gi/bad-argument! "gtk.widget/set-margin-start!" "margin" "an integer from -2147483648 to 2147483647 (gint)" margin {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-set-margin-start (obj/ptr self) margin)
   self)
 
@@ -1073,6 +1385,10 @@
 
   (self, margin: gint) -> none"
   [self margin]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-margin-top!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? margin) (<= -2147483648 margin 2147483647))
+    (gi/bad-argument! "gtk.widget/set-margin-top!" "margin" "an integer from -2147483648 to 2147483647 (gint)" margin {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-set-margin-top (obj/ptr self) margin)
   self)
 
@@ -1081,6 +1397,10 @@
 
   (self, name: utf8) -> none"
   [self name]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-name!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (string? name)
+    (gi/bad-argument! "gtk.widget/set-name!" "name" "a string" name))
   (c-gtk-widget-set-name (obj/ptr self) name)
   self)
 
@@ -1089,7 +1409,11 @@
 
   (self, opacity: gdouble) -> none"
   [self opacity]
-  (c-gtk-widget-set-opacity (obj/ptr self) opacity)
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-opacity!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (number? opacity)
+    (gi/bad-argument! "gtk.widget/set-opacity!" "opacity" "a number (gdouble)" opacity))
+  (c-gtk-widget-set-opacity (obj/ptr self) (double opacity))
   self)
 
 (defn set-overflow!
@@ -1097,6 +1421,8 @@
 
   (self, overflow: Overflow) -> none"
   [self overflow]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-overflow!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-overflow (obj/ptr self) (gi/->enum gtk.enums/overflow overflow))
   self)
 
@@ -1105,6 +1431,10 @@
 
   (self, parent: Widget) -> none"
   [self parent]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-parent!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? parent)
+    (gi/bad-argument! "gtk.widget/set-parent!" "parent" "a Gtk.Widget, not nil" parent))
   (c-gtk-widget-set-parent (obj/ptr self) (obj/ptr parent))
   self)
 
@@ -1113,6 +1443,8 @@
 
   (self, receives_default: gboolean) -> none"
   [self receives-default]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-receives-default!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-receives-default (obj/ptr self) (gi/->gboolean receives-default))
   self)
 
@@ -1121,6 +1453,8 @@
 
   (self, sensitive: gboolean) -> none"
   [self sensitive]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-sensitive!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-sensitive (obj/ptr self) (gi/->gboolean sensitive))
   self)
 
@@ -1129,6 +1463,12 @@
 
   (self, width: gint, height: gint) -> none"
   [self width height]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-size-request!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+    (gi/bad-argument! "gtk.widget/set-size-request!" "width" "an integer from -2147483648 to 2147483647 (gint)" width {:min -2147483648 :max 2147483647}))
+  (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+    (gi/bad-argument! "gtk.widget/set-size-request!" "height" "an integer from -2147483648 to 2147483647 (gint)" height {:min -2147483648 :max 2147483647}))
   (c-gtk-widget-set-size-request (obj/ptr self) width height)
   self)
 
@@ -1137,6 +1477,8 @@
 
   (self, flags: StateFlags, clear: gboolean) -> none"
   [self flags clear]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-state-flags!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-state-flags (obj/ptr self) (gi/->flags gtk.enums/state-flags flags) (gi/->gboolean clear))
   self)
 
@@ -1145,6 +1487,10 @@
 
   (self, markup: utf8) -> none"
   [self markup]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-tooltip-markup!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (or (nil? markup) (string? markup))
+    (gi/bad-argument! "gtk.widget/set-tooltip-markup!" "markup" "a string or nil" markup))
   (gi/call-with-cstring markup (fn [markup-p] (c-gtk-widget-set-tooltip-markup (obj/ptr self) markup-p)))
   self)
 
@@ -1153,6 +1499,10 @@
 
   (self, text: utf8) -> none"
   [self text]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-tooltip-text!" "self" "a Gtk.Widget, not nil" self))
+  (when-not (or (nil? text) (string? text))
+    (gi/bad-argument! "gtk.widget/set-tooltip-text!" "text" "a string or nil" text))
   (gi/call-with-cstring text (fn [text-p] (c-gtk-widget-set-tooltip-text (obj/ptr self) text-p)))
   self)
 
@@ -1161,6 +1511,8 @@
 
   (self, align: Align) -> none"
   [self align]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-valign!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-valign (obj/ptr self) (gi/->enum gtk.enums/align align))
   self)
 
@@ -1169,6 +1521,8 @@
 
   (self, expand: gboolean) -> none"
   [self expand]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-vexpand!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-vexpand (obj/ptr self) (gi/->gboolean expand))
   self)
 
@@ -1177,6 +1531,8 @@
 
   (self, set: gboolean) -> none"
   [self set]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-vexpand-set!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-vexpand-set (obj/ptr self) (gi/->gboolean set))
   self)
 
@@ -1185,6 +1541,8 @@
 
   (self, visible: gboolean) -> none"
   [self visible]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/set-visible!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-set-visible (obj/ptr self) (gi/->gboolean visible))
   self)
 
@@ -1193,6 +1551,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/should-layout" "self" "a Gtk.Widget, not nil" self))
   (gi/gboolean->bool (c-gtk-widget-should-layout (obj/ptr self))))
 
 (defn snapshot-child!
@@ -1200,6 +1560,12 @@
 
   (self, child: Widget, snapshot: Snapshot) -> none"
   [self child snapshot]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/snapshot-child!" "self" "a Gtk.Widget, not nil" self))
+  (when (nil? child)
+    (gi/bad-argument! "gtk.widget/snapshot-child!" "child" "a Gtk.Widget, not nil" child))
+  (when (nil? snapshot)
+    (gi/bad-argument! "gtk.widget/snapshot-child!" "snapshot" "a Gtk.Snapshot, not nil" snapshot))
   (c-gtk-widget-snapshot-child (obj/ptr self) (obj/ptr child) (obj/ptr snapshot))
   self)
 
@@ -1208,6 +1574,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/trigger-tooltip-query!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-trigger-tooltip-query (obj/ptr self))
   self)
 
@@ -1216,6 +1584,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/unmap!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-unmap (obj/ptr self))
   self)
 
@@ -1224,6 +1594,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/unparent!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-unparent (obj/ptr self))
   self)
 
@@ -1232,6 +1604,8 @@
 
   (self) -> none"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/unrealize!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-unrealize (obj/ptr self))
   self)
 
@@ -1240,6 +1614,8 @@
 
   (self, flags: StateFlags) -> none"
   [self flags]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.widget/unset-state-flags!" "self" "a Gtk.Widget, not nil" self))
   (c-gtk-widget-unset-state-flags (obj/ptr self) (gi/->flags gtk.enums/state-flags flags))
   self)
 

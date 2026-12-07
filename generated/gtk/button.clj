@@ -43,6 +43,8 @@
 
   (icon_name: utf8) -> Widget"
   [icon-name]
+  (when-not (string? icon-name)
+    (gi/bad-argument! "gtk.button/make-from-icon-name" "icon-name" "a string" icon-name))
   (own/acquire (c-gtk-button-new-from-icon-name icon-name)))
 
 (defn make-with-label
@@ -50,6 +52,8 @@
 
   (label: utf8) -> Widget"
   [label]
+  (when-not (string? label)
+    (gi/bad-argument! "gtk.button/make-with-label" "label" "a string" label))
   (own/acquire (c-gtk-button-new-with-label label)))
 
 (defn make-with-mnemonic
@@ -57,6 +61,8 @@
 
   (label: utf8) -> Widget"
   [label]
+  (when-not (string? label)
+    (gi/bad-argument! "gtk.button/make-with-mnemonic" "label" "a string" label))
   (own/acquire (c-gtk-button-new-with-mnemonic label)))
 
 (defn can-shrink?
@@ -64,6 +70,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/can-shrink?" "self" "a Gtk.Button, not nil" self))
   (gi/gboolean->bool (c-gtk-button-get-can-shrink (obj/ptr self))))
 
 (defn child
@@ -71,6 +79,8 @@
 
   (self) -> Widget"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/child" "self" "a Gtk.Button, not nil" self))
   (own/acquire (c-gtk-button-get-child (obj/ptr self))))
 
 (defn has-frame?
@@ -78,6 +88,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/has-frame?" "self" "a Gtk.Button, not nil" self))
   (gi/gboolean->bool (c-gtk-button-get-has-frame (obj/ptr self))))
 
 (defn icon-name
@@ -85,6 +97,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/icon-name" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-get-icon-name (obj/ptr self)))
 
 (defn label
@@ -92,6 +106,8 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/label" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-get-label (obj/ptr self)))
 
 (defn use-underline?
@@ -99,6 +115,8 @@
 
   (self) -> gboolean"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/use-underline?" "self" "a Gtk.Button, not nil" self))
   (gi/gboolean->bool (c-gtk-button-get-use-underline (obj/ptr self))))
 
 (defn set-can-shrink!
@@ -106,6 +124,8 @@
 
   (self, can_shrink: gboolean) -> none"
   [self can-shrink]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-can-shrink!" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-set-can-shrink (obj/ptr self) (gi/->gboolean can-shrink))
   self)
 
@@ -114,6 +134,8 @@
 
   (self, child: Widget) -> none"
   [self child]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-child!" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
   self)
 
@@ -122,6 +144,8 @@
 
   (self, has_frame: gboolean) -> none"
   [self has-frame]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-has-frame!" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-set-has-frame (obj/ptr self) (gi/->gboolean has-frame))
   self)
 
@@ -130,6 +154,10 @@
 
   (self, icon_name: utf8) -> none"
   [self icon-name]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-icon-name!" "self" "a Gtk.Button, not nil" self))
+  (when-not (string? icon-name)
+    (gi/bad-argument! "gtk.button/set-icon-name!" "icon-name" "a string" icon-name))
   (c-gtk-button-set-icon-name (obj/ptr self) icon-name)
   self)
 
@@ -138,6 +166,10 @@
 
   (self, label: utf8) -> none"
   [self label]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-label!" "self" "a Gtk.Button, not nil" self))
+  (when-not (string? label)
+    (gi/bad-argument! "gtk.button/set-label!" "label" "a string" label))
   (c-gtk-button-set-label (obj/ptr self) label)
   self)
 
@@ -146,6 +178,8 @@
 
   (self, use_underline: gboolean) -> none"
   [self use-underline]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.button/set-use-underline!" "self" "a Gtk.Button, not nil" self))
   (c-gtk-button-set-use-underline (obj/ptr self) (gi/->gboolean use-underline))
   self)
 

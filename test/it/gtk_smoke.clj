@@ -338,6 +338,32 @@
          (and (< 20 (count tables)) (empty? differ))
          (map (comp :c-type first) differ)))
 
+;; --- Argument checks in generated functions ---------------------------------
+(defn- arg-error [f] (try (f) nil (catch Exception e e)))
+
+(let [b (button/make-with-label "Args")]
+  (let [e (arg-error #(widget/set-margin-top! b "10"))]
+    (check "a string for a gint names the function, the parameter and the range"
+           (and (= {:type :gi/bad-argument :function 'gtk.widget/set-margin-top! :param :margin
+                    :expected "an integer from -2147483648 to 2147483647 (gint)" :value "10"
+                    :min -2147483648 :max 2147483647}
+                   (ex-data e))
+                (= (str "gtk.widget/set-margin-top!: expected margin to be an integer from "
+                        "-2147483648 to 2147483647 (gint), got \"10\"")
+                   (ex-message e)))
+           e))
+  (check "a value the FFI would wrap is refused, and nothing is set"
+         (and (= :gi/bad-argument (:type (ex-data (arg-error #(widget/set-margin-top! b 2147483648)))))
+              (= 0 (widget/margin-top b))))
+  (widget/set-opacity! b 1)
+  (check "an integer is accepted for a gdouble" (== 1.0 (widget/opacity b)) (widget/opacity b))
+  (check "nil for a non-nullable string is an error, not a NULL in C"
+         (= [:gi/bad-argument :css-class] ((juxt :type :param) (ex-data (arg-error #(widget/add-css-class! b nil))))))
+  (check "nil self is named"
+         (= [:gi/bad-argument :self "a Gtk.Widget, not nil"]
+            ((juxt :type :param :expected) (ex-data (arg-error #(widget/set-visible! nil true))))))
+  (check "nullable arguments still take nil" (nil? (button/child (button/set-child! b nil)))))
+
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]
   (ffi/write slot :pointer (g-error-new-literal (g-quark-from-string "demo-error") 7 "boom"))

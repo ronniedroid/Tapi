@@ -16,5 +16,7 @@
 
   (self) -> utf8"
   [self]
+  (when (nil? self)
+    (gi/bad-argument! "gtk.buildable/buildable-id" "self" "a Gtk.Buildable, not nil" self))
   (c-gtk-buildable-get-buildable-id (obj/ptr self)))
 
