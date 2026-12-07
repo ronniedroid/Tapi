@@ -92,7 +92,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/close!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/close!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-close (obj/ptr self))
   self)
 
@@ -102,7 +102,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/destroy!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/destroy!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-destroy (obj/ptr self))
   self)
 
@@ -112,7 +112,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/fullscreen!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/fullscreen!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-fullscreen (obj/ptr self))
   self)
 
@@ -122,9 +122,9 @@
   (self, monitor: Gdk.Monitor) -> none"
   [self monitor]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/fullscreen-on-monitor!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/fullscreen-on-monitor!" "self" :not-nil "Gtk.Window" self))
   (when (nil? monitor)
-    (gi/bad-argument! "gtk.window/fullscreen-on-monitor!" "monitor" "a Gdk.Monitor, not nil" monitor))
+    (gi/bad-argument! "gtk.window/fullscreen-on-monitor!" "monitor" :not-nil "Gdk.Monitor" monitor))
   (c-gtk-window-fullscreen-on-monitor (obj/ptr self) (obj/ptr monitor))
   self)
 
@@ -134,7 +134,7 @@
   (self) -> Application"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/application" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/application" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-application (obj/ptr self))))
 
 (defn child
@@ -143,7 +143,7 @@
   (self) -> Widget"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/child" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/child" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-child (obj/ptr self))))
 
 (defn decorated?
@@ -152,7 +152,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/decorated?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/decorated?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-decorated (obj/ptr self))))
 
 (defn get-default-size
@@ -161,7 +161,7 @@
   (self, width: gint, height: gint) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/get-default-size" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/get-default-size" "self" :not-nil "Gtk.Window" self))
   (let [width-out (ffi/alloc :int)
         height-out (ffi/alloc :int)]
     (try
@@ -177,7 +177,7 @@
   (self) -> Widget"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/default-widget" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/default-widget" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-default-widget (obj/ptr self))))
 
 (defn deletable?
@@ -186,7 +186,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/deletable?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/deletable?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-deletable (obj/ptr self))))
 
 (defn destroy-with-parent?
@@ -195,7 +195,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/destroy-with-parent?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/destroy-with-parent?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-destroy-with-parent (obj/ptr self))))
 
 (defn focus
@@ -204,7 +204,7 @@
   (self) -> Widget"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/focus" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/focus" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-focus (obj/ptr self))))
 
 (defn focus-visible?
@@ -213,7 +213,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/focus-visible?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/focus-visible?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-focus-visible (obj/ptr self))))
 
 (defn gravity
@@ -222,7 +222,7 @@
   (self) -> WindowGravity"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/gravity" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/gravity" "self" :not-nil "Gtk.Window" self))
   (gi/enum-> gtk.enums/window-gravity (c-gtk-window-get-gravity (obj/ptr self))))
 
 (defn group
@@ -231,7 +231,7 @@
   (self) -> WindowGroup"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/group" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/group" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-group (obj/ptr self))))
 
 (defn handle-menubar-accel?
@@ -240,7 +240,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/handle-menubar-accel?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/handle-menubar-accel?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-handle-menubar-accel (obj/ptr self))))
 
 (defn hide-on-close?
@@ -249,7 +249,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/hide-on-close?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/hide-on-close?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-hide-on-close (obj/ptr self))))
 
 (defn icon-name
@@ -258,7 +258,7 @@
   (self) -> utf8"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/icon-name" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/icon-name" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-get-icon-name (obj/ptr self)))
 
 (defn mnemonics-visible?
@@ -267,7 +267,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/mnemonics-visible?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/mnemonics-visible?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-mnemonics-visible (obj/ptr self))))
 
 (defn modal?
@@ -276,7 +276,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/modal?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/modal?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-modal (obj/ptr self))))
 
 (defn resizable?
@@ -285,7 +285,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/resizable?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/resizable?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-get-resizable (obj/ptr self))))
 
 (defn title
@@ -294,7 +294,7 @@
   (self) -> utf8"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/title" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/title" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-get-title (obj/ptr self)))
 
 (defn titlebar
@@ -303,7 +303,7 @@
   (self) -> Widget"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/titlebar" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/titlebar" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-titlebar (obj/ptr self))))
 
 (defn transient-for
@@ -312,7 +312,7 @@
   (self) -> Window"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/transient-for" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/transient-for" "self" :not-nil "Gtk.Window" self))
   (own/acquire (c-gtk-window-get-transient-for (obj/ptr self))))
 
 (defn has-group?
@@ -321,7 +321,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/has-group?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/has-group?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-has-group (obj/ptr self))))
 
 (defn is-active?
@@ -330,7 +330,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/is-active?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/is-active?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-is-active (obj/ptr self))))
 
 (defn is-fullscreen?
@@ -339,7 +339,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/is-fullscreen?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/is-fullscreen?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-is-fullscreen (obj/ptr self))))
 
 (defn is-maximized?
@@ -348,7 +348,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/is-maximized?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/is-maximized?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-is-maximized (obj/ptr self))))
 
 (defn is-suspended?
@@ -357,7 +357,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/is-suspended?" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/is-suspended?" "self" :not-nil "Gtk.Window" self))
   (gi/gboolean->bool (c-gtk-window-is-suspended (obj/ptr self))))
 
 (defn maximize!
@@ -366,7 +366,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/maximize!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/maximize!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-maximize (obj/ptr self))
   self)
 
@@ -376,7 +376,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/minimize!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/minimize!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-minimize (obj/ptr self))
   self)
 
@@ -386,7 +386,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/present!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/present!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-present (obj/ptr self))
   self)
 
@@ -396,7 +396,7 @@
   (self, application: Application) -> none"
   [self application]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-application!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-application!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-application (obj/ptr self) (gi/->ptr (obj/ptr application)))
   self)
 
@@ -406,7 +406,7 @@
   (self, child: Widget) -> none"
   [self child]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-child!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-child!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
   self)
 
@@ -416,7 +416,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-decorated!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-decorated!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-decorated (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -426,11 +426,11 @@
   (self, width: gint, height: gint) -> none"
   [self width height]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-default-size!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-default-size!" "self" :not-nil "Gtk.Window" self))
   (when-not (and (integer? width) (<= -2147483648 width 2147483647))
-    (gi/bad-argument! "gtk.window/set-default-size!" "width" "an integer from -2147483648 to 2147483647 (gint)" width {:min -2147483648 :max 2147483647}))
+    (gi/bad-argument! "gtk.window/set-default-size!" "width" :integer "gint" width -2147483648 2147483647))
   (when-not (and (integer? height) (<= -2147483648 height 2147483647))
-    (gi/bad-argument! "gtk.window/set-default-size!" "height" "an integer from -2147483648 to 2147483647 (gint)" height {:min -2147483648 :max 2147483647}))
+    (gi/bad-argument! "gtk.window/set-default-size!" "height" :integer "gint" height -2147483648 2147483647))
   (c-gtk-window-set-default-size (obj/ptr self) width height)
   self)
 
@@ -440,7 +440,7 @@
   (self, default_widget: Widget) -> none"
   [self default-widget]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-default-widget!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-default-widget!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-default-widget (obj/ptr self) (gi/->ptr (obj/ptr default-widget)))
   self)
 
@@ -450,7 +450,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-deletable!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-deletable!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-deletable (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -460,7 +460,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-destroy-with-parent!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-destroy-with-parent!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-destroy-with-parent (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -470,9 +470,9 @@
   (self, display: Gdk.Display) -> none"
   [self display]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-display!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-display!" "self" :not-nil "Gtk.Window" self))
   (when (nil? display)
-    (gi/bad-argument! "gtk.window/set-display!" "display" "a Gdk.Display, not nil" display))
+    (gi/bad-argument! "gtk.window/set-display!" "display" :not-nil "Gdk.Display" display))
   (c-gtk-window-set-display (obj/ptr self) (obj/ptr display))
   self)
 
@@ -482,7 +482,7 @@
   (self, focus: Widget) -> none"
   [self focus]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-focus!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-focus!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-focus (obj/ptr self) (gi/->ptr (obj/ptr focus)))
   self)
 
@@ -492,7 +492,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-focus-visible!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-focus-visible!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-focus-visible (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -502,7 +502,7 @@
   (self, gravity: WindowGravity) -> none"
   [self gravity]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-gravity!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-gravity!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-gravity (obj/ptr self) (gi/->enum gtk.enums/window-gravity gravity))
   self)
 
@@ -512,7 +512,7 @@
   (self, handle_menubar_accel: gboolean) -> none"
   [self handle-menubar-accel]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-handle-menubar-accel!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-handle-menubar-accel!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-handle-menubar-accel (obj/ptr self) (gi/->gboolean handle-menubar-accel))
   self)
 
@@ -522,7 +522,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-hide-on-close!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-hide-on-close!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-hide-on-close (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -532,9 +532,9 @@
   (self, name: utf8) -> none"
   [self name]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-icon-name!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-icon-name!" "self" :not-nil "Gtk.Window" self))
   (when-not (or (nil? name) (string? name))
-    (gi/bad-argument! "gtk.window/set-icon-name!" "name" "a string or nil" name))
+    (gi/bad-argument! "gtk.window/set-icon-name!" "name" :string-or-nil "utf8" name))
   (gi/call-with-cstring name (fn [name-p] (c-gtk-window-set-icon-name (obj/ptr self) name-p)))
   self)
 
@@ -544,7 +544,7 @@
   (self, setting: gboolean) -> none"
   [self setting]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-mnemonics-visible!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-mnemonics-visible!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-mnemonics-visible (obj/ptr self) (gi/->gboolean setting))
   self)
 
@@ -554,7 +554,7 @@
   (self, modal: gboolean) -> none"
   [self modal]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-modal!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-modal!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-modal (obj/ptr self) (gi/->gboolean modal))
   self)
 
@@ -564,7 +564,7 @@
   (self, resizable: gboolean) -> none"
   [self resizable]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-resizable!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-resizable!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-resizable (obj/ptr self) (gi/->gboolean resizable))
   self)
 
@@ -574,9 +574,9 @@
   (self, startup_id: utf8) -> none"
   [self startup-id]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-startup-id!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-startup-id!" "self" :not-nil "Gtk.Window" self))
   (when-not (string? startup-id)
-    (gi/bad-argument! "gtk.window/set-startup-id!" "startup-id" "a string" startup-id))
+    (gi/bad-argument! "gtk.window/set-startup-id!" "startup-id" :string "utf8" startup-id))
   (c-gtk-window-set-startup-id (obj/ptr self) startup-id)
   self)
 
@@ -586,9 +586,9 @@
   (self, title: utf8) -> none"
   [self title]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-title!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-title!" "self" :not-nil "Gtk.Window" self))
   (when-not (or (nil? title) (string? title))
-    (gi/bad-argument! "gtk.window/set-title!" "title" "a string or nil" title))
+    (gi/bad-argument! "gtk.window/set-title!" "title" :string-or-nil "utf8" title))
   (gi/call-with-cstring title (fn [title-p] (c-gtk-window-set-title (obj/ptr self) title-p)))
   self)
 
@@ -598,7 +598,7 @@
   (self, titlebar: Widget) -> none"
   [self titlebar]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-titlebar!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-titlebar!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-titlebar (obj/ptr self) (gi/->ptr (obj/ptr titlebar)))
   self)
 
@@ -608,7 +608,7 @@
   (self, parent: Window) -> none"
   [self parent]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/set-transient-for!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/set-transient-for!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-set-transient-for (obj/ptr self) (gi/->ptr (obj/ptr parent)))
   self)
 
@@ -618,7 +618,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/unfullscreen!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/unfullscreen!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-unfullscreen (obj/ptr self))
   self)
 
@@ -628,7 +628,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/unmaximize!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/unmaximize!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-unmaximize (obj/ptr self))
   self)
 
@@ -638,7 +638,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.window/unminimize!" "self" "a Gtk.Window, not nil" self))
+    (gi/bad-argument! "gtk.window/unminimize!" "self" :not-nil "Gtk.Window" self))
   (c-gtk-window-unminimize (obj/ptr self))
   self)
 
@@ -670,7 +670,7 @@
   (name: utf8) -> none"
   [name]
   (when-not (string? name)
-    (gi/bad-argument! "gtk.window/set-default-icon-name!" "name" "a string" name))
+    (gi/bad-argument! "gtk.window/set-default-icon-name!" "name" :string "utf8" name))
   (c-gtk-window-set-default-icon-name name)
   nil)
 

@@ -51,3 +51,24 @@
   (is (= #{:bidirectional :sync-create} (gi/flags-> binding-flags 3)) "masks never come out")
   (is (= #{:sync-create 64} (gi/flags-> binding-flags 66)) "unnamed bits stay, as one integer")
   (is (= 66 (gi/->flags binding-flags (gi/flags-> binding-flags 66))) "and round-trip"))
+
+(defn- bad-arg [& args]
+  (try (apply gi/bad-argument! args) nil (catch Exception e [(ex-message e) (ex-data e)])))
+
+(deftest argument-errors
+  (testing "a value of the wrong kind says what it got, and no range"
+    (is (= ["gtk.box/make: spacing must be an integer (gint), got the string \"6\""
+            {:type :gi/bad-argument :function 'gtk.box/make :param :spacing
+             :expected "an integer (gint)" :value "6"}]
+           (bad-arg "gtk.box/make" "spacing" :integer "gint" "6" -2147483648 2147483647))))
+  (testing "an integer out of range names the bound it broke, with :min and :max"
+    (is (= ["f: n must be at most 255 (guint8), got 256" {:min 0 :max 255}]
+           (update (bad-arg "f" "n" :integer "guint8" 256 0 255) 1 select-keys [:min :max])))
+    (is (= "f: n must be at least 0 (guint), got -1"
+           (first (bad-arg "f" "n" :integer "guint" -1 0 4294967295)))))
+  (testing "the other checks"
+    (is (= "f: x must be a number (gdouble), got the keyword :a" (first (bad-arg "f" "x" :number "gdouble" :a))))
+    (is (= "f: c must be a character (gchar), got 97" (first (bad-arg "f" "c" :char "gchar" 97))))
+    (is (= "f: s must be a string, got nil" (first (bad-arg "f" "s" :string "utf8" nil))))
+    (is (= "f: s must be a string or nil, got a collection, [1]" (first (bad-arg "f" "s" :string-or-nil "utf8" [1]))))
+    (is (= "f: self must be a Gtk.Widget, got nil" (first (bad-arg "f" "self" :not-nil "Gtk.Widget" nil))))))

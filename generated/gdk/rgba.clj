@@ -24,7 +24,7 @@
   (self) -> RGBA"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/copy" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/copy" "self" :not-nil "Gdk.RGBA" self))
   (boxed/adopt (c-gdk-rgba-get-type) (c-gdk-rgba-copy (boxed/ptr self))))
 
 (defn equal
@@ -33,9 +33,9 @@
   (self, p2: RGBA) -> gboolean"
   [self p2]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/equal" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/equal" "self" :not-nil "Gdk.RGBA" self))
   (when (nil? p2)
-    (gi/bad-argument! "gdk.rgba/equal" "p2" "a Gdk.RGBA, not nil" p2))
+    (gi/bad-argument! "gdk.rgba/equal" "p2" :not-nil "Gdk.RGBA" p2))
   (gi/gboolean->bool (c-gdk-rgba-equal (boxed/ptr self) (boxed/ptr p2))))
 
 (defn hash
@@ -44,7 +44,7 @@
   (self) -> guint"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/hash" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/hash" "self" :not-nil "Gdk.RGBA" self))
   (c-gdk-rgba-hash (boxed/ptr self)))
 
 (defn is-clear?
@@ -53,7 +53,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/is-clear?" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/is-clear?" "self" :not-nil "Gdk.RGBA" self))
   (gi/gboolean->bool (c-gdk-rgba-is-clear (boxed/ptr self))))
 
 (defn is-opaque?
@@ -62,7 +62,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/is-opaque?" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/is-opaque?" "self" :not-nil "Gdk.RGBA" self))
   (gi/gboolean->bool (c-gdk-rgba-is-opaque (boxed/ptr self))))
 
 (defn parse
@@ -71,9 +71,9 @@
   (self, spec: utf8) -> gboolean"
   [self spec]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/parse" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/parse" "self" :not-nil "Gdk.RGBA" self))
   (when-not (string? spec)
-    (gi/bad-argument! "gdk.rgba/parse" "spec" "a string" spec))
+    (gi/bad-argument! "gdk.rgba/parse" "spec" :string "utf8" spec))
   (gi/gboolean->bool (c-gdk-rgba-parse (boxed/ptr self) spec)))
 
 (defn to-string
@@ -82,7 +82,7 @@
   (self) -> utf8"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gdk.rgba/to-string" "self" "a Gdk.RGBA, not nil" self))
+    (gi/bad-argument! "gdk.rgba/to-string" "self" :not-nil "Gdk.RGBA" self))
   (gi/take-string (c-gdk-rgba-to-string (boxed/ptr self))))
 
 ;; Skipped (not generated yet):

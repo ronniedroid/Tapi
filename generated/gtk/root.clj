@@ -23,7 +23,7 @@
   (self) -> Gdk.Display"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.root/display" "self" "a Gtk.Root, not nil" self))
+    (gi/bad-argument! "gtk.root/display" "self" :not-nil "Gtk.Root" self))
   (own/acquire (c-gtk-root-get-display (obj/ptr self))))
 
 (defn focus
@@ -32,7 +32,7 @@
   (self) -> Widget"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.root/focus" "self" "a Gtk.Root, not nil" self))
+    (gi/bad-argument! "gtk.root/focus" "self" :not-nil "Gtk.Root" self))
   (own/acquire (c-gtk-root-get-focus (obj/ptr self))))
 
 (defn set-focus!
@@ -41,7 +41,7 @@
   (self, focus: Widget) -> none"
   [self focus]
   (when (nil? self)
-    (gi/bad-argument! "gtk.root/set-focus!" "self" "a Gtk.Root, not nil" self))
+    (gi/bad-argument! "gtk.root/set-focus!" "self" :not-nil "Gtk.Root" self))
   (c-gtk-root-set-focus (obj/ptr self) (gi/->ptr (obj/ptr focus)))
   self)
 

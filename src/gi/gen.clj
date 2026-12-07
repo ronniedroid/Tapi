@@ -212,11 +212,11 @@
   that runs only when it fails. nil when the argument needs no test (enums,
   flags and handles check themselves, any value is a boolean)."
   [f a sym label]
-  (let [call (fn [expected data]
-               (str "  (gi/bad-argument! \"" f "\" \"" sym "\" \"" (escape-doc expected) "\" "
-                    sym (when data (str " " data)) "))"))
-        bad  (fn [test expected & [data]]
-               [(str "(when-not " test) (call expected data)])]
+  (let [call (fn [check label & [extra]]
+               (str "  (gi/bad-argument! \"" f "\" \"" sym "\" " check " \"" label "\" "
+                    sym (when extra (str " " extra)) "))"))
+        bad  (fn [test & call-args]
+               [(str "(when-not " test) (apply call call-args)])]
     (when-not (:hidden a)
       (case (:marshal a)
         :none   (let [t (:ffi a)]
@@ -224,17 +224,16 @@
                     (int-ranges t)
                     (let [[lo hi] (int-ranges t)]
                       (bad (str "(and (integer? " sym ") (<= " lo " " sym " " hi "))")
-                           (str "an integer from " lo " to " hi " (" label ")")
-                           (str "{:min " lo " :max " hi "}")))
-                    (#{:float :double} t) (bad (str "(number? " sym ")") (str "a number (" label ")"))
-                    (= :char t)           (bad (str "(char? " sym ")") (str "a character (" label ")"))))
+                           :integer label (str lo " " hi)))
+                    (#{:float :double} t) (bad (str "(number? " sym ")") :number label)
+                    (= :char t)           (bad (str "(char? " sym ")") :char label)))
         :string (when-not (property-name-params (:name a))   ; gi/->name checks those
                   (if (:nullable? a)
-                    (bad (str "(or (nil? " sym ") (string? " sym "))") "a string or nil")
-                    (bad (str "(string? " sym ")") "a string")))
+                    (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
+                    (bad (str "(string? " sym ")") :string label)))
         (:object :record :fundamental)
         (when-not (:nullable? a)
-          [(str "(when (nil? " sym ")") (call (str "a " (:type a) ", not nil") nil)])
+          [(str "(when (nil? " sym ")") (call :not-nil (:type a))])
         nil))))
 
 (defn- arg-expr

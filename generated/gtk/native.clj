@@ -26,7 +26,7 @@
   (self) -> Gsk.Renderer"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.native/renderer" "self" "a Gtk.Native, not nil" self))
+    (gi/bad-argument! "gtk.native/renderer" "self" :not-nil "Gtk.Native" self))
   (own/acquire (c-gtk-native-get-renderer (obj/ptr self))))
 
 (defn surface
@@ -35,7 +35,7 @@
   (self) -> Gdk.Surface"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.native/surface" "self" "a Gtk.Native, not nil" self))
+    (gi/bad-argument! "gtk.native/surface" "self" :not-nil "Gtk.Native" self))
   (own/acquire (c-gtk-native-get-surface (obj/ptr self))))
 
 (defn get-surface-transform
@@ -44,7 +44,7 @@
   (self, x: gdouble, y: gdouble) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.native/get-surface-transform" "self" "a Gtk.Native, not nil" self))
+    (gi/bad-argument! "gtk.native/get-surface-transform" "self" :not-nil "Gtk.Native" self))
   (let [x-out (ffi/alloc :double)
         y-out (ffi/alloc :double)]
     (try
@@ -60,7 +60,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.native/realize!" "self" "a Gtk.Native, not nil" self))
+    (gi/bad-argument! "gtk.native/realize!" "self" :not-nil "Gtk.Native" self))
   (c-gtk-native-realize (obj/ptr self))
   self)
 
@@ -70,7 +70,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.native/unrealize!" "self" "a Gtk.Native, not nil" self))
+    (gi/bad-argument! "gtk.native/unrealize!" "self" :not-nil "Gtk.Native" self))
   (c-gtk-native-unrealize (obj/ptr self))
   self)
 
@@ -80,6 +80,6 @@
   (surface: Gdk.Surface) -> Native"
   [surface]
   (when (nil? surface)
-    (gi/bad-argument! "gtk.native/get-for-surface" "surface" "a Gdk.Surface, not nil" surface))
+    (gi/bad-argument! "gtk.native/get-for-surface" "surface" :not-nil "Gdk.Surface" surface))
   (own/acquire (c-gtk-native-get-for-surface (obj/ptr surface))))
 

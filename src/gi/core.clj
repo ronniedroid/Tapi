@@ -60,23 +60,53 @@
 ;; ---------------------------------------------------------------------------
 ;; Argument errors
 
+(defn- describe-value
+  "`x` for an error message, with its kind where printing alone could
+  mislead: \"6\" is a string, not the number 6."
+  [x]
+  (cond
+    (nil? x)     "nil"
+    (string? x)  (str "the string " (pr-str x))
+    (keyword? x) (str "the keyword " x)
+    (char? x)    (str "the character " (pr-str x))
+    (or (number? x) (boolean? x)) (pr-str x)
+    (or (map? x) (vector? x) (set? x) (seq? x)) (str "a collection, " (pr-str x))
+    :else        (str x)))
+
 (defn bad-argument!
   "Throws for an argument a generated function cannot pass to C. Generated
   code tests each argument inline (`integer?`, a range, `string?`, nil) and
   calls this only when the test fails, so a good call pays for the test
-  alone:
+  alone. `check` says which test failed, `label` names the C or GIR type:
 
-      gtk.widget/set-margin-top!: expected margin to be an integer from
-        -2147483648 to 2147483647 (gint), got \"10\"
+      :integer        gtk.box/make: spacing must be an integer (gint), got the string \"6\"
+                      gtk.widget/set-margin-top!: margin must be at most
+                        2147483647 (gint), got 2147483648
+      :number         ... must be a number (gdouble), got nil
+      :char           ... must be a character (gchar), got 97
+      :string         ... must be a string, got nil
+      :string-or-nil  ... must be a string or nil, got 5
+      :not-nil        ... must be a Gtk.Widget, got nil
 
   ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
-  :value ..}, plus `data` (`:min`, `:max` for integers)."
-  ([f param expected x] (bad-argument! f param expected x nil))
-  ([f param expected x data]
-   (throw (ex-info (str f ": expected " param " to be " expected ", got " (pr-str x))
-                   (merge {:type :gi/bad-argument :function (symbol f) :param (keyword param)
-                           :expected expected :value x}
-                          data)))))
+  :value ..}; :expected is the part after \"must be\". An integer out of
+  range adds `:min` and `:max`."
+  ([f param check label x] (bad-argument! f param check label x nil nil))
+  ([f param check label x lo hi]
+   (let [range?   (and (= :integer check) (integer? x))
+         expected (case check
+                    :integer       (cond (not range?) (str "an integer (" label ")")
+                                         (< x lo)     (str "at least " lo " (" label ")")
+                                         :else        (str "at most " hi " (" label ")"))
+                    :number        (str "a number (" label ")")
+                    :char          (str "a character (" label ")")
+                    :string        "a string"
+                    :string-or-nil "a string or nil"
+                    :not-nil       (str "a " label))]
+     (throw (ex-info (str f ": " param " must be " expected ", got " (describe-value x))
+                     (cond-> {:type :gi/bad-argument :function (symbol f) :param (keyword param)
+                              :expected expected :value x}
+                       range? (assoc :min lo :max hi)))))))
 
 ;; ---------------------------------------------------------------------------
 ;; GError

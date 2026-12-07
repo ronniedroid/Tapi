@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
 Status as of argument checks. Everything under "Done"
-has tests; run them with `jolt run -m runner` (62 tests, 413 assertions) and,
+has tests; run them with `jolt run -m runner` (63 tests, 421 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -119,9 +119,10 @@ with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
   for a non-nullable `:string` reached C as NULL), and `self` and
   non-nullable object and record arguments are not nil. Only a failed test
   calls `gi/bad-argument!`, which builds `{:type :gi/bad-argument :function
-  :param :expected :value}` (plus `:min`/`:max`) and a message like
-  `gtk.widget/set-margin-top!: expected margin to be an integer from
-  -2147483648 to 2147483647 (gint), got "10"`. Measured on
+  :param :expected :value}` and a message that says what was given
+  (`gtk.box/make: spacing must be an integer (gint), got the string "6"`);
+  the range is mentioned, with `:min`/`:max`, only when an integer breaks
+  it (`margin must be at most 2147483647 (gint), got 2147483648`). Measured on
   `widget/set-margin-top!`: about 10 ns on a 58 ns call. Catching the FFI's
   error instead was considered and measured: entering a `try` costs ~33 ns
   even when nothing throws, and it would miss the NULL string and the

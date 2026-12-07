@@ -24,7 +24,7 @@
   (self) -> Object"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/dup-source" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/dup-source" "self" :not-nil "GObject.Binding" self))
   (own/adopt (c-g-binding-dup-source (obj/ptr self))))
 
 (defn dup-target
@@ -33,7 +33,7 @@
   (self) -> Object"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/dup-target" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/dup-target" "self" :not-nil "GObject.Binding" self))
   (own/adopt (c-g-binding-dup-target (obj/ptr self))))
 
 (defn flags
@@ -42,7 +42,7 @@
   (self) -> BindingFlags"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/flags" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/flags" "self" :not-nil "GObject.Binding" self))
   (gi/flags-> gobject.enums/binding-flags (c-g-binding-get-flags (obj/ptr self))))
 
 (defn source-property
@@ -51,7 +51,7 @@
   (self) -> utf8"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/source-property" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/source-property" "self" :not-nil "GObject.Binding" self))
   (c-g-binding-get-source-property (obj/ptr self)))
 
 (defn target-property
@@ -60,7 +60,7 @@
   (self) -> utf8"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/target-property" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/target-property" "self" :not-nil "GObject.Binding" self))
   (c-g-binding-get-target-property (obj/ptr self)))
 
 (defn unbind!
@@ -69,7 +69,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.binding/unbind!" "self" "a GObject.Binding, not nil" self))
+    (gi/bad-argument! "gobject.binding/unbind!" "self" :not-nil "GObject.Binding" self))
   (c-g-binding-unbind (obj/ptr self))
   self)
 

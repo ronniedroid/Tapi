@@ -343,25 +343,27 @@
 
 (let [b (button/make-with-label "Args")]
   (let [e (arg-error #(widget/set-margin-top! b "10"))]
-    (check "a string for a gint names the function, the parameter and the range"
+    (check "a string for a gint names the function, the parameter and what it got"
            (and (= {:type :gi/bad-argument :function 'gtk.widget/set-margin-top! :param :margin
-                    :expected "an integer from -2147483648 to 2147483647 (gint)" :value "10"
-                    :min -2147483648 :max 2147483647}
+                    :expected "an integer (gint)" :value "10"}
                    (ex-data e))
-                (= (str "gtk.widget/set-margin-top!: expected margin to be an integer from "
-                        "-2147483648 to 2147483647 (gint), got \"10\"")
+                (= "gtk.widget/set-margin-top!: margin must be an integer (gint), got the string \"10\""
                    (ex-message e)))
            e))
-  (check "a value the FFI would wrap is refused, and nothing is set"
-         (and (= :gi/bad-argument (:type (ex-data (arg-error #(widget/set-margin-top! b 2147483648)))))
-              (= 0 (widget/margin-top b))))
+  (let [e (arg-error #(widget/set-margin-top! b 2147483648))]
+    (check "a value the FFI would wrap is refused with the bound it broke, and nothing is set"
+           (and (= "gtk.widget/set-margin-top!: margin must be at most 2147483647 (gint), got 2147483648"
+                   (ex-message e))
+                (= [-2147483648 2147483647] ((juxt :min :max) (ex-data e)))
+                (= 0 (widget/margin-top b)))
+           e))
   (widget/set-opacity! b 1)
   (check "an integer is accepted for a gdouble" (== 1.0 (widget/opacity b)) (widget/opacity b))
   (check "nil for a non-nullable string is an error, not a NULL in C"
          (= [:gi/bad-argument :css-class] ((juxt :type :param) (ex-data (arg-error #(widget/add-css-class! b nil))))))
   (check "nil self is named"
-         (= [:gi/bad-argument :self "a Gtk.Widget, not nil"]
-            ((juxt :type :param :expected) (ex-data (arg-error #(widget/set-visible! nil true))))))
+         (= "gtk.widget/set-visible!: self must be a Gtk.Widget, got nil"
+            (ex-message (arg-error #(widget/set-visible! nil true)))))
   (check "nullable arguments still take nil" (nil? (button/child (button/set-child! b nil)))))
 
 ;; --- GError ---------------------------------------------------------------

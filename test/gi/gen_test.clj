@@ -304,19 +304,19 @@
 
 (deftest argument-checks
   (testing "integers are checked against their C type's range; the error is built only on failure"
-    (is (has? "  (when-not (and (integer? level) (<= 0 level 255))\n    (gi/bad-argument! \"demo.thing/resize!\" \"level\" \"an integer from 0 to 255 (guint8)\" level {:min 0 :max 255}))")))
+    (is (has? "  (when-not (and (integer? level) (<= 0 level 255))\n    (gi/bad-argument! \"demo.thing/resize!\" \"level\" :integer \"guint8\" level 0 255))")))
   (testing "floats and doubles take any number, converted for the FFI"
-    (is (has? "(when-not (number? scale)\n    (gi/bad-argument! \"demo.thing/resize!\" \"scale\" \"a number (gdouble)\" scale))"))
+    (is (has? "(when-not (number? scale)\n    (gi/bad-argument! \"demo.thing/resize!\" \"scale\" :number \"gdouble\" scale))"))
     (is (has? "(c-demo-thing-resize (obj/ptr self) level (double scale) (double ratio))")))
   (testing "self is not nil"
-    (is (has? "  (when (nil? self)\n    (gi/bad-argument! \"demo.thing/resize!\" \"self\" \"a Demo.Thing, not nil\" self))")))
+    (is (has? "  (when (nil? self)\n    (gi/bad-argument! \"demo.thing/resize!\" \"self\" :not-nil \"Demo.Thing\" self))")))
   (testing "strings: nil only where GIR allows NULL; property names are left to gi/->name"
     (is (has? "(when-not (string? note)"))
     (is (has? "(when-not (or (nil? title) (string? title))"))
     (is (not (has? "(when-not (string? property-name)")))
     (is (not (has? "(when-not (or (nil? source-property)"))))
   (testing "non-nullable objects and records are not nil; nullable ones are not checked"
-    (is (has? "(when (nil? child)\n    (gi/bad-argument! \"demo.thing/take-child!\" \"child\" \"a Demo.Thing, not nil\" child))"))
+    (is (has? "(when (nil? child)\n    (gi/bad-argument! \"demo.thing/take-child!\" \"child\" :not-nil \"Demo.Thing\" child))"))
     (is (has? "(when (nil? color)"))
     (is (has? "(when (nil? area)"))
     (is (not (has? "(when (nil? parent)")))

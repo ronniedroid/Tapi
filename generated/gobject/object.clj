@@ -31,9 +31,9 @@
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags) -> Binding"
   [self source-property target target-property flags]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/bind-property" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/bind-property" "self" :not-nil "GObject.Object" self))
   (when (nil? target)
-    (gi/bad-argument! "gobject.object/bind-property" "target" "a GObject.Object, not nil" target))
+    (gi/bad-argument! "gobject.object/bind-property" "target" :not-nil "GObject.Object" target))
   (own/acquire (c-g-object-bind-property (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags))))
 
 (defn bind-property-with-closures
@@ -42,13 +42,13 @@
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags, transform_to: Closure, transform_from: Closure) -> Binding"
   [self source-property target target-property flags transform-to transform-from]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/bind-property-with-closures" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/bind-property-with-closures" "self" :not-nil "GObject.Object" self))
   (when (nil? target)
-    (gi/bad-argument! "gobject.object/bind-property-with-closures" "target" "a GObject.Object, not nil" target))
+    (gi/bad-argument! "gobject.object/bind-property-with-closures" "target" :not-nil "GObject.Object" target))
   (when (nil? transform-to)
-    (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-to" "a GObject.Closure, not nil" transform-to))
+    (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-to" :not-nil "GObject.Closure" transform-to))
   (when (nil? transform-from)
-    (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-from" "a GObject.Closure, not nil" transform-from))
+    (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-from" :not-nil "GObject.Closure" transform-from))
   (own/acquire (c-g-object-bind-property-with-closures (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags) (boxed/ptr transform-to) (boxed/ptr transform-from))))
 
 (defn freeze-notify!
@@ -57,7 +57,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/freeze-notify!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/freeze-notify!" "self" :not-nil "GObject.Object" self))
   (c-g-object-freeze-notify (obj/ptr self))
   self)
 
@@ -67,7 +67,7 @@
   (self) -> gboolean"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/is-floating?" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/is-floating?" "self" :not-nil "GObject.Object" self))
   (gi/gboolean->bool (c-g-object-is-floating (obj/ptr self))))
 
 (defn notify!
@@ -76,7 +76,7 @@
   (self, property_name: utf8) -> none"
   [self property-name]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/notify!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/notify!" "self" :not-nil "GObject.Object" self))
   (c-g-object-notify (obj/ptr self) (gi/->name property-name))
   self)
 
@@ -86,9 +86,9 @@
   (self, pspec: ParamSpec) -> none"
   [self pspec]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/notify-by-pspec!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/notify-by-pspec!" "self" :not-nil "GObject.Object" self))
   (when (nil? pspec)
-    (gi/bad-argument! "gobject.object/notify-by-pspec!" "pspec" "a GObject.ParamSpec, not nil" pspec))
+    (gi/bad-argument! "gobject.object/notify-by-pspec!" "pspec" :not-nil "GObject.ParamSpec" pspec))
   (c-g-object-notify-by-pspec (obj/ptr self) pspec)
   self)
 
@@ -98,7 +98,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/run-dispose!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/run-dispose!" "self" :not-nil "GObject.Object" self))
   (c-g-object-run-dispose (obj/ptr self))
   self)
 
@@ -108,7 +108,7 @@
   (self) -> none"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/thaw-notify!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/thaw-notify!" "self" :not-nil "GObject.Object" self))
   (c-g-object-thaw-notify (obj/ptr self))
   self)
 
@@ -118,9 +118,9 @@
   (self, closure: Closure) -> none"
   [self closure]
   (when (nil? self)
-    (gi/bad-argument! "gobject.object/watch-closure!" "self" "a GObject.Object, not nil" self))
+    (gi/bad-argument! "gobject.object/watch-closure!" "self" :not-nil "GObject.Object" self))
   (when (nil? closure)
-    (gi/bad-argument! "gobject.object/watch-closure!" "closure" "a GObject.Closure, not nil" closure))
+    (gi/bad-argument! "gobject.object/watch-closure!" "closure" :not-nil "GObject.Closure" closure))
   (c-g-object-watch-closure (obj/ptr self) (boxed/ptr closure))
   self)
 
@@ -130,7 +130,7 @@
   (g_iface: TypeInterface, property_name: utf8) -> ParamSpec"
   [g-iface property-name]
   (when (nil? g-iface)
-    (gi/bad-argument! "gobject.object/interface-find-property" "g-iface" "a GObject.TypeInterface, not nil" g-iface))
+    (gi/bad-argument! "gobject.object/interface-find-property" "g-iface" :not-nil "GObject.TypeInterface" g-iface))
   (c-g-object-interface-find-property (boxed/ptr g-iface) (gi/->name property-name)))
 
 (defn interface-install-property!
@@ -139,9 +139,9 @@
   (g_iface: TypeInterface, pspec: ParamSpec) -> none"
   [g-iface pspec]
   (when (nil? g-iface)
-    (gi/bad-argument! "gobject.object/interface-install-property!" "g-iface" "a GObject.TypeInterface, not nil" g-iface))
+    (gi/bad-argument! "gobject.object/interface-install-property!" "g-iface" :not-nil "GObject.TypeInterface" g-iface))
   (when (nil? pspec)
-    (gi/bad-argument! "gobject.object/interface-install-property!" "pspec" "a GObject.ParamSpec, not nil" pspec))
+    (gi/bad-argument! "gobject.object/interface-install-property!" "pspec" :not-nil "GObject.ParamSpec" pspec))
   (c-g-object-interface-install-property (boxed/ptr g-iface) pspec)
   nil)
 

@@ -128,8 +128,9 @@ Generated functions check their arguments before calling C, and only build
 the error when a check fails (about 10 ns on a call):
 
 ```
-gtk.widget/set-margin-top!: expected margin to be an integer from
-  -2147483648 to 2147483647 (gint), got "10"            :gi/bad-argument
+gtk.box/make: spacing must be an integer (gint), got the string "6"
+gtk.widget/set-margin-top!: margin must be at most 2147483647 (gint), got 2147483648
+gtk.widget/set-visible!: self must be a Gtk.Widget, got nil
 ```
 
 ## Native libraries

@@ -19,7 +19,7 @@
   (self) -> Orientation"
   [self]
   (when (nil? self)
-    (gi/bad-argument! "gtk.orientable/orientation" "self" "a Gtk.Orientable, not nil" self))
+    (gi/bad-argument! "gtk.orientable/orientation" "self" :not-nil "Gtk.Orientable" self))
   (gi/enum-> gtk.enums/orientation (c-gtk-orientable-get-orientation (obj/ptr self))))
 
 (defn set-orientation!
@@ -28,7 +28,7 @@
   (self, orientation: Orientation) -> none"
   [self orientation]
   (when (nil? self)
-    (gi/bad-argument! "gtk.orientable/set-orientation!" "self" "a Gtk.Orientable, not nil" self))
+    (gi/bad-argument! "gtk.orientable/set-orientation!" "self" :not-nil "Gtk.Orientable" self))
   (c-gtk-orientable-set-orientation (obj/ptr self) (gi/->enum gtk.enums/orientation orientation))
   self)
 
