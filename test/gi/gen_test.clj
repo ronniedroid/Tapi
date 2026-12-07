@@ -90,6 +90,30 @@
         <return-value><type name=\"Opts\" c:type=\"DemoOpts\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
+      <method name=\"get_color\" c:identifier=\"demo_thing_get_color\">
+        <return-value nullable=\"1\"><type name=\"Color\" c:type=\"const DemoColor*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"dup_color\" c:identifier=\"demo_thing_dup_color\">
+        <return-value transfer-ownership=\"full\"><type name=\"Color\" c:type=\"DemoColor*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"paint\" c:identifier=\"demo_thing_paint\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"color\"><type name=\"Color\" c:type=\"const DemoColor*\"/></parameter>
+          <parameter name=\"spare\" nullable=\"1\"><type name=\"Color\" c:type=\"const DemoColor*\"/></parameter>
+          <parameter name=\"area\"><type name=\"Rect\" c:type=\"DemoRect*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"take_color\" c:identifier=\"demo_thing_take_color\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"color\" transfer-ownership=\"full\"><type name=\"Color\" c:type=\"DemoColor*\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"get_mode_out\" c:identifier=\"demo_thing_get_mode_out\">
         <return-value><type name=\"none\"/></return-value>
         <parameters>
@@ -111,6 +135,13 @@
         <parameters><parameter name=\"mode\"><type name=\"Mode\"/></parameter></parameters>
       </glib:signal>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
+      <glib:signal name=\"recolored\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <parameter name=\"color\"><type name=\"Color\"/></parameter>
+          <parameter name=\"area\"><type name=\"Rect\"/></parameter>
+        </parameters>
+      </glib:signal>
       <glib:signal name=\"poked\" detailed=\"1\">
         <return-value><type name=\"none\"/></return-value>
         <parameters><parameter name=\"n\"><type name=\"gint\"/></parameter></parameters>
@@ -130,6 +161,23 @@
     <interface name=\"Marker\" c:type=\"DemoMarker\"/>
     <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
+    <record name=\"Color\" c:type=\"DemoColor\" glib:type-name=\"DemoColor\" glib:get-type=\"demo_color_get_type\">
+      <method name=\"copy\" c:identifier=\"demo_color_copy\">
+        <return-value transfer-ownership=\"full\"><type name=\"Color\" c:type=\"DemoColor*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Color\" c:type=\"const DemoColor*\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"equal\" c:identifier=\"demo_color_equal\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Color\" c:type=\"gconstpointer\"/></instance-parameter>
+          <parameter name=\"other\"><type name=\"Color\" c:type=\"gconstpointer\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"free\" c:identifier=\"demo_color_free\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Color\" c:type=\"DemoColor*\"/></instance-parameter></parameters>
+      </method>
+    </record>
     <enumeration name=\"Mode\" c:type=\"DemoMode\">
       <member name=\"off\" value=\"0\" c:identifier=\"DEMO_MODE_OFF\"/>
       <member name=\"on_hold\" value=\"1\" c:identifier=\"DEMO_MODE_ON_HOLD\"/>
@@ -219,6 +267,31 @@
     (is (has? "(c-demo-thing-take-child (obj/ptr self) (own/ref! child))")))
   (testing "non-GObject classes stay raw pointers"
     (is (has? "(gi/ptr->obj (c-demo-thing-get-node (obj/ptr self)))"))))
+
+(deftest boxed-records
+  (testing "a record with a GType comes back as a gi.boxed handle"
+    (is (has? "[gi.boxed :as boxed]"))
+    (is (has? "(boxed/copy (c-demo-color-get-type) (c-demo-thing-get-color (obj/ptr self)))")
+        "transfer=none: a copy of our own")
+    (is (has? "(boxed/adopt (c-demo-color-get-type) (c-demo-thing-dup-color (obj/ptr self)))")
+        "transfer=full: adopted"))
+  (testing "the file declares the get_type functions it calls, once"
+    (is (= 1 (count (re-seq #"\(ffi/defcfn \^:private c-demo-color-get-type \"demo_color_get_type\" \[\] :size_t\)" src)))))
+  (testing "record arguments take a handle or a raw pointer; plain structs too"
+    (is (has? "(c-demo-thing-paint (obj/ptr self) (boxed/ptr color) (gi/->ptr (boxed/ptr spare)) (boxed/ptr area))")))
+  (testing "a transfer=full argument passes a copy for C to consume"
+    (is (has? "(c-demo-thing-take-color (obj/ptr self) (boxed/dup (c-demo-color-get-type) color))")))
+  (testing "signal descriptors carry the GType, so arguments arrive as handles"
+    (is (has? "{:args [{:ffi :pointer :marshal :record :gtype (c-demo-color-get-type)} {:ffi :pointer :marshal :record}]")))
+  (let [color (gen/type-source g reg "Color" {})]
+    (testing "a record's own namespace takes handles as the instance"
+      (is (seq (read-all color)))
+      (is (str/includes? color "(boxed/adopt (c-demo-color-get-type) (c-demo-color-copy (boxed/ptr self)))"))
+      (is (str/includes? color "(gi/gboolean->bool (c-demo-color-equal (boxed/ptr self) (boxed/ptr other)))")
+          "gconstpointer is a pointer, not a struct by value"))
+    (testing "its free function is withheld: the handle frees the value"
+      (is (str/includes? color ";;   demo_color_free -- the gi.boxed handle frees its value when collected"))
+      (is (not (str/includes? color "(defn free"))))))
 
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))

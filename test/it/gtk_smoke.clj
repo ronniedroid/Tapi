@@ -9,6 +9,7 @@
             [gi.ownership :as own]
             [gi.property :as prop]
             [gi.signal :as signal]
+            [gdk.rgba :as rgba]
             [gobject.binding :as binding]
             [gobject.object :as gobject]
             [gtk.accessible :as accessible]
@@ -32,6 +33,10 @@
 (ffi/defcfn font-description-from-string "pango_font_description_from_string" [:string] :pointer)
 (ffi/defcfn font-description-to-string "pango_font_description_to_string" [:pointer] :pointer)
 (ffi/defcfn font-description-get-type "pango_font_description_get_type" [] :size_t)
+(ffi/defcfn text-buffer-new "gtk_text_buffer_new" [:pointer] :pointer)
+(ffi/defcfn text-buffer-insert-at-cursor "gtk_text_buffer_insert_at_cursor" [:pointer :string :int] :void)
+(ffi/defcfn text-iter-get-type "gtk_text_iter_get_type" [] :size_t)
+(ffi/defcfn text-iter-get-offset "gtk_text_iter_get_offset" [:pointer] :int)
 
 (defn spin-until
   "Runs the default main context without blocking until (pred) or ~2 s pass."
@@ -300,8 +305,29 @@
   (check "a boxed property wants a handle, not a string"
          (= :gi/bad-property-value
             (:type (ex-data (try (prop/set! t2 :foreground-rgba "red") nil (catch Exception e e))))))
+  (let [c (prop/get t1 :foreground-rgba)
+        d (rgba/copy c)]
+    (check "generated record functions take and return boxed handles"
+           (and (boxed/boxed? d) (not= (boxed/ptr c) (boxed/ptr d))
+                (rgba/equal c d) (rgba/is-opaque? d) (= "rgb(255,0,0)" (rgba/to-string d)))
+           [c d]))
   (own/collect!)
   (check "collected boxed handles are freed without trouble" true))
+
+(let [buf  (own/adopt (text-buffer-new 0))
+      seen (atom nil)]
+  (signal/connect! buf "insert-text"
+                   {:args [{:ffi :pointer :marshal :record :gtype (text-iter-get-type)}
+                           {:ffi :pointer :marshal :none}
+                           {:ffi :int :marshal :none}]
+                    :ret {:ffi :void :marshal :none}}
+                   ;; an iterator is only valid until the buffer changes: read it here
+                   (fn [_ iter _ _] (reset! seen [iter (text-iter-get-offset (boxed/ptr iter))])))
+  (text-buffer-insert-at-cursor (obj/ptr buf) "abc" -1)
+  (let [[iter offset] @seen]
+    (check "a boxed signal argument arrives as a handle that owns a copy"
+           (and (boxed/boxed? iter) (= "GtkTextIter" (boxed/type-name iter)) (= 0 offset))
+           @seen)))
 
 (let [tables  (for [[_ v] (ns-publics 'gtk.enums)
                     :let [tbl @v t (g-type-from-name (:c-type tbl))]

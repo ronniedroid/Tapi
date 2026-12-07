@@ -24,7 +24,8 @@ src/gi/main.clj       run-on-main (g_idle_add), application helpers             
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, their interfaces (gtk.accessible, gtk.actionable,
                       gtk.orientable, ...), gobject.object, gobject.initially-unowned,
-                      gobject.binding, and the enum and flags tables gtk.enums, gobject.enums
+                      gobject.binding, gdk.rgba (a boxed record), and the enum and
+                      flags tables gtk.enums, gobject.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
@@ -105,7 +106,23 @@ Any property can be read and written by name, with the same conversions:
 Mistakes throw before GLib sees them, naming the object, the property and
 what would work: `GtkBox has no property :halin; did you mean :halign?`,
 `Cannot set GtkBox:margin-top: expected an integer from 0 to 32767, got
-40000`. Boxed values other than string arrays are not converted yet.
+40000`.
+
+Boxed values (C structs with a GType: `GdkRGBA`, `PangoFontDescription`, ...)
+are `gi.boxed` handles that own their value and free it when collected.
+Properties, generated functions and signal arguments all answer them, and
+take them back; a record's own namespace works on them:
+
+```clojure
+(require '[gdk.rgba :as rgba])
+
+(let [c (prop/get tag :foreground-rgba)]   ; a GIBoxed holding a copy
+  (rgba/to-string c)                       ; => "rgb(255,0,0)"
+  (prop/set! other-tag :foreground-rgba c))
+```
+
+Their fields cannot be read yet, and a new struct cannot be allocated from
+Clojure (both need struct layouts).
 
 ## Native libraries
 
@@ -118,7 +135,9 @@ generated file says which library it needs in its header comment, and
 
 Generated functions return GObjects as handles (`gi.object/GIObject`), one
 canonical handle per object, so `identical?` works. They accept a handle or a
-raw pointer; a raw pointer is borrowed.
+raw pointer; a raw pointer is borrowed. Boxed values are simpler: each
+`gi.boxed/GIBoxed` owns its own copy (or reference), freed when the handle is
+collected.
 
 Each object with a Clojure handle gets one GObject *toggle reference*, held by
 its canonical `GIObject`. While C owns the object too (a parent container, say)

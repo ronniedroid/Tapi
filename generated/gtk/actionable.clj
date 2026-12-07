@@ -10,6 +10,7 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.boxed :as boxed]
             [gi.object :as obj]))
 
 (ffi/defcfn ^:private c-gtk-actionable-get-action-name "gtk_actionable_get_action_name" [:pointer] :string)
@@ -45,7 +46,7 @@
 
   (self, target_value: GLib.Variant) -> none"
   [self target-value]
-  (c-gtk-actionable-set-action-target-value (obj/ptr self) (gi/->ptr target-value))
+  (c-gtk-actionable-set-action-target-value (obj/ptr self) (gi/->ptr (boxed/ptr target-value)))
   self)
 
 (defn set-detailed-action-name!

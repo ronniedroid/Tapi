@@ -10,6 +10,8 @@
     <enumeration name=\"Mode\" c:type=\"DemoMode\"><member name=\"a\" value=\"0\"/></enumeration>
     <bitfield name=\"Flags\" c:type=\"DemoFlags\"><member name=\"a\" value=\"1\"/></bitfield>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
+    <record name=\"Color\" c:type=\"DemoColor\" glib:get-type=\"demo_color_get_type\"/>
+    <record name=\"Variant\" c:type=\"DemoVariant\" glib:get-type=\"intern\"/>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
     <class name=\"Node\" c:type=\"DemoNode\" glib:fundamental=\"1\"/>
     <class name=\"TextNode\" c:type=\"DemoTextNode\" parent=\"Node\"/>
@@ -102,6 +104,12 @@
     (is (= [:pointer :object "Demo.Thing"]
            ((juxt :ffi :marshal :type) (t/describe-type reg "Demo" {:name "Thing"}))))
     (is (= :record (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect*"})))))
+  (testing "a boxed record carries its get_type function; a plain struct and \"intern\" do not"
+    (is (= "demo_color_get_type" (:get-type (t/describe-type reg "Demo" {:name "Color" :c-type "DemoColor*"}))))
+    (is (not (contains? (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect*"}) :get-type)))
+    (is (not (contains? (t/describe-type reg "Demo" {:name "Variant" :c-type "DemoVariant*"}) :get-type))))
+  (testing "gconstpointer and gpointer are pointers, not structs by value"
+    (is (= :record (:marshal (t/describe-type reg "Demo" {:name "Color" :c-type "gconstpointer"})))))
   (testing "classes rooted at another fundamental type are not GObjects"
     (is (t/gobject-class? reg "Demo.Thing"))
     (is (not (t/gobject-class? reg "Demo.Node")))

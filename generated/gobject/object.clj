@@ -7,6 +7,7 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.boxed :as boxed]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
@@ -21,6 +22,8 @@
 (ffi/defcfn ^:private c-g-object-run-dispose "g_object_run_dispose" [:pointer] :void)
 (ffi/defcfn ^:private c-g-object-thaw-notify "g_object_thaw_notify" [:pointer] :void)
 (ffi/defcfn ^:private c-g-object-watch-closure "g_object_watch_closure" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-object-interface-find-property "g_object_interface_find_property" [:pointer :string] :pointer)
+(ffi/defcfn ^:private c-g-object-interface-install-property "g_object_interface_install_property" [:pointer :pointer] :void)
 
 (defn bind-property
   "g_object_bind_property
@@ -34,7 +37,7 @@
 
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags, transform_to: Closure, transform_from: Closure) -> Binding"
   [self source-property target target-property flags transform-to transform-from]
-  (own/acquire (c-g-object-bind-property-with-closures (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags) transform-to transform-from)))
+  (own/acquire (c-g-object-bind-property-with-closures (obj/ptr self) (gi/->name source-property) (obj/ptr target) (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags) (boxed/ptr transform-to) (boxed/ptr transform-from))))
 
 (defn freeze-notify!
   "g_object_freeze_notify
@@ -88,8 +91,23 @@
 
   (self, closure: Closure) -> none"
   [self closure]
-  (c-g-object-watch-closure (obj/ptr self) closure)
+  (c-g-object-watch-closure (obj/ptr self) (boxed/ptr closure))
   self)
+
+(defn interface-find-property
+  "g_object_interface_find_property
+
+  (g_iface: TypeInterface, property_name: utf8) -> ParamSpec"
+  [g-iface property-name]
+  (c-g-object-interface-find-property (boxed/ptr g-iface) (gi/->name property-name)))
+
+(defn interface-install-property!
+  "g_object_interface_install_property
+
+  (g_iface: TypeInterface, pspec: ParamSpec) -> none"
+  [g-iface pspec]
+  (c-g-object-interface-install-property (boxed/ptr g-iface) pspec)
+  nil)
 
 (defn connect-notify!
   "Connects f to the `notify` signal. f is called with the
@@ -118,6 +136,4 @@
 ;;   g_object_steal_qdata -- raw gpointer data with no lifetime management
 ;;   g_object_unref -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_compat_control -- GLib-internal compatibility hook
-;;   g_object_interface_find_property -- struct by value: GObject.TypeInterface
-;;   g_object_interface_install_property -- struct by value: GObject.TypeInterface
-;;   g_object_interface_list_properties -- struct by value: GObject.TypeInterface
+;;   g_object_interface_list_properties -- marshalling not implemented: array

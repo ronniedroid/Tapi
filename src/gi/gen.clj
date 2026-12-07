@@ -30,8 +30,17 @@
       through `obj/ptr`, so a handle or a raw (borrowed) pointer both work; a
       transfer=full argument passes `(own/ref! x)`, a reference of its own
       for C to consume. Classes rooted at another fundamental type
-      (marshal :fundamental) stay raw pointers."
-  (:require [gi.gir :as gir]
+      (marshal :fundamental) stay raw pointers.
+    * records with a GType (boxed: GdkRGBA, PangoFontDescription, ...) come
+      back as gi.boxed handles that own their value: `boxed/adopt` when the
+      return is transfer=full, `boxed/copy` when it is transfer=none (and for
+      signal arguments). Record arguments go through `boxed/ptr`, so a handle
+      or a raw pointer both work; a transfer=full argument passes
+      `(boxed/dup t x)`, a copy for C to consume. The file declares each
+      `*_get_type` function it needs. Records without a GType stay raw
+      pointers."
+  (:require [clojure.set]
+            [gi.gir :as gir]
             [gi.names :as names]
             [gi.types :as types]
             [clojure.string :as str]))
@@ -69,6 +78,24 @@
 (defn- cfn-name [c-name]
   (str "c-" (names/snake->kebab c-name)))
 
+(defn- gtype-call
+  "Expression answering the GType of boxed descriptor `d`: a call to its
+  `*_get_type` function, which the file declares (see `gtype-fns`)."
+  [d]
+  (str "(" (cfn-name (:get-type d)) ")"))
+
+(defn- gtype-fns
+  "The `*_get_type` C functions a callable's code calls: for boxed values it
+  receives (its return and out-parameters) and for transfer=full arguments.
+  Borrowed arguments go through `boxed/ptr` and need no GType."
+  [ret args]
+  (set (keep (fn [d]
+               (let [d (if (= :out (:marshal d)) (:inner d) d)]
+                 (when (= :record (:marshal d)) (:get-type d))))
+             (concat [ret]
+                     (filter #(= :out (:marshal %)) args)
+                     (filter #(and (= :full (:transfer %)) (not (:instance? %))) args)))))
+
 (defn- nullable-string-arg? [a]
   (and (= :string (:marshal a)) (:nullable? a)))
 
@@ -101,7 +128,16 @@
      "g_object_steal_qdata"    data
      "g_object_get_property"   prop
      "g_object_set_property"   prop
-     "g_object_compat_control" "GLib-internal compatibility hook"}))
+     "g_object_compat_control" "GLib-internal compatibility hook"
+     "gdk_rgba_print"          "GIR says transfer=full, but it returns its own argument"}))
+
+(defn- boxed-release?
+  "A boxed record's own free or unref: the handle releases its value, so
+  calling one by hand would release it twice."
+  [callable sig]
+  (let [i (first (filter :instance? (:args sig)))]
+    (and (= :record (:marshal i)) (:get-type i)
+         (#{"free" "unref"} (:name callable)))))
 
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
@@ -163,7 +199,13 @@
                  (str "(own/ref! " sym ")"))
                (:nullable? a) (str "(gi/->ptr (obj/ptr " sym "))")
                :else          (str "(obj/ptr " sym ")"))
-    (:fundamental :record) (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    :fundamental (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    :record  (cond
+               ;; C consumes the value: give it a copy of its own
+               (and (= :full (:transfer a)) (:get-type a))
+               (str "(boxed/dup " (gtype-call a) " " sym ")")
+               (:nullable? a) (str "(gi/->ptr (boxed/ptr " sym "))")
+               :else          (str "(boxed/ptr " sym ")"))
     :enum    (str "(gi/->enum " (table-sym (:type a)) " " sym ")")
     :flags   (str "(gi/->flags " (table-sym (:type a)) " " sym ")")
     :string  (string-sym a sym)
@@ -178,7 +220,11 @@
     :object       (if (= :full (:transfer d))
                     (str "(own/adopt " expr ")")
                     (str "(own/acquire " expr ")"))
-    (:fundamental :record) (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    :fundamental  (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    :record       (cond
+                    (not (:get-type d))     (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+                    (= :full (:transfer d)) (str "(boxed/adopt " (gtype-call d) " " expr ")")
+                    :else                   (str "(boxed/copy " (gtype-call d) " " expr ")"))
     :enum         (str "(gi/enum-> " (table-sym (:type d)) " " expr ")")
     :flags        (str "(gi/flags-> " (table-sym (:type d)) " " expr ")")
     expr))
@@ -199,7 +245,9 @@
   "Returns {:cfn string :defn string :name string} or {:skipped reason}."
   [reg current-ns callable clj-name]
   (let [sig    (types/signature reg current-ns callable)
-        reason (unsupported-reason (:c-name callable) sig)]
+        reason (if (boxed-release? callable sig)
+                 "the gi.boxed handle frees its value when collected"
+                 (unsupported-reason (:c-name callable) sig))]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}
       (let [args      (:args sig)
@@ -218,7 +266,9 @@
             ;; the C call
             c-args    (map (fn [a]
                              (cond
-                               (:instance? a) "(obj/ptr self)"
+                               (:instance? a) (if (= :record (:marshal a))
+                                                "(boxed/ptr self)"
+                                                "(obj/ptr self)")
                                (= :gerror (:marshal a)) "err"
                                (= :out (:marshal a)) (out-sym a)
                                (nullable-string-arg? a) (str (sym-of a) "-p")
@@ -291,7 +341,8 @@
             defn-src  (str/replace defn-src #"\n\)$" ")")
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
                            (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
-        {:name clj-name :cfn cfn-src :defn defn-src}))))
+        {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
+         :gtypes (gtype-fns ret args)}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Signals
@@ -305,9 +356,12 @@
         nm     (str "connect-" (names/snake->kebab (:name signal)) "!")]
     (if bad
       {:skipped bad :name nm}
-      (let [descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a)
+      (let [gtypes (set (keep #(when (= :record (:marshal %)) (:get-type %)) (:args sig)))
+            descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a)
                                (when (#{:enum :flags} (:marshal a))
                                  (str " :table " (table-sym (:type a))))
+                               (when (and (= :record (:marshal a)) (:get-type a))
+                                 (str " :gtype " (gtype-call a)))
                                "}"))
             shape (str "{:args [" (str/join " " (map descr (:args sig))) "]\n"
                        "                    :ret " (descr (:ret sig)) "}")
@@ -318,6 +372,7 @@
                          (str "\n\n  With `detail`, connects to `" (:name signal) "::detail` only."))
                        "\"")]
         {:name nm
+         :gtypes gtypes
          :defn
          (join-lines
           (if (:detailed? signal)
@@ -403,8 +458,13 @@
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         libs      (:shared-libraries gir-ns)
         bodies    (str/join "\n" (map :defn ok))
+        defined   (set (keep :c-name ok))
+        gtype-cfns (for [g (sort (apply clojure.set/union #{} (map :gtypes ok)))
+                         :when (not (defined g))]
+                     (str "(ffi/defcfn ^:private " (cfn-name g) " \"" g "\" [] :size_t)"))
         nothing?  (and (empty? ok) (empty? skipped))
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
+                          (when (str/includes? bodies "(boxed/") ["[gi.boxed :as boxed]"])
                           (when (str/includes? bodies "(obj/") ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
@@ -427,6 +487,7 @@
                          ""]
         :else           [(str "  (:refer-clojure :exclude [" (str/join " " clashes) "]))")
                          ""])
+      gtype-cfns
       (for [e ok :when (:cfn e)] (:cfn e))
       [""]
       (for [e ok] (str (:defn e) "\n"))

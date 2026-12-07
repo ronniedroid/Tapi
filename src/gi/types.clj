@@ -15,6 +15,8 @@
       {:ffi :int, :marshal :boolean}
       {:ffi :pointer, :marshal :object, :type \"Gtk.Widget\"}
       {:ffi :pointer, :marshal :fundamental, :type \"Gdk.Event\"} ; not a GObject
+      {:ffi :pointer, :marshal :record, :type \"Gdk.RGBA\",
+       :get-type \"gdk_rgba_get_type\"}                       ; boxed: has a GType
       {:ffi :pointer, :marshal :string-owned}     ; transfer full: read, then g_free
       {:marshal :unsupported, :reason \"...\"}
 
@@ -82,6 +84,13 @@
     type-name
     (str current-ns "." type-name)))
 
+(defn- boxed-get-type
+  "The C function answering a record's boxed GType, or nil for a plain struct.
+  \"intern\" marks a type GLib registers itself (GVariant), which is not boxed."
+  [t]
+  (let [g (:get-type t)]
+    (when-not (or (nil? g) (= "intern" g)) g)))
+
 (defn- register-ns [gir]
   (let [ns-name (:name gir)
         q       #(str ns-name "." %)]
@@ -91,7 +100,8 @@
                                                 :fundamental? (:fundamental? t)}])
      (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)}])
      (for [t (:records gir)]    [(q (:name t)) {:kind :record    :c-type (:c-type t)
-                                                :disguised? (:disguised? t)}])
+                                                :disguised? (:disguised? t)
+                                                :get-type (boxed-get-type t)}])
      (for [t (:enums gir)]      [(q (:name t)) {:kind :enum      :c-type (:c-type t)}])
      (for [t (:bitfields gir)]  [(q (:name t)) {:kind :bitfield  :c-type (:c-type t)}])
      (for [t (:callbacks gir)]  [(q (:name t)) {:kind :callback  :c-type (:c-name t)}])
@@ -127,10 +137,14 @@
         :else (recur (:parent e) (conj seen n))))))
 
 (defn- by-value?
-  "A struct or union passed by value has a C type without the trailing `*`."
+  "A struct or union passed by value has a C type without the trailing `*`.
+  gpointer and gconstpointer are pointers too (gdk_rgba_equal takes its
+  arguments as gconstpointer)."
   [t]
   (let [c (:c-type t)]
-    (and c (not (str/ends-with? c "*")))))
+    (and c
+         (not (str/ends-with? c "*"))
+         (not (#{"gpointer" "gconstpointer"} c)))))
 
 (defn- describe-named
   [reg current-ns t depth]
@@ -168,7 +182,8 @@
             :record
             (if (by-value? t)
               {:marshal :unsupported :reason (str "struct by value: " qn)}
-              {:ffi :pointer :marshal :record :type qn})))))))
+              (cond-> {:ffi :pointer :marshal :record :type qn}
+                (:get-type entry) (assoc :get-type (:get-type entry))))))))))
 
 (defn describe-type
   "Descriptor for a GIR type map (as produced by gi.gir). `current-ns` is the
@@ -282,8 +297,13 @@
   and `:for`, the index in :params they belong to."
   [reg current-ns callable]
   (let [instance (when-let [i (:instance callable)]
-                   {:name (:name i) :ffi :pointer :marshal :object :instance? true
-                    :type (some-> (:type i) :name (->> (qualify current-ns)))})
+                   (let [qn    (some-> (:type i) :name (->> (qualify current-ns)))
+                         entry (get reg qn)]
+                     (cond-> {:name (:name i) :ffi :pointer :marshal :object :instance? true
+                              :type qn}
+                       ;; a method of a record: the instance is a struct pointer
+                       (= :record (:kind entry))
+                       (assoc :marshal :record :get-type (:get-type entry)))))
         params   (mark-hidden (mapv #(describe-param reg current-ns %) (:params callable)))
         err      (when (:throws? callable)
                    {:name "error" :ffi :pointer :marshal :gerror :hidden :error})

@@ -67,6 +67,12 @@
       (ffi/reinterpret arena p 8 (fn [q] (own/dispatch! (fn [] (g-boxed-free t q)))))
       (->GIBoxed p t arena))))
 
+(defn dup
+  "A copy of `x`'s value (a handle or a raw pointer of boxed GType `t`) for C
+  to consume: pass it as a transfer=full argument. nil answers NULL."
+  [t x]
+  (if (nil? x) 0 (g-boxed-copy t (ptr x))))
+
 (defn copy
   "A handle that owns a copy of `p`, a borrowed value of boxed GType `t`
   (transfer=none). NULL answers nil."

@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of boxed property values. Everything under "Done"
-has tests; run them with `jolt run -m runner` (60 tests, 383 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (97 checks) and `it.gtk-leaks`
+Status as of boxed values. Everything under "Done"
+has tests; run them with `jolt run -m runner` (61 tests, 399 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (99 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -97,14 +97,22 @@ with a display, `jolt run -m it.gtk-smoke` (97 checks) and `it.gtk-leaks`
   readable yet (needs struct layouts). Checked against Gio (reads, and that
   a collected handle drops its GBytes reference) and against real GTK
   (GtkTextTag colours and fonts).
+- Boxed records in generated code: a record with a `glib:get-type` returns
+  a GIBoxed (`boxed/adopt` for transfer=full, `boxed/copy` for
+  transfer=none, out-parameters too), and signal arguments of that type
+  arrive as handles owning a copy. Record arguments go through `boxed/ptr`
+  (a handle or a raw pointer); a transfer=full argument passes
+  `(boxed/dup t x)`, so `widget/allocate!` hands GTK its own GskTransform
+  reference. Each file declares the `*_get_type` functions it calls. A
+  record's own namespace (`gdk.rgba`, generated) takes handles as `self`
+  and withholds the record's `free`/`unref`. Records without a GType, and
+  `intern` types (GVariant), stay raw pointers. `gconstpointer` parameters
+  are no longer mistaken for structs by value (`gdk_rgba_equal`). Checked
+  against real GTK: `gdk.rgba` on a property's value, and a GtkTextIter
+  signal argument.
 
 ## Next
 
-- **Boxed handles in generated functions:** record arguments and returns
-  are still raw pointers, so a GIBoxed cannot be passed to a generated
-  function yet. Arguments should go through `boxed/ptr`; returns of a record
-  with a `glib:get-type` should become `boxed/adopt` (transfer=full) or
-  `boxed/copy` (transfer=none). Records without a GType stay raw pointers.
 - **Property follow-ups:** GVariant and ParamSpec values still throw
   `:gi/unsupported-property-type`. Not yet decided: pass the `notify`
   handler a keyword instead of the raw ParamSpec, and return property names
@@ -130,7 +138,10 @@ with a display, `jolt run -m it.gtk-smoke` (97 checks) and `it.gtk-leaks`
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has
-  `layout`, which may make them possible.
+  `layout`, which may make them possible. The same layouts would let boxed
+  handles read fields (`(:red c)`) and allocate a new struct from Clojure:
+  today a GdkRGBA can only come from C (a property, `rgba/copy`), since
+  GdkRGBA has no constructor and `gdk_rgba_parse` fills caller storage.
 - **Caller-allocated out parameters** (`gtk_widget_compute_bounds`,
   `get_color`, `get_preferred_size`, ...): skipped, because they need the
   struct's size; same fix as struct by value.

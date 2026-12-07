@@ -14,6 +14,7 @@
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
+            [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
             [gi.ownership :as own]))
@@ -62,14 +63,15 @@
 
 (defn- from-c
   "Converts one callback argument from its C representation."
-  [{:keys [marshal table]} v]
+  [{:keys [marshal table gtype]} v]
   (case marshal
     :boolean (gi/gboolean->bool v)
     :enum        (gi/enum-> table v)
     :flags       (gi/flags-> table v)
     :object      (own/acquire v)
     :fundamental (gi/ptr->obj v)
-    :record      (gi/ptr->obj v)
+    ;; borrowed for the emission: a boxed value is copied into a handle
+    :record      (if gtype (boxed/copy gtype v) (gi/ptr->obj v))
     v))
 
 (defn- to-c [{:keys [marshal table]} r]
@@ -78,6 +80,7 @@
     :enum    (gi/->enum table r)
     :flags   (gi/->flags table r)
     :object  (gi/->ptr (obj/ptr r))
+    :record  (gi/->ptr (boxed/ptr r))
     :none    nil
     r))
 

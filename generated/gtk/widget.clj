@@ -10,11 +10,13 @@
   (:refer-clojure :exclude [name realized?])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.boxed :as boxed]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gsk-transform-get-type "gsk_transform_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-widget-action-set-enabled "gtk_widget_action_set_enabled" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-activate "gtk_widget_activate" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-activate-action-variant "gtk_widget_activate_action_variant" [:pointer :string :pointer] :int)
@@ -181,7 +183,7 @@
 
   (self, name: utf8, args: GLib.Variant) -> gboolean"
   [self name args]
-  (gi/gboolean->bool (c-gtk-widget-activate-action-variant (obj/ptr self) name (gi/->ptr args))))
+  (gi/gboolean->bool (c-gtk-widget-activate-action-variant (obj/ptr self) name (gi/->ptr (boxed/ptr args)))))
 
 (defn activate-default!
   "gtk_widget_activate_default
@@ -220,7 +222,7 @@
 
   (self, width: gint, height: gint, baseline: gint, transform: Gsk.Transform) -> none"
   [self width height baseline transform]
-  (c-gtk-widget-allocate (obj/ptr self) width height baseline (gi/->ptr transform))
+  (c-gtk-widget-allocate (obj/ptr self) width height baseline (boxed/dup (c-gsk-transform-get-type) transform))
   self)
 
 (defn child-focus
