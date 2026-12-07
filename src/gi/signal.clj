@@ -24,6 +24,11 @@
   [:pointer :string :pointer :pointer :pointer :int]
   :ulong)
 
+(ffi/defcfn ^:private param-spec-get-name
+  "g_param_spec_get_name"
+  [:pointer]
+  :string)
+
 (ffi/defcfn ^:private g-signal-handler-disconnect
   "g_signal_handler_disconnect"
   [:pointer :ulong]
@@ -70,6 +75,8 @@
     :flags       (gi/flags-> table v)
     :object      (own/acquire v)
     :fundamental (gi/ptr->obj v)
+    ;; notify's ParamSpec: the handler gets the property's name
+    :param-name  (keyword (param-spec-get-name v))
     ;; borrowed for the emission: a boxed value is copied into a handle
     :record      (if gtype (boxed/copy gtype v) (gi/ptr->obj v))
     v))
@@ -99,7 +106,8 @@
 
   (instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
-  handles too (borrowed from C, so through `acquire`). If f throws, the exception is reported to
+  handles too (borrowed from C, so through `acquire`), and a `:param-name`
+  argument (notify's GParamSpec) as the property's name, a keyword. If f throws, the exception is reported to
   the `on-error` function and C gets a zero result; an exception never
   crosses into C. Returns GLib's handler id."
   [obj signal {:keys [args ret]} f]

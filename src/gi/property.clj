@@ -4,7 +4,6 @@
       (prop/get w :title)                             ; => \"Hello\"
       (prop/set! w :title \"Hi\" :default-width 640)  ; => w, so it chains
       (prop/names w)                                  ; => [:accessible-role ... :width-request]
-      (prop/spec-name pspec)                          ; a ParamSpec's name => :title
 
   Meant to be used through an alias, `[gi.property :as prop]`: `get` and
   `set!` shadow clojure.core's.
@@ -284,8 +283,8 @@
     (type-ranges k)))
 
 (defn spec-name
-  "The name of a ParamSpec pointer as a keyword, such as the second argument
-  of a `notify` handler: (fn [w pspec] (prop/spec-name pspec)) => :title."
+  "The name of a raw ParamSpec pointer as a keyword => :title. A `notify`
+  handler needs no call: it gets the name as a keyword already."
   [pspec]
   (keyword (pspec-get-name pspec)))
 

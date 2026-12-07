@@ -52,7 +52,7 @@
   [self]
   (when (nil? self)
     (gi/bad-argument! "gobject.binding/source-property" "self" :not-nil "GObject.Binding" self))
-  (c-g-binding-get-source-property (obj/ptr self)))
+  (keyword (c-g-binding-get-source-property (obj/ptr self))))
 
 (defn target-property
   "g_binding_get_target_property
@@ -61,7 +61,7 @@
   [self]
   (when (nil? self)
     (gi/bad-argument! "gobject.binding/target-property" "self" :not-nil "GObject.Binding" self))
-  (c-g-binding-get-target-property (obj/ptr self)))
+  (keyword (c-g-binding-get-target-property (obj/ptr self))))
 
 (defn unbind!
   "g_binding_unbind

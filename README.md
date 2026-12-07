@@ -20,7 +20,7 @@ src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
-src/gi/main.clj       run-on-main (g_idle_add), application helpers             (planned, not written)
+src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, their interfaces (gtk.accessible, gtk.actionable,
                       gtk.orientable, ...), gobject.object, gobject.initially-unowned,
@@ -50,7 +50,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 97 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 106 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
@@ -123,7 +123,9 @@ Enums are keywords and flags are sets of keywords, both ways:
 The keywords of each enum are in its table's docstring (`gtk.enums/align`).
 An integer is accepted going in, and a value the table does not know (a
 library newer than the bindings) comes back as an integer. Property names
-(`bind-property`, `notify!`, a `notify` detail) take a keyword or a string.
+(`bind-property`, `notify!`, a `notify` detail) take a keyword or a string,
+and come back as keywords (a `notify` handler's second argument,
+`binding/source-property`).
 
 Any property can be read and written by name, with the same conversions:
 
@@ -134,7 +136,7 @@ Any property can be read and written by name, with the same conversions:
 (prop/set! win :title "Hi" :default-width 640)     ; pairs; answers win
 (prop/set! btn :css-classes ["flat" "pill"])        ; GStrv is a vector
 (prop/names btn)                                    ; => [:accessible-role ...]
-(gobject/connect-notify! win (fn [_ pspec] (println (prop/spec-name pspec))))
+(gobject/connect-notify! win (fn [_ prop] (println prop)))  ; prints :title
 ```
 
 Mistakes throw before GLib sees them, naming the object, the property and

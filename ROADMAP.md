@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of argument checks. Everything under "Done"
-has tests; run them with `jolt run -m runner` (63 tests, 421 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
+Status as of property names as keywords. Everything under "Done"
+has tests; run them with `jolt run -m runner` (63 tests, 425 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (106 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -82,8 +82,9 @@ with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
   ex-info before GLib is called, with `:property` and `:object`: unknown
   names (with a suggestion), write-only reads, read-only or construct-only
   writes, and values of the wrong type or outside the ParamSpec's range
-  (`:gi/bad-property-value`, with `:min`/`:max`). `prop/spec-name` turns
-  the `notify` handler's ParamSpec into a keyword. Checked against Gio
+  (`:gi/bad-property-value`, with `:min`/`:max`). A `notify` handler
+  gets the property's name as a keyword (not the raw ParamSpec), and
+  `binding/source-property` and `target-property` return keywords. Checked against Gio
   without a display and against real GTK.
 
 - Boxed values (`gi.boxed`): a GIBoxed handle owns a pointer and its GType,
@@ -132,10 +133,14 @@ with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
 
 ## Next
 
-- **Property follow-ups:** GVariant and ParamSpec values still throw
-  `:gi/unsupported-property-type`. Not yet decided: pass the `notify`
-  handler a keyword instead of the raw ParamSpec, and return property names
-  from generated functions (`binding/source-property`) as keywords.
+- **Gtk.Application:** generate `Gio.Application` and `Gtk.Application`
+  (their `startup` and `activate` are ordinary signals), move
+  `examples/hello.clj` onto one, and run the leak checks inside
+  `g_application_run`. Then write a few more small examples on
+  Gtk.Application, to see that it holds up before moving on to Adw.
+- GVariant and ParamSpec property values still throw
+  `:gi/unsupported-property-type`. Few widgets have them (`action-target`),
+  and GVariant belongs with unions and fundamental types (below).
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.
@@ -167,7 +172,17 @@ with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
 - **Objects returned from signal handlers** are passed back as borrowed
   pointers; a signal whose return is transfer=full would need `own/ref!`.
 - **Adw:** `Adw.Application`, `ToolbarView`, `HeaderBar`, `StatusPage`,
-  `Toast`, `ToastOverlay`, enough to run the toast example.
+  `Toast`, `ToastOverlay`, enough to run the toast example. Waits until
+  Gtk.Application works in a few examples.
+- **Running code on GTK's thread (`gi.main`), research:**
+  `examples/hello_repl.clj` queues functions for GTK's thread with
+  `g_idle_add`, as an experiment. A working application does not need it
+  (inside `g_application_run` everything runs on the main thread); a REPL or
+  background work does. Revisit once there are working applications:
+  whether `run-on-main` blocks and returns a value or only queues, how an
+  exception reaches the caller, whether it shares gi.ownership's
+  main-thread release queue, and whether any application helpers are
+  needed beyond the generated Gtk.Application.
 - **Namespace-level generation:** constants, free functions,
   and a command that generates a whole namespace in one go.
 - **Support matrix:** a generated table of which GIR constructs are understood,
@@ -210,10 +225,13 @@ with a display, `jolt run -m it.gtk-smoke` (105 checks) and `it.gtk-leaks`
 
 ## Conventions worth keeping
 
-- Commands return their first argument, so calls chain with `->`.
+- Commands return their first argument, so both `doto` and `->` work. The
+  README builds widgets with `doto`: it does not depend on what each call
+  returns (`connect-clicked!` returns a handler id).
 - Out-parameters become return values (one bare, several as a vector).
 - Enums are keywords, flags sets of keywords; integers pass through.
-- Property names are keywords (strings work too).
+- Property names are keywords, going in (strings work too) and coming
+  back (`notify` handlers, `binding/source-property`).
 - `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
 - Errors say what failed and what would work: an unknown enum keyword lists
   the members (`:expected`) and suggests a near miss (`:did-you-mean`), and

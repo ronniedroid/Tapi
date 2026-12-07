@@ -16,14 +16,15 @@
   the end of the file, so nothing disappears silently.
 
   Conventions:
-    * a command (returns nothing) returns its first argument, so calls chain
-      with `->`
+    * a command (returns nothing) returns its first argument, so `doto`
+      and `->` both work (the README recommends `doto` for building widgets)
     * out-parameters become return values: one is returned bare, several as a
       vector, after the function's own return value if it has one
     * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}
     * enums are keywords and flags sets of keywords, through the tables in
       `<lib>.enums` (see `enums-source` and gi.core/enum-table); parameters
-      that name a property take a keyword
+      that name a property take a keyword, and the property names that
+      `get_source_property`/`get_target_property` return come back as one
     * GObjects come back as canonical handles (gi.object): `own/adopt` when
       the return is transfer=full, `own/acquire` when it is transfer=none,
       which also sinks a floating constructor result. Object arguments go
@@ -185,6 +186,11 @@
 (def ^:private property-name-params
   "String parameters that name a property, so they take a keyword too."
   #{"property_name" "source_property" "target_property" "property"})
+
+(def ^:private property-name-returns
+  "Methods whose string return value names a property, so it comes back as a
+  keyword: GObject.Binding's and Adw.CssClassBinding's."
+  #{"get_source_property" "get_target_property"})
 
 (defn- string-sym
   "`sym`, or `(gi/->name sym)` when parameter `a` is a property name."
@@ -352,7 +358,11 @@
                                              :transfer (:transfer a))
                                       (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")")))
             out-vals  (map read-out outs)
-            ret-val   (when-not void? (convert-expr ret "%RET%"))
+            ret-val   (when-not void?
+                        (cond->> (convert-expr ret "%RET%")
+                          (and (= :string (:marshal ret))
+                               (property-name-returns (:name callable)))
+                          (format "(keyword %s)")))
             vals      (concat (when ret-val [ret-val]) out-vals)
             command?  (and void? (empty? outs))
             result    (cond
@@ -408,6 +418,12 @@
 ;; ---------------------------------------------------------------------------
 ;; Signals
 
+(defn- param-spec?
+  "Whether signal argument `a` is a GParamSpec, which a handler gets as the
+  property's name (a keyword) instead of a raw pointer."
+  [a]
+  (= "GObject.ParamSpec" (:type a)))
+
 (defn- emit-signal [reg current-ns signal]
   (let [sig    (types/signature reg current-ns signal)
         bad    (or (:unsupported sig)
@@ -418,7 +434,7 @@
     (if bad
       {:skipped bad :name nm}
       (let [gtypes (set (keep #(when (= :record (:marshal %)) (:get-type %)) (:args sig)))
-            descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (:marshal a)
+            descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (if (param-spec? a) :param-name (:marshal a))
                                (when (#{:enum :flags} (:marshal a))
                                  (str " :table " (table-sym (:type a))))
                                (when (and (= :record (:marshal a)) (:get-type a))
@@ -428,6 +444,8 @@
                        "                    :ret " (descr (:ret sig)) "}")
             doc   (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
                        "  instance" (when (seq (:args sig)) " followed by the signal's arguments")
+                       (when (some param-spec? (:args sig))
+                         " (a ParamSpec\n  arrives as its property's name, a keyword)")
                        ". Returns the handler id."
                        (when (:detailed? signal)
                          (str "\n\n  With `detail`, connects to `" (:name signal) "::detail` only."))

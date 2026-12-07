@@ -147,13 +147,14 @@
 
 (defn connect-notify!
   "Connects f to the `notify` signal. f is called with the
-  instance followed by the signal's arguments. Returns the handler id.
+  instance followed by the signal's arguments (a ParamSpec
+  arrives as its property's name, a keyword). Returns the handler id.
 
   With `detail`, connects to `notify::detail` only."
   ([self f] (connect-notify! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "notify" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :pointer :marshal :fundamental}]
+                    {:args [{:ffi :pointer :marshal :param-name}]
                      :ret {:ffi :void :marshal :none}}
                     f)))
 

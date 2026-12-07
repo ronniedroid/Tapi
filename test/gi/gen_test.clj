@@ -375,7 +375,20 @@
         <return-value><type name=\"none\"/></return-value>
         <parameters><instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter></parameters>
       </method>
+      <method name=\"get_source_property\" c:identifier=\"g_object_get_source_property\">
+        <return-value><type name=\"utf8\" c:type=\"const gchar*\"/></return-value>
+        <parameters><instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"get_label\" c:identifier=\"g_object_get_label\">
+        <return-value><type name=\"utf8\" c:type=\"const gchar*\"/></return-value>
+        <parameters><instance-parameter name=\"object\"><type name=\"Object\"/></instance-parameter></parameters>
+      </method>
+      <glib:signal name=\"notify\" detailed=\"1\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><parameter name=\"pspec\"><type name=\"ParamSpec\"/></parameter></parameters>
+      </glib:signal>
     </class>
+    <class name=\"ParamSpec\" c:type=\"GParamSpec\" glib:fundamental=\"1\"/>
   </namespace>
 </repository>")
 
@@ -389,7 +402,13 @@
       (is (not (str/includes? src "(defn get-data"))))
     (testing "the rest of GObject.Object is generated as usual"
       (is (str/includes? src "(defn freeze-notify!"))
-      (is (seq (read-all src))))))
+      (is (seq (read-all src))))
+    (testing "a property name returned by get_source_property is a keyword; other strings are not"
+      (is (str/includes? src "(keyword (c-g-object-get-source-property (obj/ptr self)))"))
+      (is (str/includes? src "  (c-g-object-get-label (obj/ptr self)))")))
+    (testing "notify's ParamSpec reaches the handler as the property's name"
+      (is (str/includes? src "{:args [{:ffi :pointer :marshal :param-name}]"))
+      (is (str/includes? src "(a ParamSpec\n  arrives as its property's name, a keyword)")))))
 
 (deftest enums-and-flags
   (testing "arguments go through the tables in the namespace's enums file"

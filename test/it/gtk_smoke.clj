@@ -175,7 +175,7 @@
 (let [w      (window/make)
       titles (atom [])
       any    (atom 0)]
-  (gobject/connect-notify! w :title (fn [self _pspec] (swap! titles conj (window/title self))))
+  (gobject/connect-notify! w :title (fn [self _prop] (swap! titles conj (window/title self))))
   (gobject/connect-notify! w (fn [_ _] (swap! any inc)))
   (window/set-title! w "one")
   (check "notify::title fires with the new value" (= ["one"] @titles) @titles)
@@ -200,8 +200,9 @@
   (check "sync-create copies the value at once" (= "start" (window/title w)) (window/title w))
   (button/set-label! b "moved")
   (check "the binding follows the source" (= "moved" (window/title w)) (window/title w))
-  (check "binding knows its properties"
-         (= ["label" "title"] [(binding/source-property bd) (binding/target-property bd)]))
+  (check "binding knows its properties, as keywords"
+         (= [:label :title] [(binding/source-property bd) (binding/target-property bd)])
+         [(binding/source-property bd) (binding/target-property bd)])
   (check "dup-source answers the source's own handle" (identical? b (binding/dup-source bd)))
   (check "flags read back as a set" (= #{:sync-create} (binding/flags bd)) (binding/flags bd))
   (binding/unbind! bd)
@@ -276,9 +277,11 @@
   (check "prop/names includes inherited and interface properties"
          (every? (set (prop/names b)) [:label :opacity :accessible-role :action-name]))
   (let [seen (atom [])]
-    (gobject/connect-notify! w (fn [_ ps] (swap! seen conj (prop/spec-name ps))))
+    (gobject/connect-notify! w (fn [_ prop] (swap! seen conj prop)))
     (prop/set! w :title "Again")
-    (check "prop/spec-name turns notify's ParamSpec into a keyword" (boolean (some #{:title} @seen)) @seen)))
+    (check "a notify handler gets the property's name as a keyword" (boolean (some #{:title} @seen)) @seen)
+    (check "prop/names names properties the way notify does"
+           (every? (set (prop/names w)) @seen) @seen)))
 
 ;; --- Boxed properties -------------------------------------------------------
 (defn- take-str [p] (gi/take-string p))
