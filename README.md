@@ -48,7 +48,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 86 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 89 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets (10 checks)
 ```
 
@@ -101,8 +101,10 @@ Any property can be read and written by name, with the same conversions:
 (gobject/connect-notify! win (fn [_ pspec] (println (prop/spec-name pspec))))
 ```
 
-Unknown, read-only and construct-only properties throw instead of printing
-a GLib warning. Boxed values other than string arrays are not converted yet.
+Mistakes throw before GLib sees them, naming the object, the property and
+what would work: `GtkBox has no property :halin; did you mean :halign?`,
+`Cannot set GtkBox:margin-top: expected an integer from 0 to 32767, got
+40000`. Boxed values other than string arrays are not converted yet.
 
 ## Native libraries
 

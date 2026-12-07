@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of properties. Everything under "Done"
-has tests; run them with `jolt run -m runner` (58 tests, 359 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (86 checks) and `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (59 tests, 370 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (89 checks) and `it.gtk-leaks`
 (10 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -78,10 +78,11 @@ with a display, `jolt run -m it.gtk-smoke` (86 checks) and `it.gtk-leaks`
   (interface-typed too; answered as the canonical handle), raw gpointers and
   GStrv (a vector of strings). Enum and flags tables are built from the
   type's class at run time (value nicks), which match the generated tables:
-  the smoke test compares every registered Gtk enum. Unknown names,
-  write-only reads and read-only or construct-only writes throw ex-info
-  (`:gi/unknown-property`, `:gi/property-not-readable`,
-  `:gi/property-not-writable`) before GLib can warn. `prop/spec-name` turns
+  the smoke test compares every registered Gtk enum. Mistakes throw
+  ex-info before GLib is called, with `:property` and `:object`: unknown
+  names (with a suggestion), write-only reads, read-only or construct-only
+  writes, and values of the wrong type or outside the ParamSpec's range
+  (`:gi/bad-property-value`, with `:min`/`:max`). `prop/spec-name` turns
   the `notify` handler's ParamSpec into a keyword. Checked against Gio
   without a display and against real GTK.
 
@@ -93,6 +94,11 @@ with a display, `jolt run -m it.gtk-smoke` (86 checks) and `it.gtk-leaks`
   work as struct returns. Not yet decided: pass the `notify` handler a
   keyword instead of the raw ParamSpec, and return property names from
   generated functions (`binding/source-property`) as keywords.
+- **Value checks in generated functions:** `(widget/set-margin-top! b "10")`
+  still fails inside the FFI with Jolt's message (`invalid
+  foreign-procedure argument`). `prop/set!` checks types before the call;
+  generated functions could do the same per parameter, at the cost of a
+  check on every call.
 - Optional: a dev check that a handle's type really is (or implements) the
   namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
   call into an exception instead of a GTK critical.
@@ -171,7 +177,8 @@ with a display, `jolt run -m it.gtk-smoke` (86 checks) and `it.gtk-leaks`
 - `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
 - Errors say what failed and what would work: an unknown enum keyword lists
   the members (`:expected`) and suggests a near miss (`:did-you-mean`), and
-  `prop/set!` adds the `:property` and `:object` of the pair that failed.
+  property errors carry `:property` (always a keyword) and `:object`, and
+  suggest a near miss for an unknown name.
 - Inherited functions are called through their own namespace on the child's
   handle; nothing is re-exported.
 - Generated namespaces exclude `clojure.core` names they shadow and are meant

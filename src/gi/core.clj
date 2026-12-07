@@ -129,23 +129,30 @@
            (vec (range (inc (count b))))
            a)))
 
-(defn- nearest
-  "The member keyword closest to keyword `k`, if it is close enough to be a
-  likely misspelling (at most 2 edits, and fewer than the name is long)."
-  [members k]
-  (let [s (name k)
-        [d m] (first (sort (for [m members] [(edit-distance s (name m)) m])))]
-    (when (and d (<= d 2) (< d (count s)))
+(defn did-you-mean
+  "The keyword among `candidates` closest to `k` (a keyword or string), when
+  it is close enough to be a likely misspelling: at most 2 edits, touching
+  fewer than half of `k`'s characters. nil otherwise."
+  [candidates k]
+  (let [s     (name k)
+        [d m] (first (sort (for [m candidates] [(edit-distance s (name m)) m])))]
+    (when (and d (<= d 2) (< (* 2 d) (count s)))
       m)))
 
 (defn- unknown-member [t k]
   (let [expected (vec (sort (keys (:->c t))))
-        guess    (nearest expected k)]
+        guess    (did-you-mean expected k)]
     (ex-info (str "No " (:c-type t) " value " k "; "
                   (if guess (str "did you mean " guess "? Expected") "expected")
                   " one of " (pr-str (seq expected)))
              (cond-> {:type :gi/unknown-enum :enum (:c-type t) :value k :expected expected}
                guess (assoc :did-you-mean guess)))))
+
+(defn- not-a-member [t x]
+  (ex-info (str "Not a " (:c-type t) " value: " (pr-str x) "; expected one of "
+                (pr-str (sort (keys (:->c t)))))
+           {:type :gi/unknown-enum :enum (:c-type t) :value x
+            :expected (vec (sort (keys (:->c t))))}))
 
 (defn ->enum
   "An enum value for C: a keyword from the table, or an integer as is."
@@ -153,8 +160,7 @@
   (cond
     (keyword? x) (or (get (:->c t) x) (throw (unknown-member t x)))
     (integer? x) x
-    :else (throw (ex-info (str "Not a " (:c-type t) " value: " (pr-str x))
-                          {:type :gi/unknown-enum :enum (:c-type t) :value x}))))
+    :else (throw (not-a-member t x))))
 
 (defn enum->
   "The keyword for a C enum value, or the integer when the table has none."
@@ -170,8 +176,7 @@
     (integer? x) x
     (keyword? x) (->enum t x)
     (coll? x)    (reduce (fn [acc k] (bit-or acc (->enum t k))) 0 x)
-    :else (throw (ex-info (str "Not a " (:c-type t) " value: " (pr-str x))
-                          {:type :gi/unknown-enum :enum (:c-type t) :value x}))))
+    :else (throw (not-a-member t x))))
 
 (defn flags->
   "The set of keywords for a C flags value. Bits the table does not name stay

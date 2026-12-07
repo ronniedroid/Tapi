@@ -21,14 +21,21 @@
   is loaded. The nicks are the GIR member names that the generated tables
   use, kebab-cased, so both give the same keywords.
 
-  Errors are exceptions, not GLib warnings: an unknown name throws
-  `{:type :gi/unknown-property}`, reading a write-only property
-  `:gi/property-not-readable`, and writing a read-only or construct-only one
-  `:gi/property-not-writable`. A value that does not convert keeps its own
-  error (`:gi/unknown-enum`, say), or `:gi/bad-property-value` when it has
-  none, with `:property` and `:object` added and both named in the message:
-  \"Cannot set GtkBox:halign: No GtkAlign value :centre; did you mean
-  :center? ...\"
+  Errors are exceptions thrown before GLib is called, so GLib never prints a
+  warning and ignores the call. Each names the object type and the property
+  (`:object`, and `:property` as a keyword):
+
+      GtkBox has no property :halin; did you mean :halign?     :gi/unknown-property
+      GtkBox:scale-factor is not writable                      :gi/property-not-writable
+      Cannot set GtkBox:margin-top: expected an integer from
+        0 to 32767, got 40000                                  :gi/bad-property-value
+      Cannot set GtkBox:halign: No GtkAlign value :centre;
+        did you mean :center? ...                              :gi/unknown-enum
+
+  Values are checked against the property's type and, for numbers, the
+  ParamSpec's own range (`:min`, `:max`). Any value is a boolean
+  (truthiness), as in generated functions. Reading a write-only property
+  throws `:gi/property-not-readable`, and a construct-only one cannot be set.
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:refer-clojure :exclude [get set!])
@@ -233,7 +240,8 @@
 ;; ParamSpecs
 
 ;; struct GParamSpec { GTypeInstance g_type_instance; const gchar *name;
-;;                     GParamFlags flags; GType value_type; GType owner_type; ... }
+;;                     GParamFlags flags; GType value_type; GType owner_type;
+;;                     ... 72 bytes in all }
 ;; Public, stable ABI, read at fixed offsets like GError in gi.core.
 (defn- pspec-flags [ps] (ffi/read ps :uint32 16))
 (defn- pspec-value-type [ps] (ffi/read ps :size_t 24))
@@ -244,6 +252,31 @@
 
 (defn- flag? [ps bit] (not (zero? (bit-and (pspec-flags ps) bit))))
 
+(def ^:private pspec-ranges
+  "Where the numeric ParamSpec subclasses keep their minimum and maximum,
+  right after the GParamSpec: [type min-offset max-offset]."
+  {"GParamChar"   [:int8 72 73]    "GParamUChar"  [:uint8 72 73]
+   "GParamInt"    [:int32 72 76]   "GParamUInt"   [:uint32 72 76]
+   "GParamLong"   [:long 72 80]    "GParamULong"  [:ulong 72 80]
+   "GParamInt64"  [:int64 72 80]   "GParamUInt64" [:uint64 72 80]
+   "GParamFloat"  [:float 72 76]   "GParamDouble" [:double 72 80]})
+
+(def ^:private type-ranges
+  "The range of each integer kind, for a ParamSpec whose own range is unknown."
+  {:char  [-128 127]                   :uchar  [0 255]
+   :int   [-2147483648 2147483647]     :uint   [0 4294967295]
+   :long  [-9223372036854775808 9223372036854775807]
+   :int64 [-9223372036854775808 9223372036854775807]
+   :ulong [0 18446744073709551615]     :uint64 [0 18446744073709551615]})
+
+(defn- value-range
+  "[min max] for a numeric property: the ParamSpec's own range when it is one
+  of GLib's numeric ParamSpecs, else the range of the C type (nil for floats)."
+  [ps k]
+  (if-let [[t lo hi] (pspec-ranges (type-name-from-instance ps))]
+    [(ffi/read ps t lo) (ffi/read ps t hi)]
+    (type-ranges k)))
+
 (defn spec-name
   "The name of a ParamSpec pointer as a keyword, such as the second argument
   of a `notify` handler: (fn [w pspec] (prop/spec-name pspec)) => :title."
@@ -252,14 +285,39 @@
 
 (defn- object-class [p] (ffi/read p :pointer 0))   ; GTypeInstance.g_class
 
+(defn- class-property-names [cls]
+  (let [n-out (ffi/alloc :uint32)]
+    (try
+      (let [arr (list-properties cls n-out)
+            n   (ffi/read n-out :uint32)]
+        (try
+          (vec (sort (for [i (range n)] (spec-name (ffi/read arr :pointer (* 8 i))))))
+          (finally (g-free arr))))
+      (finally (ffi/free n-out)))))
+
+;; ---------------------------------------------------------------------------
+;; Errors. Messages name the property as GLib does, GtkBox:halign; ex-data
+;; always has :property (a keyword) and :object (the instance's type name).
+
+(defn- error
+  ([p n kind msg] (error p n kind msg {}))
+  ([p n kind msg data]
+   (let [o (type-name-from-instance p)]
+     (ex-info (str o ":" n " " msg)
+              (merge {:type kind} data {:property (keyword n) :object o})))))
+
 (defn- pspec
-  "The ParamSpec of property `n` (a string) on object pointer `p`, or throws."
+  "The ParamSpec of property `n` (a string) on object pointer `p`, or throws,
+  suggesting a near miss."
   [p n]
   (let [ps (find-property (object-class p) n)]
     (when (ffi/null? ps)
-      (throw (ex-info (str "No property \"" n "\" on " (type-name-from-instance p))
-                      {:type :gi/unknown-property :property n
-                       :object (type-name-from-instance p)})))
+      (let [o     (type-name-from-instance p)
+            guess (gi/did-you-mean (class-property-names (object-class p)) n)]
+        (throw (ex-info (str o " has no property :" n
+                             (when guess (str "; did you mean " guess "?")))
+                        (cond-> {:type :gi/unknown-property :property (keyword n) :object o}
+                          guess (assoc :did-you-mean guess))))))
     ps))
 
 (defn- marshal-kind
@@ -269,11 +327,50 @@
   (let [t (pspec-value-type ps)
         k (kind t)]
     (when (#{:boxed :param :variant :unknown} k)
-      (throw (ex-info (str "Property \"" n "\" of " (type-name-from-instance p)
-                           " has type " (type-name t) ", which is not converted yet")
-                      {:type :gi/unsupported-property-type :property n
-                       :value-type (type-name t)})))
+      (throw (error p n :gi/unsupported-property-type
+                    (str "has type " (type-name t) ", which is not converted yet")
+                    {:value-type (type-name t)})))
     k))
+
+(defn- instance-type [q] (ffi/read (object-class q) :size_t 0))   ; GTypeClass.g_type
+
+(defn- check-value
+  "Throws :gi/bad-property-value, naming what was expected, when `x` cannot
+  be a value of property `n` (ParamSpec `ps`, kind `k`). Enums and flags are
+  checked by their tables, and any value is a boolean (truthiness, as in
+  generated functions)."
+  [p n ps k x]
+  (let [t    (pspec-value-type ps)
+        tn   (type-name t)
+        bad  (fn [expected & [data got]]
+               (let [o (type-name-from-instance p)]
+                 (throw (ex-info (str "Cannot set " o ":" n ": expected " expected
+                                      ", got " (or got (pr-str x)))
+                                 (merge {:type :gi/bad-property-value :value x :value-type tn}
+                                        data
+                                        {:property (keyword n) :object o})))))]
+    (case k
+      (:char :uchar :int :uint :long :ulong :int64 :uint64)
+      (let [[lo hi] (value-range ps k)]
+        (cond (not (integer? x)) (bad (str "an integer (" tn ")"))
+              (not (<= lo x hi)) (bad (str "an integer from " lo " to " hi) {:min lo :max hi})))
+
+      (:float :double)
+      (let [[lo hi] (value-range ps k)]
+        (cond (not (number? x)) (bad (str "a number (" tn ")"))
+              (and lo (not (<= lo x hi))) (bad (str "a number from " lo " to " hi) {:min lo :max hi})))
+
+      :string  (when-not (or (nil? x) (string? x)) (bad "a string or nil"))
+      :pointer (when-not (or (nil? x) (integer? x)) (bad "a raw pointer or nil"))
+      :strv    (when-not (or (nil? x) (and (coll? x) (not (map? x)) (every? string? x)))
+                 (bad "a collection of strings or nil (GStrv)"))
+      :object  (when-not (nil? x)
+                 (when-not (or (obj/object? x) (integer? x))
+                   (bad (str "a " tn " handle or nil")))
+                 (let [it (instance-type (obj/ptr x))]
+                   (when (zero? (type-is-a it t))
+                     (bad (str "a " tn) nil (str "a " (type-name it))))))
+      nil)))
 
 (defn- pointer-of [x]
   (or (obj/ptr x)
@@ -291,10 +388,7 @@
         n  (gi/->name name)
         ps (pspec p n)
         _  (when-not (flag? ps readable)
-             (throw (ex-info (str "Property \"" n "\" of " (type-name-from-instance p)
-                                  " is not readable")
-                             {:type :gi/property-not-readable :property n
-                              :object (type-name-from-instance p)})))
+             (throw (error p n :gi/property-not-readable "is not readable")))
         k  (marshal-kind p n ps)
         t  (pspec-value-type ps)]
     (with-gvalue t (fn [v]
@@ -304,24 +398,24 @@
 (defn- set-one! [p name x]
   (let [n  (gi/->name name)
         ps (pspec p n)
-        _  (when (or (not (flag? ps writable)) (flag? ps construct-only))
-             (throw (ex-info (str "Property \"" n "\" of " (type-name-from-instance p)
-                                  (if (flag? ps construct-only)
-                                    " can only be set at construction"
-                                    " is not writable"))
-                             {:type :gi/property-not-writable :property n
-                              :object (type-name-from-instance p)})))
+        _  (cond
+             (flag? ps construct-only)
+             (throw (error p n :gi/property-not-writable "can only be set at construction"))
+             (not (flag? ps writable))
+             (throw (error p n :gi/property-not-writable "is not writable")))
         k  (marshal-kind p n ps)
         t  (pspec-value-type ps)]
+    (check-value p n ps k x)
     (with-gvalue t (fn [v]
                      (try
                        (clj->value! v t k x)
                        (catch Exception e
+                         ;; an enum or flags table's error, given the property
                          (let [o (type-name-from-instance p)]
                            (throw (ex-info (str "Cannot set " o ":" n ": " (ex-message e))
                                            (merge {:type :gi/bad-property-value :value x}
                                                   (ex-data e)
-                                                  {:property n :object o})
+                                                  {:property (keyword n) :object o})
                                            e)))))
                      (set-property p n v)))))
 
@@ -332,7 +426,8 @@
       (-> w (prop/set! :title \"Hi\" :resizable false) (window/present!))"
   [obj name value & more]
   (when (odd? (count more))
-    (let [k (last more)]
+    (let [k (last more)
+          k (if (string? k) (keyword k) k)]
       (throw (ex-info (str "prop/set! takes name/value pairs, but " (pr-str k) " has no value")
                       {:type :gi/odd-arguments :property k}))))
   (let [p (pointer-of obj)]
@@ -344,12 +439,4 @@
   "The names of the properties of `obj`, its class's and its interfaces', as
   a sorted vector of keywords."
   [obj]
-  (let [p     (pointer-of obj)
-        n-out (ffi/alloc :uint32)]
-    (try
-      (let [arr (list-properties (object-class p) n-out)
-            n   (ffi/read n-out :uint32)]
-        (try
-          (vec (sort (for [i (range n)] (spec-name (ffi/read arr :pointer (* 8 i))))))
-          (finally (g-free arr))))
-      (finally (ffi/free n-out)))))
+  (class-property-names (object-class (pointer-of obj))))

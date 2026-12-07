@@ -251,8 +251,17 @@
          (prop/get b :accessible-role))
   (let [e (try (prop/set! b :valign :center :halign :centre) nil (catch Exception e e))]
     (check "prop/set! names the pair that failed"
-           (= ["halign" "GtkButton" :center] ((juxt :property :object :did-you-mean) (ex-data e)))
+           (= [:halign "GtkButton" :center] ((juxt :property :object :did-you-mean) (ex-data e)))
            e))
+  (check "the ParamSpec's own range is checked (margin-top is 0 to 32767)"
+         (= [0 32767] ((juxt :min :max)
+                       (ex-data (try (prop/set! b :margin-top 40000) nil (catch Exception e e))))))
+  (check "a double range too (opacity is 0 to 1)"
+         (= [0.0 1.0] ((juxt :min :max)
+                       (ex-data (try (prop/set! b :opacity 2) nil (catch Exception e e))))))
+  (check "a GStrv wants a collection, not one string"
+         (= :gi/bad-property-value
+            (:type (ex-data (try (prop/set! b :css-classes "flat") nil (catch Exception e e))))))
   (check "prop/names includes inherited and interface properties"
          (every? (set (prop/names b)) [:label :opacity :accessible-role :action-name]))
   (let [seen (atom [])]
