@@ -28,7 +28,7 @@
       (button/connect-clicked!
        (fn [self]
          (let [n (swap! clicks inc)]
-           (button/set-label! self (str "Clicked " n (if (= 1 n) " time" " times")))))))))
+           (prop/set! self :label (str "Clicked " n (if (= 1 n) " time" " times")))))))))
 
 (defn- activate
   "Builds the window. Runs on each activation: a second `jolt run -m hello`
@@ -61,5 +61,5 @@
                  (gio-app/connect-activate! activate))
         ;; argv as C wants it: the program name first
         status (gio-app/run app (cons "hello" args))]
-    (own/shutdown!)
+    ;;(own/shutdown!)
     (System/exit status)))
