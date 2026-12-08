@@ -134,12 +134,17 @@
   (let [baseline (callback/callback-count)
         n        (atom 0)
         idled    (atom false)
-        removed  (main/timeout-add 0 60000 (fn [] (check "timeout: a removed timeout never runs" false) false))]
+        removed  (main/timeout-add 60000 (fn [] (check "timeout: a removed timeout never runs" false) false)
+                                   {:priority 0})
+        bad-opt  (try (main/timeout-add 10 (fn [] false) {:prio 1}) nil
+                      (catch Exception e (ex-data e)))]
+    (check "timeout: an unknown option is refused before C sees it"
+           (and (= :gi/bad-argument (:type bad-opt)) (= {:prio 1} (:value bad-opt))) bad-opt)
     (check "timeout: registered while pending" (= (+ 1 baseline) (callback/callback-count)))
     (check "timeout: source-remove removes it" (true? (main/source-remove removed)))
     (check "timeout: and its destroy notify unregisters it" (= baseline (callback/callback-count)))
-    (main/idle-add 0 (fn [] (reset! idled true) false))
-    (main/timeout-add 0 10
+    (main/idle-add (fn [] (reset! idled true) false))
+    (main/timeout-add 10
                            (fn []
                              (swap! n inc)
                              (if (< @n 3)
@@ -149,7 +154,7 @@
                                    ;; GLib drops it after this call; check later. The
                                    ;; baseline counts the async callback that called
                                    ;; timeouts!, gone by then; this idle replaces it.
-                                   (main/idle-add 0 (fn []
+                                   (main/idle-add (fn []
                                                            (check "timeout and idle: unregistered once they stop"
                                                                   (= baseline (callback/callback-count))
                                                                   [baseline (callback/callback-count)])

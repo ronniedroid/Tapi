@@ -48,6 +48,12 @@
       (ffi/ptr->string p)
       (finally (g-free p)))))
 
+(defn peek-string
+  "Reads a C string we do not own (transfer=none): a copy, nil for NULL."
+  [p]
+  (when-not (ffi/null? p)
+    (ffi/ptr->string p)))
+
 (defn call-with-cstring
   "Calls (f ptr) with `s` as a NUL-terminated C string, or NULL when s is nil.
   Jolt's :string argument type does not accept nil, so nullable string
@@ -164,6 +170,8 @@
       :strings-or-nil ... must be a collection of strings or nil, got 5
       :function       ... must be a function (Gio.AsyncReadyCallback), got nil
       :function-or-nil ... must be a function (...) or nil, got 5
+      :options        glib.functions.main/idle-add: opts must be nil or a map
+                        with the keys :priority, got {:prio 1}
 
   ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
   :value ..}; :expected is the part after \"must be\". An integer out of
@@ -182,6 +190,7 @@
                     :strings        "a collection of strings"
                     :function       (str "a function (" label ")")
                     :function-or-nil (str "a function (" label ") or nil")
+                    :options        (str "nil or a map with the keys " label)
                     :strings-or-nil "a collection of strings or nil"
                     (:not-nil :type) (str "a " label))
          x*       (if (and (= :type check) (integer? x) (obj/type-name x))

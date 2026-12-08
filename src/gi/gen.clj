@@ -71,7 +71,7 @@
   #{:none :boolean :enum :flags :object :string-owned})
 
 (def ^:private supported-out-inner
-  #{:none :boolean :enum :flags :object :fundamental :record})
+  #{:none :boolean :enum :flags :object :fundamental :record :string})
 
 (def ^:private supported-signal-marshals
   #{:none :boolean :string :object :fundamental :record :enum :flags})
@@ -490,6 +490,24 @@
   [reg current-ns signal]
   (signal-status-of (types/signature reg current-ns signal)))
 
+;; Optional parameters, with the defaults GIR does not record. A listed
+;; parameter leaves the positional arguments and is given by name in a
+;; trailing options map instead, defaulting to the value here: the one the
+;; C convenience function it shadows passes (g_idle_add passes
+;; G_PRIORITY_DEFAULT_IDLE to g_idle_add_full).
+;;
+;;   (main/timeout-add 500 f)
+;;   (main/timeout-add 500 f {:priority 100})
+;;
+;; Required arguments by position, optional ones by name. Entries are
+;; [gir-param default-expr what-it-is].
+(def ^:private param-defaults
+  {"g_timeout_add_full"         [["priority" "0" "G_PRIORITY_DEFAULT"]]
+   "g_timeout_add_seconds_full" [["priority" "0" "G_PRIORITY_DEFAULT"]]
+   "g_idle_add_full"            [["priority" "200" "G_PRIORITY_DEFAULT_IDLE"]]
+   "g_child_watch_add_full"     [["priority" "0" "G_PRIORITY_DEFAULT"]]
+   "g_main_context_invoke_full" [["priority" "0" "G_PRIORITY_DEFAULT"]]})
+
 (defn- emit-callable
   "Returns {:cfn string :defn string :name string} or {:skipped reason}.
   `clj-ns` is the generated namespace, for error messages."
@@ -569,11 +587,17 @@
                              " " cb-fn " " owner " (fn [" cb-fn "-id] " call* "))")
                         call*)
             ;; results
+            ;; C writes a char* into the slot: read the pointer, then the
+            ;; string, freeing it when it is ours. The slot starts zeroed,
+            ;; so a string C did not write (an error, a false result) is nil.
             read-out  (fn [a]
-                        (convert-expr (assoc (:inner a)
-                                             :nullable? (:nullable? a)
-                                             :transfer (:transfer a))
-                                      (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")")))
+                        (if (= :string (get-in a [:inner :marshal]))
+                          (str (if (= :full (:transfer a)) "(gi/take-string " "(gi/peek-string ")
+                               "(ffi/read " (out-sym a) " :pointer))")
+                          (convert-expr (assoc (:inner a)
+                                               :nullable? (:nullable? a)
+                                               :transfer (:transfer a))
+                                        (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")"))))
             ret-len   (return-length sig)
             ;; the length of a returned array is the count of the vector
             out-vals  (map read-out (remove #(= ret-len %) outs))
@@ -591,7 +615,12 @@
                         command?          (if instance "self" "nil")
                         (= 1 (count vals)) (first vals)
                         :else              (str "[" (str/join " " vals) "]"))
-            slots     (concat (map (fn [a] [(out-sym a) (str "(ffi/alloc " (:ffi (:inner a)) ")")]) outs)
+            slots     (concat (map (fn [a] [(out-sym a) (str "(ffi/alloc "
+                                                                    (if (= :string (get-in a [:inner :marshal]))
+                                                                      :pointer
+                                                                      (:ffi (:inner a)))
+                                                                    ")")])
+                                   outs)
                               (when err? [["err" "(ffi/alloc :pointer)"]]))
             body
             (cond
@@ -632,16 +661,45 @@
                         (concat [(str "(let [" (str/join (str "\n        ") bindings) "]")]
                                 (indent 2 (concat (butlast inner) [(str (last inner) ")")])))
                         inner)
+            ;; optional parameters: by name, in a trailing options map
+            opts      (for [[p v what] (get param-defaults (:c-name callable))]
+                        {:sym (local-name p) :key (str ":" (local-name p)) :val v :what what})
+            osyms     (set (map :sym opts))
+            _         (doseq [o opts :when (not (some #{(:sym o)} params))]
+                        (throw (ex-info (str "param-defaults: no parameter " (:sym o) " in " (:c-name callable)) {})))
+            _         (when (and (seq opts) (some #{"opts"} params))
+                        (throw (ex-info (str "param-defaults: " (:c-name callable) " has a parameter named opts") {})))
+            req       (remove osyms params)
+            okeys     (str/join " " (map :key opts))
+            doc       (cond-> (doc-string callable sig)
+                        (seq opts)
+                        (str "\n\n  opts, a map, optional:\n"
+                             (str/join "\n" (map #(str "    " (:key %) "  default " (:what %) " (" (:val %) ")") opts))))
             defn-src
-            (join-lines
-             (concat
-              [(str "(defn " clj-name)
-               (str "  \"" (doc-string callable sig) "\"")
-               (str "  [" (str/join " " params) "]")]
-              (indent 2 inner)
-              [")"]))
-            ;; closing paren goes on the last body line
-            defn-src  (str/replace defn-src #"\n\)$" ")")
+            (if (seq opts)
+              (join-lines
+               (concat
+                [(str "(defn " clj-name)
+                 (str "  \"" doc "\"")
+                 (str "  ([" (str/join " " req) "]")
+                 (str "   (" clj-name (apply str (map #(str " " %) req)) " nil))")
+                 (str "  ([" (str/join " " (concat req ["opts"])) "]")
+                 (str "   (when-not (or (nil? opts) (and (map? opts) (every? #{" okeys "} (keys opts))))")
+                 (str "     (gi/bad-argument! \"" fq "\" \"opts\" :options \"" okeys "\" opts))")
+                 (str "   (let [" (str/join "\n         "
+                                           (map #(str (:sym %) " (get opts " (:key %) " " (:val %) ")") opts))
+                      "]")]
+                (indent 5 (concat (butlast inner) [(str (last inner) ")))")]))))
+              (str/replace
+               (join-lines
+                (concat
+                 [(str "(defn " clj-name)
+                  (str "  \"" doc "\"")
+                  (str "  [" (str/join " " params) "]")]
+                 (indent 2 inner)
+                 [")"]))
+               ;; closing paren goes on the last body line
+               #"\n\)$" ")"))
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
                            (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)

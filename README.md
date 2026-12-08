@@ -88,9 +88,9 @@ jolt run -m support                                     # rewrite SUPPORT.md, th
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
-xvfb-run -a jolt run -m it.gtk-smoke        # 138 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 141 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
-xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (25 checks)
+xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -220,15 +220,18 @@ box, a timeout until it returns false or is removed.
 ```
 
 Functions of no type are grouped by the C header that declares them,
-`glib.functions.main` for gmain.h. Each type's namespace has `gtype`, for
+`glib.functions.main` for gmain.h. Where GLib's own shorter form leaves
+out the priority, it is optional, given by name in a trailing map; the
+docstring lists the options and their defaults. Each type's namespace has `gtype`, for
 functions that take one:
 
 ```clojure
 (require '[glib.functions.main :as main])
 
-(main/timeout-add 0 500 (fn [] (println "tick") true))       ; every 500 ms while true
-(main/idle-add 0 (fn [] (println "idle") false))             ; once
-(list-store/make (string-object/gtype))                      ; a store of StringObjects
+(main/timeout-add 500 (fn [] (println "tick") true))  ; every 500 ms while true
+(main/idle-add (fn [] (println "idle") false))        ; once, when idle
+(main/timeout-add 500 f {:priority 100})              ; optional arguments by name
+(list-store/make (string-object/gtype))               ; a store of StringObjects
 ```
 
 A callback that throws reports through `gi.callback/on-error` and C gets a

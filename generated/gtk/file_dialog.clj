@@ -26,10 +26,13 @@
 (ffi/defcfn ^:private c-gtk-file-dialog-open-multiple "gtk_file_dialog_open_multiple" [:pointer :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-file-dialog-open-multiple-finish "gtk_file_dialog_open_multiple_finish" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-open-multiple-text-files "gtk_file_dialog_open_multiple_text_files" [:pointer :pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-file-dialog-open-multiple-text-files-finish "gtk_file_dialog_open_multiple_text_files_finish" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-open-text-file "gtk_file_dialog_open_text_file" [:pointer :pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-file-dialog-open-text-file-finish "gtk_file_dialog_open_text_file_finish" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-save "gtk_file_dialog_save" [:pointer :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-file-dialog-save-finish "gtk_file_dialog_save_finish" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-save-text-file "gtk_file_dialog_save_text_file" [:pointer :pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-file-dialog-save-text-file-finish "gtk_file_dialog_save_text_file_finish" [:pointer :pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-select-folder "gtk_file_dialog_select_folder" [:pointer :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-file-dialog-select-folder-finish "gtk_file_dialog_select_folder_finish" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-select-multiple-folders "gtk_file_dialog_select_multiple_folders" [:pointer :pointer :pointer :pointer :pointer] :void)
@@ -246,6 +249,27 @@
     (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
     self))
 
+(defn open-multiple-text-files-finish
+  "gtk_file_dialog_open_multiple_text_files_finish
+
+  (self, result: Gio.AsyncResult, encoding: utf8) -> Gio.ListModel"
+  [self result]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+        result-ptr (obj/checked-ptr result tc-g-async-result)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "self" :type "Gtk.FileDialog" self))
+    (when (nil? result-ptr)
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "result" :type "Gio.AsyncResult" result))
+    (let [encoding-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-gtk-file-dialog-open-multiple-text-files-finish self-ptr result-ptr encoding-out err)]
+          (gi/check-error! err)
+          [(own/adopt ret) (gi/peek-string (ffi/read encoding-out :pointer))])
+        (finally
+          (ffi/free encoding-out)
+          (ffi/free err))))))
+
 (defn open-text-file!
   "gtk_file_dialog_open_text_file
 
@@ -264,6 +288,27 @@
       (gi/bad-argument! "gtk.file-dialog/open-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
     (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
     self))
+
+(defn open-text-file-finish
+  "gtk_file_dialog_open_text_file_finish
+
+  (self, result: Gio.AsyncResult, encoding: utf8) -> Gio.File"
+  [self result]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+        result-ptr (obj/checked-ptr result tc-g-async-result)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "self" :type "Gtk.FileDialog" self))
+    (when (nil? result-ptr)
+      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "result" :type "Gio.AsyncResult" result))
+    (let [encoding-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-gtk-file-dialog-open-text-file-finish self-ptr result-ptr encoding-out err)]
+          (gi/check-error! err)
+          [(own/adopt ret) (gi/peek-string (ffi/read encoding-out :pointer))])
+        (finally
+          (ffi/free encoding-out)
+          (ffi/free err))))))
 
 (defn save!
   "gtk_file_dialog_save
@@ -321,6 +366,29 @@
       (gi/bad-argument! "gtk.file-dialog/save-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
     (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
     self))
+
+(defn save-text-file-finish
+  "gtk_file_dialog_save_text_file_finish
+
+  (self, result: Gio.AsyncResult, encoding: utf8, line_ending: utf8) -> Gio.File"
+  [self result]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+        result-ptr (obj/checked-ptr result tc-g-async-result)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "self" :type "Gtk.FileDialog" self))
+    (when (nil? result-ptr)
+      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "result" :type "Gio.AsyncResult" result))
+    (let [encoding-out (ffi/alloc :pointer)
+          line-ending-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-gtk-file-dialog-save-text-file-finish self-ptr result-ptr encoding-out line-ending-out err)]
+          (gi/check-error! err)
+          [(own/adopt ret) (gi/peek-string (ffi/read encoding-out :pointer)) (gi/peek-string (ffi/read line-ending-out :pointer))])
+        (finally
+          (ffi/free encoding-out)
+          (ffi/free line-ending-out)
+          (ffi/free err))))))
 
 (defn select-folder!
   "gtk_file_dialog_select_folder
@@ -504,7 +572,3 @@
     (c-gtk-file-dialog-set-title self-ptr title)
     self))
 
-;; Skipped (not generated yet):
-;;   gtk_file_dialog_open_multiple_text_files_finish -- out parameter not supported: encoding
-;;   gtk_file_dialog_open_text_file_finish -- out parameter not supported: encoding
-;;   gtk_file_dialog_save_text_file_finish -- out parameter not supported: encoding

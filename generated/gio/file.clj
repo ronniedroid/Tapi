@@ -13,6 +13,7 @@
             [gi.ownership :as own]
             [gio.enums]))
 
+(ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-attribute-info-list-get-type "g_file_attribute_info_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-get-type "g_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-append-to "g_file_append_to" [:pointer :uint :pointer :pointer] :pointer)
@@ -56,7 +57,9 @@
 (ffi/defcfn ^:private c-g-file-has-uri-scheme "g_file_has_uri_scheme" [:pointer :string] :int)
 (ffi/defcfn ^:private c-g-file-hash "g_file_hash" [:pointer] :uint)
 (ffi/defcfn ^:private c-g-file-is-native "g_file_is_native" [:pointer] :int)
+(ffi/defcfn ^:private c-g-file-load-bytes "g_file_load_bytes" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-load-bytes-async "g_file_load_bytes_async" [:pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-file-load-bytes-finish "g_file_load_bytes_finish" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-load-contents-async "g_file_load_contents_async" [:pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-make-directory "g_file_make_directory" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-make-directory-async "g_file_make_directory_async" [:pointer :int :pointer :pointer :pointer] :void)
@@ -102,6 +105,7 @@
 (ffi/defcfn ^:private c-g-file-replace "g_file_replace" [:pointer :pointer :int :uint :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-replace-async "g_file_replace_async" [:pointer :pointer :int :uint :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-replace-contents-bytes-async "g_file_replace_contents_bytes_async" [:pointer :pointer :pointer :int :uint :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-file-replace-contents-finish "g_file_replace_contents_finish" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-replace-finish "g_file_replace_finish" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-replace-readwrite "g_file_replace_readwrite" [:pointer :pointer :int :uint :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-replace-readwrite-async "g_file_replace_readwrite_async" [:pointer :pointer :int :uint :int :pointer :pointer :pointer] :void)
@@ -844,6 +848,27 @@
       (gi/bad-argument! "gio.file/is-native?" "self" :type "Gio.File" self))
     (gi/gboolean->bool (c-g-file-is-native self-ptr))))
 
+(defn load-bytes
+  "g_file_load_bytes
+
+  (self, cancellable: Cancellable, etag_out: utf8) -> GLib.Bytes"
+  [self cancellable]
+  (let [self-ptr (obj/checked-ptr self tc-g-file)
+        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.file/load-bytes" "self" :type "Gio.File" self))
+    (when (and (some? cancellable) (nil? cancellable-ptr))
+      (gi/bad-argument! "gio.file/load-bytes" "cancellable" :type "Gio.Cancellable" cancellable))
+    (let [etag-out-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-g-file-load-bytes self-ptr (gi/->ptr cancellable-ptr) etag-out-out err)]
+          (gi/check-error! err)
+          [(boxed/adopt (c-g-bytes-get-type) ret) (gi/take-string (ffi/read etag-out-out :pointer))])
+        (finally
+          (ffi/free etag-out-out)
+          (ffi/free err))))))
+
 (defn load-bytes-async!
   "g_file_load_bytes_async
 
@@ -859,6 +884,27 @@
       (gi/bad-argument! "gio.file/load-bytes-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
     (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-load-bytes-async self-ptr (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
     self))
+
+(defn load-bytes-finish
+  "g_file_load_bytes_finish
+
+  (self, result: AsyncResult, etag_out: utf8) -> GLib.Bytes"
+  [self result]
+  (let [self-ptr (obj/checked-ptr self tc-g-file)
+        result-ptr (obj/checked-ptr result tc-g-async-result)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.file/load-bytes-finish" "self" :type "Gio.File" self))
+    (when (nil? result-ptr)
+      (gi/bad-argument! "gio.file/load-bytes-finish" "result" :type "Gio.AsyncResult" result))
+    (let [etag-out-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-g-file-load-bytes-finish self-ptr result-ptr etag-out-out err)]
+          (gi/check-error! err)
+          [(boxed/adopt (c-g-bytes-get-type) ret) (gi/take-string (ffi/read etag-out-out :pointer))])
+        (finally
+          (ffi/free etag-out-out)
+          (ffi/free err))))))
 
 (defn load-contents-async!
   "g_file_load_contents_async
@@ -1718,6 +1764,27 @@
     (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-contents-bytes-async self-ptr (boxed/ptr contents) etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
     self))
 
+(defn replace-contents-finish
+  "g_file_replace_contents_finish
+
+  (self, res: AsyncResult, new_etag: utf8) -> gboolean"
+  [self res]
+  (let [self-ptr (obj/checked-ptr self tc-g-file)
+        res-ptr (obj/checked-ptr res tc-g-async-result)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.file/replace-contents-finish" "self" :type "Gio.File" self))
+    (when (nil? res-ptr)
+      (gi/bad-argument! "gio.file/replace-contents-finish" "res" :type "Gio.AsyncResult" res))
+    (let [new-etag-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (c-g-file-replace-contents-finish self-ptr res-ptr new-etag-out err)]
+          (gi/check-error! err)
+          [(gi/gboolean->bool ret) (gi/take-string (ffi/read new-etag-out :pointer))])
+        (finally
+          (ffi/free new-etag-out)
+          (ffi/free err))))))
+
 (defn replace-finish
   "g_file_replace_finish
 
@@ -2414,11 +2481,8 @@
   (own/adopt (c-g-file-parse-name parse-name)))
 
 ;; Skipped (not generated yet):
-;;   g_file_load_bytes -- out parameter not supported: etag_out
-;;   g_file_load_bytes_finish -- out parameter not supported: etag_out
 ;;   g_file_load_contents -- out parameter not supported: contents
 ;;   g_file_load_contents_finish -- out parameter not supported: contents
 ;;   g_file_load_partial_contents_finish -- out parameter not supported: contents
 ;;   g_file_replace_contents -- marshalling not implemented: array
 ;;   g_file_replace_contents_async -- marshalling not implemented: array
-;;   g_file_replace_contents_finish -- out parameter not supported: new_etag

@@ -17,7 +17,9 @@
             [adw.toast-overlay :as toast-overlay]
             [adw.toolbar-view :as toolbar-view]
             [gdk.rgba :as rgba]
+            [gio.action :as action]
             [gio.application :as gio-app]
+            [gio.file :as file]
             [gio.application-command-line]
             [gio.simple-action]
             [gobject.binding :as binding]
@@ -534,6 +536,21 @@
   (check "a toast's button-clicked reaches its handler with the toast's handle"
          (= "Message sent" (:clicked @seen)) @seen)
   (check "dismiss! fires dismissed once" (= 1 (:dismissed @seen)) @seen))
+
+;; Out parameters holding strings: C writes a char* we read back, freeing
+;; it when it is ours (transfer=full)
+(let [path (str "/tmp/clj-gi-smoke-" (System/currentTimeMillis) ".txt")]
+  (spit path "hello")
+  (try
+    (let [[bytes etag] (file/load-bytes (file/new-for-path path) nil)]
+      (check "load-bytes answers the contents and an etag string (transfer=full out)"
+             (boolean (and (some? bytes) (string? etag) (seq etag))) [bytes etag]))
+    (finally (.delete (java.io.File. path)))))
+(let [[ok? nm] (action/parse-detailed-name "app.quit")]
+  (check "parse-detailed-name answers the action name through an out parameter"
+         (and ok? (= "app.quit" nm)) [ok? nm]))
+(let [e (try (action/parse-detailed-name "app..quit(") nil (catch Exception e e))]
+  (check "a GError still throws when there are string outs" (some? e) e))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

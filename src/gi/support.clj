@@ -212,7 +212,6 @@
    ["string array"                   "After that: arrays"]
    ["fixed-size array"               "After that: arrays"]
    ["out parameter holding array"    "After that: arrays"]
-   ["out parameter holding string"   "Next: callbacks (out parameters holding strings)"]
    ["signal argument: array"         "After that: arrays"]
    ["property: array"                "After that: arrays"]
    ["type unknown"                   "Next: unions and generated structs (for unions such as GLib.Mutex)"]])

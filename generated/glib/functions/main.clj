@@ -50,15 +50,23 @@
 (defn child-watch-add
   "g_child_watch_add_full
 
-  (priority: gint, pid: Pid, function: ChildWatchFunc, data: gpointer, notify: DestroyNotify) -> guint"
-  [priority pid function]
-  (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
-    (gi/bad-argument! "glib.functions.main/child-watch-add" "priority" :integer "gint" priority -2147483648 2147483647))
-  (when-not (and (integer? pid) (<= -2147483648 pid 2147483647))
-    (gi/bad-argument! "glib.functions.main/child-watch-add" "pid" :integer "Pid" pid -2147483648 2147483647))
-  (when-not (fn? function)
-    (gi/bad-argument! "glib.functions.main/child-watch-add" "function" :function "ChildWatchFunc" function))
-  (callback/with-callback cb-g-lib-child-watch-func :notified function nil (fn [function-id] (c-g-child-watch-add-full priority pid (callback/pointer cb-g-lib-child-watch-func function) function-id (callback/destroy function)))))
+  (priority: gint, pid: Pid, function: ChildWatchFunc, data: gpointer, notify: DestroyNotify) -> guint
+
+  opts, a map, optional:
+    :priority  default G_PRIORITY_DEFAULT (0)"
+  ([pid function]
+   (child-watch-add pid function nil))
+  ([pid function opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:priority} (keys opts))))
+     (gi/bad-argument! "glib.functions.main/child-watch-add" "opts" :options ":priority" opts))
+   (let [priority (get opts :priority 0)]
+     (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
+       (gi/bad-argument! "glib.functions.main/child-watch-add" "priority" :integer "gint" priority -2147483648 2147483647))
+     (when-not (and (integer? pid) (<= -2147483648 pid 2147483647))
+       (gi/bad-argument! "glib.functions.main/child-watch-add" "pid" :integer "Pid" pid -2147483648 2147483647))
+     (when-not (fn? function)
+       (gi/bad-argument! "glib.functions.main/child-watch-add" "function" :function "ChildWatchFunc" function))
+     (callback/with-callback cb-g-lib-child-watch-func :notified function nil (fn [function-id] (c-g-child-watch-add-full priority pid (callback/pointer cb-g-lib-child-watch-func function) function-id (callback/destroy function)))))))
 
 (defn child-watch-source-new
   "g_child_watch_source_new
@@ -93,13 +101,21 @@
 (defn idle-add
   "g_idle_add_full
 
-  (priority: gint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint"
-  [priority function]
-  (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
-    (gi/bad-argument! "glib.functions.main/idle-add" "priority" :integer "gint" priority -2147483648 2147483647))
-  (when-not (fn? function)
-    (gi/bad-argument! "glib.functions.main/idle-add" "function" :function "SourceFunc" function))
-  (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-idle-add-full priority (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))
+  (priority: gint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint
+
+  opts, a map, optional:
+    :priority  default G_PRIORITY_DEFAULT_IDLE (200)"
+  ([function]
+   (idle-add function nil))
+  ([function opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:priority} (keys opts))))
+     (gi/bad-argument! "glib.functions.main/idle-add" "opts" :options ":priority" opts))
+   (let [priority (get opts :priority 200)]
+     (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
+       (gi/bad-argument! "glib.functions.main/idle-add" "priority" :integer "gint" priority -2147483648 2147483647))
+     (when-not (fn? function)
+       (gi/bad-argument! "glib.functions.main/idle-add" "function" :function "SourceFunc" function))
+     (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-idle-add-full priority (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))))
 
 (defn idle-remove-by-data
   "g_idle_remove_by_data
@@ -190,28 +206,44 @@
 (defn timeout-add
   "g_timeout_add_full
 
-  (priority: gint, interval: guint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint"
-  [priority interval function]
-  (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
-    (gi/bad-argument! "glib.functions.main/timeout-add" "priority" :integer "gint" priority -2147483648 2147483647))
-  (when-not (and (integer? interval) (<= 0 interval 4294967295))
-    (gi/bad-argument! "glib.functions.main/timeout-add" "interval" :integer "guint" interval 0 4294967295))
-  (when-not (fn? function)
-    (gi/bad-argument! "glib.functions.main/timeout-add" "function" :function "SourceFunc" function))
-  (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-timeout-add-full priority interval (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))
+  (priority: gint, interval: guint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint
+
+  opts, a map, optional:
+    :priority  default G_PRIORITY_DEFAULT (0)"
+  ([interval function]
+   (timeout-add interval function nil))
+  ([interval function opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:priority} (keys opts))))
+     (gi/bad-argument! "glib.functions.main/timeout-add" "opts" :options ":priority" opts))
+   (let [priority (get opts :priority 0)]
+     (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
+       (gi/bad-argument! "glib.functions.main/timeout-add" "priority" :integer "gint" priority -2147483648 2147483647))
+     (when-not (and (integer? interval) (<= 0 interval 4294967295))
+       (gi/bad-argument! "glib.functions.main/timeout-add" "interval" :integer "guint" interval 0 4294967295))
+     (when-not (fn? function)
+       (gi/bad-argument! "glib.functions.main/timeout-add" "function" :function "SourceFunc" function))
+     (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-timeout-add-full priority interval (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))))
 
 (defn timeout-add-seconds
   "g_timeout_add_seconds_full
 
-  (priority: gint, interval: guint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint"
-  [priority interval function]
-  (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
-    (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "priority" :integer "gint" priority -2147483648 2147483647))
-  (when-not (and (integer? interval) (<= 0 interval 4294967295))
-    (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "interval" :integer "guint" interval 0 4294967295))
-  (when-not (fn? function)
-    (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "function" :function "SourceFunc" function))
-  (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-timeout-add-seconds-full priority interval (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))
+  (priority: gint, interval: guint, function: SourceFunc, data: gpointer, notify: DestroyNotify) -> guint
+
+  opts, a map, optional:
+    :priority  default G_PRIORITY_DEFAULT (0)"
+  ([interval function]
+   (timeout-add-seconds interval function nil))
+  ([interval function opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:priority} (keys opts))))
+     (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "opts" :options ":priority" opts))
+   (let [priority (get opts :priority 0)]
+     (when-not (and (integer? priority) (<= -2147483648 priority 2147483647))
+       (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "priority" :integer "gint" priority -2147483648 2147483647))
+     (when-not (and (integer? interval) (<= 0 interval 4294967295))
+       (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "interval" :integer "guint" interval 0 4294967295))
+     (when-not (fn? function)
+       (gi/bad-argument! "glib.functions.main/timeout-add-seconds" "function" :function "SourceFunc" function))
+     (callback/with-callback cb-g-lib-source-func :notified function nil (fn [function-id] (c-g-timeout-add-seconds-full priority interval (callback/pointer cb-g-lib-source-func function) function-id (callback/destroy function)))))))
 
 (defn timeout-source-new
   "g_timeout_source_new

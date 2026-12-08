@@ -21,14 +21,14 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2869 / 2986 (96.1%) | 84 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 29 / 316 |
-| Gdk-4.0 | 506 / 560 (90.4%) | 32 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
+| Gtk-4.0 | 2877 / 2986 (96.3%) | 76 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 29 / 316 |
+| Gdk-4.0 | 508 / 560 (90.7%) | 30 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
 | Gsk-4.0 | 258 / 311 (83.0%) | 26 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1570 / 1727 (90.9%) | 129 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |
+| Gio-2.0 | 1583 / 1727 (91.7%) | 116 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |
 | GObject-2.0 | 293 / 333 (88.0%) | 17 | 10 | 13 | 97.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1282 / 1523 (84.2%) | 197 | 14 | 30 | 99.1% | - | - | 0 / 35 |
+| GLib-2.0 | 1305 / 1523 (85.7%) | 174 | 14 | 30 | 99.1% | - | - | 0 / 35 |
 | Adw-1 | 1091 / 1105 (98.7%) | 12 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 443 / 446 (99.3%) | 7 / 94 |
-| Pango-1.0 | 371 / 446 (83.2%) | 53 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
+| Pango-1.0 | 374 / 446 (83.9%) | 50 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
 
 ## What keeps the rest out
 
@@ -41,7 +41,6 @@ columns count items (callables, signals and properties together).
 | array of numbers or pointers | understood | 130 | 4 | 4 | 5 | 36 | 5 | 71 | 4 | 1 |  | After that: arrays |
 | caller-allocated out parameter | understood | 103 | 37 | 6 | 15 | 12 | 2 | 4 | 6 | 21 |  | Next: unions and generated structs |
 | GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: GLib containers |
-| out parameter holding string | understood | 49 | 8 | 2 |  | 13 |  | 23 |  | 3 |  | Next: callbacks (out parameters holding strings) |
 | GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: GLib containers |
 | callback without user_data | understood | 36 | 3 | 4 |  | 9 | 1 | 17 |  | 2 |  | Next: callbacks with user_data and destroy notify |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |

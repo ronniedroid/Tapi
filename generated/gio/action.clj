@@ -21,6 +21,7 @@
 (ffi/defcfn ^:private c-g-action-get-state-hint "g_action_get_state_hint" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-action-get-state-type "g_action_get_state_type" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-action-name-is-valid "g_action_name_is_valid" [:string] :int)
+(ffi/defcfn ^:private c-g-action-parse-detailed-name "g_action_parse_detailed_name" [:string :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-action-print-detailed-name "g_action_print_detailed_name" [:string :pointer] :pointer)
 
 (def ^:private tc-g-action (obj/type-check :GAction "Gio.Action"))
@@ -124,6 +125,25 @@
     (gi/bad-argument! "gio.action/name-is-valid" "action-name" :string "utf8" action-name))
   (gi/gboolean->bool (c-g-action-name-is-valid action-name)))
 
+(defn parse-detailed-name
+  "g_action_parse_detailed_name
+
+  (detailed_name: utf8, action_name: utf8, target_value: GLib.Variant) -> gboolean"
+  [detailed-name]
+  (when-not (string? detailed-name)
+    (gi/bad-argument! "gio.action/parse-detailed-name" "detailed-name" :string "utf8" detailed-name))
+  (let [action-name-out (ffi/alloc :pointer)
+        target-value-out (ffi/alloc :pointer)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-action-parse-detailed-name detailed-name action-name-out target-value-out err)]
+        (gi/check-error! err)
+        [(gi/gboolean->bool ret) (gi/take-string (ffi/read action-name-out :pointer)) (gi/ptr->obj (ffi/read target-value-out :pointer))])
+      (finally
+        (ffi/free action-name-out)
+        (ffi/free target-value-out)
+        (ffi/free err)))))
+
 (defn print-detailed-name
   "g_action_print_detailed_name
 
@@ -133,5 +153,3 @@
     (gi/bad-argument! "gio.action/print-detailed-name" "action-name" :string "utf8" action-name))
   (gi/take-string (c-g-action-print-detailed-name action-name (gi/->ptr (boxed/ptr target-value)))))
 
-;; Skipped (not generated yet):
-;;   g_action_parse_detailed_name -- out parameter not supported: action_name

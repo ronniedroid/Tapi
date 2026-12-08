@@ -192,6 +192,14 @@
           <parameter name=\"color\" transfer-ownership=\"full\"><type name=\"Color\" c:type=\"DemoColor*\"/></parameter>
         </parameters>
       </method>
+      <method name=\"read_line\" c:identifier=\"demo_thing_read_line\" throws=\"1\">
+        <return-value><type name=\"gboolean\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"line\" direction=\"out\" caller-allocates=\"0\" transfer-ownership=\"full\"><type name=\"utf8\" c:type=\"char**\"/></parameter>
+          <parameter name=\"label\" direction=\"out\" caller-allocates=\"0\" transfer-ownership=\"none\" nullable=\"1\"><type name=\"utf8\" c:type=\"const char**\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"get_mode_out\" c:identifier=\"demo_thing_get_mode_out\">
         <return-value><type name=\"none\"/></return-value>
         <parameters>
@@ -607,3 +615,21 @@
       (is (str/includes? main "(callback/with-callback cb-demo-item-func :notified func nil (fn [func-id] (c-demo-run-later delay (callback/pointer cb-demo-item-func func) func-id (callback/destroy func))))")))
     (is (seq (read-all main))))
   (is (thrown? Exception (gen/functions-source g reg "nope" {}))))
+
+(deftest parameter-defaults
+  (with-redefs-fn {#'gen/param-defaults {"demo_run_later" [["delay" "0" "DEMO_NOW"]]}}
+    (fn []
+      (let [main (gen/functions-source g reg "main" {})]
+        (testing "a listed parameter leaves the positional ones for a trailing options map"
+          (is (str/includes? main "  opts, a map, optional:\n    :delay  default DEMO_NOW (0)\""))
+          (is (str/includes? main "  ([func]\n   (run-later func nil))\n  ([func opts]\n"))
+          (is (str/includes? main "   (when-not (or (nil? opts) (and (map? opts) (every? #{:delay} (keys opts))))\n     (gi/bad-argument! \"demo.functions.main/run-later\" \"opts\" :options \":delay\" opts))\n   (let [delay (get opts :delay 0)]\n"))
+          (is (str/includes? main "(c-demo-run-later delay "))
+          (is (seq (read-all main))))))))
+
+(deftest string-out-parameters
+  (testing "a pointer-sized slot, read as a char*; a transfer=full string is freed, a none one only copied"
+    (is (has? "(let [line-out (ffi/alloc :pointer)\n"))
+    (is (has? "label-out (ffi/alloc :pointer)\n"))
+    (is (has? "[(gi/gboolean->bool ret) (gi/take-string (ffi/read line-out :pointer)) (gi/peek-string (ffi/read label-out :pointer))]"))
+    (is (has? "(ffi/defcfn ^:private c-demo-thing-read-line \"demo_thing_read_line\" [:pointer :pointer :pointer :pointer] :int)"))))

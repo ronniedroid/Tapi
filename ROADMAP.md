@@ -1,9 +1,9 @@
 # clj-gi roadmap
 
 Status as of free functions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (81 tests, 687 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
-(41 checks) and `it.gtk-callbacks` (25 checks); prefix `xvfb-run -a` when there is no display.
+has tests; run them with `jolt run -m runner` (83 tests, 696 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (141 checks), `it.gtk-leaks`
+(41 checks) and `it.gtk-callbacks` (26 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -106,6 +106,25 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
   `g_object_bind_property_with_closures` `gobject/bind-property-full`,
   `gtk_widget_activate_action_variant` `widget/activate-action`, and
   `g_file_copy_async_with_closures` `file/copy-async!`.
+- Optional arguments by name, in a trailing options map: where GLib's
+  shorter C function leaves out the priority (`g_timeout_add` for
+  `g_timeout_add_full`), so does the generated one, `(main/timeout-add 500
+  f)`, and `(main/timeout-add 500 f {:priority 100})` gives it. The default
+  is the one the shorter C function passes: `idle-add` uses
+  G_PRIORITY_DEFAULT_IDLE (200), as g_idle_add. Required arguments by
+  position, optional ones by name; an unknown key or a non-map throws
+  `:gi/bad-argument`. GIR records no defaults, so they are a hand-written
+  table in gi.gen (`param-defaults`, five entries); the code is generated.
+  The same convention fits Gio's ~64 async functions with an
+  `io_priority` in the middle of their arguments (`{:io-priority ..}`),
+  and an often-nil `cancellable`; not done yet.
+- Out parameters holding strings: C writes a `char*` into a zeroed slot;
+  a `transfer=full` string is read and freed (`gi/take-string`), a `none`
+  one copied (`gi/peek-string`), and one C did not write is nil. 49 items:
+  `gio.file/load-bytes` answers `[bytes etag]`, `gtk.file-dialog`'s
+  text-file `_finish` functions the encoding, `gio.action/parse-detailed-name`
+  the action name. SUPPORT.md: GLib 84.2% -> 85.7%, Gio 90.9% -> 91.7%,
+  Gtk 96.1% -> 96.3%. Checked with real Gio in it.gtk-smoke (141 checks).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -362,9 +381,8 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **Callbacks, the rest.** The common case, free functions and `gtype`
-   are done (see Done). Next, **out parameters holding strings** (49
-   items), since many `_finish` functions return one. Then, in
+1. **Callbacks, the rest.** The common case, free functions, `gtype` and
+   out parameters holding strings are done (see Done). Left, in
    SUPPORT.md's callback rows: several callbacks in one call (11;
    `g_file_copy_async` and `g_bus_own_name` are covered by the versions
    that shadow them, which take GClosures), callbacks a function passes no

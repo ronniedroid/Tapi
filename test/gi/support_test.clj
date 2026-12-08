@@ -110,8 +110,8 @@
            ((juxt :status :construct) (item :callable "demo_thing_list_children"))))
     (is (= [:understood "caller-allocated out parameter"]
            ((juxt :status :construct) (item :callable "demo_thing_get_bounds"))))
-    (is (= [:understood "out parameter holding string"]
-           ((juxt :status :construct) (item :callable "demo_thing_get_name_out"))))
+    (is (= :implemented (:status (item :callable "demo_thing_get_name_out")))
+        "an out parameter holding a string is generated")
     (is (= [:unsupported "struct by value" "Demo.Rect"]
            ((juxt :status :construct :example) (item :callable "demo_thing_move_to")))))
   (testing "deprecated callables are not counted, as the generator skips them"
@@ -145,7 +145,7 @@
 (deftest markdown-tables
   (let [md (support/markdown [report] ["header line"])]
     (testing "one row per namespace, with implemented / total"
-      (is (str/includes? md "| Demo-1.0 | 2 / 7 (28.6%) | 4 | 1 | 0 | 85.7% |"))
+      (is (str/includes? md "| Demo-1.0 | 3 / 7 (42.9%) | 3 | 1 | 0 | 85.7% |"))
       (is (str/includes? md "| 1 / 2 (50.0%) | 1 / 3 (33.3%) | 1 / 1 |")))
     (testing "one row per construct, with where it is on the roadmap"
       (is (str/includes? md "| callback type without user_data | understood | 1 | 1 |  | Next: callbacks"))
