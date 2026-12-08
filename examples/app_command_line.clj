@@ -45,6 +45,10 @@
     ;; Answer a remote caller now. GLib replies when the command line object
     ;; is finalized, and our handle keeps it alive until it is collected, so
     ;; without done! the second process would wait for a garbage collection.
+    ;; This is what GLib asks of garbage-collected languages: done! "is
+    ;; automatically called when the object is disposed — so you can omit
+    ;; the call in non-garbage collected languages". See the README,
+    ;; "Objects that do something when finalized".
     (doto cl
       (cmdline/set-exit-status! status)
       (cmdline/done!))

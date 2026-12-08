@@ -63,7 +63,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 xvfb-run -a jolt run -m it.gtk-smoke        # 127 checks against real GTK
-xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (31 checks)
+xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 ```
 
 ```clojure
@@ -188,7 +188,7 @@ before any namespace is required (no `load-library!` calls anywhere). Each
 generated file says which library it needs in its header comment, and
 `jolt run -m generate` prints the list.
 
-## Ownership in one paragraph
+## Ownership
 
 Generated functions return GObjects as handles (`gi.object/GIObject`), one
 canonical handle per object, so `identical?` works. They accept a handle or a
@@ -201,9 +201,48 @@ its canonical `GIObject`. While C owns the object too (a parent container, say)
 the handle is held strongly, so its signal handlers keep working. When Clojure
 is the only owner, the handle and any closure that captures it are ordinary
 garbage and the object is freed with them. This is what PyGObject and gjs do.
-Known limitation: a descendant's handler that captures an *ancestor's* handle
-forms a cycle through C that the collector cannot see; `g_object_run_dispose`
-on the ancestor breaks it (see `test/it/gtk_leaks.clj`).
+
+A widget's handle is held by its parent's handle, not globally, so the
+handles mirror the widget tree. This lets a handler capture any widget,
+including an ancestor. Usually that is a close button capturing its window:
+
+```clojure
+(button/connect-clicked! close (fn [_] (window/close! w)))
+```
+
+The cycle window -> button -> handler -> window runs through C, where the
+collector cannot see it. Because the tree is mirrored, the whole tree becomes
+garbage once GTK lets go of the window (it is closed or destroyed). The same
+happens to a list row whose delete button captures the row, once the row is
+removed. Nothing has to be disconnected or disposed by hand
+(`test/it/gtk_leaks.clj` checks these cases). The one edge case: a widget
+that some other C owner keeps alive after its whole tree is gone loses its
+signal handlers, unless your code still holds its handle.
+
+### Objects that do something when finalized
+
+A handle keeps its object alive until the collector reclaims the handle, so
+an object is finalized when the next collection gets to it, not when the
+code is done with it. Usually this only delays freeing memory. A few objects do
+visible work on finalization, though, and for each of these GLib has an
+explicit method for garbage-collected languages. Call it when you are done
+with the object; do not wait for the handle to be collected:
+
+| Object | Finalization does | Call |
+|---|---|---|
+| `Gio.ApplicationCommandLine` | answers a remote caller (the second process exits) | `gio.application-command-line/done!` |
+| streams, sockets, `GSubprocessLauncher`, ... | close file descriptors | their `close` function |
+
+GLib documents this on the method itself: `done` "is automatically called
+when the object is disposed — so you can omit the call in non-garbage
+collected languages". Closing a stream is the same as closing any Clojure
+resource. If the docs for a type say something happens when it is finalized
+or disposed, look for a method like these.
+
+clj-gi does not release handles passed to a signal handler when the handler
+returns. A closure can capture a handle without anything noticing (say,
+`(swap! state assoc :win w)`), and dropping its reference behind its back
+would leave a handle to a freed object. See `examples/app_command_line.clj`.
 
 ## License
 

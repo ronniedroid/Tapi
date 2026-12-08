@@ -7,9 +7,8 @@
   toggle reference becomes the only reference left (`last`) and when another
   reference appears again:
 
-      C owns the object too   the handle is strongly held (in `strong`), so it
-                              and its signal handlers live as long as the
-                              object does
+      C owns the object too   the handle is strongly held, so it and its
+                              signal handlers live as long as the object does
       only we own it          the handle is plain garbage once the program
                               stops using it, and so are the closures that
                               capture it; its arena cleanup then drops the
@@ -18,6 +17,28 @@
   A plain strong reference could not do this: a handler that captures its own
   handle would keep the object alive forever, because the closure registry is
   a GC root and the handle holds a reference to the object.
+
+  Where a strongly held handle is held matters. A widget with a parent is
+  held by its parent's handle (`gi.object/kids`); anything else C owns is
+  held globally (in `strong`). So the handles mirror the widget tree, rooted
+  at objects C owns without a parent, such as windows in GTK's toplevel
+  list. A widget's handle follows its parent through `notify::parent`.
+
+  This is what frees a widget tree whose handlers capture an ancestor. If a
+  button's handler captures its window, the cycle window -> button ->
+  handler -> window handle runs through C, where the collector cannot see
+  it. With a global root for every widget C owns, the button would be held
+  forever, and through the handler, the window too. Rooted through the tree,
+  once the window is destroyed (GTK drops its toplevel reference) nothing
+  outside the tree holds any of it, and the whole tree is ordinary garbage.
+  The same goes for a subtree removed from a live window.
+
+  The cost: a widget that some other C owner keeps alive after its ancestors
+  are freed loses its handlers, unless Clojure still holds its handle. Its
+  handle was rooted only through the freed tree.
+
+  GTK is found at run time (`gtk_widget_get_type`); without it every handle
+  C owns is held globally.
 
   How a handle is obtained depends on what C promised (GIR's
   transfer-ownership):
@@ -30,6 +51,16 @@
 
   Both answer the canonical handle for the object, which is the same handle
   every time while one exists.
+
+  An object is therefore finalized when its handle is collected, not when
+  the program is done with it. For the few objects whose finalization does
+  visible work, GLib provides an explicit method for garbage-collected
+  languages, and that is the one to call: `g_application_command_line_done`
+  (`gio.application-command-line/done!`) answers a remote caller, and
+  `close` functions release file descriptors, as with any Clojure resource. Handles are never released
+  behind the program's back (for example when a signal handler returns),
+  because a closure may still hold them. See the README, \"Objects that do
+  something when finalized\".
 
   Release runs when `ffi/drain-auto-arenas!` runs, on whichever thread does
   that, and GTK objects must be finalized on the main thread. The default
@@ -53,12 +84,27 @@
 (ffi/defcfn ^:private g-main-context-default "g_main_context_default" [] :pointer)
 (ffi/defcfn ^:private g-main-context-is-owner "g_main_context_is_owner" [:pointer] :int)
 (ffi/defcfn ^:private g-idle-add "g_idle_add" [:pointer :pointer] :uint)
+(ffi/defcfn ^:private g-type-check-instance-is-a "g_type_check_instance_is_a" [:pointer :ulong] :int)
+(ffi/defcfn ^:private g-signal-connect-data "g_signal_connect_data"
+  [:pointer :string :pointer :pointer :pointer :int] :ulong)
+(ffi/defcfn ^:private g-signal-handler-find "g_signal_handler_find"
+  [:pointer :int :uint :uint :pointer :pointer :pointer] :ulong)
+
+;; GTK is optional: found at run time, so this namespace works without it.
+(def ^:private call-get-type (ffi/pointer-fn [] :ulong))
+(def ^:private call-get-parent (ffi/pointer-fn [:pointer] :pointer))
+(defonce ^:private gtk
+  (delay (when-let [t (ffi/find-symbol "gtk_widget_get_type")]
+           {:widget-type (call-get-type t)
+            :get-parent  (ffi/find-symbol "gtk_widget_get_parent")})))
 
 ;; ---------------------------------------------------------------------------
 ;; State
 
 (defonce ^:private cache (atom {}))     ; ptr -> WeakReference<GIObject>: the canonical handle
-(defonce ^:private strong (atom {}))    ; ptr -> GIObject, while C holds other references
+(defonce ^:private held (atom {}))      ; ptr -> handle id, while C holds other references
+(defonce ^:private strong (atom {}))    ; ptr -> GIObject: held, and rooted here (no parent)
+(defonce ^:private holders (atom {}))   ; ptr -> parent ptr whose handle's kids root it
 (defonce ^:private pinned (atom #{}))   ; handles that are never collected
 (defonce ^:private toggles (atom {}))   ; ptr -> id of the handle whose toggle reference is installed
 (defonce ^:private next-id (atom 0))
@@ -67,6 +113,17 @@
   "The canonical handle for `p` if it has not been garbage collected."
   [p]
   (some-> (get @cache p) (.get)))
+
+(defn- unroot!
+  "Stops rooting handle `id` of `p`, globally or through its parent's handle."
+  [p id]
+  (swap! strong (fn [m]
+                  (let [h (get m p)]
+                    (if (and h (= id (obj/id h))) (dissoc m p) m))))
+  (let [[old _] (swap-vals! holders dissoc p)]
+    (when-let [q (get old p)]
+      (when-let [hq (live q)]
+        (swap! (obj/kids hq) dissoc id)))))
 
 (defn- forget!
   "Drops the cache and strong entries for `p` that belong to handle `id`. A
@@ -78,9 +135,8 @@
                    (if (and r (let [h (.get r)] (or (nil? h) (= id (obj/id h)))))
                      (dissoc m p)
                      m))))
-  (swap! strong (fn [m]
-                  (let [h (get m p)]
-                    (if (and h (= id (obj/id h))) (dissoc m p) m)))))
+  (swap! held (fn [m] (if (= id (get m p)) (dissoc m p) m)))
+  (unroot! p id))
 
 ;; ---------------------------------------------------------------------------
 ;; Toggle notifications
@@ -92,11 +148,14 @@
   (ffi/foreign-callable
    (fn [id p last?]
      (if (zero? last?)
+       ;; Root globally for now; a widget's notify::parent moves it under
+       ;; its parent's handle (see reroot!).
        (when-let [h (live p)]
          (when (= id (obj/id h))
+           (swap! held assoc p id)
            (swap! strong assoc p h)))
-       (swap! strong (fn [m] (let [h (get m p)]
-                               (if (and h (= id (obj/id h))) (dissoc m p) m)))))
+       (do (swap! held (fn [m] (if (= id (get m p)) (dissoc m p) m)))
+           (unroot! p id)))
      nil)
    [:pointer :pointer :int] :void :collect-safe))
 
@@ -173,6 +232,51 @@
       (g-object-remove-toggle-ref p toggle-notify id))))
 
 ;; ---------------------------------------------------------------------------
+;; Rooting widgets through their parents
+
+(declare acquire)
+
+(defn- widget-parent
+  "The parent of `p` if it is a GtkWidget that has one, else nil."
+  [p]
+  (when-let [{:keys [widget-type get-parent]} @gtk]
+    (when-not (zero? (g-type-check-instance-is-a p widget-type))
+      (let [q (call-get-parent get-parent p)]
+        (when-not (ffi/null? q) q)))))
+
+(defn- reroot!
+  "Roots `p`'s handle where it belongs, if C holds `p`: in its parent's
+  handle when `p` is a widget with a parent, otherwise globally."
+  [p]
+  (when-let [h (live p)]
+    (let [id (obj/id h)]
+      (when (= id (get @held p))
+        ;; `h` is a local here, so it stays reachable between the two steps
+        (unroot! p id)
+        (if-let [hq (some-> (widget-parent p) acquire)]
+          (do (swap! (obj/kids hq) assoc id h)
+              (swap! holders assoc p (obj/ptr hq)))
+          (swap! strong assoc p h))))))
+
+(defonce ^:private parent-notify
+  ;; notify::parent: void (*)(GObject *object, GParamSpec *pspec, gpointer data)
+  (ffi/foreign-callable
+   (fn [p _pspec _data]
+     (try (reroot! p) (catch Exception _ nil))
+     nil)
+   [:pointer :pointer :pointer] :void :collect-safe))
+
+(defn- watch-parent!
+  "For a GtkWidget: follows its parent from now on, and roots it now."
+  [p]
+  (when-let [{:keys [widget-type]} @gtk]
+    (when-not (zero? (g-type-check-instance-is-a p widget-type))
+      ;; once per object; GSignalMatchType FUNC is 1 << 3
+      (when (zero? (g-signal-handler-find p 8 0 0 0 parent-notify 0))
+        (g-signal-connect-data p "notify::parent" parent-notify 0 0 0))
+      (reroot! p))))
+
+;; ---------------------------------------------------------------------------
 ;; Handles
 
 (defn- install-handle!
@@ -187,16 +291,18 @@
     (release-toggle! p stale))
   (let [id    (swap! next-id inc)
         arena (ffi/auto-arena)
-        h     (obj/->GIObject p arena id (atom []))]
+        h     (obj/->GIObject p arena id (atom []) (atom {}))]
     (swap! cache assoc p (java.lang.ref.WeakReference. h))
     (swap! toggles assoc p id)
     ;; Start out strong. If nobody else owns the object, dropping our plain
     ;; reference below makes GObject call notify(last), which lets go again.
+    (swap! held assoc p id)
     (swap! strong assoc p h)
     ;; The cleanup captures the raw pointer and id, never the handle.
     (ffi/reinterpret arena p 8 (fn [q] (@dispatcher (fn [] (release-toggle! q id)))))
     (g-object-add-toggle-ref p toggle-notify id)
     (g-object-unref p)
+    (watch-parent! p)
     h))
 
 (defn adopt

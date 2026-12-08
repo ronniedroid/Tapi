@@ -20,12 +20,12 @@
             [adw.toast-overlay :as toast-overlay]
             [gio.application :as gio-app]
             [gtk.application :as gtk-app]
+            [gtk.box :as box]
             [gtk.button :as button]
             [gtk.window :as window]))
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
 (ffi/defcfn gtk-window-destroy "gtk_window_destroy" [:pointer] :void)
-(ffi/defcfn g-object-run-dispose "g_object_run_dispose" [:pointer] :void)
 (ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
 (ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
 
@@ -97,25 +97,72 @@
   (gtk-window-destroy (obj/ptr w)))
 (settle!)
 
-;; 5. KNOWN LIMITATION: a descendant's handler captures an ancestor's handle.
-;; The cycle runs through C (window -> child -> handler -> window handle), which
-;; the collector cannot see. g_object_run_dispose on the window breaks it.
-(let [wslot (atom nil) bslot (atom nil) w-ptr (atom nil)]
+;; 5. a descendant's handler captures an ancestor's handle. The cycle runs
+;; through C (window -> child -> handler -> window handle); a child's handle is
+;; rooted through its parent's handle, so the collector sees all of it.
+(let [wslot (atom nil) bslot (atom nil)]
   ((fn []
-     (let [b (new-button "limit") w (new-window)]
+     (let [b (new-button "ancestor") w (new-window)]
        (reset! wslot (track (obj/ptr w))) (reset! bslot (track (obj/ptr b)))
-       (reset! w-ptr (obj/ptr w))
        (signal/connect! b "clicked" clicked (fn [self] (obj/ptr w)))     ; child captures the window
        (window/set-child! w b)
        (gtk-window-destroy (obj/ptr w)))))
   (settle!)
-  (check "KNOWN LIMITATION: child capturing its window keeps both alive after destroy"
-         (and (alive? @wslot) (alive? @bslot)))
-  (g-object-run-dispose @w-ptr)
-  (settle!)
-  (check "g_object_run_dispose on the window releases the cycle"
+  (check "a child capturing its window: both are freed after destroy"
          (and (not (alive? @wslot)) (not (alive? @bslot)))
          [(alive? @wslot) (alive? @bslot)]))
+
+;; 5b. the same two levels down: window > box > button, the button captures the window
+(let [fired (atom 0) slots (atom {}) b-ptr (atom nil) w-ptr (atom nil)]
+  ((fn []
+     (let [b (new-button "deep") bx (box/make :vertical 0) w (new-window)]
+       (reset! slots {:w (track (obj/ptr w)) :bx (track (obj/ptr bx)) :b (track (obj/ptr b))})
+       (reset! b-ptr (obj/ptr b)) (reset! w-ptr (obj/ptr w))
+       (signal/connect! b "clicked" clicked (fn [self] (swap! fired inc) (obj/ptr w)))
+       (box/append! bx b)
+       (window/set-child! w bx))))
+  (settle!)
+  (emit-by-name @b-ptr "clicked")
+  (check "a grandchild's handler keeps working without handles" (= 1 @fired) @fired)
+  (gtk-window-destroy @w-ptr)
+  (settle!)
+  (check "a grandchild capturing its window: all three are freed after destroy"
+         (not-any? alive? (vals @slots)) (update-vals @slots alive?)))
+
+;; 5c. a subtree removed from a live window, its button capturing the subtree's
+;; root (a list row whose delete button captures the row)
+(let [w (new-window) outer (box/make :vertical 0) slots (atom {})]
+  (window/set-child! w outer)
+  ((fn []
+     (let [row (box/make :horizontal 0) del (new-button "delete")]
+       (reset! slots {:row (track (obj/ptr row)) :del (track (obj/ptr del))})
+       (signal/connect! del "clicked" clicked (fn [self] (box/remove! outer row)))
+       (box/append! row del)
+       (box/append! outer row))))
+  (settle!)
+  (check "a row stays alive while it is in the window" (alive? (:row @slots)))
+  (emit-by-name (ffi/read (:del @slots) :pointer) "clicked")   ; removes the row
+  (settle!)
+  (check "a removed row whose button captured it is freed, button too"
+         (not-any? alive? (vals @slots)) (update-vals @slots alive?))
+  (gtk-window-destroy (obj/ptr w)))
+
+;; 5d. reparenting: a child moved to another container keeps its handlers
+;; after the first container is dropped
+(let [fired (atom 0) w (new-window) b-ptr (atom nil) oslot (atom nil)]
+  ((fn []
+     (let [b (new-button "moved") old (box/make :vertical 0)]
+       (reset! b-ptr (obj/ptr b)) (reset! oslot (track (obj/ptr old)))
+       (signal/connect! b "clicked" clicked (fn [self] (swap! fired inc) nil))
+       (box/append! old b)
+       (box/remove! old b)
+       (window/set-child! w b))))
+  (settle!)
+  (check "the first container is freed" (not (alive? @oslot)))
+  (emit-by-name @b-ptr "clicked")
+  (check "the moved child's handler still fires" (= 1 @fired) @fired)
+  (gtk-window-destroy (obj/ptr w)))
+(settle!)
 
 (check "handler registry back to baseline" (= baseline (signal/handler-count))
        [baseline (signal/handler-count)]))

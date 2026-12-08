@@ -4,13 +4,15 @@
   There is one canonical GIObject per live object (see gi.ownership), so
   `identical?` works between handles for the same object. A handle owns the
   object's *toggle reference* and the signal handlers connected through it,
-  and is released when the handle is garbage collected.
+  and is released when the handle is garbage collected. A widget's handle
+  also holds the handles of its children while GTK holds them (`kids`, see
+  gi.ownership), so the Clojure side mirrors the widget tree.
 
   Generated functions accept either a GIObject or a raw pointer. A raw pointer
   is an interop escape hatch and is always treated as borrowed: nothing
   releases it.")
 
-(deftype GIObject [ptr arena id handlers]
+(deftype GIObject [ptr arena id handlers kids]
   Object
   (equals [this o] (and (instance? GIObject o) (= ptr (.-ptr o))))
   (hashCode [this] (hash ptr))
@@ -43,3 +45,9 @@
   collected together."
   [h]
   (.-handlers h))
+
+(defn kids
+  "Atom holding the handles this handle keeps alive on GTK's behalf: its
+  widget's children, by handle id (see gi.ownership)."
+  [h]
+  (.-kids h))

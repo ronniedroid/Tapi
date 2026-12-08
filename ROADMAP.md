@@ -3,7 +3,7 @@
 Status as of the first libadwaita example. Everything under "Done"
 has tests; run them with `jolt run -m runner` (66 tests, 461 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
-(31 checks); prefix `xvfb-run -a` when there is no display.
+(41 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -182,6 +182,42 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   stays alive in the overlay without handles and is freed once dismissed,
   with a handler that captured it.
 
+- Finalization waits for a collection, and that is settled: call the
+  object's explicit method, as GLib asks garbage-collected languages to.
+  Found with GApplicationCommandLine: GLib answers a remote caller when
+  the object is finalized, and the handler's handle kept it alive, so a
+  second `app-command-line` waited for a garbage collection. GLib's own
+  docs give the answer: `g_application_command_line_done` "is
+  automatically called when the object is disposed — so you can omit the
+  call in non-garbage collected languages", and `g_binding_unbind` exists
+  so that "bindings for languages with garbage collection" need not wait
+  for the last reference (also `adw_css_class_binding_unbind`, and the
+  `close` functions of streams, sockets and GSubprocessLauncher, which
+  are like closing any Clojure resource). Only the command line needs
+  anything in practice; `cmdline/done!` is generated and the example uses
+  it. `unbind` is plain C API that C code calls too, so nothing is built
+  around it. Releasing handles given to a signal handler when it returns
+  was considered and rejected: a closure can capture a handle without
+  anything noticing, so the handle would outlive its reference (a
+  use-after-free), and the canonical-handle rule would break. PyGObject
+  releases on return only because Python counts references. The README
+  explains this ("Objects that do something when finalized").
+- Ancestor capture no longer leaks. A widget's handle is held by its
+  parent's handle (`gi.object/kids`) instead of a global root, so the
+  handles mirror the widget tree, and `notify::parent` keeps them in step.
+  A button whose handler captures its window, a grandchild capturing it,
+  and a list row whose delete button captures the row are all freed once
+  GTK lets go of the top (the window is destroyed, the row removed). No
+  `g_object_run_dispose` or disconnecting needed. Before, the cycle ran
+  through C: every widget C owned was a global root, so the button held its
+  handler, which held the window. GTK is found at run time
+  (`gtk_widget_get_type`), so gi.ownership still works without it. Cost,
+  measured: handle creation unchanged (~34 µs per button, GTK's own work);
+  an append/remove pair ~7 µs slower (two `notify::parent` callbacks);
+  calls and emissions untouched. Checked by `it.gtk-leaks` scenarios 5-5d
+  (window, grandchild, removed row, reparenting), which fail on the old
+  code.
+
 ## Next
 
 - GVariant and ParamSpec property values still throw
@@ -237,24 +273,19 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
 
 ## Open questions and known limitations
 
-- **Ancestor capture.** A descendant's handler that captures an *ancestor's*
-  handle forms a cycle through C that the collector cannot see; the pair
-  stays alive until `g_object_run_dispose` runs on the ancestor
-  (`test/it/gtk_leaks.clj` pins this). Is running dispose safe in general, and
-  should `window/destroy!` do it for the user?
+- **Widgets kept alive outside their tree.** A widget's handle is rooted
+  only through its parent's handle. If some other C owner (a list model, a
+  builder) keeps the widget alive after its whole ancestor tree is freed,
+  and Clojure holds no handle to it, the handle is collected and the
+  widget's signal handlers stop firing. Rare; related to the
+  collected-handle race below. The same tree rooting could cover non-widget
+  containers later (a ToastOverlay's toasts are held globally today, which
+  is correct but does not free cycles through them).
 - **Collected-handle race.** If a handle is collected and C takes a new
   reference to the object before anything acquires a new handle, the old
   handlers are lost. PyGObject has the same edge case.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
-- **Finalization waits for a collection.** A handle keeps its object until
-  the handle is collected, so an object whose finalization does something
-  does it late. Found with GApplicationCommandLine: GLib answers a remote
-  caller when the object is finalized, and the handler's handle kept it
-  alive, so a second `app-command-line` waited for a garbage collection.
-  `cmdline/done!` (GLib 2.80) answers at once and the example calls it. Are
-  there other such objects, and should handles given to a signal handler
-  be released when the handler returns, unless kept?
 - **Not yet tested:** whether the queue-and-idle release holds up under
   load; platforms other than x86-64
   Linux.
@@ -279,6 +310,11 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   dependency resolution for `jolt build`).
 
 ## Conventions worth keeping
+
+- When finalizing an object does work (answering a caller, removing a
+  closing a file descriptor), call its explicit method (`done!`, `close!`)
+  instead of relying on the collector. Handles never
+  lose their reference while they are reachable.
 
 - Commands return their first argument, so both `doto` and `->` work. The
   README builds widgets with `doto`: it does not depend on what each call
