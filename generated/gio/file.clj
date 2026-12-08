@@ -276,7 +276,7 @@
         (finally
           (ffi/free err))))))
 
-(defn copy-async-with-closures!
+(defn copy-async!
   "g_file_copy_async_with_closures
 
   (self, destination: File, flags: FileCopyFlags, io_priority: gint, cancellable: Cancellable, progress_callback_closure: GObject.Closure, ready_callback_closure: GObject.Closure) -> none"
@@ -285,15 +285,15 @@
         destination-ptr (obj/checked-ptr destination tc-g-file)
         cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/copy-async-with-closures!" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/copy-async!" "self" :type "Gio.File" self))
     (when (nil? destination-ptr)
-      (gi/bad-argument! "gio.file/copy-async-with-closures!" "destination" :type "Gio.File" destination))
+      (gi/bad-argument! "gio.file/copy-async!" "destination" :type "Gio.File" destination))
     (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
-      (gi/bad-argument! "gio.file/copy-async-with-closures!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
+      (gi/bad-argument! "gio.file/copy-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
     (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gio.file/copy-async-with-closures!" "cancellable" :type "Gio.Cancellable" cancellable))
+      (gi/bad-argument! "gio.file/copy-async!" "cancellable" :type "Gio.Cancellable" cancellable))
     (when (nil? ready-callback-closure)
-      (gi/bad-argument! "gio.file/copy-async-with-closures!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
+      (gi/bad-argument! "gio.file/copy-async!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
     (c-g-file-copy-async-with-closures self-ptr destination-ptr (gi/->flags gio.enums/file-copy-flags flags) io-priority (gi/->ptr cancellable-ptr) (gi/->ptr (boxed/ptr progress-callback-closure)) (boxed/ptr ready-callback-closure))
     self))
 
@@ -1220,7 +1220,7 @@
         (finally
           (ffi/free err))))))
 
-(defn move-async-with-closures!
+(defn move-async!
   "g_file_move_async_with_closures
 
   (self, destination: File, flags: FileCopyFlags, io_priority: gint, cancellable: Cancellable, progress_callback_closure: GObject.Closure, ready_callback_closure: GObject.Closure) -> none"
@@ -1229,15 +1229,15 @@
         destination-ptr (obj/checked-ptr destination tc-g-file)
         cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/move-async-with-closures!" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/move-async!" "self" :type "Gio.File" self))
     (when (nil? destination-ptr)
-      (gi/bad-argument! "gio.file/move-async-with-closures!" "destination" :type "Gio.File" destination))
+      (gi/bad-argument! "gio.file/move-async!" "destination" :type "Gio.File" destination))
     (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
-      (gi/bad-argument! "gio.file/move-async-with-closures!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
+      (gi/bad-argument! "gio.file/move-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
     (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gio.file/move-async-with-closures!" "cancellable" :type "Gio.Cancellable" cancellable))
+      (gi/bad-argument! "gio.file/move-async!" "cancellable" :type "Gio.Cancellable" cancellable))
     (when (nil? ready-callback-closure)
-      (gi/bad-argument! "gio.file/move-async-with-closures!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
+      (gi/bad-argument! "gio.file/move-async!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
     (c-g-file-move-async-with-closures self-ptr destination-ptr (gi/->flags gio.enums/file-copy-flags flags) io-priority (gi/->ptr cancellable-ptr) (gi/->ptr (boxed/ptr progress-callback-closure)) (boxed/ptr ready-callback-closure))
     self))
 
@@ -2414,13 +2414,11 @@
   (own/adopt (c-g-file-parse-name parse-name)))
 
 ;; Skipped (not generated yet):
-;;   g_file_copy_async -- callback marshalling not implemented: several callbacks in one call
 ;;   g_file_load_bytes -- out parameter not supported: etag_out
 ;;   g_file_load_bytes_finish -- out parameter not supported: etag_out
 ;;   g_file_load_contents -- out parameter not supported: contents
 ;;   g_file_load_contents_finish -- out parameter not supported: contents
 ;;   g_file_load_partial_contents_finish -- out parameter not supported: contents
-;;   g_file_move_async -- callback marshalling not implemented: several callbacks in one call
 ;;   g_file_replace_contents -- marshalling not implemented: array
 ;;   g_file_replace_contents_async -- marshalling not implemented: array
 ;;   g_file_replace_contents_finish -- out parameter not supported: new_etag

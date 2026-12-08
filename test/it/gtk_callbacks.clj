@@ -45,7 +45,7 @@
 (defn- store-strings [store]
   ;; items as raw pointers, read back as strings
   (vec (for [i (range (list-model/n-items store))]
-         (string-object/string (list-model/get-object store i)))))
+         (string-object/string (list-model/get-item store i)))))
 
 (defn call-scope! [baseline]
   ;; g_list_store_sort: the compare function gets two raw item pointers
@@ -134,12 +134,12 @@
   (let [baseline (callback/callback-count)
         n        (atom 0)
         idled    (atom false)
-        removed  (main/timeout-add-full 0 60000 (fn [] (check "timeout: a removed timeout never runs" false) false))]
+        removed  (main/timeout-add 0 60000 (fn [] (check "timeout: a removed timeout never runs" false) false))]
     (check "timeout: registered while pending" (= (+ 1 baseline) (callback/callback-count)))
     (check "timeout: source-remove removes it" (true? (main/source-remove removed)))
     (check "timeout: and its destroy notify unregisters it" (= baseline (callback/callback-count)))
-    (main/idle-add-full 0 (fn [] (reset! idled true) false))
-    (main/timeout-add-full 0 10
+    (main/idle-add 0 (fn [] (reset! idled true) false))
+    (main/timeout-add 0 10
                            (fn []
                              (swap! n inc)
                              (if (< @n 3)
@@ -149,7 +149,7 @@
                                    ;; GLib drops it after this call; check later. The
                                    ;; baseline counts the async callback that called
                                    ;; timeouts!, gone by then; this idle replaces it.
-                                   (main/idle-add-full 0 (fn []
+                                   (main/idle-add 0 (fn []
                                                            (check "timeout and idle: unregistered once they stop"
                                                                   (= baseline (callback/callback-count))
                                                                   [baseline (callback/callback-count)])

@@ -226,8 +226,8 @@ functions that take one:
 ```clojure
 (require '[glib.functions.main :as main])
 
-(main/timeout-add-full 0 500 (fn [] (println "tick") true))  ; every 500 ms while true
-(main/idle-add-full 0 (fn [] (println "idle") false))        ; once
+(main/timeout-add 0 500 (fn [] (println "tick") true))       ; every 500 ms while true
+(main/idle-add 0 (fn [] (println "idle") false))             ; once
 (list-store/make (string-object/gtype))                      ; a store of StringObjects
 ```
 

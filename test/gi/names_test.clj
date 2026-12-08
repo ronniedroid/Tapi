@@ -94,6 +94,18 @@
       (is (= "get-parse-name" (m "x_get_parse_name")))
       (is (= "parse-name"     (m "x_parse_name"))))))
 
+(deftest shadows
+  (testing "a callable that shadows another takes its name, as other bindings call it"
+    (let [m (n/assign-names [(assoc (c :function "timeout_add_full" {:ret "guint" :params [(p :in)]})
+                                    :shadows "timeout_add")
+                             (assoc (c :method "get_object" {:ret "GObject.Object" :params [(p :in)]})
+                                    :shadows "get_item")
+                             (assoc (c :function "idle_add_full" {:ret "guint" :params [(p :in)]})
+                                    :shadows "idle_add")])]
+      (is (= "timeout-add" (m "x_timeout_add_full")))
+      (is (= "get-item"    (m "x_get_object")))
+      (is (= "idle-add"    (m "x_idle_add_full"))))))
+
 (deftest core-clash
   (is (n/core-clash? "name"))
   (is (n/core-clash? "type"))

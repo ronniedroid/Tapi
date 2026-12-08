@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
 Status as of free functions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (80 tests, 683 assertions) and,
+has tests; run them with `jolt run -m runner` (81 tests, 687 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
 (41 checks) and `it.gtk-callbacks` (25 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -95,9 +95,17 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
   notify. `jolt run -m generate GLib functions` writes every group,
   `functions.main` one. Every type namespace gets a public `gtype` (from
   GIR's `glib:get-type`), e.g. `(list-store/make (string-object/gtype))`.
-  The stress application's timer is now `main/timeout-add-full`, with no
+  The stress application's timer is now `main/timeout-add`, with no
   hand-written FFI; `it.gtk-callbacks` checks timeouts, idles and
   `source-remove` against real GLib (25 checks).
+- Shadowed names, as other bindings have them: a function that GIR marks
+  as shadowing another takes its name, and the shadowed one is not
+  generated (`gi.gir/usable?`). `g_timeout_add_full` is
+  `main/timeout-add`, `g_idle_add_full` `main/idle-add`,
+  `g_list_model_get_object` `list-model/get-item`,
+  `g_object_bind_property_with_closures` `gobject/bind-property-full`,
+  `gtk_widget_activate_action_variant` `widget/activate-action`, and
+  `g_file_copy_async_with_closures` `file/copy-async!`.
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -357,10 +365,11 @@ generated namespaces. In this order:
 1. **Callbacks, the rest.** The common case, free functions and `gtype`
    are done (see Done). Next, **out parameters holding strings** (49
    items), since many `_finish` functions return one. Then, in
-   SUPPORT.md's callback rows: several callbacks in one call (19:
-   `g_file_copy_async`'s progress and ready callbacks, `g_bus_own_name`),
-   callbacks a function passes no user_data for (37), and callback types
-   that take an out argument or return a string.
+   SUPPORT.md's callback rows: several callbacks in one call (11;
+   `g_file_copy_async` and `g_bus_own_name` are covered by the versions
+   that shadow them, which take GClosures), callbacks a function passes no
+   user_data for (36), and callback types that take an out argument or
+   return a string.
 2. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
@@ -439,11 +448,6 @@ the end of this list, with every section.
   collection, and draining inside the callback could finalize the object
   GTK is using. Workaround: unbind before dropping. gjs has the same
   window.
-- **Shadowed names.** `g_list_model_get_object` shadows `get_item` in the
-  GIR, so introspection bindings call it `get_item`; ours is
-  `gio.list-model/get-object`. Likewise `g_timeout_add_full` shadows
-  `timeout_add`: ours is `glib.functions.main/timeout-add-full`. The
-  generator does not apply `shadows`.
 - **Widgets kept alive outside their tree.** A widget's handle is rooted
   only through its parent's handle. If some other C owner (a list model, a
   builder) keeps the widget alive after its whole ancestor tree is freed,

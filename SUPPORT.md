@@ -24,8 +24,8 @@ with a namespace under `generated/`; the rest can be generated on demand.
 | Gtk-4.0 | 2869 / 2986 (96.1%) | 84 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 29 / 316 |
 | Gdk-4.0 | 506 / 560 (90.4%) | 32 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
 | Gsk-4.0 | 258 / 311 (83.0%) | 26 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1570 / 1734 (90.5%) | 136 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |
-| GObject-2.0 | 293 / 335 (87.5%) | 19 | 10 | 13 | 97.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
+| Gio-2.0 | 1570 / 1727 (90.9%) | 129 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |
+| GObject-2.0 | 293 / 333 (88.0%) | 17 | 10 | 13 | 97.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
 | GLib-2.0 | 1282 / 1523 (84.2%) | 197 | 14 | 30 | 99.1% | - | - | 0 / 35 |
 | Adw-1 | 1091 / 1105 (98.7%) | 12 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 443 / 446 (99.3%) | 7 / 94 |
 | Pango-1.0 | 371 / 446 (83.2%) | 53 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
@@ -43,12 +43,12 @@ columns count items (callables, signals and properties together).
 | GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: GLib containers |
 | out parameter holding string | understood | 49 | 8 | 2 |  | 13 |  | 23 |  | 3 |  | Next: callbacks (out parameters holding strings) |
 | GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: GLib containers |
-| callback without user_data | understood | 37 | 3 | 4 |  | 10 | 1 | 17 |  | 2 |  | Next: callbacks with user_data and destroy notify |
+| callback without user_data | understood | 36 | 3 | 4 |  | 9 | 1 | 17 |  | 2 |  | Next: callbacks with user_data and destroy notify |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
-| several callbacks in one call | understood | 19 | 2 |  |  | 9 | 3 | 5 |  |  |  | Next: callbacks with user_data and destroy notify |
 | GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: GLib containers |
 | out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
 | array of structs | understood | 12 |  |  |  | 6 |  | 3 |  | 3 |  | After that: arrays |
+| several callbacks in one call | understood | 11 | 2 |  |  | 3 | 1 | 5 |  |  |  | Next: callbacks with user_data and destroy notify |
 | array of objects | understood | 10 | 3 | 2 |  | 3 |  |  | 2 |  |  | After that: arrays |
 | property: GVariant | understood | 9 | 2 |  |  | 6 |  |  | 1 |  |  | Next: GVariant and ParamSpec values |
 | array of fundamental values | understood | 8 | 2 |  | 2 |  | 4 |  |  |  |  | After that: arrays |

@@ -310,4 +310,5 @@
   [callable]
   (and (:introspectable? callable)
        (some? (:c-name callable))
+       (not (:shadowed-by callable))
        (not (some :varargs? (map :type (:params callable))))))

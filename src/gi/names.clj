@@ -164,19 +164,27 @@
     (str (snake->kebab (:name callable))
          (when (command? callable) "!"))))
 
+(defn- api-name
+  "The callable as other bindings name it: one that shadows another
+  (g_timeout_add_full shadows timeout_add, g_list_model_get_object
+  get_item) takes that one's name, which GIR then marks shadowed-by and
+  gi.gir/usable? drops."
+  [callable]
+  (if-let [n (:shadows callable)] (assoc callable :name n) callable))
+
 (defn assign-names
   "Given the callables of one type, returns a map of c-name -> clojure name.
   If two callables want the same name (e.g. get_foo and foo both want `foo`),
   every callable in that clash falls back to its plain name."
   [callables]
-  (let [wanted  (map (fn [c] [c (base-name c)]) callables)
+  (let [wanted  (map (fn [c] [c (base-name (api-name c))]) callables)
         by-name (group-by second wanted)
         clashes (set (for [[nm entries] by-name
                            :when (> (count entries) 1)]
                        nm))]
     (into {}
           (map (fn [[c nm]]
-                 [(:c-name c) (if (clashes nm) (plain-name c) nm)]))
+                 [(:c-name c) (if (clashes nm) (plain-name (api-name c)) nm)]))
           wanted)))
 
 ;; ---------------------------------------------------------------------------

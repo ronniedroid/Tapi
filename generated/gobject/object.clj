@@ -47,7 +47,7 @@
       (gi/bad-argument! "gobject.object/bind-property" "target" :type "GObject.Object" target))
     (own/acquire (c-g-object-bind-property self-ptr (gi/->name source-property) target-ptr (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags)))))
 
-(defn bind-property-with-closures
+(defn bind-property-full
   "g_object_bind_property_with_closures
 
   (self, source_property: utf8, target: Object, target_property: utf8, flags: BindingFlags, transform_to: Closure, transform_from: Closure) -> Binding"
@@ -55,13 +55,13 @@
   (let [self-ptr (obj/checked-ptr self tc-g-object)
         target-ptr (obj/checked-ptr target tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/bind-property-with-closures" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/bind-property-full" "self" :type "GObject.Object" self))
     (when (nil? target-ptr)
-      (gi/bad-argument! "gobject.object/bind-property-with-closures" "target" :type "GObject.Object" target))
+      (gi/bad-argument! "gobject.object/bind-property-full" "target" :type "GObject.Object" target))
     (when (nil? transform-to)
-      (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-to" :not-nil "GObject.Closure" transform-to))
+      (gi/bad-argument! "gobject.object/bind-property-full" "transform-to" :not-nil "GObject.Closure" transform-to))
     (when (nil? transform-from)
-      (gi/bad-argument! "gobject.object/bind-property-with-closures" "transform-from" :not-nil "GObject.Closure" transform-from))
+      (gi/bad-argument! "gobject.object/bind-property-full" "transform-from" :not-nil "GObject.Closure" transform-from))
     (own/acquire (c-g-object-bind-property-with-closures self-ptr (gi/->name source-property) target-ptr (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags) (boxed/ptr transform-to) (boxed/ptr transform-from)))))
 
 (defn freeze-notify!
@@ -179,7 +179,6 @@
                     f)))
 
 ;; Skipped (not generated yet):
-;;   g_object_bind_property_full -- callback marshalling not implemented: several callbacks in one call
 ;;   g_object_force_floating -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_get_data -- raw gpointer data with no lifetime management
 ;;   g_object_get_property -- takes a raw GValue; use gi.property (prop/get, prop/set!)

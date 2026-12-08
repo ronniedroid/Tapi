@@ -212,16 +212,16 @@
       (gi/bad-argument! "gtk.widget/activate" "self" :type "Gtk.Widget" self))
     (gi/gboolean->bool (c-gtk-widget-activate self-ptr))))
 
-(defn activate-action-variant
+(defn activate-action
   "gtk_widget_activate_action_variant
 
   (self, name: utf8, args: GLib.Variant) -> gboolean"
   [self name args]
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.widget/activate-action-variant" "self" :type "Gtk.Widget" self))
+      (gi/bad-argument! "gtk.widget/activate-action" "self" :type "Gtk.Widget" self))
     (when-not (string? name)
-      (gi/bad-argument! "gtk.widget/activate-action-variant" "name" :string "utf8" name))
+      (gi/bad-argument! "gtk.widget/activate-action" "name" :string "utf8" name))
     (gi/gboolean->bool (c-gtk-widget-activate-action-variant self-ptr name (gi/->ptr (boxed/ptr args))))))
 
 (defn activate-default!

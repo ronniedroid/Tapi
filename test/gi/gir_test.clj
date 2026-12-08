@@ -98,7 +98,8 @@
       (let [log (second (:methods btn))]
         (is (false? (:introspectable? log)))
         (is (not (gir/usable? log)))
-        (is (gir/usable? size))))
+        (is (gir/usable? size))
+        (is (not (gir/usable? (assoc size :shadowed-by "size_full"))))))
 
     (testing "properties and signals"
       (is (= "label" (:name (first (:properties btn)))))

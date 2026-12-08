@@ -45,16 +45,16 @@
       (gi/bad-argument! "gio.list-model/n-items" "self" :type "Gio.ListModel" self))
     (c-g-list-model-get-n-items self-ptr)))
 
-(defn get-object
+(defn get-item
   "g_list_model_get_object
 
   (self, position: guint) -> GObject.Object"
   [self position]
   (let [self-ptr (obj/checked-ptr self tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-model/get-object" "self" :type "Gio.ListModel" self))
+      (gi/bad-argument! "gio.list-model/get-item" "self" :type "Gio.ListModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
-      (gi/bad-argument! "gio.list-model/get-object" "position" :integer "guint" position 0 4294967295))
+      (gi/bad-argument! "gio.list-model/get-item" "position" :integer "guint" position 0 4294967295))
     (own/adopt (c-g-list-model-get-object self-ptr position))))
 
 (defn items-changed!

@@ -58,7 +58,7 @@
         (changed!)))))
 
 (defn- position-of [id]
-  (first (filter #(= id (string-object/string (list-model/get-object @store %)))
+  (first (filter #(= id (string-object/string (list-model/get-item @store %)))
                  (range (list-model/n-items @store)))))
 
 (defn- delete-todo! [id]
@@ -70,7 +70,7 @@
 (defn- clear-done! []
   ;; from the end, so the positions still to visit do not move
   (doseq [i (reverse (range (list-model/n-items @store)))
-          :let [id (string-object/string (list-model/get-object @store i))]
+          :let [id (string-object/string (list-model/get-item @store i))]
           :when (:done? (@todos id))]
     (list-store/remove! @store i)
     (swap! todos dissoc id))

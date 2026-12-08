@@ -440,7 +440,7 @@
                      seconds every (str/join " " (map name (sort sections)))))
     (print-sample 0 0 baseline)
     ;; runs while tick returns true; GLib then drops it (destroy notify)
-    (main/timeout-add-full 0 tick-ms tick)))
+    (main/timeout-add 0 tick-ms tick)))
 
 (def ^:private all-sections #{:windows :rows :boxes :callbacks})
 
