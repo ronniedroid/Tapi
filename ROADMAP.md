@@ -20,6 +20,11 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 - Ownership (`gi.object`, `gi.ownership`): toggle references, one canonical
   handle per object, main-thread release dispatcher.
 - Signals (`gi.signal`): handlers owned by the handle; exceptions never reach C.
+- Binding overhead measured against C, PyGObject and gjs (`dev/bench*`,
+  `dev/BENCH_NOTES.md`). Calls are 8-17x faster than PyGObject and gjs, and
+  widget creation matches them. Signals cache one foreign-callable per C
+  signature and dispatch through fixed-arity handlers: emit 2.7 -> 1.8 µs,
+  connect 1.28 ms -> 3.2 µs.
 - Generated code uses handles: object returns go through `own/adopt`
   (transfer=full) or `own/acquire` (transfer=none, sinks floating
   constructor results), object arguments through `obj/ptr` (a handle or a
@@ -292,6 +297,12 @@ generated namespaces. In this order:
 6. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
    `async`, `notified`; signals do not cover these), and **GLib
    containers** (below).
+
+7. **Performance: widget tree changes.** Box append + remove costs 6.4
+   µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
+   rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
+   and cut what it costs on top of the callback itself. Rerun
+   `dev/BENCH_NOTES.md` after any change to calls, handles or signals.
 
 Each item is done when it has tests and a section in the stress
 application.

@@ -7,10 +7,10 @@
   be collected together (see gi.ownership). While C owns the object the handle
   is held strongly, so its handlers keep working.
 
-  The foreign-callable for each connection looks its handler up by id. The id
-  is also GLib's user_data, and GLib's destroy notification (the object is
-  finalized, or the handler is disconnected) removes the registry entry and
-  frees the callable.
+  GLib's user_data is the handler's id: one foreign-callable per C signature
+  serves every connection, finding its handler by that id. GLib's destroy
+  notification (the object is finalized, or the handler is disconnected)
+  removes the registry entry.
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
@@ -34,7 +34,9 @@
   [:pointer :ulong]
   :void)
 
-(defonce ^:private registry (atom {}))   ; id -> {:callable ptr :ref WeakReference<handler> :owner WeakReference<handle>}
+;; id -> {:ref WeakReference<handler> :owner WeakReference<handle>}
+;; handler is {:id id :fn f}, f taking the instance and the signal's arguments
+(defonce ^:private registry (atom {}))
 (defonce ^:private next-id (atom 0))
 
 (defn handler-count
@@ -51,35 +53,69 @@
   ;; GClosureNotify: void (*)(gpointer data, GClosure *closure)
   (ffi/foreign-callable
    (fn [id _closure]
-     (when-let [{:keys [callable owner]} (get @registry id)]
+     (when-let [{:keys [owner]} (get @registry id)]
        (swap! registry dissoc id)
        (when-let [h (some-> owner (.get))]
-         (swap! (obj/handlers h) (fn [v] (filterv #(not= id (:id %)) v))))
-       (ffi/free-callable callable))
+         (swap! (obj/handlers h) (fn [v] (filterv #(not= id (:id %)) v)))))
      nil)
    [:pointer :pointer] :void :collect-safe))
 
-(defn dispatch
-  "Entry point for the generated callables; public because eval'd code calls it."
-  [id & args]
-  (when-let [{:keys [ref]} (get @registry id)]
-    (when-let [handler (.get ref)]
-      (apply (:fn handler) args))))
+(defn lookup
+  "The function of live handler `id`, or nil. Public because the callables
+  built by `callable-for` call it."
+  [id]
+  (when-let [e (get @registry id)]
+    (:fn (.get (:ref e)))))
+
+;; ---------------------------------------------------------------------------
+;; Callables, one per C signature
+;;
+;; GLib passes the handler id as user_data, the callback's last argument, so
+;; one callable serves every connection with the same C signature: it finds
+;; its handler by that id. foreign-callable is a macro that wants literal type
+;; vectors and signal shapes are only known at run time, so a callable is
+;; built with eval, once per signature, and kept for the life of the process
+;; (there are few distinct signatures).
+
+(defonce ^:private callables (atom {}))   ; [c-args ret-ffi] -> callable
+
+(defn- zero-for
+  "What C gets when no handler answers: nothing for void, 0 otherwise."
+  [ret-ffi]
+  (case ret-ffi :void nil (:float :double) 0.0 0))
+
+(defn- callable-for [c-args ret-ffi]
+  (let [k [c-args ret-ffi]]
+    (or (get @callables k)
+        (let [params (mapv #(symbol (str "p" %)) (range (count c-args)))
+              ;; the form holds only symbols, keywords and numbers: eval
+              ;; re-emits it as source
+              c (eval (list 'jolt.ffi/foreign-callable
+                            (list 'fn params
+                                  (list 'let ['handler (list 'gi.signal/lookup (peek params))]
+                                        (list 'if 'handler
+                                              (list* 'handler (pop params))
+                                              (zero-for ret-ffi))))
+                            c-args ret-ffi :collect-safe))]
+          (get (swap! callables #(if (% k) % (assoc % k c))) k)))))
+
+;; ---------------------------------------------------------------------------
+;; Conversions, chosen once per connection
 
 (defn- from-c
-  "Converts one callback argument from its C representation."
-  [{:keys [marshal table gtype]} v]
+  "The converter for one callback argument, from its C representation."
+  [{:keys [marshal table gtype]}]
   (case marshal
-    :boolean (gi/gboolean->bool v)
-    :enum        (gi/enum-> table v)
-    :flags       (gi/flags-> table v)
-    :object      (own/acquire v)
-    :fundamental (gi/ptr->obj v)
+    :boolean     gi/gboolean->bool
+    :enum        #(gi/enum-> table %)
+    :flags       #(gi/flags-> table %)
+    :object      own/acquire
+    :fundamental gi/ptr->obj
     ;; notify's ParamSpec: the handler gets the property's name
-    :param-name  (keyword (param-spec-get-name v))
+    :param-name  #(keyword (param-spec-get-name %))
     ;; borrowed for the emission: a boxed value is copied into a handle
-    :record      (if gtype (boxed/copy gtype v) (gi/ptr->obj v))
-    v))
+    :record      (if gtype #(boxed/copy gtype %) gi/ptr->obj)
+    identity))
 
 (defn- bad-return!
   "Throws for a handler result C cannot take. Thrown inside the handler's
@@ -89,25 +125,45 @@
                   {:type :gi/bad-return :signal signal :expected expected :value r})))
 
 (defn- to-c
-  "A handler's result `r` for C, as signal `signal`'s return descriptor says."
-  [signal {:keys [marshal table ffi]} r]
+  "The converter for a handler's result, as signal `signal`'s return
+  descriptor says."
+  [signal {:keys [marshal table ffi]}]
   (case marshal
-    :boolean (gi/->gboolean r)
-    :enum    (gi/->enum table r)
-    :flags   (gi/->flags table r)
-    :object  (gi/->ptr (obj/ptr r))
-    :record  (gi/->ptr (boxed/ptr r))
+    :boolean gi/->gboolean
+    :enum    #(gi/->enum table %)
+    :flags   #(gi/->flags table %)
+    :object  #(gi/->ptr (obj/ptr %))
+    :record  #(gi/->ptr (boxed/ptr %))
     ;; a plain number, or nothing for void: the handler's own value is ignored
     :none    (case ffi
-               :void nil
-               (:float :double) (if (number? r) (double r) (bad-return! signal "a number" r))
-               (if (integer? r) r (bad-return! signal "an integer" r)))
-    r))
+               :void (constantly nil)
+               (:float :double) #(if (number? %) (double %) (bad-return! signal "a number" %))
+               #(if (integer? %) % (bad-return! signal "an integer" %)))
+    identity))
 
-(defn- zero-return
-  "What C gets back when a handler throws: nothing for void, 0 otherwise."
-  [ret]
-  (if (= :void (:ffi ret)) nil 0))
+(defn- handler-fn
+  "The function the callable calls: takes the instance and the signal's C
+  arguments, calls `f` with handle `h` and the converted arguments, and
+  converts the result. Fixed arities up to four arguments, so an emission
+  allocates no argument lists. `h` is the instance's canonical handle:
+  capturing it is safe, since the handle owns this function (a cycle the
+  collector frees, see gi.ownership)."
+  [h signal descrs ret f]
+  (let [[c0 c1 c2 c3 :as cs] (mapv from-c descrs)
+        out  (to-c signal ret)
+        zero (zero-for (:ffi ret))
+        fail (fn [e]
+               (try (@on-error signal e) (catch Exception _ nil))
+               zero)]
+    (case (count cs)
+      0 (fn [_] (try (out (f h)) (catch Exception e (fail e))))
+      1 (fn [_ a] (try (out (f h (c0 a))) (catch Exception e (fail e))))
+      2 (fn [_ a b] (try (out (f h (c0 a) (c1 b))) (catch Exception e (fail e))))
+      3 (fn [_ a b c] (try (out (f h (c0 a) (c1 b) (c2 c))) (catch Exception e (fail e))))
+      4 (fn [_ a b c d] (try (out (f h (c0 a) (c1 b) (c2 c) (c3 d))) (catch Exception e (fail e))))
+      (fn [_ & more]
+        (try (out (apply f h (map #(%1 %2) cs more)))
+             (catch Exception e (fail e)))))))
 
 (defn connect!
   "Connects `f` to `signal` on `obj`, a handle or a raw pointer (a raw pointer
@@ -129,30 +185,13 @@
   [obj signal {:keys [args ret]} f]
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
-        descrs   (vec args)
         c-args   (-> [:pointer] (into (map :ffi args)) (conj :pointer))
-        handler  {:id id
-                  :fn (fn [instance & more]
-                        (try
-                          (let [vals (map from-c descrs (butlast more))
-                                r    (apply f (own/acquire instance) vals)]
-                            (to-c signal ret r))
-                          (catch Exception e
-                            (try (@on-error signal e) (catch Exception _ nil))
-                            (zero-return ret))))}
-        ;; foreign-callable is a macro that wants literal type vectors, and
-        ;; signal shapes are only known at run time, so build the call as data.
-        ;; The form must hold only symbols and numbers (eval re-emits it as
-        ;; source), so it reaches the handler through `dispatch` by id.
-        params   (mapv #(symbol (str "p" %)) (range (count c-args)))
-        callable (eval (list 'jolt.ffi/foreign-callable
-                             (list 'fn params (list* 'gi.signal/dispatch id params))
-                             c-args (:ffi ret) :collect-safe))]
+        handler  {:id id :fn (handler-fn h signal (vec args) ret f)}]
     (swap! (obj/handlers h) conj handler)           ; the handle owns the handler
-    (swap! registry assoc id {:callable callable
-                              :ref (java.lang.ref.WeakReference. handler)
+    (swap! registry assoc id {:ref (java.lang.ref.WeakReference. handler)
                               :owner (java.lang.ref.WeakReference. h)})
-    (g-signal-connect-data (obj/ptr h) signal callable id destroy-notify 0)))
+    (g-signal-connect-data (obj/ptr h) signal (callable-for c-args (:ffi ret))
+                           id destroy-notify 0)))
 
 (defn disconnect!
   "Disconnects a handler by the id `connect!` returned."
