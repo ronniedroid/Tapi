@@ -29,7 +29,8 @@ src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
 src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
-                      gtk.box, their interfaces (gtk.accessible, gtk.actionable,
+                      gtk.box, gtk.label, gtk.list-box, gtk.list-box-row,
+                      their interfaces (gtk.accessible, gtk.actionable,
                       gtk.orientable, ...), gobject.object, gobject.initially-unowned,
                       gobject.binding, gdk.rgba (a boxed record), gio.application,
                       gtk.application, gio.simple-action, gio.action,
@@ -38,7 +39,8 @@ generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.w
                       adw.application, adw.application-window, adw.toolbar-view,
                       adw.header-bar, adw.status-page, adw.toast,
                       adw.toast-overlay, and the enum and flags tables
-                      gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums
+                      gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums,
+                      pango.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
@@ -48,6 +50,8 @@ examples/app_actions.clj       application actions with shortcuts (Ctrl+H, Ctrl+
 examples/app_windows.clj       several windows; quits when the last one closes
 examples/app_command_line.clj  handles its own command line, also from a second run
 examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
+examples/stress.clj            churns windows, list rows and box children; checks the
+                               ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
 test/                 clojure.test suites; test/it/ needs a display
 ```
@@ -71,7 +75,14 @@ jolt run -m hello                           # examples/hello.clj, the testing gr
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 xvfb-run -a jolt run -m it.gtk-smoke        # 138 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
+xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
+
+Without Xvfb, GTK's Broadway backend works as a headless display too:
+`gtk4-broadwayd :7 &`, then prefix the commands with
+`GDK_BACKEND=broadway BROADWAY_DISPLAY=:7`. Broadway itself grows by about
+6 KB per window opened (C too), so it is fine for checks, not for the
+stress application's memory figures.
 
 ```clojure
 (require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window]

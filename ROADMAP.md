@@ -30,6 +30,25 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
   time. `jolt build --closed-world` can tree-shake a clj-gi app, and a
   minimal one (`dev/size_probe.clj`) builds to 8.7 MB with `--opt
   --closed-world --boot small`, down from 17.1 MB.
+- Stress application, first version (`examples/stress.clj`): inside a
+  running Gtk.Application, ticks on GTK's thread churn windows (handlers
+  capturing the window), list rows (Delete buttons capturing row and list;
+  removal by handler, `list-box/remove!` and `remove-all!`) and box
+  children (append + remove pairs, reparenting, buttons left in a box with
+  no handle), with property changes and notify handlers. Samples taken at
+  the same point of each cycle after forced collections must be equal for
+  `gi.ownership/stats` (handles, toggle references, rooting, pinned,
+  pending), the handler registry and the created-but-not-finalized
+  GObjects (counted with `g_object_weak_ref`); after teardown all return to
+  the baseline. Every click must reach its handler. RSS is reported, not
+  checked. 10 minutes: 112,720 ticks, 1.25 million clicks, every
+  check passes. Sections can run alone (`jolt run -m stress 120 rows`).
+  RSS is flat under Xvfb (all sections, 3 minutes: 222 -> 222 MB). Under
+  GTK's Broadway backend it grows about 6 KB per window opened, plain C
+  included (30,000 windows: 77 -> 243 MB), so judge memory under Xvfb or a
+  real display. Buttons are clicked with
+  `g_signal_emit_by_name`: GTK 4's `gtk_widget_activate` emits `clicked`
+  from a 250 ms timeout.
 - Generated code uses handles: object returns go through `own/adopt`
   (transfer=full) or `own/acquire` (transfer=none, sinks floating
   constructor results), object arguments through `obj/ptr` (a handle or a
@@ -271,46 +290,38 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **A stress application, first version.** An example that churns
-   windows and list rows, with handlers capturing ancestors, property
-   changes and signals, forced collections, and counters for live
-   handles, the handler registry and pending releases that must stay flat
-   over 10 to 60 minutes. It tests the ownership core (tree rooting, the
-   dispatcher) under load before the rest builds on it. It is a harness
-   that grows: every item below adds its own section when it lands, so a
-   bug shows up next to the change that caused it. The full one-hour run
-   comes at the end of this list, with every section.
-2. **Layouts for the fixed ABI offsets.** Replace the hand-written offsets
+1. **Layouts for the fixed ABI offsets.** Replace the hand-written offsets
    in `gi.property` and `gi.core` (GValue, GParamSpec, enum and flags
    classes, GError, pointer sizes) with Jolt `layout`s, checked against
    the sizes and offsets libgirepository reports. Small, no generator
    change, and a spike on `layout` (unions inside structs, bitfields)
-   before item 5 builds on it.
-3. **Support matrix:** a generated table of which GIR constructs are
+   before item 4 builds on it.
+2. **Support matrix:** a generated table of which GIR constructs are
    understood, implemented, or unsupported (the numbers already exist in
    `dev/typestats.clj`). "Expressible" (99%+) must not read as coverage.
-4. **GVariant and ParamSpec values.** They still throw
+3. **GVariant and ParamSpec values.** They still throw
    `:gi/unsupported-property-type`; action parameters and state (toggles,
    radio choices) need GVariant too. Before structs because real
    applications reach it sooner.
-5. **Unions and generated structs:** parse `<union>`, compute record
+4. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
    parameters, boxed field reads and records built from Clojure (below).
    If the stress application or an example needs one struct earlier
    (drawing is the likely one), do that case early, not the whole item.
-6. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
+5. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
    `async`, `notified`; signals do not cover these), and **GLib
    containers** (below).
 
-7. **Performance: widget tree changes.** Box append + remove costs 6.4
+6. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
    rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun
    `dev/BENCH_NOTES.md` after any change to calls, handles or signals.
 
 Each item is done when it has tests and a section in the stress
-application.
+application (`examples/stress.clj`). The full one-hour stress run comes at
+the end of this list, with every section.
 
 ## After that
 

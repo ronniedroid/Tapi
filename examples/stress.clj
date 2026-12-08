@@ -1,0 +1,391 @@
+(ns stress
+  "The stress application: churns widgets inside a running Gtk.Application
+  and checks that what the ownership core keeps alive stays flat.
+
+      xvfb-run -a jolt run -m stress            # 10 minutes
+      xvfb-run -a jolt run -m stress 30         # 30 seconds
+      jolt run -m stress 3600                   # an hour, on a real display
+      xvfb-run -a jolt run -m stress 120 rows   # only some sections
+
+  Sections are named after the seconds: windows, rows, boxes, or none (the
+  tick loop and the samples alone, a control). Default: all three.
+
+  Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
+  cycles of 20 ticks. Each tick runs every section:
+
+    windows  opens a window (box, label, Rename and Close buttons whose
+             handlers capture the window and the label), renames it by
+             clicking Rename, and keeps three open, closing the oldest by
+             clicking its Close. Only the Close button's raw pointer is
+             kept: the windows are held by the application, their widgets
+             through the tree.
+    rows     appends four list rows (label and a Delete button whose handler
+             captures the row and the list), and past 40 rows removes the
+             four oldest, half through their Delete buttons, half with
+             list-box/remove!. The last tick of a cycle calls remove-all!.
+    boxes    25 append + remove pairs of one button; eight new buttons with
+             handlers capturing a box, four clicked, four reparented into
+             a second box and left there without a handle, the rest removed.
+             Next tick clicks and removes the ones left behind.
+
+  Properties change along the way (window titles, label texts, a button's
+  label), and notify handlers count the changes.
+
+  At the end of a cycle, every few seconds, it forces collections and takes
+  a sample: the ownership tables (`gi.ownership/stats`), the signal handler
+  registry, the GObjects it created that are not finalized yet (counted with
+  g_object_weak_ref, independent of the handle bookkeeping) and the
+  process's resident memory (judge it under Xvfb or a real display: GTK's
+  Broadway backend grows by about 6 KB per window opened, C programs too). Samples are taken at the same point of the
+  cycle, so after the first (warm-up) one every count must be equal. Then
+  everything is torn down and the counts must return to where they were
+  before the first widget was made.
+
+  Exits 0 when every check passes, 1 otherwise. A new item on the roadmap
+  adds its own section here."
+  (:require [clojure.string :as str]
+            [jolt.ffi :as ffi]
+            [gi.object :as obj]
+            [gi.ownership :as own]
+            [gi.property :as prop]
+            [gi.signal :as signal]
+            [gio.application :as gio-app]
+            [gobject.object :as gobject]
+            [gtk.application :as gtk-app]
+            [gtk.box :as box]
+            [gtk.button :as button]
+            [gtk.label :as label]
+            [gtk.list-box :as list-box]
+            [gtk.list-box-row :as list-box-row]
+            [gtk.widget :as widget]
+            [gtk.window :as window]))
+
+(ffi/defcfn ^:private g-timeout-add "g_timeout_add" [:uint :pointer :pointer] :uint)
+(ffi/defcfn ^:private g-object-weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private g-get-monotonic-time "g_get_monotonic_time" [] :long)
+(ffi/defcfn ^:private g-signal-emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
+
+(def ^:private tick-ms 2)
+(def ^:private cycle-ticks 20)
+(def ^:private max-windows 3)
+(def ^:private max-rows 40)
+(def ^:private rows-per-tick 4)
+
+;; ---------------------------------------------------------------------------
+;; Counters
+
+(defonce ^:private counts (atom {}))   ; :clicks, :expected-clicks, :notifies, ...
+
+(defn- count!
+  ([k] (count! k 1))
+  ([k n] (swap! counts update k (fnil + 0) n)))
+
+(defn- click!
+  "Emits clicked on button `b` (a handle or raw pointer) and expects its
+  handler to count one click. Not widget/activate: GTK 4 answers that by
+  showing the button pressed and emits clicked from a 250 ms timeout."
+  [b]
+  (count! :expected-clicks)
+  (g-signal-emit-by-name (obj/ptr b) "clicked"))
+
+;; Finalizations of the GObjects this program creates. GWeakNotify:
+;; void (*)(gpointer data, GObject *where_the_object_was)
+(defonce ^:private finalize-notify
+  (ffi/foreign-callable
+   (fn [_ _] (count! :finalized) nil)
+   [:pointer :pointer] :void :collect-safe))
+
+(defn- tracked
+  "Counts `h` as created, and counts its finalization when it comes. Answers `h`."
+  [h]
+  (count! :created)
+  (g-object-weak-ref (obj/ptr h) finalize-notify 0)
+  h)
+
+(defn- rss-mb
+  "Resident memory of this process, in MB."
+  []
+  (some->> (slurp "/proc/self/status")
+           (re-find #"VmRSS:\s+(\d+) kB")
+           second
+           parse-long
+           (#(quot % 1024))))
+
+(defn- seconds-since [t0]
+  (/ (- (g-get-monotonic-time) t0) 1e6))
+
+;; ---------------------------------------------------------------------------
+;; State
+
+;; Handles of the main window's containers, kept for the whole run. Windows,
+;; rows and the buttons left in :parked are not here: they are held by C
+;; (the application, the list, the box) and found again by raw pointer.
+(defonce ^:private ui (atom nil))
+(defonce ^:private window-closers (atom []))   ; Close buttons' raw pointers, oldest first
+(defonce ^:private row-deleters (atom []))     ; Delete buttons' raw pointers, oldest first
+(defonce ^:private serial (atom 0))
+(defonce ^:private ticker (atom nil))          ; the timer's callable: must outlive the timer
+
+;; ---------------------------------------------------------------------------
+;; Section: windows
+
+(defn- open-window!
+  "Opens a window and renames it; answers its Close button's raw pointer."
+  [app]
+  (let [n      (swap! serial inc)
+        text   (tracked (label/make (str "window " n)))
+        rename (tracked (button/make-with-label "Rename"))
+        close  (tracked (button/make-with-label "Close"))
+        w      (tracked (window/make))]
+    (gobject/connect-notify! w "title" (fn [_ _] (count! :notifies)))
+    (button/connect-clicked!
+     rename (fn [_]
+              (count! :clicks)
+              (count! :expected-notifies)
+              (prop/set! w :title (str "renamed " n))
+              (label/set-text! text (str "renamed " n))))
+    (button/connect-clicked!
+     close (fn [_] (count! :clicks) (window/destroy! w)))
+    (window/set-child! w (doto (tracked (box/make :vertical 6))
+                           (box/append! text)
+                           (box/append! rename)
+                           (box/append! close)))
+    (window/set-application! w app)
+    (window/present! w)
+    (click! rename)
+    (obj/ptr close)))
+
+(defn- windows-tick! [app]
+  (swap! window-closers conj (open-window! app))
+  (while (> (count @window-closers) max-windows)
+    (let [oldest (first @window-closers)]
+      (swap! window-closers subvec 1)
+      (click! oldest))))
+
+;; ---------------------------------------------------------------------------
+;; Section: list rows
+
+(defn- add-row!
+  "Appends a row to `lst`; answers its Delete button's raw pointer."
+  [lst]
+  (let [n    (swap! serial inc)
+        text (tracked (label/make (str "row " n)))
+        del  (tracked (button/make-with-label "Delete"))
+        row  (tracked (list-box-row/make))]
+    (gobject/connect-notify! text "label" (fn [_ _] (count! :notifies)))
+    (button/connect-clicked!
+     del (fn [_]
+           (count! :clicks)
+           (count! :expected-notifies)
+           (label/set-text! text "deleting")
+           (list-box/remove! lst row)))
+    (list-box-row/set-child! row (doto (tracked (box/make :horizontal 6))
+                                   (box/append! text)
+                                   (box/append! del)))
+    (list-box/append! lst row)
+    (obj/ptr del)))
+
+(defn- rows-tick! [tick]
+  (let [lst (:list @ui)]
+    (dotimes [_ rows-per-tick]
+      (swap! row-deleters conj (add-row! lst)))
+    (when (> (count @row-deleters) max-rows)
+      (dotimes [i rows-per-tick]
+        (let [oldest (first @row-deleters)]
+          (swap! row-deleters subvec 1)
+          (if (even? i)
+            (click! oldest)                                   ; its handler removes the row
+            (list-box/remove! lst (list-box/get-row-at-index lst 0))))))
+    (when (= tick (dec cycle-ticks))
+      (list-box/remove-all! lst)
+      (reset! row-deleters []))))
+
+;; ---------------------------------------------------------------------------
+;; Section: box appends and removes
+
+(defn- children [parent]
+  (loop [c (widget/first-child parent) acc []]
+    (if c (recur (widget/next-sibling c) (conj acc c)) acc)))
+
+(defn- boxes-tick! [tick]
+  (let [{:keys [work parked shuttle]} @ui]
+    ;; the buttons parked last tick: still alive through the box, handlers too
+    (doseq [c (children parked)]
+      (click! c)
+      (box/remove! parked c))
+    ;; plain append + remove pairs, each a notify::parent reroot twice
+    (prop/set! shuttle :label (str "shuttle " tick))
+    (dotimes [_ 25]
+      (box/append! work shuttle)
+      (box/remove! work shuttle))
+    ;; new buttons capturing their first box; half move to the parked box
+    (let [bs (vec (for [i (range 8)]
+                    (doto (tracked (button/make-with-label (str "b" i)))
+                      (button/connect-clicked!
+                       (fn [self]
+                         (count! :clicks)
+                         (widget/set-tooltip-text! work (str "clicked " (button/label self))))))))]
+      (doseq [b bs] (box/append! work b))
+      (doseq [b (take 4 bs)] (click! b))
+      (doseq [[i b] (map-indexed vector bs)]
+        (box/remove! work b)
+        (when (even? i) (box/append! parked b))))))
+
+;; ---------------------------------------------------------------------------
+;; Samples and checks
+
+(def ^:private flat-keys
+  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :objects])
+
+(defn- settle! [] (own/collect!) (own/collect!))
+
+(defn- sample []
+  (let [{:keys [created finalized] :or {created 0 finalized 0}} @counts]
+    (merge (own/stats)
+           {:handlers (signal/handler-count)
+            :objects  (- created finalized)
+            :rss      (rss-mb)})))
+
+(defn- print-sample [t ticks s]
+  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  objects %4d  pinned %d  pending %d  rss %d MB"
+                   (double t) ticks (:handles s) (:held s) (:global s) (:in-parent s)
+                   (:handlers s) (:objects s) (:pinned s) (:pending s) (:rss s))))
+
+(def ^:private results (atom []))
+
+(defn- check [label ok? & [detail]]
+  (swap! results conj ok?)
+  (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
+
+(defn- check-flat!
+  "Every sample after the first must equal the second in each flat key."
+  [samples]
+  (let [steady (rest samples)]
+    (if (< (count steady) 2)
+      (check "enough samples to judge (run longer)" false (count samples))
+      (doseq [k flat-keys]
+        (let [vs (map k steady)]
+          (check (str (name k) " stays flat") (apply = vs)
+                 {:min (apply min vs) :max (apply max vs) :values (vec (distinct vs))}))))
+    (when (seq steady)
+      (let [rs (map :rss steady) first-mb (first rs) last-mb (last rs)]
+        (println (format "INFO rss after warm-up %d MB, at the end %d MB, highest %d MB"
+                         first-mb last-mb (apply max rs)))
+        (when (> last-mb (* 1.1 first-mb))
+          (println "WARN rss grew by more than 10% after warm-up"))))))
+
+(defn- teardown!
+  "Closes the windows, empties the list and boxes, destroys the main window."
+  []
+  (doseq [c @window-closers] (click! c))
+  (reset! window-closers [])
+  (list-box/remove-all! (:list @ui))
+  (reset! row-deleters [])
+  (doseq [c (children (:parked @ui))] (box/remove! (:parked @ui) c))
+  (window/destroy! (:window @ui))
+  (reset! ui nil))
+
+;; ---------------------------------------------------------------------------
+;; The run
+
+(defn- build-ui! [app]
+  (let [lst     (tracked (list-box/make))
+        work    (tracked (box/make :horizontal 4))
+        parked  (tracked (box/make :horizontal 4))
+        shuttle (tracked (button/make-with-label "shuttle"))
+        w       (tracked (window/make))]
+    (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
+    (window/set-title! w "clj-gi stress")
+    (window/set-default-size! w 480 640)
+    (window/set-child! w (doto (tracked (box/make :vertical 6))
+                           (box/append! work)
+                           (box/append! parked)
+                           (box/append! lst)))
+    (window/set-application! w app)
+    (window/present! w)
+    (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle})))
+
+(defn- finish!
+  "Tears down, settles and runs the final checks, then quits `app`."
+  [app baseline samples]
+  (teardown!)
+  (settle!)
+  (let [end (sample)
+        {:keys [clicks expected-clicks notifies expected-notifies]
+         :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0}} @counts]
+    (println)
+    (check-flat! samples)
+    (doseq [k flat-keys]
+      (check (str (name k) " back to the baseline after teardown")
+             (= (k baseline) (k end)) [(k baseline) (k end)]))
+    (check "every created object was finalized" (zero? (:objects end)) (:objects end))
+    (check (format "every click reached its handler (%d)" expected-clicks)
+           (= clicks expected-clicks) [clicks expected-clicks])
+    ;; a notify can fire more than once per change (the shuttle's label also
+    ;; counts), so at least the ones the handlers expected
+    (check (format "property changes were notified (%d)" notifies)
+           (>= notifies expected-notifies) [notifies expected-notifies]))
+  (gio-app/quit! app))
+
+(defn- run-ticks!
+  "Starts the tick timer. Ticks run until `seconds` have passed, at a cycle
+  boundary, then `finish!` runs."
+  [app seconds sections]
+  (settle!)
+  (let [baseline  (sample)
+        t0        (g-get-monotonic-time)
+        every     (min 10.0 (max 1.0 (/ seconds 12.0)))   ; seconds between samples
+        state     (atom {:ticks 0 :last-sample -1e9 :samples []})
+        step      (fn []
+                    (let [{:keys [ticks]} @state
+                          tick (mod ticks cycle-ticks)]
+                      (when (sections :windows) (windows-tick! app))
+                      (when (sections :rows) (rows-tick! tick))
+                      (when (sections :boxes) (boxes-tick! tick))
+                      (swap! state update :ticks inc)
+                      (if (= tick (dec cycle-ticks))
+                        (let [t (seconds-since t0)]
+                          (when (>= (- t (:last-sample @state)) every)
+                            (settle!)
+                            (let [s (sample)]
+                              (print-sample t (inc ticks) s)
+                              (swap! state #(-> % (assoc :last-sample t) (update :samples conj s)))))
+                          (if (>= t seconds)
+                            (do (finish! app baseline (:samples @state)) false)
+                            true))
+                        true)))
+        callback  (ffi/foreign-callable
+                   (fn [_]
+                     (try
+                       (if (step) 1 0)
+                       (catch Exception e
+                         (check "ticks run without throwing" false (ex-message e))
+                         (gio-app/quit! app)
+                         0)))
+                   [:pointer] :int :collect-safe)]
+    (println (format "running for %ss, a sample every %.1fs, sections: %s"
+                     seconds every (str/join " " (map name (sort sections)))))
+    (print-sample 0 0 baseline)
+    (reset! ticker callback)
+    (g-timeout-add tick-ms callback 0)))
+
+(def ^:private all-sections #{:windows :rows :boxes})
+
+(defn -main [& [seconds & names]]
+  (let [seconds  (or (some-> seconds parse-long) 600)
+        sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
+        _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
+                   (println "unknown sections:" (str/join " " (map name bad))
+                            "- choose from windows rows boxes none")
+                   (System/exit 2))
+        app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
+    (gio-app/connect-activate!
+     app (fn [a]
+           ;; the baseline is taken before the main window exists
+           (run-ticks! a seconds sections)
+           (build-ui! a)))
+    (let [status (gio-app/run app ["stress"])]
+      (own/shutdown!)
+      (let [n (count @results) bad (count (remove true? @results))]
+        (println (format "\n%d checks, %d failed" n bad))
+        (System/exit (if (and (zero? status) (pos? n) (zero? bad)) 0 1))))))

@@ -215,6 +215,27 @@
   []
   (count @pending))
 
+(defn stats
+  "Counts of the ownership tables, for diagnostics and the stress
+  application. After `collect!` each should track what the program really
+  keeps alive:
+
+      :handles   canonical handles not yet released
+      :toggles   toggle references installed (one per handle)
+      :held      handles C holds other references to
+      :global    held handles rooted globally (no parent: windows, the app)
+      :in-parent held handles rooted through their parent's handle
+      :pinned    immortal handles (raw pointers given to connect!)
+      :pending   releases queued for the main thread"
+  []
+  {:handles   (count @cache)
+   :toggles   (count @toggles)
+   :held      (count @held)
+   :global    (count @strong)
+   :in-parent (count @holders)
+   :pinned    (count @pinned)
+   :pending   (count @pending)})
+
 (defn flush!
   "Runs every queued release now. Must be called on GTK's thread (see
   `main-thread?`): with releases pending, any other thread gets
