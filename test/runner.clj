@@ -10,9 +10,9 @@
             gi.signal-leak-test
             gi.property-test
             gi.abi-test
-            gi.support-test))
+            gi.support-test gi.class-test))
 
 (defn -main [& _]
-  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.core-test 'gi.ownership-test 'gi.signal-leak-test 'gi.property-test 'gi.abi-test 'gi.support-test)]
+  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.core-test 'gi.ownership-test 'gi.signal-leak-test 'gi.property-test 'gi.abi-test 'gi.support-test 'gi.class-test)]
     (when (pos? (+ (:fail r) (:error r)))
       (System/exit 1))))

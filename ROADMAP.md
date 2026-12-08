@@ -1,9 +1,9 @@
 # clj-gi roadmap
 
-Status as of free functions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (84 tests, 701 assertions) and,
+Status as of classes defined in Clojure. Everything under "Done"
+has tests; run them with `jolt run -m runner` (86 tests, 750 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
-(41 checks) and `it.gtk-callbacks` (26 checks); prefix `xvfb-run -a` when there is no display.
+(41 checks), `it.gtk-callbacks` (26 checks) and `it.gtk-classes` (11 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -128,6 +128,29 @@ with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
   text-file `_finish` functions the encoding, `gio.action/parse-detailed-name`
   the action name. SUPPORT.md: GLib 84.2% -> 85.7%, Gio 90.9% -> 91.7%,
   Gtk 96.1% -> 96.3%. Checked with real Gio in it.gtk-smoke (141 checks).
+- GObject classes defined in Clojure (`gi.class`), with their state in an
+  atom. `defobject` registers a GType derived from GObject; each property
+  is a view onto a key of the instance's atom: GTK reading it reads the
+  key, setting it (prop/set!, a binding) swap!s. A watch on the atom emits
+  notify once per property whose key changed (properties are declared
+  with G_PARAM_EXPLICIT_NOTIFY, so GObject does not announce sets again),
+  and a validator refuses a value that does not suit its property at the
+  swap!. The atom may hold more keys than the properties. It lives in the
+  handle (a new mutable field, made on first use), as signal handlers do,
+  so a state that refers back to its object is collected with it; while C
+  holds the object the toggle reference keeps the handle, and so the
+  state, alive. Types: :string :boolean :int :uint :int64 :double :object
+  (with :of). Instances made by C work too: set_property during
+  construction finds no handle yet and makes it. Registering again with
+  the same properties (a namespace reload) answers the class; with others
+  it throws, since GLib cannot change a type. gi.abi gains GObjectClass
+  and GTypeQuery layouts (checked against the typelib); gi.property gains
+  read-value and write-value!. examples/todo.clj is now a ListStore of
+  Todo objects, with no side table of ids. Tested: gi.class-test (no
+  display), it.gtk-classes (bind-property, a list store keeping an
+  instance whose state refers back to it, freed once removed, an instance
+  made by C), and a `classes` stress section (four instances a tick, the
+  ownership tables and object count flat).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -459,6 +482,13 @@ the end of this list, with every section.
   functions are done (`generate GLib functions`).
 
 ## Open questions and known limitations
+
+- **Classes defined in Clojure, not yet:** a parent other than GObject
+  (widget subclasses need virtual functions and generated class structs),
+  signals of their own, implementing interfaces (a Gio.ListModel of your
+  own), enum, flags and boxed properties, read-only and construct-only
+  properties. The state should change on GTK's thread: notify handlers run
+  where the swap! runs.
 
 - **Callbacks reached after their owner's handle is collected.** A
   `notified` callback owned by a handle is gone once the collector

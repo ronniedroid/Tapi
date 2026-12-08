@@ -355,7 +355,7 @@
     (release-toggle! p stale))
   (let [id    (swap! next-id inc)
         arena (ffi/auto-arena)
-        h     (obj/->GIObject p arena id (atom []) (atom {}) (obj/instance-gtype p))]
+        h     (obj/->GIObject p arena id (atom []) (atom {}) (obj/instance-gtype p) nil)]
     (swap! cache assoc p (java.lang.ref.WeakReference. h))
     (swap! toggles assoc p id)
     ;; Start out strong. If nobody else owns the object, dropping our plain

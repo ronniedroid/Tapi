@@ -44,6 +44,30 @@
                                                 [:v-pointer :pointer]]]
                                 2]]]]))
 
+;; struct GTypeQuery { GType type; const gchar *type_name; guint class_size;
+;;                     guint instance_size; }
+(def type-query
+  (ffi/layout [:struct [[:type :size_t] [:type-name :pointer]
+                        [:class-size :uint32] [:instance-size :uint32]]]))
+
+;; struct GObjectClass { GTypeClass g_type_class; GSList *construct_properties;
+;;   constructor, set_property, get_property, dispose, finalize,
+;;   dispatch_properties_changed, notify, constructed (function pointers);
+;;   gsize flags; gsize n_construct_properties; gpointer pspecs;
+;;   gsize n_pspecs; gpointer pdummy[3]; }
+;; A class defined in Clojure (gi.class) writes set_property and
+;; get_property.
+(def object-class
+  (ffi/layout [:struct [[:g-type-class [:struct [[:g-type :size_t]]]]
+                        [:construct-properties :pointer]
+                        [:constructor :pointer] [:set-property :pointer]
+                        [:get-property :pointer] [:dispose :pointer]
+                        [:finalize :pointer] [:dispatch-properties-changed :pointer]
+                        [:notify :pointer] [:constructed :pointer]
+                        [:flags :size_t] [:n-construct-properties :size_t]
+                        [:pspecs :pointer] [:n-pspecs :size_t]
+                        [:pdummy [:array :pointer 3]]]]))
+
 ;; ---------------------------------------------------------------------------
 ;; GError
 
@@ -127,6 +151,13 @@
 (def class-type "GTypeClass.g_type, a :size_t" (ffi/field-offset type-class :g-type))
 (def param-spec-flags "GParamSpec.flags, a :uint32" (ffi/field-offset param-spec :flags))
 (def param-spec-value-type "GParamSpec.value_type, a :size_t" (ffi/field-offset param-spec :value-type))
+(def param-spec-name "GParamSpec.name, a :pointer" (ffi/field-offset param-spec :name))
+(def param-spec-owner-type "GParamSpec.owner_type, a :size_t" (ffi/field-offset param-spec :owner-type))
+(def value-type "GValue.g_type, a :size_t" (ffi/field-offset value :g-type))
+(def object-class-set-property "GObjectClass.set_property, a :pointer"
+  (ffi/field-offset object-class :set-property))
+(def object-class-get-property "GObjectClass.get_property, a :pointer"
+  (ffi/field-offset object-class :get-property))
 
 (def param-spec-ranges
   "Where each numeric ParamSpec keeps its minimum and maximum, by type

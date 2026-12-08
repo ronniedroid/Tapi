@@ -30,6 +30,7 @@ src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and it
 src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
 src/gi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
+src/gi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
 src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
@@ -91,6 +92,7 @@ jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.
 xvfb-run -a jolt run -m it.gtk-smoke        # 144 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
+xvfb-run -a jolt run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -246,6 +248,31 @@ leaves it out:
 
 A callback that throws reports through `gi.callback/on-error` and C gets a
 zero result (false, NULL): an exception never unwinds into C.
+
+A GObject class can be defined in Clojure, with its state in an atom.
+GTK sees real properties it can bind, sort and show; Clojure sees a map:
+
+```clojure
+(require '[gi.class :as class])
+
+(class/defobject Todo
+  {:properties {:text :string
+                :done :boolean}})
+
+(def t (class/make Todo {:text "Buy milk"}))
+(swap! (class/state t) assoc :done true)      ; GTK gets notify::done
+(prop/get t :done)                            ; => true, read from the atom
+(prop/set! t :text "Buy bread")               ; a swap! on the atom
+(list-store/make (class/gtype Todo))          ; a store of Todos
+```
+
+Each `swap!` emits `notify` once per property whose value changed, and a
+value that does not suit its property is refused at the `swap!`. The atom
+can hold more than the properties. It lives in the object's handle, so a
+state that refers back to its object is collected with it, and it stays
+alive while C holds the object (a list store keeps a todo and its state).
+Property types are :string, :boolean, :int, :uint, :int64, :double and
+:object (`{:type :object :of (label/gtype)}`). examples/todo.clj uses one.
 
 Generated functions check their arguments before calling C, and only build
 the error when a check fails. Numbers, strings and nil cost about 10 ns on a

@@ -8,7 +8,7 @@
       xvfb-run -a jolt run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  or none (the tick loop and the samples alone, a control). Default: all.
+  classes, or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -34,6 +34,10 @@
              notified, owned by the list box); once a cycle, queries a
              file's info asynchronously (scope async). A sample waits until
              no async call is outstanding.
+    classes  makes four instances of a class defined in Clojure (gi.class)
+             whose state refers back to them, appends them to a list store,
+             changes them through swap! and prop/set!, and past 40 items
+             removes the four oldest.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
@@ -57,6 +61,8 @@
             [gi.property :as prop]
             [gi.signal :as signal]
             [gi.callback :as callback]
+            [gi.class :as class]
+            [gi.property :as prop]
             [glib.functions.main :as main]
             [gio.file :as file]
             [gio.list-model :as list-model]
@@ -277,6 +283,22 @@
                                 (swap! async-pending dec))))))
 
 ;; ---------------------------------------------------------------------------
+;; Section: classes
+
+(class/defobject Note {:properties {:text :string :seen :int}})
+
+(defn- classes-tick! [_]
+  (let [{:keys [notes]} @ui]
+    (dotimes [_ 4]
+      (let [n (tracked (class/make Note {:text (str "note " (swap! serial inc))}))]
+        (swap! (class/state n) assoc :self n :store notes)   ; refers back
+        (prop/set! n :seen 1)
+        (swap! (class/state n) update :seen inc)
+        (list-store/append! notes n)))
+    (when (> (list-model/n-items notes) 40)
+      (dotimes [_ 4] (list-store/remove! notes 0)))))
+
+;; ---------------------------------------------------------------------------
 ;; Samples and checks
 
 (def ^:private flat-keys
@@ -334,6 +356,7 @@
   (doseq [c @window-closers] (click! c))
   (reset! window-closers [])
   (list-box/remove-all! (:list @ui))
+  (list-store/remove-all! (:notes @ui))
   (reset! row-deleters [])
   (doseq [c (children (:parked @ui))] (box/remove! (:parked @ui) c))
   (doseq [c (children (:bound @ui))] (box/remove! (:bound @ui) c))
@@ -350,6 +373,7 @@
         shuttle (tracked (button/make-with-label "shuttle"))
         bound   (tracked (box/make :vertical 0))
         store   (tracked (list-store/make (string-object/gtype)))
+        notes   (tracked (list-store/make (class/gtype Note)))
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
@@ -363,7 +387,7 @@
     (window/set-application! w app)
     (window/present! w)
     (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
-                :bound bound :store store})))
+                :bound bound :store store :notes notes})))
 
 (defn- finish!
   "Tears down, settles and runs the final checks, then quits `app`."
@@ -408,7 +432,8 @@
                         (when (sections :windows) (windows-tick! app))
                         (when (sections :rows) (rows-tick! tick))
                         (when (sections :boxes) (boxes-tick! tick))
-                        (when (sections :callbacks) (callbacks-tick! tick)))
+                        (when (sections :callbacks) (callbacks-tick! tick))
+                        (when (sections :classes) (classes-tick! tick)))
                       (swap! state update :ticks inc)
                       (cond
                         ;; time is up: wait for outstanding async calls, then finish
@@ -442,14 +467,14 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes callbacks none")
+                            "- choose from windows rows boxes callbacks classes none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!

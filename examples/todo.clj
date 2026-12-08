@@ -3,10 +3,11 @@
 
       jolt run -m todo
 
-  The model is a Gio.ListStore of Gtk.StringObjects, each holding a todo's
-  id; the todos themselves (text, done) live in a Clojure atom. The list
-  view only creates as many rows as fit on screen and reuses them while
-  scrolling, through a Gtk.SignalListItemFactory:
+  Each todo is an instance of Todo, a GObject class defined here with
+  gi.class: GTK sees its properties (text, done), and Clojure keeps them in
+  an atom, `(class/state todo)`. The model is a Gio.ListStore of todos. The
+  list view only creates as many rows as fit on screen and reuses them
+  while scrolling, through a Gtk.SignalListItemFactory:
 
     setup   builds an empty row (check button, label, delete button) and
             connects its handlers once. They look up the row's current item
@@ -16,6 +17,7 @@
   Type a todo and press Enter (or +) to add it; tick it to mark it done;
   the trash button deletes it, \"Clear done\" deletes every done todo."
   (:require [clojure.string :as str]
+            [gi.class :as class]
             [gi.ownership :as own]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
@@ -35,45 +37,41 @@
             [gtk.no-selection :as no-selection]
             [gtk.scrolled-window :as scrolled-window]
             [gtk.signal-list-item-factory :as factory]
-            [gtk.string-object :as string-object]
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
 ;; ---------------------------------------------------------------------------
-;; State: the todos by id, and the store that orders them for the list view
+;; Model: todos, in a store that orders them for the list view
 
-(defonce ^:private todos (atom {}))      ; id -> {:text "..." :done? bool}
-(defonce ^:private next-id (atom 0))
-(defonce ^:private store (atom nil))     ; Gio.ListStore of StringObject ids
+(class/defobject Todo
+  "A todo: GTK sees :text and :done as properties; Clojure, as an atom."
+  {:properties {:text :string
+                :done :boolean}})
+
+(defonce ^:private store (atom nil))     ; Gio.ListStore of Todos
 (defonce ^:private on-change (atom (fn [])))
 
 (defn- changed! [] (@on-change))
 
+(defn- todos [] (map #(list-model/get-item @store %) (range (list-model/n-items @store))))
+
 (defn- add-todo! [text]
   (let [text (str/trim text)]
     (when (seq text)
-      (let [id (str (swap! next-id inc))]
-        (swap! todos assoc id {:text text :done? false})
-        (list-store/append! @store (string-object/make id))
-        (changed!)))))
+      (list-store/append! @store (class/make Todo {:text text}))
+      (changed!))))
 
-(defn- position-of [id]
-  (first (filter #(= id (string-object/string (list-model/get-item @store %)))
-                 (range (list-model/n-items @store)))))
-
-(defn- delete-todo! [id]
-  (when-let [i (position-of id)]
-    (list-store/remove! @store i)
-    (swap! todos dissoc id)
-    (changed!)))
+(defn- delete-todo! [todo]
+  (let [[found? i] (list-store/find @store todo)]
+    (when found?
+      (list-store/remove! @store i)
+      (changed!))))
 
 (defn- clear-done! []
   ;; from the end, so the positions still to visit do not move
   (doseq [i (reverse (range (list-model/n-items @store)))
-          :let [id (string-object/string (list-model/get-item @store i))]
-          :when (:done? (@todos id))]
-    (list-store/remove! @store i)
-    (swap! todos dissoc id))
+          :when (:done @(class/state (list-model/get-item @store i)))]
+    (list-store/remove! @store i))
   (changed!))
 
 ;; ---------------------------------------------------------------------------
@@ -82,9 +80,9 @@
 (defn- escape [s]
   (-> s (str/replace "&" "&amp;") (str/replace "<" "&lt;") (str/replace ">" "&gt;")))
 
-(defn- show-text! [lbl {:keys [text done?]}]
-  (label/set-markup! lbl (if done? (str "<s>" (escape text) "</s>") (escape text)))
-  (if done?
+(defn- show-text! [lbl {:keys [text done]}]
+  (label/set-markup! lbl (if done (str "<s>" (escape text) "</s>") (escape text)))
+  (if done
     (widget/add-css-class! lbl "dim-label")
     (widget/remove-css-class! lbl "dim-label")))
 
@@ -95,11 +93,6 @@
         check (widget/first-child row)
         lbl   (widget/next-sibling check)]
     [check lbl (widget/next-sibling lbl)]))
-
-(defn- item-id
-  "The id of the todo the row shows now, or nil while it is unbound."
-  [li]
-  (some-> (list-item/item li) string-object/string))
 
 (defn- setup [_ li]
   (let [check (check-button/make)
@@ -112,14 +105,15 @@
     (check-button/connect-toggled!
      check
      (fn [self]
-       (when-let [id (item-id li)]
-         (let [done? (check-button/active? self)]
+       ;; the todo the row shows now (rows are reused), nil while unbound
+       (when-let [todo (list-item/item li)]
+         (let [done (check-button/active? self)]
            ;; bind sets the check box too; only a real change counts
-           (when (not= done? (:done? (@todos id)))
-             (swap! todos assoc-in [id :done?] done?)
-             (show-text! lbl (@todos id))
+           (when (not= done (:done @(class/state todo)))
+             (swap! (class/state todo) assoc :done done)
+             (show-text! lbl @(class/state todo))
              (changed!))))))
-    (button/connect-clicked! trash (fn [_] (some-> (item-id li) delete-todo!)))
+    (button/connect-clicked! trash (fn [_] (some-> (list-item/item li) delete-todo!)))
     (list-item/set-child! li (doto (box/make :horizontal 12)
                                (widget/set-margin-start! 12)
                                (widget/set-margin-end! 6)
@@ -131,8 +125,8 @@
 
 (defn- bind [_ li]
   (let [[check lbl] (row-parts li)
-        todo        (@todos (item-id li))]
-    (check-button/set-active! check (:done? todo))
+        todo        @(class/state (list-item/item li))]
+    (check-button/set-active! check (:done todo))
     (show-text! lbl todo)))
 
 ;; ---------------------------------------------------------------------------
@@ -141,7 +135,7 @@
 (defn- activate [app]
   ;; a list store is told the type of its items (a GType, the number GLib
   ;; gives each class at runtime) and refuses others
-  (reset! store (list-store/make (string-object/gtype)))
+  (reset! store (list-store/make (class/gtype Todo)))
   (doseq [t ["Try clj-gi" "Write a list view" "Tick this one off"]] (add-todo! t))
   (let [input  (doto (entry/make)
                  (entry/set-placeholder-text! "What needs doing?")
@@ -167,9 +161,10 @@
     (button/connect-clicked! add submit)
     (reset! on-change
             (fn []
-              (let [n (count (remove :done? (vals @todos)))]
+              (let [states (map (comp deref class/state) (todos))
+                    n      (count (remove :done states))]
                 (label/set-label! left (str n (if (= 1 n) " item" " items") " left"))
-                (widget/set-sensitive! clear (boolean (some :done? (vals @todos)))))))
+                (widget/set-sensitive! clear (boolean (some :done states))))))
     (changed!)
     (doto (adw-window/make app)
       (adw-window/set-content!

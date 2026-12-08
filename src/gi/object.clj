@@ -19,7 +19,19 @@
   (:require [jolt.ffi :as ffi]
             [gi.abi :as abi]))
 
-(deftype GIObject [ptr arena id handlers kids gtype]
+(defprotocol ^:private Stateful
+  (-state [h] "The state atom, or nil.")
+  (-state! [h make] "The state atom, made with (make) the first time."))
+
+;; `state` is the atom of an object whose class is defined in Clojure
+;; (gi.class), made when first asked for. Like `handlers`, it lives in the
+;; handle, so a state that refers back to its own object is collected with
+;; it instead of being rooted by a global table.
+(deftype GIObject [ptr arena id handlers kids gtype ^:volatile-mutable state]
+  Stateful
+  (-state [_] state)
+  (-state! [_ make]
+    (or state (let [a (make)] (set! state a) a)))
   Object
   (equals [this o] (and (instance? GIObject o) (= ptr (.-ptr o))))
   (hashCode [this] (hash ptr))
@@ -52,6 +64,12 @@
   collected together."
   [h]
   (.-handlers h))
+
+(defn state
+  "The state atom of `h`, made with (make) the first time it is asked for;
+  see gi.class. Without `make`, nil until then."
+  ([h] (-state h))
+  ([h make] (-state! h make)))
 
 (defn kids
   "Atom holding the handles this handle keeps alive on GTK's behalf: its

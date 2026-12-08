@@ -84,7 +84,10 @@
    ["GObject" "EnumValue"    abi/enum-value    [:value :value-name :value-nick]]
    ["GObject" "FlagsValue"   abi/flags-value   [:value :value-name :value-nick]]
    ["GObject" "EnumClass"    abi/enum-class    [:g-type-class :n-values :values]]
-   ["GObject" "FlagsClass"   abi/flags-class   [:g-type-class :n-values :values]]])
+   ["GObject" "FlagsClass"   abi/flags-class   [:g-type-class :n-values :values]]
+   ["GObject" "TypeQuery"    abi/type-query    [:type :class-size :instance-size]]
+   ["GObject" "ObjectClass"  abi/object-class  [:g-type-class :set-property :get-property
+                                                :finalize :pdummy]]])
 
 (deftest records-match-the-typelib
   (doseq [[ns tn layout required] records]

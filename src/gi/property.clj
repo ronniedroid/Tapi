@@ -208,6 +208,19 @@
     :boxed   (set-boxed v (gi/->ptr (boxed/ptr x)))
     :object  (set-object v (gi/->ptr (obj/ptr x)))))
 
+(defn read-value
+  "The Clojure value of initialised GValue `v`, by the type it holds."
+  [v]
+  (let [t (ffi/read v :size_t abi/value-type)]
+    (value->clj v t (kind t))))
+
+(defn write-value!
+  "Stores `x` in initialised GValue `v`, converted for the type it holds.
+  `x` must suit that type; nothing is checked here."
+  [v x]
+  (let [t (ffi/read v :size_t abi/value-type)]
+    (clj->value! v t (kind t) x)))
+
 (defn- with-gvalue
   "Calls (f v) with a GValue initialised to type `t`, and unsets it after."
   [t f]
