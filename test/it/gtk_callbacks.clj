@@ -166,7 +166,7 @@
   ;; g_file_query_info_async: called once, later, from the main loop
   (let [baseline (callback/callback-count)
         f        (file/new-for-path "/")]
-    (file/query-info-async! f "standard::name" #{} 0 nil
+    (file/query-info-async! f "standard::name" #{}
                             (fn [source result]
                               (let [info (file/query-info-finish source result)]
                                 (check "async: the source object and result arrive; finish works"

@@ -157,21 +157,29 @@
 (defn open!
   "gtk_file_dialog_open
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/open!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (open! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/open!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/open!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/open!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn open-finish
   "gtk_file_dialog_open_finish
@@ -195,21 +203,29 @@
 (defn open-multiple!
   "gtk_file_dialog_open_multiple
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (open-multiple! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/open-multiple!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn open-multiple-finish
   "gtk_file_dialog_open_multiple_finish
@@ -233,21 +249,29 @@
 (defn open-multiple-text-files!
   "gtk_file_dialog_open_multiple_text_files
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (open-multiple-text-files! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn open-multiple-text-files-finish
   "gtk_file_dialog_open_multiple_text_files_finish
@@ -273,21 +297,29 @@
 (defn open-text-file!
   "gtk_file_dialog_open_text_file
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-text-file!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-text-file!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/open-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/open-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (open-text-file! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/open-text-file!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn open-text-file-finish
   "gtk_file_dialog_open_text_file_finish
@@ -313,21 +345,29 @@
 (defn save!
   "gtk_file_dialog_save
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/save!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/save!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/save!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (save! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/save!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/save!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/save!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/save!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/save!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn save-finish
   "gtk_file_dialog_save_finish
@@ -351,21 +391,29 @@
 (defn save-text-file!
   "gtk_file_dialog_save_text_file
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save-text-file!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/save-text-file!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/save-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/save-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (save-text-file! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/save-text-file!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn save-text-file-finish
   "gtk_file_dialog_save_text_file_finish
@@ -393,21 +441,29 @@
 (defn select-folder!
   "gtk_file_dialog_select_folder
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-folder!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/select-folder!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/select-folder!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/select-folder!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-folder self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (select-folder! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/select-folder!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-folder self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn select-folder-finish
   "gtk_file_dialog_select_folder_finish
@@ -431,21 +487,29 @@
 (defn select-multiple-folders!
   "gtk_file_dialog_select_multiple_folders
 
-  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none"
-  [self parent cancellable callback]
-  (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
-        parent-ptr (obj/checked-ptr parent tc-gtk-window)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "self" :type "Gtk.FileDialog" self))
-    (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "parent" :type "Gtk.Window" parent))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "cancellable" :type "Gio.Cancellable" cancellable))
-    (when-not (or (nil? callback) (fn? callback))
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-    (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-multiple-folders self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
-    self))
+  (self, parent: Window, cancellable: Gio.Cancellable, callback: Gio.AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self parent callback]
+   (select-multiple-folders! self parent callback nil))
+  ([self parent callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
+           parent-ptr (obj/checked-ptr parent tc-gtk-window)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "self" :type "Gtk.FileDialog" self))
+       (when (and (some? parent) (nil? parent-ptr))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "parent" :type "Gtk.Window" parent))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "cancellable" :type "Gio.Cancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
+       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-multiple-folders self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       self))))
 
 (defn select-multiple-folders-finish
   "gtk_file_dialog_select_multiple_folders_finish

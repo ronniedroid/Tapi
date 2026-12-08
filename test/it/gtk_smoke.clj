@@ -2,7 +2,8 @@
   "Integration test against real GTK. Needs a display:
 
       xvfb-run -a jolt run -m it.gtk-smoke"
-  (:require [jolt.ffi :as ffi]
+  (:require [clojure.string :as str]
+            [jolt.ffi :as ffi]
             [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
@@ -19,6 +20,7 @@
             [gdk.rgba :as rgba]
             [gio.action :as action]
             [gio.application :as gio-app]
+            [gio.cancellable :as cancellable]
             [gio.file :as file]
             [gio.application-command-line]
             [gio.simple-action]
@@ -542,10 +544,23 @@
 (let [path (str "/tmp/clj-gi-smoke-" (System/currentTimeMillis) ".txt")]
   (spit path "hello")
   (try
-    (let [[bytes etag] (file/load-bytes (file/new-for-path path) nil)]
+    (let [[bytes etag] (file/load-bytes (file/new-for-path path))]
       (check "load-bytes answers the contents and an etag string (transfer=full out)"
              (boolean (and (some? bytes) (string? etag) (seq etag))) [bytes etag]))
     (finally (.delete (java.io.File. path)))))
+;; Optional arguments by name: a cancelled Cancellable given in the options
+;; map reaches C, which answers G_IO_ERROR_CANCELLED
+(let [c (doto (cancellable/make) (cancellable/cancel!))
+      e (try (file/query-info (file/new-for-path "/") "standard::name" #{} {:cancellable c}) nil
+             (catch Exception e e))
+      plain (file/query-info (file/new-for-path "/") "standard::name" #{})]
+  (check "an options map's :cancellable reaches C (cancelled -> GError)"
+         (boolean (some-> e ex-message (str/includes? "cancel"))) (some-> e ex-message))
+  (check "without options the call succeeds" (some? plain)))
+(let [e (try (file/query-info (file/new-for-path "/") "standard::name" #{} {:cancelable nil}) nil
+             (catch Exception e (ex-data e)))]
+  (check "a misspelled option is refused" (= :gi/bad-argument (:type e)) e))
+
 (let [[ok? nm] (action/parse-detailed-name "app.quit")]
   (check "parse-detailed-name answers the action name through an out parameter"
          (and ok? (= "app.quit" nm)) [ok? nm]))

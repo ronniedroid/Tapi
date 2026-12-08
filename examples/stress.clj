@@ -270,7 +270,7 @@
     (when (zero? tick)
       (swap! async-pending inc)
       (count! :expected-async)
-      (file/query-info-async! (file/new-for-path "/") "standard::name" #{} 0 nil
+      (file/query-info-async! (file/new-for-path "/") "standard::name" #{}
                               (fn [source result]
                                 (file/query-info-finish source result)
                                 (count! :async)

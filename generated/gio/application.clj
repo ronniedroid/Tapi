@@ -270,21 +270,29 @@
 (defn register
   "g_application_register
 
-  (self, cancellable: Cancellable) -> gboolean"
-  [self cancellable]
-  (let [self-ptr (obj/checked-ptr self tc-g-application)
-        cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
-    (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/register" "self" :type "Gio.Application" self))
-    (when (and (some? cancellable) (nil? cancellable-ptr))
-      (gi/bad-argument! "gio.application/register" "cancellable" :type "Gio.Cancellable" cancellable))
-    (let [err (ffi/alloc :pointer)]
-      (try
-        (let [ret (c-g-application-register self-ptr (gi/->ptr cancellable-ptr) err)]
-          (gi/check-error! err)
-          (gi/gboolean->bool ret))
-        (finally
-          (ffi/free err))))))
+  (self, cancellable: Cancellable) -> gboolean
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self]
+   (register self nil))
+  ([self opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (gi/bad-argument! "gio.application/register" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-application)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (gi/bad-argument! "gio.application/register" "self" :type "Gio.Application" self))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (gi/bad-argument! "gio.application/register" "cancellable" :type "Gio.Cancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (c-g-application-register self-ptr (gi/->ptr cancellable-ptr) err)]
+             (gi/check-error! err)
+             (gi/gboolean->bool ret))
+           (finally
+             (ffi/free err))))))))
 
 (defn release!
   "g_application_release

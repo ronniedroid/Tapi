@@ -508,6 +508,20 @@
    "g_child_watch_add_full"     [["priority" "0" "G_PRIORITY_DEFAULT"]]
    "g_main_context_invoke_full" [["priority" "0" "G_PRIORITY_DEFAULT"]]})
 
+(defn- optional-by-rule
+  "Parameters optional everywhere, by name and type: an `io_priority`
+  (G_PRIORITY_DEFAULT, as nearly every caller passes) and a nullable
+  `cancellable` (nil: most calls are not cancelled). Same entries as
+  param-defaults."
+  [ins]
+  (for [a ins
+        :let [n (:name a)]
+        :when (or (and (= "io_priority" n) (= :int (:ffi a)))
+                  (and (= "cancellable" n) (= "Gio.Cancellable" (:type a)) (:nullable? a)))]
+    (if (= "io_priority" n)
+      [n "0" "G_PRIORITY_DEFAULT"]
+      [n "nil" nil])))
+
 (defn- emit-callable
   "Returns {:cfn string :defn string :name string} or {:skipped reason}.
   `clj-ns` is the generated namespace, for error messages."
@@ -662,8 +676,14 @@
                                 (indent 2 (concat (butlast inner) [(str (last inner) ")")])))
                         inner)
             ;; optional parameters: by name, in a trailing options map
-            opts      (for [[p v what] (get param-defaults (:c-name callable))]
-                        {:sym (local-name p) :key (str ":" (local-name p)) :val v :what what})
+            listed    (get param-defaults (:c-name callable))
+            by-rule   (remove (fn [[p]] (some #(= p (first %)) listed)) (optional-by-rule ins))
+            ;; in parameter order; none when a parameter is already called opts
+            order     (into {} (map-indexed (fn [i p] [p i]) params))
+            opts      (when-not (and (empty? listed) (some #{"opts"} params))
+                        (sort-by #(order (:sym %))
+                                 (for [[p v what] (concat listed by-rule)]
+                                   {:sym (local-name p) :key (str ":" (local-name p)) :val v :what what})))
             osyms     (set (map :sym opts))
             _         (doseq [o opts :when (not (some #{(:sym o)} params))]
                         (throw (ex-info (str "param-defaults: no parameter " (:sym o) " in " (:c-name callable)) {})))
@@ -674,7 +694,9 @@
             doc       (cond-> (doc-string callable sig)
                         (seq opts)
                         (str "\n\n  opts, a map, optional:\n"
-                             (str/join "\n" (map #(str "    " (:key %) "  default " (:what %) " (" (:val %) ")") opts))))
+                             (str/join "\n" (map #(str "    " (:key %) "  default "
+                                                     (if (:what %) (str (:what %) " (" (:val %) ")") (:val %)))
+                                                  opts))))
             defn-src
             (if (seq opts)
               (join-lines
@@ -689,7 +711,10 @@
                  (str "   (let [" (str/join "\n         "
                                            (map #(str (:sym %) " (get opts " (:key %) " " (:val %) ")") opts))
                       "]")]
-                (indent 5 (concat (butlast inner) [(str (last inner) ")))")]))))
+                ;; the body as it is laid out at indent 2, three columns deeper;
+                ;; split first, as a line may hold several (let bindings)
+                (indent 3 (str/split-lines
+                           (join-lines (indent 2 (concat (butlast inner) [(str (last inner) ")))")])))))))
               (str/replace
                (join-lines
                 (concat

@@ -192,6 +192,15 @@
           <parameter name=\"color\" transfer-ownership=\"full\"><type name=\"Color\" c:type=\"DemoColor*\"/></parameter>
         </parameters>
       </method>
+      <method name=\"fetch\" c:identifier=\"demo_thing_fetch\" throws=\"1\">
+        <return-value transfer-ownership=\"full\"><type name=\"utf8\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"io_priority\"><type name=\"gint\"/></parameter>
+          <parameter name=\"key\"><type name=\"utf8\"/></parameter>
+          <parameter name=\"cancellable\" nullable=\"1\"><type name=\"Gio.Cancellable\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"read_line\" c:identifier=\"demo_thing_read_line\" throws=\"1\">
         <return-value><type name=\"gboolean\"/></return-value>
         <parameters>
@@ -312,7 +321,14 @@
 </repository>")
 
 (def g   (gir/parse-string sample))
-(def reg (types/registry [g]))
+(def gio-mini
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"Gio\" version=\"2.0\" shared-library=\"libgio-2.0.so.0\">
+    <class name=\"Cancellable\" c:type=\"GCancellable\" parent=\"GObject.Object\" glib:type-name=\"GCancellable\"/>
+  </namespace>
+</repository>")
+
+(def reg (types/registry [g (gir/parse-string gio-mini)]))
 (def src (gen/type-source g reg "Thing" {}))
 
 (defn- has? [s] (str/includes? src s))
@@ -633,3 +649,11 @@
     (is (has? "label-out (ffi/alloc :pointer)\n"))
     (is (has? "[(gi/gboolean->bool ret) (gi/take-string (ffi/read line-out :pointer)) (gi/peek-string (ffi/read label-out :pointer))]"))
     (is (has? "(ffi/defcfn ^:private c-demo-thing-read-line \"demo_thing_read_line\" [:pointer :pointer :pointer :pointer] :int)"))))
+
+(deftest optional-by-rule
+  (testing "an io_priority and a nullable cancellable go to the options map, in parameter order"
+    (is (has? "  ([self key]\n   (fetch self key nil))\n  ([self key opts]\n"))
+    (is (has? "(every? #{:io-priority :cancellable} (keys opts))"))
+    (is (has? "   (let [io-priority (get opts :io-priority 0)\n         cancellable (get opts :cancellable nil)]\n"))
+    (is (has? "    :io-priority  default G_PRIORITY_DEFAULT (0)\n    :cancellable  default nil\""))
+    (is (has? "(c-demo-thing-fetch self-ptr io-priority key (gi/->ptr cancellable-ptr) err)"))))

@@ -88,7 +88,7 @@ jolt run -m support                                     # rewrite SUPPORT.md, th
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
-xvfb-run -a jolt run -m it.gtk-smoke        # 141 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 144 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
@@ -215,14 +215,12 @@ box, a timeout until it returns false or is removed.
 ```clojure
 (list-store/sort! store (fn [a b] (compare (string-object/string a) (string-object/string b))))
 (list-box/bind-model! lst store (fn [item] (label/make (string-object/string item))))
-(file/query-info-async! f "standard::name" #{} 0 nil
+(file/query-info-async! f "standard::name" #{}
                         (fn [source result] (file-info/name (file/query-info-finish source result))))
 ```
 
 Functions of no type are grouped by the C header that declares them,
-`glib.functions.main` for gmain.h. Where GLib's own shorter form leaves
-out the priority, it is optional, given by name in a trailing map; the
-docstring lists the options and their defaults. Each type's namespace has `gtype`, for
+`glib.functions.main` for gmain.h. Each type's namespace has `gtype`, for
 functions that take one:
 
 ```clojure
@@ -230,8 +228,20 @@ functions that take one:
 
 (main/timeout-add 500 (fn [] (println "tick") true))  ; every 500 ms while true
 (main/idle-add (fn [] (println "idle") false))        ; once, when idle
-(main/timeout-add 500 f {:priority 100})              ; optional arguments by name
 (list-store/make (string-object/gtype))               ; a store of StringObjects
+```
+
+Required arguments are positional; optional ones are given by name in a
+trailing map, and the docstring lists them with their defaults. Optional
+are every `io_priority` (G_PRIORITY_DEFAULT) and nullable `cancellable`
+(nil), and the priority of the main-loop functions whose shorter C form
+leaves it out:
+
+```clojure
+(file/query-info f "standard::name" #{})                ; no cancellable
+(file/query-info f "standard::name" #{} {:cancellable c})
+(file/query-info-async! f "standard::name" #{} cb {:io-priority 10})
+(main/timeout-add 500 f {:priority 100})
 ```
 
 A callback that throws reports through `gi.callback/on-error` and C gets a

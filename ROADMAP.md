@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of free functions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (83 tests, 696 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (141 checks), `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (84 tests, 701 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
 (41 checks) and `it.gtk-callbacks` (26 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -115,9 +115,12 @@ with a display, `jolt run -m it.gtk-smoke` (141 checks), `it.gtk-leaks`
   position, optional ones by name; an unknown key or a non-map throws
   `:gi/bad-argument`. GIR records no defaults, so they are a hand-written
   table in gi.gen (`param-defaults`, five entries); the code is generated.
-  The same convention fits Gio's ~64 async functions with an
-  `io_priority` in the middle of their arguments (`{:io-priority ..}`),
-  and an often-nil `cancellable`; not done yet.
+  By rule, not table, every `io_priority` (G_PRIORITY_DEFAULT) and every
+  nullable `cancellable` (nil) is optional too, in async and synchronous
+  functions alike: `(file/query-info f "standard::name" #{})`,
+  `(file/query-info-async! f "standard::name" #{} cb {:io-priority 10})`. 80 functions in the
+  committed bindings; a cancelled Cancellable given by name reaches C
+  (it.gtk-smoke).
 - Out parameters holding strings: C writes a `char*` into a zeroed slot;
   a `transfer=full` string is read and freed (`gi/take-string`), a `none`
   one copied (`gi/peek-string`), and one C did not write is nil. 49 items:
