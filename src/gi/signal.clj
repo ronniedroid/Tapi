@@ -29,6 +29,8 @@
   [:pointer]
   :string)
 
+(ffi/defcfn ^:private g-strdup "g_strdup" [:string] :pointer)
+
 (ffi/defcfn ^:private g-signal-handler-disconnect
   "g_signal_handler_disconnect"
   [:pointer :ulong]
@@ -126,8 +128,9 @@
 ;; ---------------------------------------------------------------------------
 ;; Conversions, chosen once per connection
 
-(defn- from-c
-  "The converter for one callback argument, from its C representation."
+(defn arg-converter
+  "The converter for one argument C passes to a handler (a signal's or a
+  gi.callback's), from its C representation."
   [{:keys [marshal table gtype]}]
   (case marshal
     :boolean     gi/gboolean->bool
@@ -148,16 +151,24 @@
   (throw (ex-info (str "the " signal " handler must return " expected ", got " (pr-str r))
                   {:type :gi/bad-return :signal signal :expected expected :value r})))
 
-(defn- to-c
-  "The converter for a handler's result, as signal `signal`'s return
-  descriptor says."
-  [signal {:keys [marshal table ffi]}]
+(defn result-converter
+  "The converter for a handler's result, as return descriptor `ret` says;
+  `signal` names the signal or callback type in error messages. An object
+  or string C takes ownership of (`:transfer :full`) gets a reference or a
+  copy of its own."
+  [signal {:keys [marshal table ffi transfer]}]
   (case marshal
     :boolean gi/->gboolean
     :enum    #(gi/->enum table %)
     :flags   #(gi/->flags table %)
-    :object  #(gi/->ptr (obj/ptr %))
+    :object  (if (= :full transfer)
+               #(gi/->ptr (some-> % own/ref!))
+               #(gi/->ptr (obj/ptr %)))
     :record  #(gi/->ptr (boxed/ptr %))
+    (:string :string-owned)
+    (if (= :full transfer)
+      #(if (or (nil? %) (string? %)) (gi/->ptr (some-> % g-strdup)) (bad-return! signal "a string or nil" %))
+      #(bad-return! signal "nothing: C would not free the string" %))
     ;; a plain number, or nothing for void: the handler's own value is ignored
     :none    (case ffi
                :void (constantly nil)
@@ -173,8 +184,8 @@
   capturing it is safe, since the handle owns this function (a cycle the
   collector frees, see gi.ownership)."
   [h signal descrs ret f]
-  (let [[c0 c1 c2 c3 :as cs] (mapv from-c descrs)
-        out  (to-c signal ret)
+  (let [[c0 c1 c2 c3 :as cs] (mapv arg-converter descrs)
+        out  (result-converter signal ret)
         zero (zero-for (:ffi ret))
         fail (fn [e]
                (try (@on-error signal e) (catch Exception _ nil))

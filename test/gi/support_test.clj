@@ -27,6 +27,14 @@
           <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
         </parameters>
       </method>
+      <method name=\"each\" c:identifier=\"demo_thing_each\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cb\" closure=\"1\"><type name=\"BareFunc\" c:type=\"DemoBareFunc\"/></parameter>
+          <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"list_children\" c:identifier=\"demo_thing_list_children\">
         <return-value transfer-ownership=\"container\">
           <type name=\"GLib.List\" c:type=\"GList*\"><type name=\"Thing\"/></type>
@@ -68,7 +76,11 @@
       </glib:signal>
     </class>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
-    <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
+    <callback name=\"Func\" c:type=\"DemoFunc\">
+      <return-value><type name=\"none\"/></return-value>
+      <parameters><parameter name=\"user_data\"><type name=\"gpointer\"/></parameter></parameters>
+    </callback>
+    <callback name=\"BareFunc\" c:type=\"DemoBareFunc\"><return-value><type name=\"none\"/></return-value></callback>
   </namespace>
 </repository>")
 
@@ -90,8 +102,10 @@
   (testing "callables: the generator's own decision, grouped by construct"
     (is (= {:status :implemented :construct nil}
            (select-keys (item :callable "demo_thing_is_ok") [:status :construct])))
-    (is (= [:understood "callback, scope async"]
-           ((juxt :status :construct) (item :callable "demo_thing_load_async"))))
+    (is (= :implemented (:status (item :callable "demo_thing_load_async")))
+        "a callback with user_data is generated")
+    (is (= [:understood "callback type without user_data"]
+           ((juxt :status :construct) (item :callable "demo_thing_each"))))
     (is (= [:understood "GLib container (List)"]
            ((juxt :status :construct) (item :callable "demo_thing_list_children"))))
     (is (= [:understood "caller-allocated out parameter"]
@@ -131,9 +145,9 @@
 (deftest markdown-tables
   (let [md (support/markdown [report] ["header line"])]
     (testing "one row per namespace, with implemented / total"
-      (is (str/includes? md "| Demo-1.0 | 1 / 6 (16.7%) | 4 | 1 | 0 | 83.3% |"))
+      (is (str/includes? md "| Demo-1.0 | 2 / 7 (28.6%) | 4 | 1 | 0 | 85.7% |"))
       (is (str/includes? md "| 1 / 2 (50.0%) | 1 / 3 (33.3%) | 1 / 1 |")))
     (testing "one row per construct, with where it is on the roadmap"
-      (is (str/includes? md "| callback, scope async | understood | 1 | 1 |  | Next: callbacks"))
+      (is (str/includes? md "| callback type without user_data | understood | 1 | 1 |  | Next: callbacks"))
       (is (str/includes? md "| struct by value | unsupported | 1 | 1 | Demo.Rect | Next: unions and generated structs |")))
     (is (str/includes? md "header line"))))

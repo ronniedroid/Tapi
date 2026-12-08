@@ -1,9 +1,9 @@
 # clj-gi roadmap
 
-Status as of the support matrix (SUPPORT.md). Everything under "Done"
-has tests; run them with `jolt run -m runner` (77 tests, 658 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
-(41 checks); prefix `xvfb-run -a` when there is no display.
+Status as of callbacks. Everything under "Done"
+has tests; run them with `jolt run -m runner` (78 tests, 670 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
+(41 checks) and `it.gtk-callbacks` (19 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -62,6 +62,29 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
   Spike: unions inside structs and arrays of unions work; a nested struct
   must be written out literally (a macro splices GParamSpec into its
   subclasses); bitfields are not supported (Open questions).
+- Callbacks (`gi.callback`): a callback parameter takes a plain Clojure
+  function (or nil where GIR allows it). One C function pointer per
+  callback signature, built at compile time by the `cb` macro (like
+  `signal/sig`, no `eval`); user_data is a registry id, so a function is
+  found without per-call compilation. Lifetime follows the GIR scope:
+  `call` until the C call returns, `async` until its one call, `notified`
+  until GLib's destroy notify, `forever` for good. A `notified` callback of
+  a GObject method is owned by that object's handle, as signal handlers
+  are, so a factory that captures its own list box is freed with it.
+  Results C takes ownership of get a reference (objects) or a `g_strdup`
+  copy (strings). Exceptions go to `callback/on-error`; C gets zero. The
+  user_data argument of a callback type is the one GIR marks with
+  `closure`, else the last `gpointer` (GAsyncReadyCallback is unmarked).
+  Tested with real GTK and Gio inside an application
+  (`it.gtk-callbacks`: list store sort, `bind-model!`, tick callbacks,
+  `query-info-async!`, errors, nil) and a stress section (sort,
+  `bind-model!` churn, an async call per cycle; the callback registry
+  stays flat). SUPPORT.md: Gtk 94.4% -> 96.1% of callables, Gio 83.3% ->
+  90.5%, GLib 81.1% -> 84.2%; callback items 321 -> about 70. New
+  bindings: Gtk.FileDialog, Gtk.StringObject, Gio.File, Gio.FileInfo,
+  Gio.ListStore, Gio.ListModel, Gio.AsyncResult, Gio.Cancellable. The
+  stress application's settle! now collects until nothing is released:
+  releases chain (a list box, then its model, then the model's items).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -318,21 +341,31 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **GVariant and ParamSpec values.** They still throw
-   `:gi/unsupported-property-type`; action parameters and state (toggles,
-   radio choices) need GVariant too. Before structs because real
-   applications reach it sooner.
+1. **Callbacks, the rest.** The common case is done (see Done). Left,
+   in SUPPORT.md's callback rows: **namespace-level functions** first,
+   since `g_timeout_add_full`, `g_idle_add_full` and `g_bus_own_name` are
+   free functions the generator does not emit yet (After that); then
+   several callbacks in one call (19: `g_file_copy_async`'s progress and
+   ready callbacks, `g_bus_own_name`), callbacks a function passes no
+   user_data for (37), and callback types that take an out argument or
+   return a string. With it, **out parameters holding strings** (49
+   items), since many `_finish` functions return one.
 2. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
    parameters, boxed field reads and records built from Clojure (below).
-   If the stress application or an example needs one struct earlier
-   (drawing is the likely one), do that case early, not the whole item.
-3. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
-   `async`, `notified`; signals do not cover these), and **GLib
-   containers** (below).
+   GtkTextIter alone keeps 20 text buffer and view functions out. If the
+   stress application or an example needs one struct earlier (drawing is
+   the likely one), do that case early, not the whole item.
+3. **GVariant and ParamSpec values.** They still throw
+   `:gi/unsupported-property-type`; action parameters and state (toggles,
+   radio choices) need GVariant too. After callbacks and structs because
+   only 10 properties are blocked and the generated `g_variant_new_*`
+   functions are a workaround meanwhile.
+4. **GLib containers** (GList, GSList, GHashTable; 122 items):
+   `gtk_application_get_windows`, `gtk_list_box_get_selected_rows`.
 
-4. **Performance: widget tree changes.** Box append + remove costs 6.4
+5. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
    rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun
@@ -381,10 +414,24 @@ the end of this list, with every section.
   main-thread release queue, and whether any application helpers are
   needed beyond the generated Gtk.Application.
 - **Namespace-level generation:** constants, free functions,
-  and a command that generates a whole namespace in one go.
+  and a command that generates a whole namespace in one go. Free
+  functions are needed soon: GLib's timeouts and idles are among them
+  (Next 1).
 
 ## Open questions and known limitations
 
+- **Callbacks reached after their owner's handle is collected.** A
+  `notified` callback owned by a handle is gone once the collector
+  reclaims the handle, but the object is released only at the next drain
+  of reclaimed arenas. If C calls the callback in between it gets zero: a
+  list box dropped while still bound to a live model gets NULL from its
+  factory, and GTK logs a critical. Jolt has no hook right after a
+  collection, and draining inside the callback could finalize the object
+  GTK is using. Workaround: unbind before dropping. gjs has the same
+  window.
+- **Shadowed names.** `g_list_model_get_object` shadows `get_item` in the
+  GIR, so introspection bindings call it `get_item`; ours is
+  `gio.list-model/get-object`. The generator does not apply `shadows`.
 - **Widgets kept alive outside their tree.** A widget's handle is rooted
   only through its parent's handle. If some other C owner (a list model, a
   builder) keeps the widget alive after its whole ancestor tree is freed,

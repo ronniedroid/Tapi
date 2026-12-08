@@ -172,7 +172,7 @@
                     f)))
 
 ;; Skipped (not generated yet):
-;;   g_object_bind_property_full -- marshalling not implemented: callback
+;;   g_object_bind_property_full -- callback marshalling not implemented: several callbacks in one call
 ;;   g_object_force_floating -- reference counting belongs to gi.ownership; use handles
 ;;   g_object_get_data -- raw gpointer data with no lifetime management
 ;;   g_object_get_property -- takes a raw GValue; use gi.property (prop/get, prop/set!)

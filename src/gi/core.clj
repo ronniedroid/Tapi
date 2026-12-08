@@ -162,6 +162,8 @@
                       (also nil, a raw pointer of another type, a string ...)
       :strings        ... must be a collection of strings, got the string \"-v\"
       :strings-or-nil ... must be a collection of strings or nil, got 5
+      :function       ... must be a function (Gio.AsyncReadyCallback), got nil
+      :function-or-nil ... must be a function (...) or nil, got 5
 
   ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
   :value ..}; :expected is the part after \"must be\". An integer out of
@@ -178,6 +180,8 @@
                     :string        "a string"
                     :string-or-nil "a string or nil"
                     :strings        "a collection of strings"
+                    :function       (str "a function (" label ")")
+                    :function-or-nil (str "a function (" label ") or nil")
                     :strings-or-nil "a collection of strings or nil"
                     (:not-nil :type) (str "a " label))
          x*       (if (and (= :type check) (integer? x) (obj/type-name x))

@@ -93,6 +93,31 @@
           <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
         </parameters>
       </method>
+      <method name=\"watch\" c:identifier=\"demo_thing_watch\">
+        <return-value><type name=\"guint\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cb\" scope=\"notified\" closure=\"1\" destroy=\"2\"><type name=\"ItemFunc\" c:type=\"DemoItemFunc\"/></parameter>
+          <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+          <parameter name=\"notify\"><type name=\"GLib.DestroyNotify\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"load_async\" c:identifier=\"demo_thing_load_async\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cb\" nullable=\"1\" scope=\"async\" closure=\"1\"><type name=\"ItemFunc\" c:type=\"DemoItemFunc\"/></parameter>
+          <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"sort\" c:identifier=\"demo_thing_sort\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"cmp\" scope=\"call\" closure=\"1\"><type name=\"ItemFunc\" c:type=\"DemoItemFunc\"/></parameter>
+          <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+        </parameters>
+      </method>
       <method name=\"dup_parent\" c:identifier=\"demo_thing_dup_parent\">
         <return-value transfer-ownership=\"full\" nullable=\"1\"><type name=\"Thing\" c:type=\"DemoThing*\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
@@ -245,6 +270,14 @@
       <member name=\"a\" value=\"0\" c:identifier=\"DEMO_TYPE_A\"/>
     </enumeration>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
+    <callback name=\"ItemFunc\" c:type=\"DemoItemFunc\">
+      <return-value transfer-ownership=\"full\"><type name=\"Thing\"/></return-value>
+      <parameters>
+        <parameter name=\"item\"><type name=\"Thing\"/></parameter>
+        <parameter name=\"mode\"><type name=\"Mode\"/></parameter>
+        <parameter name=\"user_data\" closure=\"2\"><type name=\"gpointer\"/></parameter>
+      </parameters>
+    </callback>
   </namespace>
 </repository>")
 
@@ -398,7 +431,7 @@
 
 (deftest skips-are-reported
   (is (has? ";; Skipped (not generated yet):"))
-  (is (has? ";;   demo_thing_each -- marshalling not implemented: callback"))
+  (is (has? ";;   demo_thing_each -- callback marshalling not implemented: Demo.Func has no user_data argument"))
   (is (not (has? "(defn each")))
   (testing "caller-allocated out parameters are skipped, not given a pointer-sized slot"
     (is (has? ";;   demo_thing_get_bounds -- caller-allocated out parameter not supported: bounds"))
@@ -506,3 +539,25 @@
       (is (str/includes? esrc "[:big 2147483648]")))
     (testing "the docstring lists the keywords"
       (is (str/includes? esrc "\"DemoOpts flags:\n  :none, :fast, :big\"")))))
+
+(deftest callbacks
+  (testing "one descriptor per callback type, its user_data marked, enum tables and transfer kept"
+    (is (has? "(def ^:private cb-demo-item-func
+  (callback/cb {:type \"Demo.ItemFunc\"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :int :marshal :enum :table demo.enums/mode}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :pointer :marshal :object :transfer :full}}))"))
+    (is (has? "[gi.callback :as callback]")))
+  (testing "the callback is a Clojure function; user_data and destroy are filled in"
+    (is (has? "(defn watch!\n"))
+    (is (has? "  [self cb]"))
+    (is (has? "(when-not (fn? cb)"))
+    (is (has? "(callback/with-callback cb-demo-item-func :notified cb self (fn [cb-id] (c-demo-thing-watch self-ptr (callback/pointer cb-demo-item-func cb) cb-id (callback/destroy cb))))")))
+  (testing "async: not owned by the instance; nullable callbacks take nil"
+    (is (has? "(when-not (or (nil? cb) (fn? cb))"))
+    (is (has? "(callback/with-callback cb-demo-item-func :async cb nil (fn [cb-id] (c-demo-thing-load-async self-ptr (callback/pointer cb-demo-item-func cb) cb-id)))")))
+  (testing "call scope"
+    (is (has? "(callback/with-callback cb-demo-item-func :call cmp nil (fn [cmp-id]")))
+  (is (seq (read-all src))))
+

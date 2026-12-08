@@ -11,6 +11,7 @@
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
             [gi.boxed :as boxed]
+            [gi.callback :as callback]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
@@ -24,6 +25,7 @@
 (ffi/defcfn ^:private c-gtk-widget-add-controller "gtk_widget_add_controller" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-add-css-class "gtk_widget_add_css_class" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-widget-add-mnemonic-label "gtk_widget_add_mnemonic_label" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-widget-add-tick-callback "gtk_widget_add_tick_callback" [:pointer :pointer :pointer :pointer] :uint)
 (ffi/defcfn ^:private c-gtk-widget-allocate "gtk_widget_allocate" [:pointer :int :int :int :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-child-focus "gtk_widget_child_focus" [:pointer :int] :int)
 (ffi/defcfn ^:private c-gtk-widget-compute-expand "gtk_widget_compute_expand" [:pointer :int] :int)
@@ -173,6 +175,13 @@
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
 (def ^:private tc-pango-font-map (obj/type-check :PangoFontMap "Pango.FontMap"))
 
+(def ^:private cb-gtk-tick-callback
+  (callback/cb {:type "Gtk.TickCallback"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :int :marshal :boolean}}))
+
 (defn action-set-enabled!
   "gtk_widget_action_set_enabled
 
@@ -259,6 +268,18 @@
       (gi/bad-argument! "gtk.widget/add-mnemonic-label!" "label" :type "Gtk.Widget" label))
     (c-gtk-widget-add-mnemonic-label self-ptr label-ptr)
     self))
+
+(defn add-tick-callback
+  "gtk_widget_add_tick_callback
+
+  (self, callback: TickCallback, user_data: gpointer, notify: GLib.DestroyNotify) -> guint"
+  [self callback]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.widget/add-tick-callback" "self" :type "Gtk.Widget" self))
+    (when-not (fn? callback)
+      (gi/bad-argument! "gtk.widget/add-tick-callback" "callback" :function "TickCallback" callback))
+    (callback/with-callback cb-gtk-tick-callback :notified callback self (fn [callback-id] (c-gtk-widget-add-tick-callback self-ptr (callback/pointer cb-gtk-tick-callback callback) callback-id (callback/destroy callback))))))
 
 (defn allocate!
   "gtk_widget_allocate
@@ -1959,7 +1980,6 @@
                    f))
 
 ;; Skipped (not generated yet):
-;;   gtk_widget_add_tick_callback -- marshalling not implemented: callback
 ;;   gtk_widget_compute_bounds -- caller-allocated out parameter not supported: out_bounds
 ;;   gtk_widget_compute_point -- caller-allocated out parameter not supported: out_point
 ;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform

@@ -21,14 +21,14 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2820 / 2986 (94.4%) | 133 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 17 / 316 |
-| Gdk-4.0 | 496 / 560 (88.6%) | 42 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
-| Gsk-4.0 | 254 / 311 (81.7%) | 30 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1445 / 1734 (83.3%) | 261 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 6 / 157 |
+| Gtk-4.0 | 2869 / 2986 (96.1%) | 84 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 19 / 316 |
+| Gdk-4.0 | 506 / 560 (90.4%) | 32 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
+| Gsk-4.0 | 258 / 311 (83.0%) | 26 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
+| Gio-2.0 | 1570 / 1734 (90.5%) | 136 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |
 | GObject-2.0 | 293 / 335 (87.5%) | 19 | 10 | 13 | 97.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1235 / 1523 (81.1%) | 244 | 14 | 30 | 99.1% | - | - | 0 / 35 |
-| Adw-1 | 1087 / 1105 (98.4%) | 16 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 443 / 446 (99.3%) | 7 / 94 |
-| Pango-1.0 | 369 / 446 (82.7%) | 55 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
+| GLib-2.0 | 1282 / 1523 (84.2%) | 197 | 14 | 30 | 99.1% | - | - | 0 / 35 |
+| Adw-1 | 1091 / 1105 (98.7%) | 12 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 443 / 446 (99.3%) | 7 / 94 |
+| Pango-1.0 | 371 / 446 (83.2%) | 53 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
 
 ## What keeps the rest out
 
@@ -38,37 +38,41 @@ columns count items (callables, signals and properties together).
 
 | Construct | Status | Items | Gtk | Gdk | Gsk | Gio | GObject | GLib | Adw | Pango | Examples | Roadmap |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| callback, scope async | understood | 187 | 23 | 14 |  | 130 | 1 | 18 | 1 |  |  | Next: callbacks with user_data and destroy notify |
-| array of numbers or pointers | understood | 124 | 4 | 4 | 5 | 32 | 5 | 69 | 4 | 1 |  | After that: arrays |
-| caller-allocated out parameter | understood | 101 | 37 | 6 | 15 | 10 | 2 | 4 | 6 | 21 |  | Next: unions and generated structs |
-| callback, scope notified | understood | 65 | 24 | 3 | 3 | 13 | 4 | 13 | 3 | 2 |  | Next: callbacks with user_data and destroy notify |
-| callback, scope call | understood | 63 | 8 |  | 3 | 9 |  | 41 |  | 2 |  | Next: callbacks with user_data and destroy notify |
-| GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: callbacks and GLib containers |
-| out parameter holding string | understood | 49 | 8 | 2 |  | 13 |  | 23 |  | 3 |  |  |
-| GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: callbacks and GLib containers |
+| array of numbers or pointers | understood | 130 | 4 | 4 | 5 | 36 | 5 | 71 | 4 | 1 |  | After that: arrays |
+| caller-allocated out parameter | understood | 103 | 37 | 6 | 15 | 12 | 2 | 4 | 6 | 21 |  | Next: unions and generated structs |
+| GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: GLib containers |
+| out parameter holding string | understood | 49 | 8 | 2 |  | 13 |  | 23 |  | 3 |  | Next: callbacks (out parameters holding strings) |
+| GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: GLib containers |
+| callback without user_data | understood | 37 | 3 | 4 |  | 10 | 1 | 17 |  | 2 |  | Next: callbacks with user_data and destroy notify |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
-| GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: callbacks and GLib containers |
+| several callbacks in one call | understood | 19 | 2 |  |  | 9 | 3 | 5 |  |  |  | Next: callbacks with user_data and destroy notify |
+| GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: GLib containers |
+| out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
 | array of structs | understood | 12 |  |  |  | 6 |  | 3 |  | 3 |  | After that: arrays |
-| out parameter holding array of numbers or pointers | understood | 12 | 1 | 1 |  | 3 |  | 4 |  | 3 |  | After that: arrays |
 | array of objects | understood | 10 | 3 | 2 |  | 3 |  |  | 2 |  |  | After that: arrays |
 | property: GVariant | understood | 9 | 2 |  |  | 6 |  |  | 1 |  |  | Next: GVariant and ParamSpec values |
 | array of fundamental values | understood | 8 | 2 |  | 2 |  | 4 |  |  |  |  | After that: arrays |
-| callback, scope forever | understood | 6 |  |  |  |  | 2 | 4 |  |  |  | Next: callbacks with user_data and destroy notify |
 | property: Gtk.Expression (fundamental type) | understood | 6 | 5 |  |  |  |  |  | 1 |  |  |  |
 | property: array of numbers or pointers | understood | 6 |  |  |  | 6 |  |  |  |  |  | After that: arrays |
+| callback type without user_data | understood | 5 |  | 2 |  | 1 | 2 |  |  |  |  | Next: callbacks with user_data and destroy notify |
 | out parameter holding array of strings | understood | 4 |  |  |  | 1 |  | 3 |  |  |  | After that: arrays |
 | out parameter holding array of structs | understood | 4 | 1 | 2 |  |  |  |  |  | 1 |  | After that: arrays |
+| callback type: struct by value | understood | 3 |  |  | 1 |  | 1 | 1 |  |  | Graphene.Point, GObject.Value, GLib.LogField | Next: callbacks with user_data and destroy notify |
 | out parameter holding array of objects | understood | 3 |  |  |  |  |  |  |  | 3 |  | After that: arrays |
 | signal argument: array of strings | understood | 3 |  |  |  | 3 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding number or pointer | understood | 3 | 2 |  |  |  |  |  | 1 |  |  |  |
 | string array passed with transfer | understood | 3 |  |  |  |  |  | 3 |  |  |  | After that: arrays |
-| GLib container (Tree) | understood | 2 |  |  |  | 2 |  |  |  |  |  | Next: callbacks and GLib containers |
+| GLib container (Tree) | understood | 2 |  |  |  | 2 |  |  |  |  |  | Next: GLib containers |
 | array of boolean values | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
 | array of enums or flags | understood | 2 | 1 |  |  |  |  |  |  | 1 |  | After that: arrays |
+| array of strings | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
+| callback type: argument out | understood | 2 |  | 1 |  | 1 |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback type: result string | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: callbacks with user_data and destroy notify |
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
-| array of strings | understood | 1 |  |  |  |  |  | 1 |  |  |  | After that: arrays |
-| out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: callbacks and GLib containers |
+| callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback type: type unknown to clj-gi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
+| out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  | Next: GVariant and ParamSpec values |
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |

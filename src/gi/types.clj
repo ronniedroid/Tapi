@@ -106,7 +106,8 @@
                                                 :get-type (boxed-get-type t)}])
      (for [t (:enums gir)]      [(q (:name t)) {:kind :enum      :c-type (:c-type t)}])
      (for [t (:bitfields gir)]  [(q (:name t)) {:kind :bitfield  :c-type (:c-type t)}])
-     (for [t (:callbacks gir)]  [(q (:name t)) {:kind :callback  :c-type (:c-name t)}])
+     (for [t (:callbacks gir)]  [(q (:name t)) {:kind :callback  :c-type (:c-name t)
+                                                :callable t :ns ns-name}])
      (for [t (:aliases gir)]    [(q (:name t)) {:kind :alias     :type (:type t)
                                                 :ns ns-name}]))))
 
@@ -336,3 +337,38 @@
 
 (defn ffi-return-type [sig]
   (get-in sig [:ret :ffi]))
+
+;; ---------------------------------------------------------------------------
+;; Callback types
+
+(defn callback-signature
+  "The signature of callback type `qn` (\"Gio.AsyncReadyCallback\") as C
+  calls it, like `signature`, plus :user-data, the index in :args of the
+  argument that carries user_data, or nil when the type has none. nil for a
+  name that is not a callback type.
+
+  GIR marks user_data with a `closure` attribute on the argument itself
+  (GSourceFunc, GCompareDataFunc), but not always: GAsyncReadyCallback's is
+  unmarked, and by GLib's convention it is then the last argument, a
+  gpointer. A function that takes a callback passes user_data only if it
+  has a user_data parameter of its own, so a type that ends in an unrelated
+  gpointer (GCompareFunc) is never asked for one."
+  [reg qn]
+  (let [{:keys [kind callable ns]} (get reg qn)]
+    (when (= :callback kind)
+      (let [sig    (signature reg ns callable)
+            args   (:args sig)
+            params (:params callable)
+            marked (first (keep-indexed (fn [i p] (when (= i (:closure p)) i)) params))
+            last-i (dec (count params))
+            ud     (or marked
+                       (when (and (<= 0 last-i)
+                                  (= "gpointer" (get-in params [last-i :type :name])))
+                         last-i))]
+        (assoc sig
+               :type qn
+               :user-data ud
+               :args (if ud
+                       (assoc args ud {:name (:name (nth params ud)) :ffi :pointer :marshal :user-data})
+                       args))))))
+

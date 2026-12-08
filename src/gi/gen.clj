@@ -59,7 +59,16 @@
 
 (def ^:private supported-marshals
   #{:none :boolean :string :string-owned :object :fundamental :record :enum :flags
-    :out :gerror :array})
+    :out :gerror :array :callback})
+
+(def ^:private callback-arg-marshals
+  "What a callback can receive from C: what gi.signal/arg-converter takes."
+  #{:none :boolean :string :object :fundamental :record :enum :flags :user-data})
+
+(def ^:private callback-ret-marshals
+  "What a callback can hand back: gi.signal/result-converter. A string only
+  with transfer=full (C frees it), an object either way."
+  #{:none :boolean :enum :flags :object :string-owned})
 
 (def ^:private supported-out-inner
   #{:none :boolean :enum :flags :object :fundamental :record})
@@ -190,14 +199,40 @@
     (not (or (:zero-terminated? a) (:length-param a)))
     "marshalling not implemented: array without a length"))
 
+(defn- callback-args
+  "The callback parameters of a signature (not hidden)."
+  [sig]
+  (filter #(and (= :callback (:marshal %)) (not (:hidden %))) (:args sig)))
+
+(defn- callback-reason
+  "Why the callback parameter of `sig` can't be marshalled yet, or nil."
+  [reg sig]
+  (let [cbs (callback-args sig)
+        no  #(str "callback marshalling not implemented: " %)]
+    (when (seq cbs)
+      (let [a    (first cbs)
+            csig (types/callback-signature reg (:type a))
+            bad  (fn [d] (not (callback-arg-marshals (:marshal d))))]
+        (cond
+          (next cbs)              (no "several callbacks in one call")
+          (nil? (:closure a))     (no "no user_data")
+          (nil? csig)             (no (str (:type a) " is not a callback type"))
+          (:unsupported csig)     (no (str (:type a) " has " (:unsupported csig)))
+          (nil? (:user-data csig)) (no (str (:type a) " has no user_data argument"))
+          (some bad (:args csig)) (no (str (:type a) " argument kind "
+                                           (name (:marshal (first (filter bad (:args csig)))))))
+          (not (callback-ret-marshals (:marshal (:ret csig))))
+          (no (str (:type a) " result kind " (name (:marshal (:ret csig))))))))))
+
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
-  [c-name sig]
+  [reg c-name sig]
   (or (withheld c-name)
       (:unsupported sig)
       (when-let [a (first (filter #(not (supported-marshals (:marshal %)))
                                   (cons (:ret sig) (:args sig))))]
         (str "marshalling not implemented: " (name (:marshal a))))
+      (callback-reason reg sig)
       (when (= :array (:marshal (:ret sig))) (unsupported-array (:ret sig) true))
       (some #(when (= :array (:marshal %)) (unsupported-array % false)) (:args sig))
       ;; an argument's length must be a plain in-argument
@@ -307,6 +342,9 @@
         (:record :fundamental)
         (when-not (:nullable? a)
           [(str "(when (nil? " sym ")") (call :not-nil (:type a))])
+        :callback (if (:nullable? a)
+                    (bad (str "(or (nil? " sym ") (fn? " sym "))") :function-or-nil label)
+                    (bad (str "(fn? " sym ")") :function label))
         nil))))
 
 (defn- arg-expr
@@ -379,14 +417,48 @@
           ") -> " ret
           (when (:deprecated? callable) "\n\n  Deprecated.")))))
 
-(defn- status-of [callable sig]
+(defn- param-spec?
+  "Whether signal argument `a` is a GParamSpec, which a handler gets as the
+  property's name (a keyword) instead of a raw pointer."
+  [a]
+  (= "GObject.ParamSpec" (:type a)))
+
+(defn- descr-src
+  "Source of the descriptor map of one argument or result C passes to a
+  handler (a signal's or a callback's): what gi.signal's converters need."
+  [a]
+  (str "{:ffi " (:ffi a) " :marshal " (if (param-spec? a) :param-name (:marshal a))
+       (when (#{:enum :flags} (:marshal a))
+         (str " :table " (table-sym (:type a))))
+       (when (and (= :record (:marshal a)) (:get-type a))
+         (str " :gtype " (gtype-call a)))
+       (when (and (#{:object :string-owned} (:marshal a)) (= :full (:transfer a)))
+         " :transfer :full")
+       "}"))
+
+(defn- callback-sym
+  "The var holding callback type `qn`'s descriptor in a generated file:
+  \"Gio.AsyncReadyCallback\" -> cb-gio-async-ready-callback."
+  [qn]
+  (let [[q t] (str/split qn #"\." 2)]
+    (str "cb-" (names/camel->kebab q) "-" (names/camel->kebab t))))
+
+(defn- callback-def
+  "Source of the def of callback signature `csig`'s descriptor."
+  [csig]
+  (str "(def ^:private " (callback-sym (:type csig)) "\n"
+       "  (callback/cb {:type \"" (:type csig) "\"\n"
+       "                :args [" (str/join "\n                       " (map descr-src (:args csig))) "]\n"
+       "                :ret " (descr-src (:ret csig)) "}))"))
+
+(defn- status-of [reg callable sig]
   (let [c-name (:c-name callable)]
     (cond
       (boxed-release? callable sig)
       {:status :withheld :reason "the gi.boxed handle frees its value when collected"}
       (withheld c-name) {:status :withheld :reason (withheld c-name)}
       (:unsupported sig) {:status :unsupported :reason (:unsupported sig)}
-      :else (if-let [r (unsupported-reason c-name sig)]
+      :else (if-let [r (unsupported-reason reg c-name sig)]
               {:status :understood :reason r}
               {:status :implemented}))))
 
@@ -402,7 +474,7 @@
 
   The reason is the one a generated file lists under \"Skipped\"."
   [reg current-ns callable]
-  (status-of callable (types/signature reg current-ns callable)))
+  (status-of reg callable (types/signature reg current-ns callable)))
 
 (defn- signal-status-of [sig]
   (if-let [r (:unsupported sig)]
@@ -423,7 +495,7 @@
   `clj-ns` is the generated namespace, for error messages."
   [reg current-ns clj-ns callable clj-name]
   (let [sig    (types/signature reg current-ns callable)
-        reason (:reason (status-of callable sig))]
+        reason (:reason (status-of reg callable sig))]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}
       (let [args      (:args sig)
@@ -438,6 +510,13 @@
             void?     (= :void (:ffi ret))
             ;; Clojure-side parameter symbols
             sym-of    (into {} (map (fn [a] [a (local-name (:name a))]) ins))
+            ;; at most one callback parameter (see callback-reason)
+            cb-arg    (first (callback-args sig))
+            cb-sig    (when cb-arg (types/callback-signature reg (:type cb-arg)))
+            cb-fn     (when cb-arg (sym-of cb-arg))
+            cb-scope  (when cb-arg
+                        (or (:scope cb-arg)
+                            (if (some #(= :destroy-notify (:hidden %)) args) :notified :call)))
             params    (vec (concat (when instance ["self"]) (map sym-of ins)))
             out-sym   (fn [a] (str (local-name (:name a)) "-out"))
             ;; inline argument checks
@@ -456,6 +535,10 @@
                                                 (checked-object? a)      "self-ptr"
                                                 :else                    "(obj/ptr self)")
                                (= :gerror (:marshal a)) "err"
+                               (= :user-data (:hidden a)) (str cb-fn "-id")
+                               (= :destroy-notify (:hidden a)) (str "(callback/destroy " cb-fn ")")
+                               (= :callback (:marshal a))
+                               (str "(callback/pointer " (callback-sym (:type a)) " " cb-fn ")")
                                (= :out (:marshal a)) (out-sym a)
                                ;; an array's length is the count of the array argument
                                (= :array-length (:hidden a))
@@ -477,6 +560,14 @@
                                 expr
                                 (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %)) ins))))
             call*     (wrap call)
+            ;; register the callback around the call; a :notified one given
+            ;; to a GObject method is owned by that object's handle
+            owner     (if (and instance (= :object (:marshal instance)) (= :notified cb-scope))
+                        "self" "nil")
+            call*     (if cb-arg
+                        (str "(callback/with-callback " (callback-sym (:type cb-arg)) " " cb-scope
+                             " " cb-fn " " owner " (fn [" cb-fn "-id] " call* "))")
+                        call*)
             ;; results
             read-out  (fn [a]
                         (convert-expr (assoc (:inner a)
@@ -554,17 +645,13 @@
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
                            (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
-         :gtypes (gtype-fns ret args)
+         :gtypes (into (gtype-fns ret args)
+                       (when cb-sig (keep #(when (= :record (:marshal %)) (:get-type %)) (:args cb-sig))))
+         :callbacks (when cb-sig {(callback-sym (:type cb-sig)) (callback-def cb-sig)})
          :checks (into {} (for [[_ a] checked] [(check-sym a) a]))}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Signals
-
-(defn- param-spec?
-  "Whether signal argument `a` is a GParamSpec, which a handler gets as the
-  property's name (a keyword) instead of a raw pointer."
-  [a]
-  (= "GObject.ParamSpec" (:type a)))
 
 (defn- emit-signal [reg current-ns signal]
   (let [sig    (types/signature reg current-ns signal)
@@ -573,12 +660,7 @@
     (if bad
       {:skipped bad :name nm}
       (let [gtypes (set (keep #(when (= :record (:marshal %)) (:get-type %)) (:args sig)))
-            descr (fn [a] (str "{:ffi " (:ffi a) " :marshal " (if (param-spec? a) :param-name (:marshal a))
-                               (when (#{:enum :flags} (:marshal a))
-                                 (str " :table " (table-sym (:type a))))
-                               (when (and (= :record (:marshal a)) (:get-type a))
-                                 (str " :gtype " (gtype-call a)))
-                               "}"))
+            descr  descr-src
             shape (str "(signal/sig {:args [" (str/join " " (map descr (:args sig))) "]\n"
                        "                                :ret " (descr (:ret sig)) "})")
             doc   (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
@@ -684,13 +766,16 @@
         check-defs (for [[sym a] (sort-by key checks)]
                      (str "(def ^:private " sym " (obj/type-check :" (:type-name a)
                           " \"" (:type a) "\"))"))
+        cb-defs   (vals (into (sorted-map) (apply merge {} (map :callbacks ok))))
+        all-src   (str bodies "\n" (str/join "\n" cb-defs))
         nothing?  (and (empty? ok) (empty? skipped))
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
                           (when (str/includes? bodies "(boxed/") ["[gi.boxed :as boxed]"])
+                          (when (str/includes? bodies "(callback/") ["[gi.callback :as callback]"])
                           (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
-                          (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" bodies))))]
+                          (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" all-src))))]
                             (str "[" n "]")))]
     (str/join
      "\n"
@@ -714,6 +799,7 @@
       [""]
       check-defs
       (when (seq check-defs) [""])
+      (interleave cb-defs (repeat ""))
       (for [e ok] (str (:defn e) "\n"))
       (when (seq skipped)
         (concat [";; Skipped (not generated yet):"]

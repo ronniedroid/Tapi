@@ -10,6 +10,7 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
+            [gi.callback :as callback]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
@@ -17,6 +18,7 @@
 
 (ffi/defcfn ^:private c-gtk-list-box-new "gtk_list_box_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-append "gtk_list_box_append" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-list-box-bind-model "gtk_list_box_bind_model" [:pointer :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-drag-highlight-row "gtk_list_box_drag_highlight_row" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-drag-unhighlight-row "gtk_list_box_drag_unhighlight_row" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-get-activate-on-single-click "gtk_list_box_get_activate_on_single_click" [:pointer] :int)
@@ -36,19 +38,57 @@
 (ffi/defcfn ^:private c-gtk-list-box-remove-all "gtk_list_box_remove_all" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-select-all "gtk_list_box_select_all" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-select-row "gtk_list_box_select_row" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-list-box-selected-foreach "gtk_list_box_selected_foreach" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-activate-on-single-click "gtk_list_box_set_activate_on_single_click" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-adjustment "gtk_list_box_set_adjustment" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-list-box-set-filter-func "gtk_list_box_set_filter_func" [:pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-gtk-list-box-set-header-func "gtk_list_box_set_header_func" [:pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-placeholder "gtk_list_box_set_placeholder" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-selection-mode "gtk_list_box_set_selection_mode" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-show-separators "gtk_list_box_set_show_separators" [:pointer :int] :void)
+(ffi/defcfn ^:private c-gtk-list-box-set-sort-func "gtk_list_box_set_sort_func" [:pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-set-tab-behavior "gtk_list_box_set_tab_behavior" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-list-box-unselect-all "gtk_list_box_unselect_all" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-unselect-row "gtk_list_box_unselect_row" [:pointer :pointer] :void)
 
+(def ^:private tc-g-list-model (obj/type-check :GListModel "Gio.ListModel"))
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 (def ^:private tc-gtk-list-box (obj/type-check :GtkListBox "Gtk.ListBox"))
 (def ^:private tc-gtk-list-box-row (obj/type-check :GtkListBoxRow "Gtk.ListBoxRow"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(def ^:private cb-gtk-list-box-create-widget-func
+  (callback/cb {:type "Gtk.ListBoxCreateWidgetFunc"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :pointer :marshal :object :transfer :full}}))
+
+(def ^:private cb-gtk-list-box-filter-func
+  (callback/cb {:type "Gtk.ListBoxFilterFunc"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :int :marshal :boolean}}))
+
+(def ^:private cb-gtk-list-box-foreach-func
+  (callback/cb {:type "Gtk.ListBoxForeachFunc"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :void :marshal :none}}))
+
+(def ^:private cb-gtk-list-box-sort-func
+  (callback/cb {:type "Gtk.ListBoxSortFunc"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :int :marshal :none}}))
+
+(def ^:private cb-gtk-list-box-update-header-func
+  (callback/cb {:type "Gtk.ListBoxUpdateHeaderFunc"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :void :marshal :none}}))
 
 (defn make
   "gtk_list_box_new
@@ -69,6 +109,22 @@
     (when (nil? child-ptr)
       (gi/bad-argument! "gtk.list-box/append!" "child" :type "Gtk.Widget" child))
     (c-gtk-list-box-append self-ptr child-ptr)
+    self))
+
+(defn bind-model!
+  "gtk_list_box_bind_model
+
+  (self, model: Gio.ListModel, create_widget_func: ListBoxCreateWidgetFunc, user_data: gpointer, user_data_free_func: GLib.DestroyNotify) -> none"
+  [self model create-widget-func]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)
+        model-ptr (obj/checked-ptr model tc-g-list-model)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.list-box/bind-model!" "self" :type "Gtk.ListBox" self))
+    (when (and (some? model) (nil? model-ptr))
+      (gi/bad-argument! "gtk.list-box/bind-model!" "model" :type "Gio.ListModel" model))
+    (when-not (or (nil? create-widget-func) (fn? create-widget-func))
+      (gi/bad-argument! "gtk.list-box/bind-model!" "create-widget-func" :function-or-nil "ListBoxCreateWidgetFunc" create-widget-func))
+    (callback/with-callback cb-gtk-list-box-create-widget-func :notified create-widget-func self (fn [create-widget-func-id] (c-gtk-list-box-bind-model self-ptr (gi/->ptr model-ptr) (callback/pointer cb-gtk-list-box-create-widget-func create-widget-func) create-widget-func-id (callback/destroy create-widget-func))))
     self))
 
 (defn drag-highlight-row!
@@ -293,6 +349,19 @@
     (c-gtk-list-box-select-row self-ptr (gi/->ptr row-ptr))
     self))
 
+(defn selected-foreach!
+  "gtk_list_box_selected_foreach
+
+  (self, func: ListBoxForeachFunc, data: gpointer) -> none"
+  [self func]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.list-box/selected-foreach!" "self" :type "Gtk.ListBox" self))
+    (when-not (fn? func)
+      (gi/bad-argument! "gtk.list-box/selected-foreach!" "func" :function "ListBoxForeachFunc" func))
+    (callback/with-callback cb-gtk-list-box-foreach-func :call func nil (fn [func-id] (c-gtk-list-box-selected-foreach self-ptr (callback/pointer cb-gtk-list-box-foreach-func func) func-id)))
+    self))
+
 (defn set-activate-on-single-click!
   "gtk_list_box_set_activate_on_single_click
 
@@ -316,6 +385,32 @@
     (when (and (some? adjustment) (nil? adjustment-ptr))
       (gi/bad-argument! "gtk.list-box/set-adjustment!" "adjustment" :type "Gtk.Adjustment" adjustment))
     (c-gtk-list-box-set-adjustment self-ptr (gi/->ptr adjustment-ptr))
+    self))
+
+(defn set-filter-func!
+  "gtk_list_box_set_filter_func
+
+  (self, filter_func: ListBoxFilterFunc, user_data: gpointer, destroy: GLib.DestroyNotify) -> none"
+  [self filter-func]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.list-box/set-filter-func!" "self" :type "Gtk.ListBox" self))
+    (when-not (or (nil? filter-func) (fn? filter-func))
+      (gi/bad-argument! "gtk.list-box/set-filter-func!" "filter-func" :function-or-nil "ListBoxFilterFunc" filter-func))
+    (callback/with-callback cb-gtk-list-box-filter-func :notified filter-func self (fn [filter-func-id] (c-gtk-list-box-set-filter-func self-ptr (callback/pointer cb-gtk-list-box-filter-func filter-func) filter-func-id (callback/destroy filter-func))))
+    self))
+
+(defn set-header-func!
+  "gtk_list_box_set_header_func
+
+  (self, update_header: ListBoxUpdateHeaderFunc, user_data: gpointer, destroy: GLib.DestroyNotify) -> none"
+  [self update-header]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.list-box/set-header-func!" "self" :type "Gtk.ListBox" self))
+    (when-not (or (nil? update-header) (fn? update-header))
+      (gi/bad-argument! "gtk.list-box/set-header-func!" "update-header" :function-or-nil "ListBoxUpdateHeaderFunc" update-header))
+    (callback/with-callback cb-gtk-list-box-update-header-func :notified update-header self (fn [update-header-id] (c-gtk-list-box-set-header-func self-ptr (callback/pointer cb-gtk-list-box-update-header-func update-header) update-header-id (callback/destroy update-header))))
     self))
 
 (defn set-placeholder!
@@ -352,6 +447,19 @@
     (when (nil? self-ptr)
       (gi/bad-argument! "gtk.list-box/set-show-separators!" "self" :type "Gtk.ListBox" self))
     (c-gtk-list-box-set-show-separators self-ptr (gi/->gboolean show-separators))
+    self))
+
+(defn set-sort-func!
+  "gtk_list_box_set_sort_func
+
+  (self, sort_func: ListBoxSortFunc, user_data: gpointer, destroy: GLib.DestroyNotify) -> none"
+  [self sort-func]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.list-box/set-sort-func!" "self" :type "Gtk.ListBox" self))
+    (when-not (or (nil? sort-func) (fn? sort-func))
+      (gi/bad-argument! "gtk.list-box/set-sort-func!" "sort-func" :function-or-nil "ListBoxSortFunc" sort-func))
+    (callback/with-callback cb-gtk-list-box-sort-func :notified sort-func self (fn [sort-func-id] (c-gtk-list-box-set-sort-func self-ptr (callback/pointer cb-gtk-list-box-sort-func sort-func) sort-func-id (callback/destroy sort-func))))
     self))
 
 (defn set-tab-behavior!
@@ -463,9 +571,4 @@
                    f))
 
 ;; Skipped (not generated yet):
-;;   gtk_list_box_bind_model -- marshalling not implemented: callback
 ;;   gtk_list_box_get_selected_rows -- marshalling not implemented: container
-;;   gtk_list_box_selected_foreach -- marshalling not implemented: callback
-;;   gtk_list_box_set_filter_func -- marshalling not implemented: callback
-;;   gtk_list_box_set_header_func -- marshalling not implemented: callback
-;;   gtk_list_box_set_sort_func -- marshalling not implemented: callback

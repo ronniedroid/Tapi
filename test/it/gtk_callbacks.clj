@@ -1,0 +1,170 @@
+(ns it.gtk-callbacks
+  "Callbacks with real GTK and Gio, inside a running Gtk.Application. Needs a
+  display:
+
+      xvfb-run -a jolt run -m it.gtk-callbacks
+
+  One scenario per GIR scope (call, async, notified), plus what a callback
+  can hand back, errors, nil callbacks, and that the callback registry and
+  the widgets are freed afterwards."
+  (:require [jolt.ffi :as ffi]
+            [gi.callback :as callback]
+            [gi.object :as obj]
+            [gi.ownership :as own]
+            [gio.application :as gio-app]
+            [gio.file :as file]
+            [gio.file-info :as file-info]
+            [gio.list-model :as list-model]
+            [gio.list-store :as list-store]
+            [gtk.application :as gtk-app]
+            [gtk.label :as label]
+            [gtk.list-box :as list-box]
+            [gtk.list-box-row :as list-box-row]
+            [gtk.string-object :as string-object]
+            [gtk.widget :as widget]
+            [gtk.window :as window]))
+
+(ffi/defcfn string-object-type "gtk_string_object_get_type" [] :size_t)
+(ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
+
+(def results (atom []))
+(defn check [label ok? & [detail]]
+  (swap! results conj ok?)
+  (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
+
+(defn track [p]
+  (let [s (ffi/alloc :pointer)] (ffi/write s :pointer p) (g-weak p s) s))
+(defn alive? [s] (not (ffi/null? (ffi/read s :pointer))))
+(defn settle! [] (own/collect!) (own/collect!))
+
+(defn- strings-store [& ss]
+  (let [store (list-store/make (string-object-type))]
+    (doseq [s ss] (list-store/append! store (string-object/make s)))
+    store))
+
+(defn- store-strings [store]
+  ;; items as raw pointers, read back as strings
+  (vec (for [i (range (list-model/n-items store))]
+         (string-object/string (list-model/get-object store i)))))
+
+(defn call-scope! [baseline]
+  ;; g_list_store_sort: the compare function gets two raw item pointers
+  (let [store (strings-store "pear" "apple" "fig")
+        calls (atom 0)]
+    (list-store/sort! store (fn [a b]
+                              (swap! calls inc)
+                              (compare (string-object/string a) (string-object/string b))))
+    (check "call: the list is sorted by the Clojure function" (= ["apple" "fig" "pear"] (store-strings store))
+           (store-strings store))
+    (check "call: it was called" (pos? @calls))
+    (check "call: unregistered when the call returns" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)])))
+
+(defn errors! [baseline]
+  (let [seen  (atom nil)
+        store (strings-store "b" "a")]
+    (let [old @callback/on-error]
+      (reset! callback/on-error (fn [t e] (reset! seen [t (ex-message e)])))
+      (try (list-store/sort! store (fn [_ _] (throw (ex-info "boom" {}))))
+           (finally (reset! callback/on-error old))))
+    (check "errors: an exception goes to on-error with the callback type, not into C"
+           (= ["GLib.CompareDataFunc" "boom"] @seen) @seen)
+    (check "errors: unregistered all the same" (= baseline (callback/callback-count))))
+  (let [e (try (list-store/sort! (strings-store "a") "not a function") nil
+               (catch Exception e (ex-data e)))]
+    (check "a non-function is refused before C sees it"
+           (and (= :gi/bad-argument (:type e)) (= :compare-func (:param e))) e)))
+
+(defn notified! [w baseline]
+  ;; gtk_list_box_bind_model: the factory hands back a new widget
+  ;; (transfer=full) and is owned by the list box's handle
+  (let [store  (strings-store "one" "two")
+        made   (atom 0)
+        slot   (atom nil)]
+    ((fn []
+       (let [lst (list-box/make)]
+         (reset! slot (track (obj/ptr lst)))
+         (list-box/bind-model! lst store (fn [item]
+                                           (swap! made inc)
+                                           ;; captures the list box: a cycle through C
+                                           (widget/set-tooltip-text! lst "bound")
+                                           (label/make (string-object/string item))))
+         (window/set-child! w lst))))
+    (settle!)
+    (check "notified: the factory made a row per item" (= 2 @made) @made)
+    (let [lst (window/child w)
+          row (list-box/get-row-at-index lst 1)]
+      (check "notified: its widgets are in the rows" (= "two" (label/label (list-box-row/child row))))
+      (list-store/append! store (string-object/make "three"))
+      (check "notified: still registered after collections, called for new items" (= 3 @made) @made)
+      (check "notified: one registry entry while bound" (= (inc baseline) (callback/callback-count))))
+    (window/set-child! w nil)
+    (settle!)
+    (check "notified: a list box whose factory captured it is freed with it" (not (alive? @slot)))
+    (check "notified: and its registry entry is gone (destroy notify)" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)])))
+
+(defn nil-callback! [baseline]
+  (let [lst (list-box/make)]
+    (list-box/bind-model! lst (strings-store "x") (fn [item] (label/make "x")))
+    (list-box/bind-model! lst nil nil)
+    (check "nil: binding nil drops the previous factory" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)])))
+
+(defn ticks! [w then]
+  ;; gtk_widget_add_tick_callback: return false to stop, which runs the
+  ;; destroy notify
+  (let [baseline (callback/callback-count)
+        n        (atom 0)]
+    (widget/add-tick-callback w (fn [widget clock]
+                                  (swap! n inc)
+                                  (if (< @n 3)
+                                    true
+                                    (do (check "tick: the widget and frame clock arrive as handles"
+                                               (and (obj/object? widget) (obj/object? clock)))
+                                        (check "tick: called each frame until it returns false" (= 3 @n))
+                                        ;; after this frame GTK removes it
+                                        (then baseline)
+                                        false))))))
+
+(defn async! [app]
+  ;; g_file_query_info_async: called once, later, from the main loop
+  (let [baseline (callback/callback-count)
+        f        (file/new-for-path "/")]
+    (file/query-info-async! f "standard::name" #{} 0 nil
+                            (fn [source result]
+                              (let [info (file/query-info-finish source result)]
+                                (check "async: the source object and result arrive; finish works"
+                                       (= "/" (file-info/name info)) (file-info/name info)))
+                              ;; after the callback returns it is unregistered
+                              (gio-app/quit! app)))
+    (check "async: registered until it runs" (= (inc baseline) (callback/callback-count)))))
+
+(defn -main [& _]
+  (let [status (atom nil)
+        after  (atom nil)]
+    ((fn []
+       (let [app (gtk-app/make "org.cljgi.Callbacks" #{:non-unique})]
+         (gio-app/connect-activate!
+          app
+          (fn [a]
+            (settle!)
+            (let [baseline (callback/callback-count)
+                  w        (doto (window/make) (window/set-application! a) (window/present!))]
+              (call-scope! baseline)
+              (errors! baseline)
+              (notified! w baseline)
+              (nil-callback! baseline)
+              (ticks! w (fn [base]
+                          ;; the tick callback is removed after this frame;
+                          ;; check from an async callback, a later iteration
+                          (async! a)
+                          (reset! after base))))))
+         (reset! status (gio-app/run app ["gtk-callbacks"])))))
+    (settle!)
+    (check "the application ran and exited with 0" (= 0 @status) @status)
+    (check "after the run: tick and async callbacks are unregistered"
+           (= @after (callback/callback-count)) [@after (callback/callback-count)])
+    (let [n (count @results) bad (count (remove true? @results))]
+      (println (format "\n%d checks, %d failed" n bad))
+      (System/exit (if (zero? bad) 0 1)))))

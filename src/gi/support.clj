@@ -68,8 +68,20 @@
 (defn- understood-label
   "The construct behind generator skip reason `r` for signature `sig`."
   [r sig]
-  (let [[_ kind] (re-find #"marshalling not implemented: (\S+)$" r)]
+  (let [[_ kind] (re-find #"marshalling not implemented: (\S+)$" r)
+        [_ cb]   (re-find #"^callback marshalling not implemented: (.*)$" r)]
     (cond
+      cb
+      (condp re-find cb
+        #"^several callbacks"            "several callbacks in one call"
+        #"^no user_data"                 "callback without user_data"
+        #"has no user_data argument"     "callback type without user_data"
+        #"has (unknown type|struct by value)" :>> (fn [[_ k]] (str "callback type: " (if (= k "unknown type")
+                                                                                       "type unknown to clj-gi"
+                                                                                       k)))
+        #"argument kind (\S+)"           :>> (fn [[_ k]] (str "callback type: argument " k))
+        #"result kind (\S+)"             :>> (fn [[_ k]] (str "callback type: result " k))
+        cb)
       (str/starts-with? r "caller-allocated out parameter") "caller-allocated out parameter"
       (str/starts-with? r "out parameter not supported: ")
       (if-let [a (first-with sig #(= (subs r (count "out parameter not supported: ")) (:name %)))]
@@ -187,9 +199,10 @@
 (def ^:private roadmap
   "Where each construct is on the roadmap, by the start of its label."
   [["callback"                       "Next: callbacks with user_data and destroy notify"]
-   ["GLib container"                 "Next: callbacks and GLib containers"]
-   ["out parameter holding GLib container" "Next: callbacks and GLib containers"]
-   ["signal argument: GLib container" "Next: callbacks and GLib containers"]
+   ["several callbacks"              "Next: callbacks with user_data and destroy notify"]
+   ["GLib container"                 "Next: GLib containers"]
+   ["out parameter holding GLib container" "Next: GLib containers"]
+   ["signal argument: GLib container" "Next: GLib containers"]
    ["caller-allocated"               "Next: unions and generated structs"]
    ["struct by value"                "Next: unions and generated structs"]
    ["property: GVariant"             "Next: GVariant and ParamSpec values"]
@@ -199,6 +212,7 @@
    ["string array"                   "After that: arrays"]
    ["fixed-size array"               "After that: arrays"]
    ["out parameter holding array"    "After that: arrays"]
+   ["out parameter holding string"   "Next: callbacks (out parameters holding strings)"]
    ["signal argument: array"         "After that: arrays"]
    ["property: array"                "After that: arrays"]
    ["type unknown"                   "Next: unions and generated structs (for unions such as GLib.Mutex)"]])

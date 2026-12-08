@@ -29,12 +29,16 @@ src/gi/core.clj       runtime: booleans, strings, GError, enums and flags       
 src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
 src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
+src/gi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
 src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
 src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, gtk.label, gtk.list-box, gtk.list-box-row,
+                      gtk.string-object, gtk.file-dialog, gio.file, gio.file-info,
+                      gio.list-store, gio.list-model, gio.async-result,
+                      gio.cancellable,
                       their interfaces (gtk.accessible, gtk.actionable,
                       gtk.orientable, ...), gobject.object, gobject.initially-unowned,
                       gobject.binding, gdk.rgba (a boxed record), gio.application,
@@ -82,6 +86,7 @@ jolt run -m hello                           # examples/hello.clj, the testing gr
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 xvfb-run -a jolt run -m it.gtk-smoke        # 138 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
+xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio (19 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 

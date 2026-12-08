@@ -7,8 +7,8 @@
       jolt run -m stress 3600                   # an hour, on a real display
       xvfb-run -a jolt run -m stress 120 rows   # only some sections
 
-  Sections are named after the seconds: windows, rows, boxes, or none (the
-  tick loop and the samples alone, a control). Default: all three.
+  Sections are named after the seconds: windows, rows, boxes, callbacks,
+  or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -27,6 +27,13 @@
              handlers capturing a box, four clicked, four reparented into
              a second box and left there without a handle, the rest removed.
              Next tick clicks and removes the ones left behind.
+    callbacks
+             sorts a list store with a Clojure comparator (scope call);
+             binds the store to a new list box whose widget factory
+             captures that list box, replacing the previous one (scope
+             notified, owned by the list box); once a cycle, queries a
+             file's info asynchronously (scope async). A sample waits until
+             no async call is outstanding.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
@@ -49,6 +56,11 @@
             [gi.ownership :as own]
             [gi.property :as prop]
             [gi.signal :as signal]
+            [gi.callback :as callback]
+            [gio.file :as file]
+            [gio.list-model :as list-model]
+            [gio.list-store :as list-store]
+            [gtk.string-object :as string-object]
             [gio.application :as gio-app]
             [gobject.object :as gobject]
             [gtk.application :as gtk-app]
@@ -64,6 +76,7 @@
 (ffi/defcfn ^:private g-object-weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private g-get-monotonic-time "g_get_monotonic_time" [] :long)
 (ffi/defcfn ^:private g-signal-emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
+(ffi/defcfn ^:private string-object-type "gtk_string_object_get_type" [] :size_t)
 
 (def ^:private tick-ms 2)
 (def ^:private cycle-ticks 20)
@@ -232,24 +245,68 @@
         (when (even? i) (box/append! parked b))))))
 
 ;; ---------------------------------------------------------------------------
+;; Section: callbacks
+
+(defonce ^:private async-pending (atom 0))   ; async calls not answered yet
+
+(defn- callbacks-tick! [tick]
+  (let [{:keys [bound store]} @ui
+        n (swap! serial inc)]
+    ;; call: a new item at the front, sorted into place, the last one dropped
+    (list-store/insert! store 0 (tracked (string-object/make (str "item " (mod (* n 7919) 1000)))))
+    (list-store/sort! store (fn [a b]
+                              (count! :compares)
+                              (compare (string-object/string a) (string-object/string b))))
+    (list-store/remove! store (dec (list-model/n-items store)))
+    ;; notified: a new list box bound to the store, its factory capturing it
+    (let [lst (tracked (list-box/make))]
+      (list-box/bind-model! lst store (fn [item]
+                                        (count! :made)
+                                        (widget/set-tooltip-text! lst "bound")
+                                        (tracked (label/make (string-object/string item)))))
+      ;; unbind before dropping it: between the collection of its handle and
+      ;; the release that runs later, GTK would still call the collected
+      ;; factory on store changes and get NULL (see gi.callback)
+      (doseq [c (children bound)] (list-box/bind-model! c nil nil) (box/remove! bound c))
+      (box/append! bound lst))
+    ;; async: once a cycle, answered from the main loop later
+    (when (zero? tick)
+      (swap! async-pending inc)
+      (count! :expected-async)
+      (file/query-info-async! (file/new-for-path "/") "standard::name" #{} 0 nil
+                              (fn [source result]
+                                (file/query-info-finish source result)
+                                (count! :async)
+                                (swap! async-pending dec))))))
+
+;; ---------------------------------------------------------------------------
 ;; Samples and checks
 
 (def ^:private flat-keys
-  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :objects])
+  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :callbacks :objects])
 
-(defn- settle! [] (own/collect!) (own/collect!))
+(defn- settle!
+  "Collects until a collection releases nothing. Releases can chain: a
+  freed list box drops the last C reference to its model, whose handle
+  becomes collectable only on the next collection, and its items on the one
+  after."
+  []
+  (loop [i 0]
+    (when (and (< i 10) (pos? (own/collect!)))
+      (recur (inc i)))))
 
 (defn- sample []
   (let [{:keys [created finalized] :or {created 0 finalized 0}} @counts]
     (merge (own/stats)
-           {:handlers (signal/handler-count)
+           {:handlers  (signal/handler-count)
+            :callbacks (callback/callback-count)
             :objects  (- created finalized)
             :rss      (rss-mb)})))
 
 (defn- print-sample [t ticks s]
-  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  objects %4d  pinned %d  pending %d  rss %d MB"
+  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  callbacks %d  objects %4d  pinned %d  pending %d  rss %d MB"
                    (double t) ticks (:handles s) (:held s) (:global s) (:in-parent s)
-                   (:handlers s) (:objects s) (:pinned s) (:pending s) (:rss s))))
+                   (:handlers s) (:callbacks s) (:objects s) (:pinned s) (:pending s) (:rss s))))
 
 (def ^:private results (atom []))
 
@@ -282,6 +339,7 @@
   (list-box/remove-all! (:list @ui))
   (reset! row-deleters [])
   (doseq [c (children (:parked @ui))] (box/remove! (:parked @ui) c))
+  (doseq [c (children (:bound @ui))] (box/remove! (:bound @ui) c))
   (window/destroy! (:window @ui))
   (reset! ui nil))
 
@@ -293,17 +351,22 @@
         work    (tracked (box/make :horizontal 4))
         parked  (tracked (box/make :horizontal 4))
         shuttle (tracked (button/make-with-label "shuttle"))
+        bound   (tracked (box/make :vertical 0))
+        store   (tracked (list-store/make (string-object-type)))
         w       (tracked (window/make))]
+    (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
     (window/set-title! w "clj-gi stress")
     (window/set-default-size! w 480 640)
     (window/set-child! w (doto (tracked (box/make :vertical 6))
                            (box/append! work)
                            (box/append! parked)
+                           (box/append! bound)
                            (box/append! lst)))
     (window/set-application! w app)
     (window/present! w)
-    (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle})))
+    (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
+                :bound bound :store store})))
 
 (defn- finish!
   "Tears down, settles and runs the final checks, then quits `app`."
@@ -311,8 +374,9 @@
   (teardown!)
   (settle!)
   (let [end (sample)
-        {:keys [clicks expected-clicks notifies expected-notifies]
-         :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0}} @counts]
+        {:keys [clicks expected-clicks notifies expected-notifies async expected-async]
+         :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0
+              async 0 expected-async 0}} @counts]
     (println)
     (check-flat! samples)
     (doseq [k flat-keys]
@@ -324,7 +388,9 @@
     ;; a notify can fire more than once per change (the shuttle's label also
     ;; counts), so at least the ones the handlers expected
     (check (format "property changes were notified (%d)" notifies)
-           (>= notifies expected-notifies) [notifies expected-notifies]))
+           (>= notifies expected-notifies) [notifies expected-notifies])
+    (check (format "every async call was answered (%d)" expected-async)
+           (= async expected-async) [async expected-async]))
   (gio-app/quit! app))
 
 (defn- run-ticks!
@@ -339,21 +405,31 @@
         step      (fn []
                     (let [{:keys [ticks]} @state
                           tick (mod ticks cycle-ticks)]
-                      (when (sections :windows) (windows-tick! app))
-                      (when (sections :rows) (rows-tick! tick))
-                      (when (sections :boxes) (boxes-tick! tick))
+                      (when-not (:stopping @state)
+                        (when (sections :windows) (windows-tick! app))
+                        (when (sections :rows) (rows-tick! tick))
+                        (when (sections :boxes) (boxes-tick! tick))
+                        (when (sections :callbacks) (callbacks-tick! tick)))
                       (swap! state update :ticks inc)
-                      (if (= tick (dec cycle-ticks))
+                      (cond
+                        ;; time is up: wait for outstanding async calls, then finish
+                        (:stopping @state)
+                        (if (pos? @async-pending)
+                          true
+                          (do (finish! app baseline (:samples @state)) false))
+
+                        (= tick (dec cycle-ticks))
                         (let [t (seconds-since t0)]
-                          (when (>= (- t (:last-sample @state)) every)
+                          ;; counts are comparable only with no async call outstanding
+                          (when (and (>= (- t (:last-sample @state)) every) (zero? @async-pending))
                             (settle!)
                             (let [s (sample)]
                               (print-sample t (inc ticks) s)
                               (swap! state #(-> % (assoc :last-sample t) (update :samples conj s)))))
-                          (if (>= t seconds)
-                            (do (finish! app baseline (:samples @state)) false)
-                            true))
-                        true)))
+                          (when (>= t seconds) (swap! state assoc :stopping true))
+                          true)
+
+                        :else true)))
         callback  (ffi/foreign-callable
                    (fn [_]
                      (try
@@ -369,14 +445,14 @@
     (reset! ticker callback)
     (g-timeout-add tick-ms callback 0)))
 
-(def ^:private all-sections #{:windows :rows :boxes})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes none")
+                            "- choose from windows rows boxes callbacks none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!
