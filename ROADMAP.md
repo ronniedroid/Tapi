@@ -429,6 +429,11 @@ the end of this list, with every section.
   collection, and draining inside the callback could finalize the object
   GTK is using. Workaround: unbind before dropping. gjs has the same
   window.
+- **No public GType per type.** Bindings check types by name internally,
+  but do not expose a type's GType, which `Gio.ListStore` needs to be made.
+  examples/todo.clj calls `gtk_string_object_get_type` through jolt.ffi.
+  The generator should emit a `gtype` function per type from GIR's
+  `glib:get-type`.
 - **Shadowed names.** `g_list_model_get_object` shadows `get_item` in the
   GIR, so introspection bindings call it `get_item`; ours is
   `gio.list-model/get-object`. The generator does not apply `shadows`.

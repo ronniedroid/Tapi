@@ -60,6 +60,7 @@ examples/app_actions.clj       application actions with shortcuts (Ctrl+H, Ctrl+
 examples/app_windows.clj       several windows; quits when the last one closes
 examples/app_command_line.clj  handles its own command line, also from a second run
 examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
+examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
