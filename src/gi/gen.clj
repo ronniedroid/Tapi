@@ -379,14 +379,51 @@
           ") -> " ret
           (when (:deprecated? callable) "\n\n  Deprecated.")))))
 
+(defn- status-of [callable sig]
+  (let [c-name (:c-name callable)]
+    (cond
+      (boxed-release? callable sig)
+      {:status :withheld :reason "the gi.boxed handle frees its value when collected"}
+      (withheld c-name) {:status :withheld :reason (withheld c-name)}
+      (:unsupported sig) {:status :unsupported :reason (:unsupported sig)}
+      :else (if-let [r (unsupported-reason c-name sig)]
+              {:status :understood :reason r}
+              {:status :implemented}))))
+
+(defn callable-status
+  "What the generator does with parsed `callable` of GIR namespace
+  `current-ns`: {:status :implemented}, or {:status s :reason r} where s is
+
+      :withheld     marshals fine, deliberately not bound (r says why)
+      :understood   its C signature is expressible, but marshalling one of
+                    its arguments or its result is not written yet
+      :unsupported  a type in it can't be expressed yet (unknown type,
+                    struct by value, ...)
+
+  The reason is the one a generated file lists under \"Skipped\"."
+  [reg current-ns callable]
+  (status-of callable (types/signature reg current-ns callable)))
+
+(defn- signal-status-of [sig]
+  (if-let [r (:unsupported sig)]
+    {:status :unsupported :reason r}
+    (if-let [a (first (filter #(not (supported-signal-marshals (:marshal %)))
+                              (cons (:ret sig) (:args sig))))]
+      {:status :understood :reason (str "signal marshalling not implemented: " (name (:marshal a)))}
+      {:status :implemented})))
+
+(defn signal-status
+  "What the generator does with parsed `signal`: as `callable-status`, never
+  :withheld."
+  [reg current-ns signal]
+  (signal-status-of (types/signature reg current-ns signal)))
+
 (defn- emit-callable
   "Returns {:cfn string :defn string :name string} or {:skipped reason}.
   `clj-ns` is the generated namespace, for error messages."
   [reg current-ns clj-ns callable clj-name]
   (let [sig    (types/signature reg current-ns callable)
-        reason (if (boxed-release? callable sig)
-                 "the gi.boxed handle frees its value when collected"
-                 (unsupported-reason (:c-name callable) sig))]
+        reason (:reason (status-of callable sig))]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}
       (let [args      (:args sig)
@@ -531,10 +568,7 @@
 
 (defn- emit-signal [reg current-ns signal]
   (let [sig    (types/signature reg current-ns signal)
-        bad    (or (:unsupported sig)
-                   (when-let [a (first (filter #(not (supported-signal-marshals (:marshal %)))
-                                               (cons (:ret sig) (:args sig))))]
-                     (str "signal marshalling not implemented: " (name (:marshal a)))))
+        bad    (:reason (signal-status-of sig))
         nm     (str "connect-" (names/snake->kebab (:name signal)) "!")]
     (if bad
       {:skipped bad :name nm}

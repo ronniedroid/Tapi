@@ -153,6 +153,7 @@
 (defn- parse-property [el]
   (let [a (attrs el)]
     {:name           (:name a)
+     :introspectable? (flag el :introspectable true)
      :readable?      (flag el :readable true)
      :writable?      (flag el :writable false)
      :construct?     (flag el :construct)

@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
-Status as of the stress application and GLib structures as layouts. Everything under "Done"
-has tests; run them with `jolt run -m runner` (73 tests, 631 assertions) and,
+Status as of the support matrix (SUPPORT.md). Everything under "Done"
+has tests; run them with `jolt run -m runner` (77 tests, 658 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 (41 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -62,6 +62,21 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
   Spike: unions inside structs and arrays of unions work; a nested struct
   must be written out literally (a macro splices GParamSpec into its
   subclasses); bitfields are not supported (Open questions).
+- Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
+  `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
+  introspectable, non-deprecated callable, signal and property is
+  implemented, understood (types expressible, marshalling not written),
+  unsupported (types not expressible) or withheld, with one row per
+  construct that keeps items out, by namespace, and where it is on this
+  roadmap. Callables and signals take their status from the generator
+  (`gen/callable-status`, `gen/signal-status`, also used to emit), so the
+  matrix cannot disagree with `generated/`; a test checks it against a
+  generated file's skip list. Properties are judged by GIR type. Today:
+  Gtk 94.4% of callables implemented (99.2% expressible), Adw 98.4%,
+  Gio 83.3%, GLib 81.1%. The largest gaps: callbacks (321 items, most of
+  them async), non-string arrays, caller-allocated out parameters (101),
+  GLists (62), out parameters holding strings (49, not on this roadmap
+  yet), struct by value (76).
 - Generated code uses handles: object returns go through `own/adopt`
   (transfer=full) or `own/acquire` (transfer=none, sinks floating
   constructor results), object arguments through `obj/ptr` (a handle or a
@@ -303,24 +318,21 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **Support matrix:** a generated table of which GIR constructs are
-   understood, implemented, or unsupported (the numbers already exist in
-   `dev/typestats.clj`). "Expressible" (99%+) must not read as coverage.
-2. **GVariant and ParamSpec values.** They still throw
+1. **GVariant and ParamSpec values.** They still throw
    `:gi/unsupported-property-type`; action parameters and state (toggles,
    radio choices) need GVariant too. Before structs because real
    applications reach it sooner.
-3. **Unions and generated structs:** parse `<union>`, compute record
+2. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
    parameters, boxed field reads and records built from Clojure (below).
    If the stress application or an example needs one struct earlier
    (drawing is the likely one), do that case early, not the whole item.
-4. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
+3. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
    `async`, `notified`; signals do not cover these), and **GLib
    containers** (below).
 
-5. **Performance: widget tree changes.** Box append + remove costs 6.4
+4. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
    rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun

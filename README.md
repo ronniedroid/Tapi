@@ -3,7 +3,9 @@
 GTK4 and libadwaita bindings for Clojure on [Jolt](https://jolt-lang.net/),
 generated from GObject Introspection (GIR) data.
 
-See [ROADMAP.md](ROADMAP.md) for status and next steps.
+See [ROADMAP.md](ROADMAP.md) for status and next steps, and
+[SUPPORT.md](SUPPORT.md) for what is bound: per GIR namespace, how many
+callables, signals and properties work, and what keeps the rest out.
 
 **Platform: Linux, tested on x86-64.** The GLib structures the runtime
 reads (GValue, GParamSpec, enum and flags classes, GError) are Jolt
@@ -29,6 +31,7 @@ src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  
 src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
+src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
 src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, gtk.label, gtk.list-box, gtk.list-box-row,
@@ -45,6 +48,7 @@ generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.w
                       pango.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
+dev/support.clj       writes SUPPORT.md (jolt run -m support)
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -66,6 +70,7 @@ jolt run -m inspect /usr/share/gir-1.0/Gtk-4.0.gir   # namespace summary
 jolt run -m inspect /usr/share/gir-1.0/Adw-1.gir ToolbarView
 jolt run -m stats /usr/share/gir-1.0/Gtk-4.0.gir        # naming rules over a whole namespace
 jolt run -m typestats Gtk Adw Gio                       # how much is expressible as FFI signatures
+jolt run -m support                                     # rewrite SUPPORT.md, the support matrix
 ```
 
 (`gir1.2-gtk-4.0` and `gir1.2-adw-1` on Debian/Ubuntu.)
