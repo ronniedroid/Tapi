@@ -35,7 +35,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.actionable/action-name" "self" :type "Gtk.Actionable" self))
+      (gi/bad-argument! "gtk.actionable/action-name" "self" :type "GtkActionable" self))
     (c-gtk-actionable-get-action-name self-ptr)))
 
 (defn action-target-value
@@ -45,7 +45,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.actionable/action-target-value" "self" :type "Gtk.Actionable" self))
+      (gi/bad-argument! "gtk.actionable/action-target-value" "self" :type "GtkActionable" self))
     (gi/ptr->obj (c-gtk-actionable-get-action-target-value self-ptr))))
 
 (defn set-action-name!
@@ -55,7 +55,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.actionable/set-action-name!" "self" :type "Gtk.Actionable" self))
+      (gi/bad-argument! "gtk.actionable/set-action-name!" "self" :type "GtkActionable" self))
     (when-not (or (nil? action-name) (string? action-name))
       (gi/bad-argument! "gtk.actionable/set-action-name!" "action-name" :string-or-nil "utf8" action-name))
     (gi/call-with-cstring action-name (fn [action-name-p] (c-gtk-actionable-set-action-name self-ptr action-name-p)))
@@ -68,7 +68,7 @@
   [self target-value]
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.actionable/set-action-target-value!" "self" :type "Gtk.Actionable" self))
+      (gi/bad-argument! "gtk.actionable/set-action-target-value!" "self" :type "GtkActionable" self))
     (c-gtk-actionable-set-action-target-value self-ptr (gi/->ptr (boxed/ptr target-value)))
     self))
 
@@ -79,7 +79,7 @@
   [self detailed-action-name]
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "self" :type "Gtk.Actionable" self))
+      (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "self" :type "GtkActionable" self))
     (when-not (string? detailed-action-name)
       (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "detailed-action-name" :string "utf8" detailed-action-name))
     (c-gtk-actionable-set-detailed-action-name self-ptr detailed-action-name)

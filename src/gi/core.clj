@@ -163,8 +163,8 @@
       :char           ... must be a character (gchar), got 97
       :string         ... must be a string, got nil
       :string-or-nil  ... must be a string or nil, got 5
-      :not-nil        ... must be a Gtk.Widget, got nil
-      :type           ... must be a Gtk.Button, got a GtkWindow handle
+      :not-nil        ... must be a GtkWidget, got nil
+      :type           ... must be a GtkButton, got a GtkWindow handle
                       (also nil, a raw pointer of another type, a string ...)
       :strings        ... must be a collection of strings, got the string \"-v\"
       :strings-or-nil ... must be a collection of strings or nil, got 5

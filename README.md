@@ -256,10 +256,10 @@ interface. This works for raw pointers too:
 ```
 gtk.box/make: spacing must be an integer (gint), got the string "6"
 gtk.widget/set-margin-top!: margin must be at most 2147483647 (gint), got 2147483648
-gtk.widget/set-visible!: self must be a Gtk.Widget, got nil
-gtk.box/append!: self must be a Gtk.Box, got a GtkWindow handle
-gtk.actionable/set-action-name!: self must be a Gtk.Actionable, got a GtkBox handle
-gtk.box/append!: child must be a Gtk.Widget, got a pointer to a GtkWindow
+gtk.widget/set-visible!: self must be a GtkWidget, got nil
+gtk.box/append!: self must be a GtkBox, got a GtkWindow handle
+gtk.actionable/set-action-name!: self must be a GtkActionable, got a GtkBox handle
+gtk.box/append!: child must be a GtkWidget, got a pointer to a GtkWindow
 ```
 
 A type check costs about 6 ns when a function keeps getting the same

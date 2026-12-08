@@ -27,6 +27,6 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-buildable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.buildable/buildable-id" "self" :type "Gtk.Buildable" self))
+      (gi/bad-argument! "gtk.buildable/buildable-id" "self" :type "GtkBuildable" self))
     (c-gtk-buildable-get-buildable-id self-ptr)))
 

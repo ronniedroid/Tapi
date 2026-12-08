@@ -197,9 +197,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/append-to" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/append-to" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/append-to" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/append-to" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-append-to self-ptr (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -226,11 +226,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/append-to-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/append-to-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/append-to-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/append-to-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/append-to-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/append-to-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-append-to-async self-ptr (gi/->flags gio.enums/file-create-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -244,9 +244,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/append-to-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/append-to-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/append-to-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/append-to-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-append-to-finish self-ptr res-ptr err)]
@@ -271,9 +271,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/build-attribute-list-for-copy" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/build-attribute-list-for-copy" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/build-attribute-list-for-copy" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/build-attribute-list-for-copy" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-build-attribute-list-for-copy self-ptr (gi/->flags gio.enums/file-copy-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -299,11 +299,11 @@
            destination-ptr (obj/checked-ptr destination tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/copy" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/copy" "self" :type "GFile" self))
        (when (nil? destination-ptr)
-         (gi/bad-argument! "gio.file/copy" "destination" :type "Gio.File" destination))
+         (gi/bad-argument! "gio.file/copy" "destination" :type "GFile" destination))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/copy" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/copy" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? progress-callback) (fn? progress-callback))
          (gi/bad-argument! "gio.file/copy" "progress-callback" :function-or-nil "FileProgressCallback" progress-callback))
        (let [err (ffi/alloc :pointer)]
@@ -333,13 +333,13 @@
            destination-ptr (obj/checked-ptr destination tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/copy-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/copy-async!" "self" :type "GFile" self))
        (when (nil? destination-ptr)
-         (gi/bad-argument! "gio.file/copy-async!" "destination" :type "Gio.File" destination))
+         (gi/bad-argument! "gio.file/copy-async!" "destination" :type "GFile" destination))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/copy-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/copy-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/copy-async!" "cancellable" :type "GCancellable" cancellable))
        (when (nil? ready-callback-closure)
          (gi/bad-argument! "gio.file/copy-async!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
        (c-g-file-copy-async-with-closures self-ptr destination-ptr (gi/->flags gio.enums/file-copy-flags flags) io-priority (gi/->ptr cancellable-ptr) (gi/->ptr (boxed/ptr progress-callback-closure)) (boxed/ptr ready-callback-closure))
@@ -362,11 +362,11 @@
            destination-ptr (obj/checked-ptr destination tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/copy-attributes" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/copy-attributes" "self" :type "GFile" self))
        (when (nil? destination-ptr)
-         (gi/bad-argument! "gio.file/copy-attributes" "destination" :type "Gio.File" destination))
+         (gi/bad-argument! "gio.file/copy-attributes" "destination" :type "GFile" destination))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/copy-attributes" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/copy-attributes" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-copy-attributes self-ptr destination-ptr (gi/->flags gio.enums/file-copy-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -383,9 +383,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/copy-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/copy-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/copy-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/copy-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-copy-finish self-ptr res-ptr err)]
@@ -410,9 +410,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/create" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/create" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/create" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/create" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-create self-ptr (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -439,11 +439,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/create-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/create-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/create-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/create-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/create-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/create-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-create-async self-ptr (gi/->flags gio.enums/file-create-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -457,9 +457,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/create-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/create-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/create-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/create-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-create-finish self-ptr res-ptr err)]
@@ -484,9 +484,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/create-readwrite" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/create-readwrite" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/create-readwrite" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/create-readwrite" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-create-readwrite self-ptr (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -513,11 +513,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/create-readwrite-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/create-readwrite-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/create-readwrite-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/create-readwrite-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/create-readwrite-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/create-readwrite-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-create-readwrite-async self-ptr (gi/->flags gio.enums/file-create-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -531,9 +531,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/create-readwrite-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/create-readwrite-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/create-readwrite-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/create-readwrite-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-create-readwrite-finish self-ptr res-ptr err)]
@@ -558,9 +558,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/delete" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/delete" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/delete" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/delete" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-delete self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -587,11 +587,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/delete-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/delete-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/delete-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/delete-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/delete-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/delete-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-delete-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -605,9 +605,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/delete-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/delete-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/delete-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/delete-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-delete-finish self-ptr result-ptr err)]
@@ -623,7 +623,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/dup" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/dup" "self" :type "GFile" self))
     (own/adopt (c-g-file-dup self-ptr))))
 
 (defn eject-mountable-with-operation!
@@ -643,11 +643,11 @@
            mount-operation-ptr (obj/checked-ptr mount-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "self" :type "GFile" self))
        (when (and (some? mount-operation) (nil? mount-operation-ptr))
-         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "mount-operation" :type "Gio.MountOperation" mount-operation))
+         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "mount-operation" :type "GMountOperation" mount-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/eject-mountable-with-operation!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-eject-mountable-with-operation self-ptr (gi/->flags gio.enums/mount-unmount-flags flags) (gi/->ptr mount-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -661,9 +661,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/eject-mountable-with-operation-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/eject-mountable-with-operation-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/eject-mountable-with-operation-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/eject-mountable-with-operation-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-eject-mountable-with-operation-finish self-ptr result-ptr err)]
@@ -688,11 +688,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/enumerate-children" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/enumerate-children" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/enumerate-children" "attributes" :string "utf8" attributes))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/enumerate-children" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/enumerate-children" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-enumerate-children self-ptr attributes (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -719,13 +719,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/enumerate-children-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/enumerate-children-async!" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/enumerate-children-async!" "attributes" :string "utf8" attributes))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/enumerate-children-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/enumerate-children-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/enumerate-children-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/enumerate-children-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-enumerate-children-async self-ptr attributes (gi/->flags gio.enums/file-query-info-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -739,9 +739,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/enumerate-children-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/enumerate-children-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/enumerate-children-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/enumerate-children-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-enumerate-children-finish self-ptr res-ptr err)]
@@ -758,9 +758,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         file2-ptr (obj/checked-ptr file2 tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/equal" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/equal" "self" :type "GFile" self))
     (when (nil? file2-ptr)
-      (gi/bad-argument! "gio.file/equal" "file2" :type "Gio.File" file2))
+      (gi/bad-argument! "gio.file/equal" "file2" :type "GFile" file2))
     (gi/gboolean->bool (c-g-file-equal self-ptr file2-ptr))))
 
 (defn find-enclosing-mount
@@ -779,9 +779,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/find-enclosing-mount" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/find-enclosing-mount" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/find-enclosing-mount" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/find-enclosing-mount" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-find-enclosing-mount self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -808,11 +808,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/find-enclosing-mount-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-find-enclosing-mount-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -826,9 +826,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/find-enclosing-mount-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/find-enclosing-mount-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/find-enclosing-mount-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/find-enclosing-mount-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-find-enclosing-mount-finish self-ptr res-ptr err)]
@@ -844,7 +844,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/basename" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/basename" "self" :type "GFile" self))
     (gi/take-string (c-g-file-get-basename self-ptr))))
 
 (defn get-child
@@ -854,7 +854,7 @@
   [self name]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/get-child" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/get-child" "self" :type "GFile" self))
     (when-not (string? name)
       (gi/bad-argument! "gio.file/get-child" "name" :string "filename" name))
     (own/adopt (c-g-file-get-child self-ptr name))))
@@ -866,7 +866,7 @@
   [self display-name]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/get-child-for-display-name" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/get-child-for-display-name" "self" :type "GFile" self))
     (when-not (string? display-name)
       (gi/bad-argument! "gio.file/get-child-for-display-name" "display-name" :string "utf8" display-name))
     (let [err (ffi/alloc :pointer)]
@@ -884,7 +884,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/parent" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/parent" "self" :type "GFile" self))
     (own/adopt (c-g-file-get-parent self-ptr))))
 
 (defn get-parse-name
@@ -894,7 +894,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/get-parse-name" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/get-parse-name" "self" :type "GFile" self))
     (gi/take-string (c-g-file-get-parse-name self-ptr))))
 
 (defn path
@@ -904,7 +904,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/path" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/path" "self" :type "GFile" self))
     (gi/take-string (c-g-file-get-path self-ptr))))
 
 (defn get-relative-path
@@ -915,9 +915,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         descendant-ptr (obj/checked-ptr descendant tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/get-relative-path" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/get-relative-path" "self" :type "GFile" self))
     (when (nil? descendant-ptr)
-      (gi/bad-argument! "gio.file/get-relative-path" "descendant" :type "Gio.File" descendant))
+      (gi/bad-argument! "gio.file/get-relative-path" "descendant" :type "GFile" descendant))
     (gi/take-string (c-g-file-get-relative-path self-ptr descendant-ptr))))
 
 (defn uri
@@ -927,7 +927,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/uri" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/uri" "self" :type "GFile" self))
     (gi/take-string (c-g-file-get-uri self-ptr))))
 
 (defn uri-scheme
@@ -937,7 +937,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/uri-scheme" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/uri-scheme" "self" :type "GFile" self))
     (gi/take-string (c-g-file-get-uri-scheme self-ptr))))
 
 (defn has-parent?
@@ -948,9 +948,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         parent-ptr (obj/checked-ptr parent tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/has-parent?" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/has-parent?" "self" :type "GFile" self))
     (when (and (some? parent) (nil? parent-ptr))
-      (gi/bad-argument! "gio.file/has-parent?" "parent" :type "Gio.File" parent))
+      (gi/bad-argument! "gio.file/has-parent?" "parent" :type "GFile" parent))
     (gi/gboolean->bool (c-g-file-has-parent self-ptr (gi/->ptr parent-ptr)))))
 
 (defn has-prefix?
@@ -961,9 +961,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         prefix-ptr (obj/checked-ptr prefix tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/has-prefix?" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/has-prefix?" "self" :type "GFile" self))
     (when (nil? prefix-ptr)
-      (gi/bad-argument! "gio.file/has-prefix?" "prefix" :type "Gio.File" prefix))
+      (gi/bad-argument! "gio.file/has-prefix?" "prefix" :type "GFile" prefix))
     (gi/gboolean->bool (c-g-file-has-prefix self-ptr prefix-ptr))))
 
 (defn has-uri-scheme?
@@ -973,7 +973,7 @@
   [self uri-scheme]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/has-uri-scheme?" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/has-uri-scheme?" "self" :type "GFile" self))
     (when-not (string? uri-scheme)
       (gi/bad-argument! "gio.file/has-uri-scheme?" "uri-scheme" :string "utf8" uri-scheme))
     (gi/gboolean->bool (c-g-file-has-uri-scheme self-ptr uri-scheme))))
@@ -985,7 +985,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/hash" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/hash" "self" :type "GFile" self))
     (c-g-file-hash self-ptr)))
 
 (defn is-native?
@@ -995,7 +995,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/is-native?" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/is-native?" "self" :type "GFile" self))
     (gi/gboolean->bool (c-g-file-is-native self-ptr))))
 
 (defn load-bytes
@@ -1014,9 +1014,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/load-bytes" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/load-bytes" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/load-bytes" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/load-bytes" "cancellable" :type "GCancellable" cancellable))
        (let [etag-out-out (ffi/alloc :pointer)
              err (ffi/alloc :pointer)]
          (try
@@ -1043,9 +1043,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/load-bytes-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/load-bytes-async!" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/load-bytes-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/load-bytes-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/load-bytes-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-load-bytes-async self-ptr (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1059,9 +1059,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/load-bytes-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/load-bytes-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/load-bytes-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/load-bytes-finish" "result" :type "GAsyncResult" result))
     (let [etag-out-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
@@ -1088,9 +1088,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/load-contents-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/load-contents-async!" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/load-contents-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/load-contents-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/load-contents-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-load-contents-async self-ptr (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1112,9 +1112,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/make-directory" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/make-directory" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/make-directory" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/make-directory" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-make-directory self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -1141,11 +1141,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/make-directory-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/make-directory-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/make-directory-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/make-directory-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/make-directory-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/make-directory-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-make-directory-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1159,9 +1159,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/make-directory-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/make-directory-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/make-directory-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/make-directory-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-make-directory-finish self-ptr result-ptr err)]
@@ -1186,9 +1186,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/make-directory-with-parents" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/make-directory-with-parents" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/make-directory-with-parents" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/make-directory-with-parents" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-make-directory-with-parents self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -1213,11 +1213,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/make-symbolic-link" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/make-symbolic-link" "self" :type "GFile" self))
        (when-not (string? symlink-value)
          (gi/bad-argument! "gio.file/make-symbolic-link" "symlink-value" :string "filename" symlink-value))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/make-symbolic-link" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/make-symbolic-link" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-make-symbolic-link self-ptr symlink-value (gi/->ptr cancellable-ptr) err)]
@@ -1244,13 +1244,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/make-symbolic-link-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/make-symbolic-link-async!" "self" :type "GFile" self))
        (when-not (string? symlink-value)
          (gi/bad-argument! "gio.file/make-symbolic-link-async!" "symlink-value" :string "filename" symlink-value))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/make-symbolic-link-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/make-symbolic-link-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/make-symbolic-link-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/make-symbolic-link-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-make-symbolic-link-async self-ptr symlink-value io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1264,9 +1264,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/make-symbolic-link-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/make-symbolic-link-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/make-symbolic-link-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/make-symbolic-link-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-make-symbolic-link-finish self-ptr result-ptr err)]
@@ -1291,9 +1291,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/measure-disk-usage" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/measure-disk-usage" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/measure-disk-usage" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/measure-disk-usage" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? progress-callback) (fn? progress-callback))
          (gi/bad-argument! "gio.file/measure-disk-usage" "progress-callback" :function-or-nil "FileMeasureProgressCallback" progress-callback))
        (let [disk-usage-out (ffi/alloc :uint64)
@@ -1318,9 +1318,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/measure-disk-usage-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/measure-disk-usage-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/measure-disk-usage-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/measure-disk-usage-finish" "result" :type "GAsyncResult" result))
     (let [disk-usage-out (ffi/alloc :uint64)
           num-dirs-out (ffi/alloc :uint64)
           num-files-out (ffi/alloc :uint64)
@@ -1351,9 +1351,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/monitor" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/monitor" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/monitor" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/monitor" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-monitor self-ptr (gi/->flags gio.enums/file-monitor-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -1378,9 +1378,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/monitor-directory" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/monitor-directory" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/monitor-directory" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/monitor-directory" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-monitor-directory self-ptr (gi/->flags gio.enums/file-monitor-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -1405,9 +1405,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/monitor-file" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/monitor-file" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/monitor-file" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/monitor-file" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-monitor-file self-ptr (gi/->flags gio.enums/file-monitor-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -1433,11 +1433,11 @@
            mount-operation-ptr (obj/checked-ptr mount-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "self" :type "GFile" self))
        (when (and (some? mount-operation) (nil? mount-operation-ptr))
-         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "mount-operation" :type "Gio.MountOperation" mount-operation))
+         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "mount-operation" :type "GMountOperation" mount-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/mount-enclosing-volume!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/mount-enclosing-volume!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-mount-enclosing-volume self-ptr (gi/->flags gio.enums/mount-mount-flags flags) (gi/->ptr mount-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1451,9 +1451,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/mount-enclosing-volume-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/mount-enclosing-volume-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/mount-enclosing-volume-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/mount-enclosing-volume-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-mount-enclosing-volume-finish self-ptr result-ptr err)]
@@ -1479,11 +1479,11 @@
            mount-operation-ptr (obj/checked-ptr mount-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/mount-mountable!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/mount-mountable!" "self" :type "GFile" self))
        (when (and (some? mount-operation) (nil? mount-operation-ptr))
-         (gi/bad-argument! "gio.file/mount-mountable!" "mount-operation" :type "Gio.MountOperation" mount-operation))
+         (gi/bad-argument! "gio.file/mount-mountable!" "mount-operation" :type "GMountOperation" mount-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/mount-mountable!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/mount-mountable!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/mount-mountable!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-mount-mountable self-ptr (gi/->flags gio.enums/mount-mount-flags flags) (gi/->ptr mount-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1497,9 +1497,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/mount-mountable-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/mount-mountable-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/mount-mountable-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/mount-mountable-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-mount-mountable-finish self-ptr result-ptr err)]
@@ -1525,11 +1525,11 @@
            destination-ptr (obj/checked-ptr destination tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/move" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/move" "self" :type "GFile" self))
        (when (nil? destination-ptr)
-         (gi/bad-argument! "gio.file/move" "destination" :type "Gio.File" destination))
+         (gi/bad-argument! "gio.file/move" "destination" :type "GFile" destination))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/move" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/move" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? progress-callback) (fn? progress-callback))
          (gi/bad-argument! "gio.file/move" "progress-callback" :function-or-nil "FileProgressCallback" progress-callback))
        (let [err (ffi/alloc :pointer)]
@@ -1559,13 +1559,13 @@
            destination-ptr (obj/checked-ptr destination tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/move-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/move-async!" "self" :type "GFile" self))
        (when (nil? destination-ptr)
-         (gi/bad-argument! "gio.file/move-async!" "destination" :type "Gio.File" destination))
+         (gi/bad-argument! "gio.file/move-async!" "destination" :type "GFile" destination))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/move-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/move-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/move-async!" "cancellable" :type "GCancellable" cancellable))
        (when (nil? ready-callback-closure)
          (gi/bad-argument! "gio.file/move-async!" "ready-callback-closure" :not-nil "GObject.Closure" ready-callback-closure))
        (c-g-file-move-async-with-closures self-ptr destination-ptr (gi/->flags gio.enums/file-copy-flags flags) io-priority (gi/->ptr cancellable-ptr) (gi/->ptr (boxed/ptr progress-callback-closure)) (boxed/ptr ready-callback-closure))
@@ -1579,9 +1579,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/move-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/move-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/move-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/move-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-move-finish self-ptr result-ptr err)]
@@ -1606,9 +1606,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/open-readwrite" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/open-readwrite" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/open-readwrite" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/open-readwrite" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-open-readwrite self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -1635,11 +1635,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/open-readwrite-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/open-readwrite-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/open-readwrite-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/open-readwrite-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/open-readwrite-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/open-readwrite-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-open-readwrite-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1653,9 +1653,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/open-readwrite-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/open-readwrite-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/open-readwrite-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/open-readwrite-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-open-readwrite-finish self-ptr res-ptr err)]
@@ -1671,7 +1671,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/peek-path" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/peek-path" "self" :type "GFile" self))
     (c-g-file-peek-path self-ptr)))
 
 (defn poll-mountable!
@@ -1690,9 +1690,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/poll-mountable!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/poll-mountable!" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/poll-mountable!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/poll-mountable!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/poll-mountable!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-poll-mountable self-ptr (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1706,9 +1706,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/poll-mountable-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/poll-mountable-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/poll-mountable-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/poll-mountable-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-poll-mountable-finish self-ptr result-ptr err)]
@@ -1733,9 +1733,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-default-handler" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-default-handler" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-default-handler" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-default-handler" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-query-default-handler self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -1762,11 +1762,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-default-handler-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-default-handler-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/query-default-handler-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-default-handler-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-default-handler-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/query-default-handler-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-query-default-handler-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1780,9 +1780,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/query-default-handler-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/query-default-handler-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/query-default-handler-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/query-default-handler-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-query-default-handler-finish self-ptr result-ptr err)]
@@ -1807,9 +1807,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-exists" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-exists" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-exists" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-exists" "cancellable" :type "GCancellable" cancellable))
        (gi/gboolean->bool (c-g-file-query-exists self-ptr (gi/->ptr cancellable-ptr)))))))
 
 (defn query-file-type
@@ -1828,9 +1828,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-file-type" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-file-type" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-file-type" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-file-type" "cancellable" :type "GCancellable" cancellable))
        (gi/enum-> gio.enums/file-type (c-g-file-query-file-type self-ptr (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr)))))))
 
 (defn query-filesystem-info
@@ -1849,11 +1849,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-filesystem-info" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-filesystem-info" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/query-filesystem-info" "attributes" :string "utf8" attributes))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-filesystem-info" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-filesystem-info" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-query-filesystem-info self-ptr attributes (gi/->ptr cancellable-ptr) err)]
@@ -1880,13 +1880,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-filesystem-info-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-filesystem-info-async!" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/query-filesystem-info-async!" "attributes" :string "utf8" attributes))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/query-filesystem-info-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-filesystem-info-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-filesystem-info-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/query-filesystem-info-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-query-filesystem-info-async self-ptr attributes io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1900,9 +1900,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/query-filesystem-info-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/query-filesystem-info-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/query-filesystem-info-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/query-filesystem-info-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-query-filesystem-info-finish self-ptr res-ptr err)]
@@ -1927,11 +1927,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-info" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-info" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/query-info" "attributes" :string "utf8" attributes))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-info" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-info" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-query-info self-ptr attributes (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -1958,13 +1958,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-info-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-info-async!" "self" :type "GFile" self))
        (when-not (string? attributes)
          (gi/bad-argument! "gio.file/query-info-async!" "attributes" :string "utf8" attributes))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/query-info-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-info-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-info-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/query-info-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-query-info-async self-ptr attributes (gi/->flags gio.enums/file-query-info-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -1978,9 +1978,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/query-info-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/query-info-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/query-info-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/query-info-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-query-info-finish self-ptr res-ptr err)]
@@ -2005,9 +2005,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-settable-attributes" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-settable-attributes" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-settable-attributes" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-settable-attributes" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-query-settable-attributes self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -2032,9 +2032,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/query-writable-namespaces" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/query-writable-namespaces" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/query-writable-namespaces" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/query-writable-namespaces" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-query-writable-namespaces self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -2059,9 +2059,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/read" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/read" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/read" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/read" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-read self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -2088,11 +2088,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/read-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/read-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/read-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/read-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/read-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/read-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-read-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2106,9 +2106,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/read-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/read-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/read-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/read-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-read-finish self-ptr res-ptr err)]
@@ -2133,11 +2133,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/replace" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/replace" "self" :type "GFile" self))
        (when-not (or (nil? etag) (string? etag))
          (gi/bad-argument! "gio.file/replace" "etag" :string-or-nil "utf8" etag))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/replace" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/replace" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace self-ptr etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) err)))]
@@ -2164,13 +2164,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/replace-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/replace-async!" "self" :type "GFile" self))
        (when-not (or (nil? etag) (string? etag))
          (gi/bad-argument! "gio.file/replace-async!" "etag" :string-or-nil "utf8" etag))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/replace-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/replace-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/replace-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/replace-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-async self-ptr etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
@@ -2192,13 +2192,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "self" :type "GFile" self))
        (when (nil? contents)
          (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "contents" :not-nil "GLib.Bytes" contents))
        (when-not (or (nil? etag) (string? etag))
          (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "etag" :string-or-nil "utf8" etag))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/replace-contents-bytes-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-contents-bytes-async self-ptr (boxed/ptr contents) etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
@@ -2212,9 +2212,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/replace-contents-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/replace-contents-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/replace-contents-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/replace-contents-finish" "res" :type "GAsyncResult" res))
     (let [new-etag-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
@@ -2233,9 +2233,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/replace-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/replace-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/replace-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/replace-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-replace-finish self-ptr res-ptr err)]
@@ -2260,11 +2260,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/replace-readwrite" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/replace-readwrite" "self" :type "GFile" self))
        (when-not (or (nil? etag) (string? etag))
          (gi/bad-argument! "gio.file/replace-readwrite" "etag" :string-or-nil "utf8" etag))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/replace-readwrite" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/replace-readwrite" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-readwrite self-ptr etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) (gi/->ptr cancellable-ptr) err)))]
@@ -2291,13 +2291,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/replace-readwrite-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/replace-readwrite-async!" "self" :type "GFile" self))
        (when-not (or (nil? etag) (string? etag))
          (gi/bad-argument! "gio.file/replace-readwrite-async!" "etag" :string-or-nil "utf8" etag))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/replace-readwrite-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/replace-readwrite-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/replace-readwrite-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/replace-readwrite-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-readwrite-async self-ptr etag-p (gi/->gboolean make-backup) (gi/->flags gio.enums/file-create-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
@@ -2311,9 +2311,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/replace-readwrite-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/replace-readwrite-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/replace-readwrite-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/replace-readwrite-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-replace-readwrite-finish self-ptr res-ptr err)]
@@ -2329,7 +2329,7 @@
   [self relative-path]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/resolve-relative-path" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/resolve-relative-path" "self" :type "GFile" self))
     (when-not (string? relative-path)
       (gi/bad-argument! "gio.file/resolve-relative-path" "relative-path" :string "filename" relative-path))
     (own/adopt (c-g-file-resolve-relative-path self-ptr relative-path))))
@@ -2350,11 +2350,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute" "attribute" :string "utf8" attribute))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute self-ptr attribute (gi/->enum gio.enums/file-attribute-type type) value-p (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2379,13 +2379,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-byte-string" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-byte-string" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-byte-string" "attribute" :string "utf8" attribute))
        (when-not (string? value)
          (gi/bad-argument! "gio.file/set-attribute-byte-string" "value" :string "utf8" value))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-byte-string" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-byte-string" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-byte-string self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2410,13 +2410,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-int32" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-int32" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-int32" "attribute" :string "utf8" attribute))
        (when-not (and (integer? value) (<= -2147483648 value 2147483647))
          (gi/bad-argument! "gio.file/set-attribute-int32" "value" :integer "gint32" value -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-int32" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-int32" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-int32 self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2441,13 +2441,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-int64" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-int64" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-int64" "attribute" :string "utf8" attribute))
        (when-not (and (integer? value) (<= -9223372036854775808 value 9223372036854775807))
          (gi/bad-argument! "gio.file/set-attribute-int64" "value" :integer "gint64" value -9223372036854775808 9223372036854775807))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-int64" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-int64" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-int64 self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2472,13 +2472,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-string" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-string" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-string" "attribute" :string "utf8" attribute))
        (when-not (string? value)
          (gi/bad-argument! "gio.file/set-attribute-string" "value" :string "utf8" value))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-string" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-string" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-string self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2503,13 +2503,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-uint32" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-uint32" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-uint32" "attribute" :string "utf8" attribute))
        (when-not (and (integer? value) (<= 0 value 4294967295))
          (gi/bad-argument! "gio.file/set-attribute-uint32" "value" :integer "guint32" value 0 4294967295))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-uint32" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-uint32" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-uint32 self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2534,13 +2534,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attribute-uint64" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attribute-uint64" "self" :type "GFile" self))
        (when-not (string? attribute)
          (gi/bad-argument! "gio.file/set-attribute-uint64" "attribute" :string "utf8" attribute))
        (when-not (and (integer? value) (<= 0 value 18446744073709551615))
          (gi/bad-argument! "gio.file/set-attribute-uint64" "value" :integer "guint64" value 0 18446744073709551615))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attribute-uint64" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attribute-uint64" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attribute-uint64 self-ptr attribute value (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2568,13 +2568,13 @@
            info-ptr (obj/checked-ptr info tc-g-file-info)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attributes-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attributes-async!" "self" :type "GFile" self))
        (when (nil? info-ptr)
-         (gi/bad-argument! "gio.file/set-attributes-async!" "info" :type "Gio.FileInfo" info))
+         (gi/bad-argument! "gio.file/set-attributes-async!" "info" :type "GFileInfo" info))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/set-attributes-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attributes-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attributes-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/set-attributes-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-set-attributes-async self-ptr info-ptr (gi/->flags gio.enums/file-query-info-flags flags) io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2588,9 +2588,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/set-attributes-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/set-attributes-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/set-attributes-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/set-attributes-finish" "result" :type "GAsyncResult" result))
     (let [info-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
@@ -2618,11 +2618,11 @@
            info-ptr (obj/checked-ptr info tc-g-file-info)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-attributes-from-info" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-attributes-from-info" "self" :type "GFile" self))
        (when (nil? info-ptr)
-         (gi/bad-argument! "gio.file/set-attributes-from-info" "info" :type "Gio.FileInfo" info))
+         (gi/bad-argument! "gio.file/set-attributes-from-info" "info" :type "GFileInfo" info))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-attributes-from-info" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-attributes-from-info" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-attributes-from-info self-ptr info-ptr (gi/->flags gio.enums/file-query-info-flags flags) (gi/->ptr cancellable-ptr) err)]
@@ -2647,11 +2647,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-display-name" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-display-name" "self" :type "GFile" self))
        (when-not (string? display-name)
          (gi/bad-argument! "gio.file/set-display-name" "display-name" :string "utf8" display-name))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-display-name" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-display-name" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-set-display-name self-ptr display-name (gi/->ptr cancellable-ptr) err)]
@@ -2678,13 +2678,13 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/set-display-name-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/set-display-name-async!" "self" :type "GFile" self))
        (when-not (string? display-name)
          (gi/bad-argument! "gio.file/set-display-name-async!" "display-name" :string "utf8" display-name))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/set-display-name-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/set-display-name-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/set-display-name-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/set-display-name-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-set-display-name-async self-ptr display-name io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2698,9 +2698,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         res-ptr (obj/checked-ptr res tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/set-display-name-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/set-display-name-finish" "self" :type "GFile" self))
     (when (nil? res-ptr)
-      (gi/bad-argument! "gio.file/set-display-name-finish" "res" :type "Gio.AsyncResult" res))
+      (gi/bad-argument! "gio.file/set-display-name-finish" "res" :type "GAsyncResult" res))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-set-display-name-finish self-ptr res-ptr err)]
@@ -2726,11 +2726,11 @@
            start-operation-ptr (obj/checked-ptr start-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/start-mountable!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/start-mountable!" "self" :type "GFile" self))
        (when (and (some? start-operation) (nil? start-operation-ptr))
-         (gi/bad-argument! "gio.file/start-mountable!" "start-operation" :type "Gio.MountOperation" start-operation))
+         (gi/bad-argument! "gio.file/start-mountable!" "start-operation" :type "GMountOperation" start-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/start-mountable!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/start-mountable!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/start-mountable!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-start-mountable self-ptr (gi/->flags gio.enums/drive-start-flags flags) (gi/->ptr start-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2744,9 +2744,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/start-mountable-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/start-mountable-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/start-mountable-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/start-mountable-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-start-mountable-finish self-ptr result-ptr err)]
@@ -2772,11 +2772,11 @@
            mount-operation-ptr (obj/checked-ptr mount-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/stop-mountable!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/stop-mountable!" "self" :type "GFile" self))
        (when (and (some? mount-operation) (nil? mount-operation-ptr))
-         (gi/bad-argument! "gio.file/stop-mountable!" "mount-operation" :type "Gio.MountOperation" mount-operation))
+         (gi/bad-argument! "gio.file/stop-mountable!" "mount-operation" :type "GMountOperation" mount-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/stop-mountable!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/stop-mountable!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/stop-mountable!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-stop-mountable self-ptr (gi/->flags gio.enums/mount-unmount-flags flags) (gi/->ptr mount-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2790,9 +2790,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/stop-mountable-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/stop-mountable-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/stop-mountable-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/stop-mountable-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-stop-mountable-finish self-ptr result-ptr err)]
@@ -2808,7 +2808,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/supports-thread-contexts" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/supports-thread-contexts" "self" :type "GFile" self))
     (gi/gboolean->bool (c-g-file-supports-thread-contexts self-ptr))))
 
 (defn trash
@@ -2827,9 +2827,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/trash" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/trash" "self" :type "GFile" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/trash" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/trash" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-file-trash self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -2856,11 +2856,11 @@
      (let [self-ptr (obj/checked-ptr self tc-g-file)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/trash-async!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/trash-async!" "self" :type "GFile" self))
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/trash-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/trash-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/trash-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/trash-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-trash-async self-ptr io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2874,9 +2874,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/trash-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/trash-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/trash-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/trash-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-trash-finish self-ptr result-ptr err)]
@@ -2902,11 +2902,11 @@
            mount-operation-ptr (obj/checked-ptr mount-operation tc-g-mount-operation)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "self" :type "Gio.File" self))
+         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "self" :type "GFile" self))
        (when (and (some? mount-operation) (nil? mount-operation-ptr))
-         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "mount-operation" :type "Gio.MountOperation" mount-operation))
+         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "mount-operation" :type "GMountOperation" mount-operation))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/unmount-mountable-with-operation!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-unmount-mountable-with-operation self-ptr (gi/->flags gio.enums/mount-unmount-flags flags) (gi/->ptr mount-operation-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -2920,9 +2920,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.file/unmount-mountable-with-operation-finish" "self" :type "Gio.File" self))
+      (gi/bad-argument! "gio.file/unmount-mountable-with-operation-finish" "self" :type "GFile" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/unmount-mountable-with-operation-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/unmount-mountable-with-operation-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-unmount-mountable-with-operation-finish self-ptr result-ptr err)]
@@ -3016,7 +3016,7 @@
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/new-tmp-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/new-tmp-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/new-tmp-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/new-tmp-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring tmpl (fn [tmpl-p] (c-g-file-new-tmp-async tmpl-p io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
@@ -3043,7 +3043,7 @@
        (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
          (gi/bad-argument! "gio.file/new-tmp-dir-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.file/new-tmp-dir-async!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.file/new-tmp-dir-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gio.file/new-tmp-dir-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (gi/call-with-cstring tmpl (fn [tmpl-p] (c-g-file-new-tmp-dir-async tmpl-p io-priority (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
@@ -3056,7 +3056,7 @@
   [result]
   (let [result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/new-tmp-dir-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/new-tmp-dir-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-file-new-tmp-dir-finish result-ptr err)]
@@ -3072,7 +3072,7 @@
   [result]
   (let [result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? result-ptr)
-      (gi/bad-argument! "gio.file/new-tmp-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gio.file/new-tmp-finish" "result" :type "GAsyncResult" result))
     (let [iostream-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try

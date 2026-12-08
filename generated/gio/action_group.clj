@@ -43,7 +43,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/action-added!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/action-added!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/action-added!" "action-name" :string "utf8" action-name))
     (c-g-action-group-action-added self-ptr action-name)
@@ -56,7 +56,7 @@
   [self action-name enabled]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/action-enabled-changed!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/action-enabled-changed!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/action-enabled-changed!" "action-name" :string "utf8" action-name))
     (c-g-action-group-action-enabled-changed self-ptr action-name (gi/->gboolean enabled))
@@ -69,7 +69,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/action-removed!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/action-removed!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/action-removed!" "action-name" :string "utf8" action-name))
     (c-g-action-group-action-removed self-ptr action-name)
@@ -82,7 +82,7 @@
   [self action-name state]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/action-state-changed!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/action-state-changed!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/action-state-changed!" "action-name" :string "utf8" action-name))
     (when (nil? state)
@@ -97,7 +97,7 @@
   [self action-name parameter]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/activate-action!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/activate-action!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/activate-action!" "action-name" :string "utf8" action-name))
     (c-g-action-group-activate-action self-ptr action-name (gi/->ptr (boxed/ptr parameter)))
@@ -110,7 +110,7 @@
   [self action-name value]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/change-action-state!" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/change-action-state!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/change-action-state!" "action-name" :string "utf8" action-name))
     (when (nil? value)
@@ -125,7 +125,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/get-action-enabled" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/get-action-enabled" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-enabled" "action-name" :string "utf8" action-name))
     (gi/gboolean->bool (c-g-action-group-get-action-enabled self-ptr action-name))))
@@ -137,7 +137,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/get-action-parameter-type" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/get-action-parameter-type" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-parameter-type" "action-name" :string "utf8" action-name))
     (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-group-get-action-parameter-type self-ptr action-name))))
@@ -149,7 +149,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/get-action-state" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/get-action-state" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-state" "action-name" :string "utf8" action-name))
     (gi/ptr->obj (c-g-action-group-get-action-state self-ptr action-name))))
@@ -161,7 +161,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/get-action-state-hint" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/get-action-state-hint" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-state-hint" "action-name" :string "utf8" action-name))
     (gi/ptr->obj (c-g-action-group-get-action-state-hint self-ptr action-name))))
@@ -173,7 +173,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/get-action-state-type" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/get-action-state-type" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-state-type" "action-name" :string "utf8" action-name))
     (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-group-get-action-state-type self-ptr action-name))))
@@ -185,7 +185,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/has-action?" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/has-action?" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/has-action?" "action-name" :string "utf8" action-name))
     (gi/gboolean->bool (c-g-action-group-has-action self-ptr action-name))))
@@ -197,7 +197,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/list-actions" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/list-actions" "self" :type "GActionGroup" self))
     (gi/take-strv (c-g-action-group-list-actions self-ptr))))
 
 (defn query-action
@@ -207,7 +207,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-group/query-action" "self" :type "Gio.ActionGroup" self))
+      (gi/bad-argument! "gio.action-group/query-action" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/query-action" "action-name" :string "utf8" action-name))
     (let [enabled-out (ffi/alloc :int)

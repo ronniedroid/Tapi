@@ -65,9 +65,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)
         item-ptr (obj/checked-ptr item tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/append!" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/append!" "self" :type "GListStore" self))
     (when (nil? item-ptr)
-      (gi/bad-argument! "gio.list-store/append!" "item" :type "GObject.Object" item))
+      (gi/bad-argument! "gio.list-store/append!" "item" :type "GObject" item))
     (c-g-list-store-append self-ptr item-ptr)
     self))
 
@@ -79,9 +79,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)
         item-ptr (obj/checked-ptr item tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/find" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/find" "self" :type "GListStore" self))
     (when (nil? item-ptr)
-      (gi/bad-argument! "gio.list-store/find" "item" :type "GObject.Object" item))
+      (gi/bad-argument! "gio.list-store/find" "item" :type "GObject" item))
     (let [position-out (ffi/alloc :uint)]
       (try
         (let [ret (c-g-list-store-find self-ptr item-ptr position-out)]
@@ -97,9 +97,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)
         item-ptr (obj/checked-ptr item tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/find-with-equal-func-full" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/find-with-equal-func-full" "self" :type "GListStore" self))
     (when (and (some? item) (nil? item-ptr))
-      (gi/bad-argument! "gio.list-store/find-with-equal-func-full" "item" :type "GObject.Object" item))
+      (gi/bad-argument! "gio.list-store/find-with-equal-func-full" "item" :type "GObject" item))
     (when-not (fn? equal-func)
       (gi/bad-argument! "gio.list-store/find-with-equal-func-full" "equal-func" :function "GLib.EqualFuncFull" equal-func))
     (let [position-out (ffi/alloc :uint)]
@@ -117,11 +117,11 @@
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)
         item-ptr (obj/checked-ptr item tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/insert!" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/insert!" "self" :type "GListStore" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (gi/bad-argument! "gio.list-store/insert!" "position" :integer "guint" position 0 4294967295))
     (when (nil? item-ptr)
-      (gi/bad-argument! "gio.list-store/insert!" "item" :type "GObject.Object" item))
+      (gi/bad-argument! "gio.list-store/insert!" "item" :type "GObject" item))
     (c-g-list-store-insert self-ptr position item-ptr)
     self))
 
@@ -133,9 +133,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)
         item-ptr (obj/checked-ptr item tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/insert-sorted" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/insert-sorted" "self" :type "GListStore" self))
     (when (nil? item-ptr)
-      (gi/bad-argument! "gio.list-store/insert-sorted" "item" :type "GObject.Object" item))
+      (gi/bad-argument! "gio.list-store/insert-sorted" "item" :type "GObject" item))
     (when-not (fn? compare-func)
       (gi/bad-argument! "gio.list-store/insert-sorted" "compare-func" :function "GLib.CompareDataFunc" compare-func))
     (callback/with-callback cb-g-lib-compare-data-func :call compare-func nil (fn [compare-func-id] (c-g-list-store-insert-sorted self-ptr item-ptr (callback/pointer cb-g-lib-compare-data-func compare-func) compare-func-id)))))
@@ -147,7 +147,7 @@
   [self position]
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/remove!" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/remove!" "self" :type "GListStore" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (gi/bad-argument! "gio.list-store/remove!" "position" :integer "guint" position 0 4294967295))
     (c-g-list-store-remove self-ptr position)
@@ -160,7 +160,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/remove-all!" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/remove-all!" "self" :type "GListStore" self))
     (c-g-list-store-remove-all self-ptr)
     self))
 
@@ -171,7 +171,7 @@
   [self compare-func]
   (let [self-ptr (obj/checked-ptr self tc-g-list-store)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-store/sort!" "self" :type "Gio.ListStore" self))
+      (gi/bad-argument! "gio.list-store/sort!" "self" :type "GListStore" self))
     (when-not (fn? compare-func)
       (gi/bad-argument! "gio.list-store/sort!" "compare-func" :function "GLib.CompareDataFunc" compare-func))
     (callback/with-callback cb-g-lib-compare-data-func :call compare-func nil (fn [compare-func-id] (c-g-list-store-sort self-ptr (callback/pointer cb-g-lib-compare-data-func compare-func) compare-func-id)))

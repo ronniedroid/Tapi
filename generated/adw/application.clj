@@ -42,6 +42,6 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.application/style-manager" "self" :type "Adw.Application" self))
+      (gi/bad-argument! "adw.application/style-manager" "self" :type "AdwApplication" self))
     (own/acquire (c-adw-application-get-style-manager self-ptr))))
 

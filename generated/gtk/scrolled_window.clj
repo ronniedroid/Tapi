@@ -73,7 +73,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/child" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/child" "self" :type "GtkScrolledWindow" self))
     (own/acquire (c-gtk-scrolled-window-get-child self-ptr))))
 
 (defn hadjustment
@@ -83,7 +83,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/hadjustment" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/hadjustment" "self" :type "GtkScrolledWindow" self))
     (own/acquire (c-gtk-scrolled-window-get-hadjustment self-ptr))))
 
 (defn has-frame?
@@ -93,7 +93,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/has-frame?" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/has-frame?" "self" :type "GtkScrolledWindow" self))
     (gi/gboolean->bool (c-gtk-scrolled-window-get-has-frame self-ptr))))
 
 (defn hscrollbar
@@ -103,7 +103,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/hscrollbar" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/hscrollbar" "self" :type "GtkScrolledWindow" self))
     (own/acquire (c-gtk-scrolled-window-get-hscrollbar self-ptr))))
 
 (defn kinetic-scrolling?
@@ -113,7 +113,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/kinetic-scrolling?" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/kinetic-scrolling?" "self" :type "GtkScrolledWindow" self))
     (gi/gboolean->bool (c-gtk-scrolled-window-get-kinetic-scrolling self-ptr))))
 
 (defn max-content-height
@@ -123,7 +123,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/max-content-height" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/max-content-height" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-get-max-content-height self-ptr)))
 
 (defn max-content-width
@@ -133,7 +133,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/max-content-width" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/max-content-width" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-get-max-content-width self-ptr)))
 
 (defn min-content-height
@@ -143,7 +143,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/min-content-height" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/min-content-height" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-get-min-content-height self-ptr)))
 
 (defn min-content-width
@@ -153,7 +153,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/min-content-width" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/min-content-width" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-get-min-content-width self-ptr)))
 
 (defn overlay-scrolling?
@@ -163,7 +163,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/overlay-scrolling?" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/overlay-scrolling?" "self" :type "GtkScrolledWindow" self))
     (gi/gboolean->bool (c-gtk-scrolled-window-get-overlay-scrolling self-ptr))))
 
 (defn placement
@@ -173,7 +173,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/placement" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/placement" "self" :type "GtkScrolledWindow" self))
     (gi/enum-> gtk.enums/corner-type (c-gtk-scrolled-window-get-placement self-ptr))))
 
 (defn get-policy
@@ -183,7 +183,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/get-policy" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/get-policy" "self" :type "GtkScrolledWindow" self))
     (let [hscrollbar-policy-out (ffi/alloc :int)
           vscrollbar-policy-out (ffi/alloc :int)]
       (try
@@ -200,7 +200,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/propagate-natural-height?" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/propagate-natural-height?" "self" :type "GtkScrolledWindow" self))
     (gi/gboolean->bool (c-gtk-scrolled-window-get-propagate-natural-height self-ptr))))
 
 (defn propagate-natural-width?
@@ -210,7 +210,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/propagate-natural-width?" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/propagate-natural-width?" "self" :type "GtkScrolledWindow" self))
     (gi/gboolean->bool (c-gtk-scrolled-window-get-propagate-natural-width self-ptr))))
 
 (defn vadjustment
@@ -220,7 +220,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/vadjustment" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/vadjustment" "self" :type "GtkScrolledWindow" self))
     (own/acquire (c-gtk-scrolled-window-get-vadjustment self-ptr))))
 
 (defn vscrollbar
@@ -230,7 +230,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/vscrollbar" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/vscrollbar" "self" :type "GtkScrolledWindow" self))
     (own/acquire (c-gtk-scrolled-window-get-vscrollbar self-ptr))))
 
 (defn set-child!
@@ -241,9 +241,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-child!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-child!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? child) (nil? child-ptr))
-      (gi/bad-argument! "gtk.scrolled-window/set-child!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.scrolled-window/set-child!" "child" :type "GtkWidget" child))
     (c-gtk-scrolled-window-set-child self-ptr (gi/->ptr child-ptr))
     self))
 
@@ -255,9 +255,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)
         hadjustment-ptr (obj/checked-ptr hadjustment tc-gtk-adjustment)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? hadjustment) (nil? hadjustment-ptr))
-      (gi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "hadjustment" :type "Gtk.Adjustment" hadjustment))
+      (gi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "hadjustment" :type "GtkAdjustment" hadjustment))
     (c-gtk-scrolled-window-set-hadjustment self-ptr (gi/->ptr hadjustment-ptr))
     self))
 
@@ -268,7 +268,7 @@
   [self has-frame]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-has-frame!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-has-frame!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-has-frame self-ptr (gi/->gboolean has-frame))
     self))
 
@@ -279,7 +279,7 @@
   [self kinetic-scrolling]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-kinetic-scrolling!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-kinetic-scrolling!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-kinetic-scrolling self-ptr (gi/->gboolean kinetic-scrolling))
     self))
 
@@ -290,7 +290,7 @@
   [self height]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-max-content-height!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-max-content-height!" "self" :type "GtkScrolledWindow" self))
     (when-not (and (integer? height) (<= -2147483648 height 2147483647))
       (gi/bad-argument! "gtk.scrolled-window/set-max-content-height!" "height" :integer "gint" height -2147483648 2147483647))
     (c-gtk-scrolled-window-set-max-content-height self-ptr height)
@@ -303,7 +303,7 @@
   [self width]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-max-content-width!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-max-content-width!" "self" :type "GtkScrolledWindow" self))
     (when-not (and (integer? width) (<= -2147483648 width 2147483647))
       (gi/bad-argument! "gtk.scrolled-window/set-max-content-width!" "width" :integer "gint" width -2147483648 2147483647))
     (c-gtk-scrolled-window-set-max-content-width self-ptr width)
@@ -316,7 +316,7 @@
   [self height]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-min-content-height!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-min-content-height!" "self" :type "GtkScrolledWindow" self))
     (when-not (and (integer? height) (<= -2147483648 height 2147483647))
       (gi/bad-argument! "gtk.scrolled-window/set-min-content-height!" "height" :integer "gint" height -2147483648 2147483647))
     (c-gtk-scrolled-window-set-min-content-height self-ptr height)
@@ -329,7 +329,7 @@
   [self width]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-min-content-width!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-min-content-width!" "self" :type "GtkScrolledWindow" self))
     (when-not (and (integer? width) (<= -2147483648 width 2147483647))
       (gi/bad-argument! "gtk.scrolled-window/set-min-content-width!" "width" :integer "gint" width -2147483648 2147483647))
     (c-gtk-scrolled-window-set-min-content-width self-ptr width)
@@ -342,7 +342,7 @@
   [self overlay-scrolling]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-overlay-scrolling!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-overlay-scrolling!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-overlay-scrolling self-ptr (gi/->gboolean overlay-scrolling))
     self))
 
@@ -353,7 +353,7 @@
   [self window-placement]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-placement!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-placement!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-placement self-ptr (gi/->enum gtk.enums/corner-type window-placement))
     self))
 
@@ -364,7 +364,7 @@
   [self hscrollbar-policy vscrollbar-policy]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-policy!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-policy!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-policy self-ptr (gi/->enum gtk.enums/policy-type hscrollbar-policy) (gi/->enum gtk.enums/policy-type vscrollbar-policy))
     self))
 
@@ -375,7 +375,7 @@
   [self propagate]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-propagate-natural-height!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-propagate-natural-height!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-propagate-natural-height self-ptr (gi/->gboolean propagate))
     self))
 
@@ -386,7 +386,7 @@
   [self propagate]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-propagate-natural-width!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-propagate-natural-width!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-set-propagate-natural-width self-ptr (gi/->gboolean propagate))
     self))
 
@@ -398,9 +398,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)
         vadjustment-ptr (obj/checked-ptr vadjustment tc-gtk-adjustment)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? vadjustment) (nil? vadjustment-ptr))
-      (gi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "vadjustment" :type "Gtk.Adjustment" vadjustment))
+      (gi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "vadjustment" :type "GtkAdjustment" vadjustment))
     (c-gtk-scrolled-window-set-vadjustment self-ptr (gi/->ptr vadjustment-ptr))
     self))
 
@@ -411,7 +411,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.scrolled-window/unset-placement!" "self" :type "Gtk.ScrolledWindow" self))
+      (gi/bad-argument! "gtk.scrolled-window/unset-placement!" "self" :type "GtkScrolledWindow" self))
     (c-gtk-scrolled-window-unset-placement self-ptr)
     self))
 

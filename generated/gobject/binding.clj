@@ -34,7 +34,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/dup-source" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/dup-source" "self" :type "GBinding" self))
     (own/adopt (c-g-binding-dup-source self-ptr))))
 
 (defn dup-target
@@ -44,7 +44,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/dup-target" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/dup-target" "self" :type "GBinding" self))
     (own/adopt (c-g-binding-dup-target self-ptr))))
 
 (defn flags
@@ -54,7 +54,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/flags" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/flags" "self" :type "GBinding" self))
     (gi/flags-> gobject.enums/binding-flags (c-g-binding-get-flags self-ptr))))
 
 (defn source-property
@@ -64,7 +64,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/source-property" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/source-property" "self" :type "GBinding" self))
     (keyword (c-g-binding-get-source-property self-ptr))))
 
 (defn target-property
@@ -74,7 +74,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/target-property" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/target-property" "self" :type "GBinding" self))
     (keyword (c-g-binding-get-target-property self-ptr))))
 
 (defn unbind!
@@ -84,7 +84,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.binding/unbind!" "self" :type "GObject.Binding" self))
+      (gi/bad-argument! "gobject.binding/unbind!" "self" :type "GBinding" self))
     (c-g-binding-unbind self-ptr)
     self))
 

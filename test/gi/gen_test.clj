@@ -432,7 +432,7 @@
     (is (has? "(when-not (number? scale)\n      (gi/bad-argument! \"demo.thing/resize!\" \"scale\" :number \"gdouble\" scale))"))
     (is (has? "(c-demo-thing-resize self-ptr level (double scale) (double ratio))")))
   (testing "self is a Demo.Thing: checked once, then passed as the checked pointer"
-    (is (has? "  (let [self-ptr (obj/checked-ptr self tc-demo-thing)]\n    (when (nil? self-ptr)\n      (gi/bad-argument! \"demo.thing/resize!\" \"self\" :type \"Demo.Thing\" self))")))
+    (is (has? "  (let [self-ptr (obj/checked-ptr self tc-demo-thing)]\n    (when (nil? self-ptr)\n      (gi/bad-argument! \"demo.thing/resize!\" \"self\" :type \"DemoThing\" self))")))
   (testing "strings: nil only where GIR allows NULL; property names are left to gi/->name"
     (is (has? "(when-not (string? note)"))
     (is (has? "(when-not (or (nil? title) (string? title))"))
@@ -440,8 +440,8 @@
     (is (not (has? "(when-not (or (nil? source-property)"))))
   (testing "objects are checked by type; nil fails the check unless GIR allows NULL"
     (is (has? "child-ptr (obj/checked-ptr child tc-demo-thing)"))
-    (is (has? "(when (nil? child-ptr)\n      (gi/bad-argument! \"demo.thing/take-child!\" \"child\" :type \"Demo.Thing\" child))"))
-    (is (has? "(when (and (some? parent) (nil? parent-ptr))\n      (gi/bad-argument! \"demo.thing/set-parent!\" \"parent\" :type \"Demo.Thing\" parent))")))
+    (is (has? "(when (nil? child-ptr)\n      (gi/bad-argument! \"demo.thing/take-child!\" \"child\" :type \"DemoThing\" child))"))
+    (is (has? "(when (and (some? parent) (nil? parent-ptr))\n      (gi/bad-argument! \"demo.thing/set-parent!\" \"parent\" :type \"DemoThing\" parent))")))
   (testing "the file declares one type check per checked type"
     (is (= 1 (count (re-seq #"\(def \^:private tc-demo-thing \(obj/type-check :DemoThing \"Demo.Thing\"\)\)" src)))))
   (testing "records are not nil; nullable ones are not checked"

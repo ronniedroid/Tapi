@@ -38,6 +38,6 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-string-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.string-object/string" "self" :type "Gtk.StringObject" self))
+      (gi/bad-argument! "gtk.string-object/string" "self" :type "GtkStringObject" self))
     (c-gtk-string-object-get-string self-ptr)))
 

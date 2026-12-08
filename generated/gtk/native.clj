@@ -37,7 +37,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.native/renderer" "self" :type "Gtk.Native" self))
+      (gi/bad-argument! "gtk.native/renderer" "self" :type "GtkNative" self))
     (own/acquire (c-gtk-native-get-renderer self-ptr))))
 
 (defn surface
@@ -47,7 +47,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.native/surface" "self" :type "Gtk.Native" self))
+      (gi/bad-argument! "gtk.native/surface" "self" :type "GtkNative" self))
     (own/acquire (c-gtk-native-get-surface self-ptr))))
 
 (defn get-surface-transform
@@ -57,7 +57,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.native/get-surface-transform" "self" :type "Gtk.Native" self))
+      (gi/bad-argument! "gtk.native/get-surface-transform" "self" :type "GtkNative" self))
     (let [x-out (ffi/alloc :double)
           y-out (ffi/alloc :double)]
       (try
@@ -74,7 +74,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.native/realize!" "self" :type "Gtk.Native" self))
+      (gi/bad-argument! "gtk.native/realize!" "self" :type "GtkNative" self))
     (c-gtk-native-realize self-ptr)
     self))
 
@@ -85,7 +85,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.native/unrealize!" "self" :type "Gtk.Native" self))
+      (gi/bad-argument! "gtk.native/unrealize!" "self" :type "GtkNative" self))
     (c-gtk-native-unrealize self-ptr)
     self))
 
@@ -96,6 +96,6 @@
   [surface]
   (let [surface-ptr (obj/checked-ptr surface tc-gdk-surface)]
     (when (nil? surface-ptr)
-      (gi/bad-argument! "gtk.native/get-for-surface" "surface" :type "Gdk.Surface" surface))
+      (gi/bad-argument! "gtk.native/get-for-surface" "surface" :type "GdkSurface" surface))
     (own/acquire (c-gtk-native-get-for-surface surface-ptr))))
 

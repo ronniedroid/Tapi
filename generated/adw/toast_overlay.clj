@@ -45,9 +45,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)
         toast-ptr (obj/checked-ptr toast tc-adw-toast)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toast-overlay/add-toast!" "self" :type "Adw.ToastOverlay" self))
+      (gi/bad-argument! "adw.toast-overlay/add-toast!" "self" :type "AdwToastOverlay" self))
     (when (nil? toast-ptr)
-      (gi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :type "Adw.Toast" toast))
+      (gi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :type "AdwToast" toast))
     (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr))
     self))
 
@@ -58,7 +58,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toast-overlay/dismiss-all!" "self" :type "Adw.ToastOverlay" self))
+      (gi/bad-argument! "adw.toast-overlay/dismiss-all!" "self" :type "AdwToastOverlay" self))
     (c-adw-toast-overlay-dismiss-all self-ptr)
     self))
 
@@ -69,7 +69,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toast-overlay/child" "self" :type "Adw.ToastOverlay" self))
+      (gi/bad-argument! "adw.toast-overlay/child" "self" :type "AdwToastOverlay" self))
     (own/acquire (c-adw-toast-overlay-get-child self-ptr))))
 
 (defn set-child!
@@ -80,9 +80,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toast-overlay/set-child!" "self" :type "Adw.ToastOverlay" self))
+      (gi/bad-argument! "adw.toast-overlay/set-child!" "self" :type "AdwToastOverlay" self))
     (when (and (some? child) (nil? child-ptr))
-      (gi/bad-argument! "adw.toast-overlay/set-child!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "adw.toast-overlay/set-child!" "child" :type "GtkWidget" child))
     (c-adw-toast-overlay-set-child self-ptr (gi/->ptr child-ptr))
     self))
 

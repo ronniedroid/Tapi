@@ -34,7 +34,7 @@
   [model]
   (let [model-ptr (obj/checked-ptr model tc-g-list-model)]
     (when (and (some? model) (nil? model-ptr))
-      (gi/bad-argument! "gtk.no-selection/make" "model" :type "Gio.ListModel" model))
+      (gi/bad-argument! "gtk.no-selection/make" "model" :type "GListModel" model))
     (own/adopt (c-gtk-no-selection-new (gi/->ptr (some-> model-ptr own/ref!))))))
 
 (defn model
@@ -44,7 +44,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-no-selection)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.no-selection/model" "self" :type "Gtk.NoSelection" self))
+      (gi/bad-argument! "gtk.no-selection/model" "self" :type "GtkNoSelection" self))
     (own/acquire (c-gtk-no-selection-get-model self-ptr))))
 
 (defn set-model!
@@ -55,9 +55,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-no-selection)
         model-ptr (obj/checked-ptr model tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.no-selection/set-model!" "self" :type "Gtk.NoSelection" self))
+      (gi/bad-argument! "gtk.no-selection/set-model!" "self" :type "GtkNoSelection" self))
     (when (and (some? model) (nil? model-ptr))
-      (gi/bad-argument! "gtk.no-selection/set-model!" "model" :type "Gio.ListModel" model))
+      (gi/bad-argument! "gtk.no-selection/set-model!" "model" :type "GListModel" model))
     (c-gtk-no-selection-set-model self-ptr (gi/->ptr model-ptr))
     self))
 

@@ -81,7 +81,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/accept-label" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/accept-label" "self" :type "GtkFileDialog" self))
     (c-gtk-file-dialog-get-accept-label self-ptr)))
 
 (defn default-filter
@@ -91,7 +91,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/default-filter" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/default-filter" "self" :type "GtkFileDialog" self))
     (own/acquire (c-gtk-file-dialog-get-default-filter self-ptr))))
 
 (defn filters
@@ -101,7 +101,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/filters" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/filters" "self" :type "GtkFileDialog" self))
     (own/acquire (c-gtk-file-dialog-get-filters self-ptr))))
 
 (defn initial-file
@@ -111,7 +111,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/initial-file" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/initial-file" "self" :type "GtkFileDialog" self))
     (own/acquire (c-gtk-file-dialog-get-initial-file self-ptr))))
 
 (defn initial-folder
@@ -121,7 +121,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/initial-folder" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/initial-folder" "self" :type "GtkFileDialog" self))
     (own/acquire (c-gtk-file-dialog-get-initial-folder self-ptr))))
 
 (defn initial-name
@@ -131,7 +131,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/initial-name" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/initial-name" "self" :type "GtkFileDialog" self))
     (c-gtk-file-dialog-get-initial-name self-ptr)))
 
 (defn modal?
@@ -141,7 +141,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/modal?" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/modal?" "self" :type "GtkFileDialog" self))
     (gi/gboolean->bool (c-gtk-file-dialog-get-modal self-ptr))))
 
 (defn title
@@ -151,7 +151,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/title" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/title" "self" :type "GtkFileDialog" self))
     (c-gtk-file-dialog-get-title self-ptr)))
 
 (defn open!
@@ -171,11 +171,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/open!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/open!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/open!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/open!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/open!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -189,9 +189,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/open-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/open-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-gtk-file-dialog-open-finish self-ptr result-ptr err)]
@@ -217,11 +217,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/open-multiple!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -235,9 +235,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-gtk-file-dialog-open-multiple-finish self-ptr result-ptr err)]
@@ -263,11 +263,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -281,9 +281,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/open-multiple-text-files-finish" "result" :type "GAsyncResult" result))
     (let [encoding-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
@@ -311,11 +311,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/open-text-file!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/open-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -329,9 +329,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/open-text-file-finish" "result" :type "GAsyncResult" result))
     (let [encoding-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
@@ -359,11 +359,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/save!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/save!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/save!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/save!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/save!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/save!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/save!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -377,9 +377,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/save-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/save-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-gtk-file-dialog-save-finish self-ptr result-ptr err)]
@@ -405,11 +405,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/save-text-file!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/save-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -423,9 +423,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/save-text-file-finish" "result" :type "GAsyncResult" result))
     (let [encoding-out (ffi/alloc :pointer)
           line-ending-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
@@ -455,11 +455,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/select-folder!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/select-folder!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/select-folder!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/select-folder!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/select-folder!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-folder self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -473,9 +473,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-folder-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/select-folder-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-folder-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/select-folder-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-gtk-file-dialog-select-folder-finish self-ptr result-ptr err)]
@@ -501,11 +501,11 @@
            parent-ptr (obj/checked-ptr parent tc-gtk-window)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "self" :type "Gtk.FileDialog" self))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "self" :type "GtkFileDialog" self))
        (when (and (some? parent) (nil? parent-ptr))
-         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "parent" :type "Gtk.Window" parent))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "parent" :type "GtkWindow" parent))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (gi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
        (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-multiple-folders self-ptr (gi/->ptr parent-ptr) (gi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
@@ -519,9 +519,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         result-ptr (obj/checked-ptr result tc-g-async-result)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders-finish" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders-finish" "self" :type "GtkFileDialog" self))
     (when (nil? result-ptr)
-      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders-finish" "result" :type "Gio.AsyncResult" result))
+      (gi/bad-argument! "gtk.file-dialog/select-multiple-folders-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-gtk-file-dialog-select-multiple-folders-finish self-ptr result-ptr err)]
@@ -537,7 +537,7 @@
   [self accept-label]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-accept-label!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-accept-label!" "self" :type "GtkFileDialog" self))
     (when-not (or (nil? accept-label) (string? accept-label))
       (gi/bad-argument! "gtk.file-dialog/set-accept-label!" "accept-label" :string-or-nil "utf8" accept-label))
     (gi/call-with-cstring accept-label (fn [accept-label-p] (c-gtk-file-dialog-set-accept-label self-ptr accept-label-p)))
@@ -551,9 +551,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         filter-ptr (obj/checked-ptr filter tc-gtk-file-filter)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-default-filter!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-default-filter!" "self" :type "GtkFileDialog" self))
     (when (and (some? filter) (nil? filter-ptr))
-      (gi/bad-argument! "gtk.file-dialog/set-default-filter!" "filter" :type "Gtk.FileFilter" filter))
+      (gi/bad-argument! "gtk.file-dialog/set-default-filter!" "filter" :type "GtkFileFilter" filter))
     (c-gtk-file-dialog-set-default-filter self-ptr (gi/->ptr filter-ptr))
     self))
 
@@ -565,9 +565,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         filters-ptr (obj/checked-ptr filters tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-filters!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-filters!" "self" :type "GtkFileDialog" self))
     (when (and (some? filters) (nil? filters-ptr))
-      (gi/bad-argument! "gtk.file-dialog/set-filters!" "filters" :type "Gio.ListModel" filters))
+      (gi/bad-argument! "gtk.file-dialog/set-filters!" "filters" :type "GListModel" filters))
     (c-gtk-file-dialog-set-filters self-ptr (gi/->ptr filters-ptr))
     self))
 
@@ -579,9 +579,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         file-ptr (obj/checked-ptr file tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-initial-file!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-initial-file!" "self" :type "GtkFileDialog" self))
     (when (and (some? file) (nil? file-ptr))
-      (gi/bad-argument! "gtk.file-dialog/set-initial-file!" "file" :type "Gio.File" file))
+      (gi/bad-argument! "gtk.file-dialog/set-initial-file!" "file" :type "GFile" file))
     (c-gtk-file-dialog-set-initial-file self-ptr (gi/->ptr file-ptr))
     self))
 
@@ -593,9 +593,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)
         folder-ptr (obj/checked-ptr folder tc-g-file)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-initial-folder!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-initial-folder!" "self" :type "GtkFileDialog" self))
     (when (and (some? folder) (nil? folder-ptr))
-      (gi/bad-argument! "gtk.file-dialog/set-initial-folder!" "folder" :type "Gio.File" folder))
+      (gi/bad-argument! "gtk.file-dialog/set-initial-folder!" "folder" :type "GFile" folder))
     (c-gtk-file-dialog-set-initial-folder self-ptr (gi/->ptr folder-ptr))
     self))
 
@@ -606,7 +606,7 @@
   [self name]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-initial-name!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-initial-name!" "self" :type "GtkFileDialog" self))
     (when-not (or (nil? name) (string? name))
       (gi/bad-argument! "gtk.file-dialog/set-initial-name!" "name" :string-or-nil "utf8" name))
     (gi/call-with-cstring name (fn [name-p] (c-gtk-file-dialog-set-initial-name self-ptr name-p)))
@@ -619,7 +619,7 @@
   [self modal]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-modal!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-modal!" "self" :type "GtkFileDialog" self))
     (c-gtk-file-dialog-set-modal self-ptr (gi/->gboolean modal))
     self))
 
@@ -630,7 +630,7 @@
   [self title]
   (let [self-ptr (obj/checked-ptr self tc-gtk-file-dialog)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.file-dialog/set-title!" "self" :type "Gtk.FileDialog" self))
+      (gi/bad-argument! "gtk.file-dialog/set-title!" "self" :type "GtkFileDialog" self))
     (when-not (string? title)
       (gi/bad-argument! "gtk.file-dialog/set-title!" "title" :string "utf8" title))
     (c-gtk-file-dialog-set-title self-ptr title)

@@ -361,7 +361,7 @@ with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
   is checked against its GIR type before the call, with
   `g_type_is_a` semantics (subclasses pass, and implementations of an
   interface). A wrong type is a `:gi/bad-argument` naming what came
-  (`self must be a Gtk.Box, got a GtkWindow handle`, `got a pointer to a
+  (`self must be a GtkBox, got a GtkWindow handle`, `got a pointer to a
   GtkWindow`) instead of a GTK critical, or a crash through a raw
   pointer of another type. How: a handle records its GType when created;
   each generated file declares one `obj/type-check` per type it checks

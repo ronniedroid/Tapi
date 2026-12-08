@@ -382,7 +382,7 @@
   (check "nil for a non-nullable string is an error, not a NULL in C"
          (= [:gi/bad-argument :css-class] ((juxt :type :param) (ex-data (arg-error #(widget/add-css-class! b nil))))))
   (check "nil self is named"
-         (= "gtk.widget/set-visible!: self must be a Gtk.Widget, got nil"
+         (= "gtk.widget/set-visible!: self must be a GtkWidget, got nil"
             (ex-message (arg-error #(widget/set-visible! nil true)))))
   (check "nullable arguments still take nil" (nil? (button/child (button/set-child! b nil)))))
 
@@ -393,33 +393,33 @@
       msg #(ex-message (arg-error %))]
   (let [e (arg-error #(box/append! w b))]
     (check "a window where a box is expected names the type it got"
-           (and (= "gtk.box/append!: self must be a Gtk.Box, got a GtkWindow handle" (ex-message e))
+           (and (= "gtk.box/append!: self must be a GtkBox, got a GtkWindow handle" (ex-message e))
                 (= {:type :gi/bad-argument :function 'gtk.box/append! :param :self
-                    :expected "a Gtk.Box" :value w}
+                    :expected "a GtkBox" :value w}
                    (ex-data e)))
            e))
   (check "and nothing reached GTK" (nil? (widget/parent b)) (widget/parent b))
   (check "an object that is not a widget is refused as a child"
-         (= "gtk.box/append!: child must be a Gtk.Widget, got a GSimpleAction handle"
+         (= "gtk.box/append!: child must be a GtkWidget, got a GSimpleAction handle"
             (msg #(box/append! bx (gio.simple-action/make "x" nil)))))
   (check "a subclass passes: a button is a widget"
          (identical? bx (widget/parent (do (box/append! bx b) b))))
   (check "an interface: a button is actionable, a box is not"
          (and (= "app.go" (actionable/action-name (actionable/set-action-name! b "app.go")))
-              (= "gtk.actionable/set-action-name!: self must be a Gtk.Actionable, got a GtkBox handle"
+              (= "gtk.actionable/set-action-name!: self must be a GtkActionable, got a GtkBox handle"
                  (msg #(actionable/set-action-name! bx "app.go")))))
   (check "a raw pointer of the right type passes"
          (= "Raw" (button/label (button/set-label! (obj/ptr b) "Raw"))))
   (check "a raw pointer of the wrong type is named by its type"
-         (= "gtk.box/append!: self must be a Gtk.Box, got a pointer to a GtkWindow"
+         (= "gtk.box/append!: self must be a GtkBox, got a pointer to a GtkWindow"
             (msg #(box/append! (obj/ptr w) b))))
   (check "a small integer is never taken for a pointer"
-         (= "gtk.box/append!: child must be a Gtk.Widget, got 6" (msg #(box/append! bx 6))))
-  (check "a string is refused" (= "gtk.box/append!: child must be a Gtk.Widget, got the string \"b\""
+         (= "gtk.box/append!: child must be a GtkWidget, got 6" (msg #(box/append! bx 6))))
+  (check "a string is refused" (= "gtk.box/append!: child must be a GtkWidget, got the string \"b\""
                                   (msg #(box/append! bx "b"))))
   (check "a nullable object takes nil, and still checks anything else"
          (and (nil? (window/child (window/set-child! w nil)))
-              (= "gtk.window/set-child!: child must be a Gtk.Widget, got a GSimpleAction handle"
+              (= "gtk.window/set-child!: child must be a GtkWidget, got a GSimpleAction handle"
                  (msg #(window/set-child! w (gio.simple-action/make "y" nil))))))
   (check "one function on alternating types keeps answering correctly"
          (every? true? (for [i (range 20)]

@@ -71,7 +71,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/active?" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/active?" "self" :type "GtkCheckButton" self))
     (gi/gboolean->bool (c-gtk-check-button-get-active self-ptr))))
 
 (defn child
@@ -81,7 +81,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/child" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/child" "self" :type "GtkCheckButton" self))
     (own/acquire (c-gtk-check-button-get-child self-ptr))))
 
 (defn inconsistent?
@@ -91,7 +91,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/inconsistent?" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/inconsistent?" "self" :type "GtkCheckButton" self))
     (gi/gboolean->bool (c-gtk-check-button-get-inconsistent self-ptr))))
 
 (defn label
@@ -101,7 +101,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/label" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/label" "self" :type "GtkCheckButton" self))
     (c-gtk-check-button-get-label self-ptr)))
 
 (defn use-underline?
@@ -111,7 +111,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/use-underline?" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/use-underline?" "self" :type "GtkCheckButton" self))
     (gi/gboolean->bool (c-gtk-check-button-get-use-underline self-ptr))))
 
 (defn set-active!
@@ -121,7 +121,7 @@
   [self setting]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-active!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-active!" "self" :type "GtkCheckButton" self))
     (c-gtk-check-button-set-active self-ptr (gi/->gboolean setting))
     self))
 
@@ -133,9 +133,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-child!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-child!" "self" :type "GtkCheckButton" self))
     (when (and (some? child) (nil? child-ptr))
-      (gi/bad-argument! "gtk.check-button/set-child!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.check-button/set-child!" "child" :type "GtkWidget" child))
     (c-gtk-check-button-set-child self-ptr (gi/->ptr child-ptr))
     self))
 
@@ -147,9 +147,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)
         group-ptr (obj/checked-ptr group tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-group!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-group!" "self" :type "GtkCheckButton" self))
     (when (and (some? group) (nil? group-ptr))
-      (gi/bad-argument! "gtk.check-button/set-group!" "group" :type "Gtk.CheckButton" group))
+      (gi/bad-argument! "gtk.check-button/set-group!" "group" :type "GtkCheckButton" group))
     (c-gtk-check-button-set-group self-ptr (gi/->ptr group-ptr))
     self))
 
@@ -160,7 +160,7 @@
   [self inconsistent]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-inconsistent!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-inconsistent!" "self" :type "GtkCheckButton" self))
     (c-gtk-check-button-set-inconsistent self-ptr (gi/->gboolean inconsistent))
     self))
 
@@ -171,7 +171,7 @@
   [self label]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-label!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-label!" "self" :type "GtkCheckButton" self))
     (when-not (or (nil? label) (string? label))
       (gi/bad-argument! "gtk.check-button/set-label!" "label" :string-or-nil "utf8" label))
     (gi/call-with-cstring label (fn [label-p] (c-gtk-check-button-set-label self-ptr label-p)))
@@ -184,7 +184,7 @@
   [self setting]
   (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.check-button/set-use-underline!" "self" :type "Gtk.CheckButton" self))
+      (gi/bad-argument! "gtk.check-button/set-use-underline!" "self" :type "GtkCheckButton" self))
     (c-gtk-check-button-set-use-underline self-ptr (gi/->gboolean setting))
     self))
 

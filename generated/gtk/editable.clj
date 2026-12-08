@@ -64,7 +64,7 @@
   [self state]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/delegate-get-accessible-platform-state" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/delegate-get-accessible-platform-state" "self" :type "GtkEditable" self))
     (gi/gboolean->bool (c-gtk-editable-delegate-get-accessible-platform-state self-ptr (gi/->enum gtk.enums/accessible-platform-state state)))))
 
 (defn delete-selection!
@@ -74,7 +74,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/delete-selection!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/delete-selection!" "self" :type "GtkEditable" self))
     (c-gtk-editable-delete-selection self-ptr)
     self))
 
@@ -85,7 +85,7 @@
   [self start-pos end-pos]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/delete-text!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/delete-text!" "self" :type "GtkEditable" self))
     (when-not (and (integer? start-pos) (<= -2147483648 start-pos 2147483647))
       (gi/bad-argument! "gtk.editable/delete-text!" "start-pos" :integer "gint" start-pos -2147483648 2147483647))
     (when-not (and (integer? end-pos) (<= -2147483648 end-pos 2147483647))
@@ -100,7 +100,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/finish-delegate!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/finish-delegate!" "self" :type "GtkEditable" self))
     (c-gtk-editable-finish-delegate self-ptr)
     self))
 
@@ -111,7 +111,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/alignment" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/alignment" "self" :type "GtkEditable" self))
     (c-gtk-editable-get-alignment self-ptr)))
 
 (defn get-chars
@@ -121,7 +121,7 @@
   [self start-pos end-pos]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/get-chars" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/get-chars" "self" :type "GtkEditable" self))
     (when-not (and (integer? start-pos) (<= -2147483648 start-pos 2147483647))
       (gi/bad-argument! "gtk.editable/get-chars" "start-pos" :integer "gint" start-pos -2147483648 2147483647))
     (when-not (and (integer? end-pos) (<= -2147483648 end-pos 2147483647))
@@ -135,7 +135,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/complete-text" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/complete-text" "self" :type "GtkEditable" self))
     (gi/take-string (c-gtk-editable-get-complete-text self-ptr))))
 
 (defn delegate
@@ -145,7 +145,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/delegate" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/delegate" "self" :type "GtkEditable" self))
     (own/acquire (c-gtk-editable-get-delegate self-ptr))))
 
 (defn editable?
@@ -155,7 +155,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/editable?" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/editable?" "self" :type "GtkEditable" self))
     (gi/gboolean->bool (c-gtk-editable-get-editable self-ptr))))
 
 (defn enable-undo?
@@ -165,7 +165,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/enable-undo?" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/enable-undo?" "self" :type "GtkEditable" self))
     (gi/gboolean->bool (c-gtk-editable-get-enable-undo self-ptr))))
 
 (defn input-interceptor
@@ -175,7 +175,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/input-interceptor" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/input-interceptor" "self" :type "GtkEditable" self))
     (own/adopt (c-gtk-editable-get-input-interceptor self-ptr))))
 
 (defn max-width-chars
@@ -185,7 +185,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/max-width-chars" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/max-width-chars" "self" :type "GtkEditable" self))
     (c-gtk-editable-get-max-width-chars self-ptr)))
 
 (defn position
@@ -195,7 +195,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/position" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/position" "self" :type "GtkEditable" self))
     (c-gtk-editable-get-position self-ptr)))
 
 (defn get-selection-bounds
@@ -205,7 +205,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/get-selection-bounds" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/get-selection-bounds" "self" :type "GtkEditable" self))
     (let [start-pos-out (ffi/alloc :int)
           end-pos-out (ffi/alloc :int)]
       (try
@@ -222,7 +222,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/text" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/text" "self" :type "GtkEditable" self))
     (c-gtk-editable-get-text self-ptr)))
 
 (defn width-chars
@@ -232,7 +232,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/width-chars" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/width-chars" "self" :type "GtkEditable" self))
     (c-gtk-editable-get-width-chars self-ptr)))
 
 (defn init-delegate!
@@ -242,7 +242,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/init-delegate!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/init-delegate!" "self" :type "GtkEditable" self))
     (c-gtk-editable-init-delegate self-ptr)
     self))
 
@@ -253,7 +253,7 @@
   [self start-pos end-pos]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/select-region!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/select-region!" "self" :type "GtkEditable" self))
     (when-not (and (integer? start-pos) (<= -2147483648 start-pos 2147483647))
       (gi/bad-argument! "gtk.editable/select-region!" "start-pos" :integer "gint" start-pos -2147483648 2147483647))
     (when-not (and (integer? end-pos) (<= -2147483648 end-pos 2147483647))
@@ -268,7 +268,7 @@
   [self xalign]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-alignment!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-alignment!" "self" :type "GtkEditable" self))
     (when-not (number? xalign)
       (gi/bad-argument! "gtk.editable/set-alignment!" "xalign" :number "gfloat" xalign))
     (c-gtk-editable-set-alignment self-ptr (double xalign))
@@ -281,7 +281,7 @@
   [self is-editable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-editable!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-editable!" "self" :type "GtkEditable" self))
     (c-gtk-editable-set-editable self-ptr (gi/->gboolean is-editable))
     self))
 
@@ -292,7 +292,7 @@
   [self enable-undo]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-enable-undo!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-enable-undo!" "self" :type "GtkEditable" self))
     (c-gtk-editable-set-enable-undo self-ptr (gi/->gboolean enable-undo))
     self))
 
@@ -304,9 +304,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)
         interceptor-ptr (obj/checked-ptr interceptor tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-input-interceptor!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-input-interceptor!" "self" :type "GtkEditable" self))
     (when (and (some? interceptor) (nil? interceptor-ptr))
-      (gi/bad-argument! "gtk.editable/set-input-interceptor!" "interceptor" :type "Gtk.Widget" interceptor))
+      (gi/bad-argument! "gtk.editable/set-input-interceptor!" "interceptor" :type "GtkWidget" interceptor))
     (c-gtk-editable-set-input-interceptor self-ptr (gi/->ptr interceptor-ptr))
     self))
 
@@ -317,7 +317,7 @@
   [self n-chars]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-max-width-chars!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-max-width-chars!" "self" :type "GtkEditable" self))
     (when-not (and (integer? n-chars) (<= -2147483648 n-chars 2147483647))
       (gi/bad-argument! "gtk.editable/set-max-width-chars!" "n-chars" :integer "gint" n-chars -2147483648 2147483647))
     (c-gtk-editable-set-max-width-chars self-ptr n-chars)
@@ -330,7 +330,7 @@
   [self position]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-position!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-position!" "self" :type "GtkEditable" self))
     (when-not (and (integer? position) (<= -2147483648 position 2147483647))
       (gi/bad-argument! "gtk.editable/set-position!" "position" :integer "gint" position -2147483648 2147483647))
     (c-gtk-editable-set-position self-ptr position)
@@ -343,7 +343,7 @@
   [self text]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-text!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-text!" "self" :type "GtkEditable" self))
     (when-not (string? text)
       (gi/bad-argument! "gtk.editable/set-text!" "text" :string "utf8" text))
     (c-gtk-editable-set-text self-ptr text)
@@ -356,7 +356,7 @@
   [self n-chars]
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.editable/set-width-chars!" "self" :type "Gtk.Editable" self))
+      (gi/bad-argument! "gtk.editable/set-width-chars!" "self" :type "GtkEditable" self))
     (when-not (and (integer? n-chars) (<= -2147483648 n-chars 2147483647))
       (gi/bad-argument! "gtk.editable/set-width-chars!" "n-chars" :integer "gint" n-chars -2147483648 2147483647))
     (c-gtk-editable-set-width-chars self-ptr n-chars)
@@ -369,7 +369,7 @@
   [object prop-id value pspec]
   (let [object-ptr (obj/checked-ptr object tc-g-object)]
     (when (nil? object-ptr)
-      (gi/bad-argument! "gtk.editable/delegate-get-property" "object" :type "GObject.Object" object))
+      (gi/bad-argument! "gtk.editable/delegate-get-property" "object" :type "GObject" object))
     (when-not (and (integer? prop-id) (<= 0 prop-id 4294967295))
       (gi/bad-argument! "gtk.editable/delegate-get-property" "prop-id" :integer "guint" prop-id 0 4294967295))
     (when (nil? value)
@@ -385,7 +385,7 @@
   [object prop-id value pspec]
   (let [object-ptr (obj/checked-ptr object tc-g-object)]
     (when (nil? object-ptr)
-      (gi/bad-argument! "gtk.editable/delegate-set-property" "object" :type "GObject.Object" object))
+      (gi/bad-argument! "gtk.editable/delegate-set-property" "object" :type "GObject" object))
     (when-not (and (integer? prop-id) (<= 0 prop-id 4294967295))
       (gi/bad-argument! "gtk.editable/delegate-set-property" "prop-id" :integer "guint" prop-id 0 4294967295))
     (when (nil? value)

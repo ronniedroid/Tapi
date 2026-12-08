@@ -43,7 +43,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/accessible-description" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/accessible-description" "self" :type "GtkListItem" self))
     (c-gtk-list-item-get-accessible-description self-ptr)))
 
 (defn accessible-label
@@ -53,7 +53,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/accessible-label" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/accessible-label" "self" :type "GtkListItem" self))
     (c-gtk-list-item-get-accessible-label self-ptr)))
 
 (defn activatable?
@@ -63,7 +63,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/activatable?" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/activatable?" "self" :type "GtkListItem" self))
     (gi/gboolean->bool (c-gtk-list-item-get-activatable self-ptr))))
 
 (defn child
@@ -73,7 +73,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/child" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/child" "self" :type "GtkListItem" self))
     (own/acquire (c-gtk-list-item-get-child self-ptr))))
 
 (defn focusable?
@@ -83,7 +83,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/focusable?" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/focusable?" "self" :type "GtkListItem" self))
     (gi/gboolean->bool (c-gtk-list-item-get-focusable self-ptr))))
 
 (defn item
@@ -93,7 +93,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/item" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/item" "self" :type "GtkListItem" self))
     (own/acquire (c-gtk-list-item-get-item self-ptr))))
 
 (defn position
@@ -103,7 +103,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/position" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/position" "self" :type "GtkListItem" self))
     (c-gtk-list-item-get-position self-ptr)))
 
 (defn selectable?
@@ -113,7 +113,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/selectable?" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/selectable?" "self" :type "GtkListItem" self))
     (gi/gboolean->bool (c-gtk-list-item-get-selectable self-ptr))))
 
 (defn selected?
@@ -123,7 +123,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/selected?" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/selected?" "self" :type "GtkListItem" self))
     (gi/gboolean->bool (c-gtk-list-item-get-selected self-ptr))))
 
 (defn set-accessible-description!
@@ -133,7 +133,7 @@
   [self description]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-accessible-description!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-accessible-description!" "self" :type "GtkListItem" self))
     (when-not (string? description)
       (gi/bad-argument! "gtk.list-item/set-accessible-description!" "description" :string "utf8" description))
     (c-gtk-list-item-set-accessible-description self-ptr description)
@@ -146,7 +146,7 @@
   [self label]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-accessible-label!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-accessible-label!" "self" :type "GtkListItem" self))
     (when-not (string? label)
       (gi/bad-argument! "gtk.list-item/set-accessible-label!" "label" :string "utf8" label))
     (c-gtk-list-item-set-accessible-label self-ptr label)
@@ -159,7 +159,7 @@
   [self activatable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-activatable!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-activatable!" "self" :type "GtkListItem" self))
     (c-gtk-list-item-set-activatable self-ptr (gi/->gboolean activatable))
     self))
 
@@ -171,9 +171,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-child!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-child!" "self" :type "GtkListItem" self))
     (when (and (some? child) (nil? child-ptr))
-      (gi/bad-argument! "gtk.list-item/set-child!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.list-item/set-child!" "child" :type "GtkWidget" child))
     (c-gtk-list-item-set-child self-ptr (gi/->ptr child-ptr))
     self))
 
@@ -184,7 +184,7 @@
   [self focusable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-focusable!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-focusable!" "self" :type "GtkListItem" self))
     (c-gtk-list-item-set-focusable self-ptr (gi/->gboolean focusable))
     self))
 
@@ -195,7 +195,7 @@
   [self selectable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-item)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-item/set-selectable!" "self" :type "Gtk.ListItem" self))
+      (gi/bad-argument! "gtk.list-item/set-selectable!" "self" :type "GtkListItem" self))
     (c-gtk-list-item-set-selectable self-ptr (gi/->gboolean selectable))
     self))
 

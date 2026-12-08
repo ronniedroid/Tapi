@@ -54,9 +54,9 @@
   (let [model-ptr (obj/checked-ptr model tc-gtk-selection-model)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
     (when (and (some? model) (nil? model-ptr))
-      (gi/bad-argument! "gtk.list-view/make" "model" :type "Gtk.SelectionModel" model))
+      (gi/bad-argument! "gtk.list-view/make" "model" :type "GtkSelectionModel" model))
     (when (and (some? factory) (nil? factory-ptr))
-      (gi/bad-argument! "gtk.list-view/make" "factory" :type "Gtk.ListItemFactory" factory))
+      (gi/bad-argument! "gtk.list-view/make" "factory" :type "GtkListItemFactory" factory))
     (own/acquire (c-gtk-list-view-new (gi/->ptr (some-> model-ptr own/ref!)) (gi/->ptr (some-> factory-ptr own/ref!))))))
 
 (defn enable-rubberband?
@@ -66,7 +66,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/enable-rubberband?" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/enable-rubberband?" "self" :type "GtkListView" self))
     (gi/gboolean->bool (c-gtk-list-view-get-enable-rubberband self-ptr))))
 
 (defn factory
@@ -76,7 +76,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/factory" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/factory" "self" :type "GtkListView" self))
     (own/acquire (c-gtk-list-view-get-factory self-ptr))))
 
 (defn header-factory
@@ -86,7 +86,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/header-factory" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/header-factory" "self" :type "GtkListView" self))
     (own/acquire (c-gtk-list-view-get-header-factory self-ptr))))
 
 (defn model
@@ -96,7 +96,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/model" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/model" "self" :type "GtkListView" self))
     (own/acquire (c-gtk-list-view-get-model self-ptr))))
 
 (defn show-separators?
@@ -106,7 +106,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/show-separators?" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/show-separators?" "self" :type "GtkListView" self))
     (gi/gboolean->bool (c-gtk-list-view-get-show-separators self-ptr))))
 
 (defn single-click-activate?
@@ -116,7 +116,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/single-click-activate?" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/single-click-activate?" "self" :type "GtkListView" self))
     (gi/gboolean->bool (c-gtk-list-view-get-single-click-activate self-ptr))))
 
 (defn tab-behavior
@@ -126,7 +126,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/tab-behavior" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/tab-behavior" "self" :type "GtkListView" self))
     (gi/enum-> gtk.enums/list-tab-behavior (c-gtk-list-view-get-tab-behavior self-ptr))))
 
 (defn scroll-to!
@@ -136,7 +136,7 @@
   [self pos flags scroll]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/scroll-to!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/scroll-to!" "self" :type "GtkListView" self))
     (when-not (and (integer? pos) (<= 0 pos 4294967295))
       (gi/bad-argument! "gtk.list-view/scroll-to!" "pos" :integer "guint" pos 0 4294967295))
     (c-gtk-list-view-scroll-to self-ptr pos (gi/->flags gtk.enums/list-scroll-flags flags) (boxed/dup (c-gtk-scroll-info-get-type) scroll))
@@ -149,7 +149,7 @@
   [self enable-rubberband]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-enable-rubberband!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-enable-rubberband!" "self" :type "GtkListView" self))
     (c-gtk-list-view-set-enable-rubberband self-ptr (gi/->gboolean enable-rubberband))
     self))
 
@@ -161,9 +161,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-factory!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
-      (gi/bad-argument! "gtk.list-view/set-factory!" "factory" :type "Gtk.ListItemFactory" factory))
+      (gi/bad-argument! "gtk.list-view/set-factory!" "factory" :type "GtkListItemFactory" factory))
     (c-gtk-list-view-set-factory self-ptr (gi/->ptr factory-ptr))
     self))
 
@@ -175,9 +175,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-header-factory!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-header-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
-      (gi/bad-argument! "gtk.list-view/set-header-factory!" "factory" :type "Gtk.ListItemFactory" factory))
+      (gi/bad-argument! "gtk.list-view/set-header-factory!" "factory" :type "GtkListItemFactory" factory))
     (c-gtk-list-view-set-header-factory self-ptr (gi/->ptr factory-ptr))
     self))
 
@@ -189,9 +189,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)
         model-ptr (obj/checked-ptr model tc-gtk-selection-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-model!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-model!" "self" :type "GtkListView" self))
     (when (and (some? model) (nil? model-ptr))
-      (gi/bad-argument! "gtk.list-view/set-model!" "model" :type "Gtk.SelectionModel" model))
+      (gi/bad-argument! "gtk.list-view/set-model!" "model" :type "GtkSelectionModel" model))
     (c-gtk-list-view-set-model self-ptr (gi/->ptr model-ptr))
     self))
 
@@ -202,7 +202,7 @@
   [self show-separators]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-show-separators!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-show-separators!" "self" :type "GtkListView" self))
     (c-gtk-list-view-set-show-separators self-ptr (gi/->gboolean show-separators))
     self))
 
@@ -213,7 +213,7 @@
   [self single-click-activate]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-single-click-activate!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-single-click-activate!" "self" :type "GtkListView" self))
     (c-gtk-list-view-set-single-click-activate self-ptr (gi/->gboolean single-click-activate))
     self))
 
@@ -224,7 +224,7 @@
   [self tab-behavior]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-view/set-tab-behavior!" "self" :type "Gtk.ListView" self))
+      (gi/bad-argument! "gtk.list-view/set-tab-behavior!" "self" :type "GtkListView" self))
     (c-gtk-list-view-set-tab-behavior self-ptr (gi/->enum gtk.enums/list-tab-behavior tab-behavior))
     self))
 

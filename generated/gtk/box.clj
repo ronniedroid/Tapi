@@ -56,9 +56,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/append!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/append!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
-      (gi/bad-argument! "gtk.box/append!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.box/append!" "child" :type "GtkWidget" child))
     (c-gtk-box-append self-ptr child-ptr)
     self))
 
@@ -69,7 +69,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/baseline-child" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/baseline-child" "self" :type "GtkBox" self))
     (c-gtk-box-get-baseline-child self-ptr)))
 
 (defn baseline-position
@@ -79,7 +79,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/baseline-position" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/baseline-position" "self" :type "GtkBox" self))
     (gi/enum-> gtk.enums/baseline-position (c-gtk-box-get-baseline-position self-ptr))))
 
 (defn homogeneous?
@@ -89,7 +89,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/homogeneous?" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/homogeneous?" "self" :type "GtkBox" self))
     (gi/gboolean->bool (c-gtk-box-get-homogeneous self-ptr))))
 
 (defn spacing
@@ -99,7 +99,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/spacing" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/spacing" "self" :type "GtkBox" self))
     (c-gtk-box-get-spacing self-ptr)))
 
 (defn insert-child-after!
@@ -111,11 +111,11 @@
         child-ptr (obj/checked-ptr child tc-gtk-widget)
         sibling-ptr (obj/checked-ptr sibling tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/insert-child-after!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/insert-child-after!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
-      (gi/bad-argument! "gtk.box/insert-child-after!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.box/insert-child-after!" "child" :type "GtkWidget" child))
     (when (and (some? sibling) (nil? sibling-ptr))
-      (gi/bad-argument! "gtk.box/insert-child-after!" "sibling" :type "Gtk.Widget" sibling))
+      (gi/bad-argument! "gtk.box/insert-child-after!" "sibling" :type "GtkWidget" sibling))
     (c-gtk-box-insert-child-after self-ptr child-ptr (gi/->ptr sibling-ptr))
     self))
 
@@ -127,9 +127,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/prepend!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/prepend!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
-      (gi/bad-argument! "gtk.box/prepend!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.box/prepend!" "child" :type "GtkWidget" child))
     (c-gtk-box-prepend self-ptr child-ptr)
     self))
 
@@ -141,9 +141,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/remove!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/remove!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
-      (gi/bad-argument! "gtk.box/remove!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.box/remove!" "child" :type "GtkWidget" child))
     (c-gtk-box-remove self-ptr child-ptr)
     self))
 
@@ -156,11 +156,11 @@
         child-ptr (obj/checked-ptr child tc-gtk-widget)
         sibling-ptr (obj/checked-ptr sibling tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/reorder-child-after!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/reorder-child-after!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
-      (gi/bad-argument! "gtk.box/reorder-child-after!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.box/reorder-child-after!" "child" :type "GtkWidget" child))
     (when (and (some? sibling) (nil? sibling-ptr))
-      (gi/bad-argument! "gtk.box/reorder-child-after!" "sibling" :type "Gtk.Widget" sibling))
+      (gi/bad-argument! "gtk.box/reorder-child-after!" "sibling" :type "GtkWidget" sibling))
     (c-gtk-box-reorder-child-after self-ptr child-ptr (gi/->ptr sibling-ptr))
     self))
 
@@ -171,7 +171,7 @@
   [self child]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/set-baseline-child!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/set-baseline-child!" "self" :type "GtkBox" self))
     (when-not (and (integer? child) (<= -2147483648 child 2147483647))
       (gi/bad-argument! "gtk.box/set-baseline-child!" "child" :integer "gint" child -2147483648 2147483647))
     (c-gtk-box-set-baseline-child self-ptr child)
@@ -184,7 +184,7 @@
   [self position]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/set-baseline-position!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/set-baseline-position!" "self" :type "GtkBox" self))
     (c-gtk-box-set-baseline-position self-ptr (gi/->enum gtk.enums/baseline-position position))
     self))
 
@@ -195,7 +195,7 @@
   [self homogeneous]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/set-homogeneous!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/set-homogeneous!" "self" :type "GtkBox" self))
     (c-gtk-box-set-homogeneous self-ptr (gi/->gboolean homogeneous))
     self))
 
@@ -206,7 +206,7 @@
   [self spacing]
   (let [self-ptr (obj/checked-ptr self tc-gtk-box)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.box/set-spacing!" "self" :type "Gtk.Box" self))
+      (gi/bad-argument! "gtk.box/set-spacing!" "self" :type "GtkBox" self))
     (when-not (and (integer? spacing) (<= -2147483648 spacing 2147483647))
       (gi/bad-argument! "gtk.box/set-spacing!" "spacing" :integer "gint" spacing -2147483648 2147483647))
     (c-gtk-box-set-spacing self-ptr spacing)

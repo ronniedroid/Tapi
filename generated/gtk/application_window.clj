@@ -36,7 +36,7 @@
   [application]
   (let [application-ptr (obj/checked-ptr application tc-gtk-application)]
     (when (nil? application-ptr)
-      (gi/bad-argument! "gtk.application-window/make" "application" :type "Gtk.Application" application))
+      (gi/bad-argument! "gtk.application-window/make" "application" :type "GtkApplication" application))
     (own/acquire (c-gtk-application-window-new application-ptr))))
 
 (defn id
@@ -46,7 +46,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-application-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.application-window/id" "self" :type "Gtk.ApplicationWindow" self))
+      (gi/bad-argument! "gtk.application-window/id" "self" :type "GtkApplicationWindow" self))
     (c-gtk-application-window-get-id self-ptr)))
 
 (defn show-menubar?
@@ -56,7 +56,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-application-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.application-window/show-menubar?" "self" :type "Gtk.ApplicationWindow" self))
+      (gi/bad-argument! "gtk.application-window/show-menubar?" "self" :type "GtkApplicationWindow" self))
     (gi/gboolean->bool (c-gtk-application-window-get-show-menubar self-ptr))))
 
 (defn set-show-menubar!
@@ -66,7 +66,7 @@
   [self show-menubar]
   (let [self-ptr (obj/checked-ptr self tc-gtk-application-window)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.application-window/set-show-menubar!" "self" :type "Gtk.ApplicationWindow" self))
+      (gi/bad-argument! "gtk.application-window/set-show-menubar!" "self" :type "GtkApplicationWindow" self))
     (c-gtk-application-window-set-show-menubar self-ptr (gi/->gboolean show-menubar))
     self))
 

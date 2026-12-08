@@ -43,7 +43,7 @@
   [self arg]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/create-file-for-arg" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/create-file-for-arg" "self" :type "GApplicationCommandLine" self))
     (when-not (string? arg)
       (gi/bad-argument! "gio.application-command-line/create-file-for-arg" "arg" :string "filename" arg))
     (own/adopt (c-g-application-command-line-create-file-for-arg self-ptr arg))))
@@ -55,7 +55,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/done!" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/done!" "self" :type "GApplicationCommandLine" self))
     (c-g-application-command-line-done self-ptr)
     self))
 
@@ -66,7 +66,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/arguments" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/arguments" "self" :type "GApplicationCommandLine" self))
     (let [argc-out (ffi/alloc :int)]
       (try
         (let [ret (c-g-application-command-line-get-arguments self-ptr argc-out)]
@@ -81,7 +81,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/cwd" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/cwd" "self" :type "GApplicationCommandLine" self))
     (c-g-application-command-line-get-cwd self-ptr)))
 
 (defn environ
@@ -91,7 +91,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/environ" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/environ" "self" :type "GApplicationCommandLine" self))
     (gi/read-strv (c-g-application-command-line-get-environ self-ptr))))
 
 (defn exit-status
@@ -101,7 +101,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/exit-status" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/exit-status" "self" :type "GApplicationCommandLine" self))
     (c-g-application-command-line-get-exit-status self-ptr)))
 
 (defn is-remote?
@@ -111,7 +111,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/is-remote?" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/is-remote?" "self" :type "GApplicationCommandLine" self))
     (gi/gboolean->bool (c-g-application-command-line-get-is-remote self-ptr))))
 
 (defn options-dict
@@ -121,7 +121,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/options-dict" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/options-dict" "self" :type "GApplicationCommandLine" self))
     (boxed/copy (c-g-variant-dict-get-type) (c-g-application-command-line-get-options-dict self-ptr))))
 
 (defn platform-data
@@ -131,7 +131,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/platform-data" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/platform-data" "self" :type "GApplicationCommandLine" self))
     (gi/ptr->obj (c-g-application-command-line-get-platform-data self-ptr))))
 
 (defn stdin
@@ -141,7 +141,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/stdin" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/stdin" "self" :type "GApplicationCommandLine" self))
     (own/adopt (c-g-application-command-line-get-stdin self-ptr))))
 
 (defn getenv
@@ -151,7 +151,7 @@
   [self name]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/getenv" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/getenv" "self" :type "GApplicationCommandLine" self))
     (when-not (string? name)
       (gi/bad-argument! "gio.application-command-line/getenv" "name" :string "filename" name))
     (c-g-application-command-line-getenv self-ptr name)))
@@ -163,7 +163,7 @@
   [self message]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/print-literal!" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/print-literal!" "self" :type "GApplicationCommandLine" self))
     (when-not (string? message)
       (gi/bad-argument! "gio.application-command-line/print-literal!" "message" :string "utf8" message))
     (c-g-application-command-line-print-literal self-ptr message)
@@ -176,7 +176,7 @@
   [self message]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/printerr-literal!" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/printerr-literal!" "self" :type "GApplicationCommandLine" self))
     (when-not (string? message)
       (gi/bad-argument! "gio.application-command-line/printerr-literal!" "message" :string "utf8" message))
     (c-g-application-command-line-printerr-literal self-ptr message)
@@ -189,7 +189,7 @@
   [self exit-status]
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application-command-line/set-exit-status!" "self" :type "Gio.ApplicationCommandLine" self))
+      (gi/bad-argument! "gio.application-command-line/set-exit-status!" "self" :type "GApplicationCommandLine" self))
     (when-not (and (integer? exit-status) (<= -2147483648 exit-status 2147483647))
       (gi/bad-argument! "gio.application-command-line/set-exit-status!" "exit-status" :integer "gint" exit-status -2147483648 2147483647))
     (c-g-application-command-line-set-exit-status self-ptr exit-status)

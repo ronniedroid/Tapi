@@ -42,9 +42,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-object)
         target-ptr (obj/checked-ptr target tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/bind-property" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/bind-property" "self" :type "GObject" self))
     (when (nil? target-ptr)
-      (gi/bad-argument! "gobject.object/bind-property" "target" :type "GObject.Object" target))
+      (gi/bad-argument! "gobject.object/bind-property" "target" :type "GObject" target))
     (own/acquire (c-g-object-bind-property self-ptr (gi/->name source-property) target-ptr (gi/->name target-property) (gi/->flags gobject.enums/binding-flags flags)))))
 
 (defn bind-property-full
@@ -55,9 +55,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-object)
         target-ptr (obj/checked-ptr target tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/bind-property-full" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/bind-property-full" "self" :type "GObject" self))
     (when (nil? target-ptr)
-      (gi/bad-argument! "gobject.object/bind-property-full" "target" :type "GObject.Object" target))
+      (gi/bad-argument! "gobject.object/bind-property-full" "target" :type "GObject" target))
     (when (nil? transform-to)
       (gi/bad-argument! "gobject.object/bind-property-full" "transform-to" :not-nil "GObject.Closure" transform-to))
     (when (nil? transform-from)
@@ -71,7 +71,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/freeze-notify!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/freeze-notify!" "self" :type "GObject" self))
     (c-g-object-freeze-notify self-ptr)
     self))
 
@@ -82,7 +82,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/is-floating?" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/is-floating?" "self" :type "GObject" self))
     (gi/gboolean->bool (c-g-object-is-floating self-ptr))))
 
 (defn notify!
@@ -92,7 +92,7 @@
   [self property-name]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/notify!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/notify!" "self" :type "GObject" self))
     (c-g-object-notify self-ptr (gi/->name property-name))
     self))
 
@@ -103,7 +103,7 @@
   [self pspec]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/notify-by-pspec!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/notify-by-pspec!" "self" :type "GObject" self))
     (when (nil? pspec)
       (gi/bad-argument! "gobject.object/notify-by-pspec!" "pspec" :not-nil "GObject.ParamSpec" pspec))
     (c-g-object-notify-by-pspec self-ptr pspec)
@@ -116,7 +116,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/run-dispose!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/run-dispose!" "self" :type "GObject" self))
     (c-g-object-run-dispose self-ptr)
     self))
 
@@ -127,7 +127,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/thaw-notify!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/thaw-notify!" "self" :type "GObject" self))
     (c-g-object-thaw-notify self-ptr)
     self))
 
@@ -138,7 +138,7 @@
   [self closure]
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gobject.object/watch-closure!" "self" :type "GObject.Object" self))
+      (gi/bad-argument! "gobject.object/watch-closure!" "self" :type "GObject" self))
     (when (nil? closure)
       (gi/bad-argument! "gobject.object/watch-closure!" "closure" :not-nil "GObject.Closure" closure))
     (c-g-object-watch-closure self-ptr (boxed/ptr closure))

@@ -57,7 +57,7 @@
   [self enabled]
   (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.simple-action/set-enabled!" "self" :type "Gio.SimpleAction" self))
+      (gi/bad-argument! "gio.simple-action/set-enabled!" "self" :type "GSimpleAction" self))
     (c-g-simple-action-set-enabled self-ptr (gi/->gboolean enabled))
     self))
 
@@ -68,7 +68,7 @@
   [self value]
   (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.simple-action/set-state!" "self" :type "Gio.SimpleAction" self))
+      (gi/bad-argument! "gio.simple-action/set-state!" "self" :type "GSimpleAction" self))
     (when (nil? value)
       (gi/bad-argument! "gio.simple-action/set-state!" "value" :not-nil "GLib.Variant" value))
     (c-g-simple-action-set-state self-ptr (boxed/ptr value))
@@ -81,7 +81,7 @@
   [self state-hint]
   (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.simple-action/set-state-hint!" "self" :type "Gio.SimpleAction" self))
+      (gi/bad-argument! "gio.simple-action/set-state-hint!" "self" :type "GSimpleAction" self))
     (c-g-simple-action-set-state-hint self-ptr (gi/->ptr (boxed/ptr state-hint)))
     self))
 

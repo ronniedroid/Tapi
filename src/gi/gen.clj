@@ -141,6 +141,13 @@
 (defn- ffi-type-of [a]
   (if (nullable-string-arg? a) :pointer (:ffi a)))
 
+(defn- gtype-label
+  "How an argument's expected type is named in an error: its GType name
+  (GtkButton), as GLib and the value we got are named; the GIR name
+  (Gtk.Button) for a type without one."
+  [a]
+  (or (:type-name a) (:type a)))
+
 (defn- type-label [t]
   (cond (nil? t) "?"
         (:varargs? t) "..."
@@ -332,16 +339,18 @@
                   (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
                     (bad (str "(string? " sym ")") :string label)))
+;; named as GLib names it at runtime (GtkButton), as the value we
+        ;; got is described: "must be a GtkButton, got a GtkWindow handle"
         :object
         (if (checked-object? a)
           (if (:nullable? a)
-            [(str "(when (and (some? " sym ") (nil? " sym "-ptr))") (call :type (:type a))]
-            [(str "(when (nil? " sym "-ptr)") (call :type (:type a))])
+            [(str "(when (and (some? " sym ") (nil? " sym "-ptr))") (call :type (gtype-label a))]
+            [(str "(when (nil? " sym "-ptr)") (call :type (gtype-label a))])
           (when-not (:nullable? a)
-            [(str "(when (nil? " sym ")") (call :not-nil (:type a))]))
+            [(str "(when (nil? " sym ")") (call :not-nil (gtype-label a))]))
         (:record :fundamental)
         (when-not (:nullable? a)
-          [(str "(when (nil? " sym ")") (call :not-nil (:type a))])
+          [(str "(when (nil? " sym ")") (call :not-nil (gtype-label a))])
         :callback (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (fn? " sym "))") :function-or-nil label)
                     (bad (str "(fn? " sym ")") :function label))

@@ -32,7 +32,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-model/item-type" "self" :type "Gio.ListModel" self))
+      (gi/bad-argument! "gio.list-model/item-type" "self" :type "GListModel" self))
     (c-g-list-model-get-item-type self-ptr)))
 
 (defn n-items
@@ -42,7 +42,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-model/n-items" "self" :type "Gio.ListModel" self))
+      (gi/bad-argument! "gio.list-model/n-items" "self" :type "GListModel" self))
     (c-g-list-model-get-n-items self-ptr)))
 
 (defn get-item
@@ -52,7 +52,7 @@
   [self position]
   (let [self-ptr (obj/checked-ptr self tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-model/get-item" "self" :type "Gio.ListModel" self))
+      (gi/bad-argument! "gio.list-model/get-item" "self" :type "GListModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (gi/bad-argument! "gio.list-model/get-item" "position" :integer "guint" position 0 4294967295))
     (own/adopt (c-g-list-model-get-object self-ptr position))))
@@ -64,7 +64,7 @@
   [self position removed added]
   (let [self-ptr (obj/checked-ptr self tc-g-list-model)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.list-model/items-changed!" "self" :type "Gio.ListModel" self))
+      (gi/bad-argument! "gio.list-model/items-changed!" "self" :type "GListModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (gi/bad-argument! "gio.list-model/items-changed!" "position" :integer "guint" position 0 4294967295))
     (when-not (and (integer? removed) (<= 0 removed 4294967295))

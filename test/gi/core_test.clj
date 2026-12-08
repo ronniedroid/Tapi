@@ -71,7 +71,7 @@
     (is (= "f: c must be a character (gchar), got 97" (first (bad-arg "f" "c" :char "gchar" 97))))
     (is (= "f: s must be a string, got nil" (first (bad-arg "f" "s" :string "utf8" nil))))
     (is (= "f: s must be a string or nil, got a collection, [1]" (first (bad-arg "f" "s" :string-or-nil "utf8" [1]))))
-    (is (= "f: self must be a Gtk.Widget, got nil" (first (bad-arg "f" "self" :not-nil "Gtk.Widget" nil))))
+    (is (= "f: self must be a GtkWidget, got nil" (first (bad-arg "f" "self" :not-nil "GtkWidget" nil))))
     (is (= "f: argv must be a collection of strings, got the string \"-v\""
            (first (bad-arg "f" "argv" :strings "utf8[]" "-v"))))
     (is (= "f: argv must be a collection of strings or nil, got 5"

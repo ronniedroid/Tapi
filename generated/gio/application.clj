@@ -84,7 +84,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/activate!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/activate!" "self" :type "GApplication" self))
     (c-g-application-activate self-ptr)
     self))
 
@@ -95,7 +95,7 @@
   [self long-name short-name flags arg description arg-description]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/add-main-option!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/add-main-option!" "self" :type "GApplication" self))
     (when-not (string? long-name)
       (gi/bad-argument! "gio.application/add-main-option!" "long-name" :string "utf8" long-name))
     (when-not (char? short-name)
@@ -114,7 +114,7 @@
   [self group]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/add-option-group!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/add-option-group!" "self" :type "GApplication" self))
     (when (nil? group)
       (gi/bad-argument! "gio.application/add-option-group!" "group" :not-nil "GLib.OptionGroup" group))
     (c-g-application-add-option-group self-ptr (boxed/dup (c-g-option-group-get-type) group))
@@ -128,9 +128,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application)
         object-ptr (obj/checked-ptr object tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/bind-busy-property!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/bind-busy-property!" "self" :type "GApplication" self))
     (when (nil? object-ptr)
-      (gi/bad-argument! "gio.application/bind-busy-property!" "object" :type "GObject.Object" object))
+      (gi/bad-argument! "gio.application/bind-busy-property!" "object" :type "GObject" object))
     (c-g-application-bind-busy-property self-ptr object-ptr (gi/->name property))
     self))
 
@@ -141,7 +141,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/application-id" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/application-id" "self" :type "GApplication" self))
     (c-g-application-get-application-id self-ptr)))
 
 (defn dbus-connection
@@ -151,7 +151,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/dbus-connection" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/dbus-connection" "self" :type "GApplication" self))
     (own/acquire (c-g-application-get-dbus-connection self-ptr))))
 
 (defn dbus-object-path
@@ -161,7 +161,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/dbus-object-path" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/dbus-object-path" "self" :type "GApplication" self))
     (c-g-application-get-dbus-object-path self-ptr)))
 
 (defn flags
@@ -171,7 +171,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/flags" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/flags" "self" :type "GApplication" self))
     (gi/flags-> gio.enums/application-flags (c-g-application-get-flags self-ptr))))
 
 (defn inactivity-timeout
@@ -181,7 +181,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/inactivity-timeout" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/inactivity-timeout" "self" :type "GApplication" self))
     (c-g-application-get-inactivity-timeout self-ptr)))
 
 (defn is-busy?
@@ -191,7 +191,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/is-busy?" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/is-busy?" "self" :type "GApplication" self))
     (gi/gboolean->bool (c-g-application-get-is-busy self-ptr))))
 
 (defn is-registered?
@@ -201,7 +201,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/is-registered?" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/is-registered?" "self" :type "GApplication" self))
     (gi/gboolean->bool (c-g-application-get-is-registered self-ptr))))
 
 (defn is-remote?
@@ -211,7 +211,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/is-remote?" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/is-remote?" "self" :type "GApplication" self))
     (gi/gboolean->bool (c-g-application-get-is-remote self-ptr))))
 
 (defn resource-base-path
@@ -221,7 +221,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/resource-base-path" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/resource-base-path" "self" :type "GApplication" self))
     (c-g-application-get-resource-base-path self-ptr)))
 
 (defn version
@@ -231,7 +231,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/version" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/version" "self" :type "GApplication" self))
     (c-g-application-get-version self-ptr)))
 
 (defn hold!
@@ -241,7 +241,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/hold!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/hold!" "self" :type "GApplication" self))
     (c-g-application-hold self-ptr)
     self))
 
@@ -252,7 +252,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/mark-busy!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/mark-busy!" "self" :type "GApplication" self))
     (c-g-application-mark-busy self-ptr)
     self))
 
@@ -263,7 +263,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/quit!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/quit!" "self" :type "GApplication" self))
     (c-g-application-quit self-ptr)
     self))
 
@@ -283,9 +283,9 @@
      (let [self-ptr (obj/checked-ptr self tc-g-application)
            cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
        (when (nil? self-ptr)
-         (gi/bad-argument! "gio.application/register" "self" :type "Gio.Application" self))
+         (gi/bad-argument! "gio.application/register" "self" :type "GApplication" self))
        (when (and (some? cancellable) (nil? cancellable-ptr))
-         (gi/bad-argument! "gio.application/register" "cancellable" :type "Gio.Cancellable" cancellable))
+         (gi/bad-argument! "gio.application/register" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
            (let [ret (c-g-application-register self-ptr (gi/->ptr cancellable-ptr) err)]
@@ -301,7 +301,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/release!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/release!" "self" :type "GApplication" self))
     (c-g-application-release self-ptr)
     self))
 
@@ -312,7 +312,7 @@
   [self argv]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/run" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/run" "self" :type "GApplication" self))
     (when-not (or (nil? argv) (gi/strings? argv))
       (gi/bad-argument! "gio.application/run" "argv" :strings-or-nil "filename[]" argv))
     (gi/call-with-strv argv (fn [argv-p] (c-g-application-run self-ptr (count argv) argv-p)))))
@@ -325,11 +325,11 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application)
         notification-ptr (obj/checked-ptr notification tc-g-notification)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/send-notification!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/send-notification!" "self" :type "GApplication" self))
     (when-not (or (nil? id) (string? id))
       (gi/bad-argument! "gio.application/send-notification!" "id" :string-or-nil "utf8" id))
     (when (nil? notification-ptr)
-      (gi/bad-argument! "gio.application/send-notification!" "notification" :type "Gio.Notification" notification))
+      (gi/bad-argument! "gio.application/send-notification!" "notification" :type "GNotification" notification))
     (gi/call-with-cstring id (fn [id-p] (c-g-application-send-notification self-ptr id-p notification-ptr)))
     self))
 
@@ -340,7 +340,7 @@
   [self application-id]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-application-id!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-application-id!" "self" :type "GApplication" self))
     (when-not (or (nil? application-id) (string? application-id))
       (gi/bad-argument! "gio.application/set-application-id!" "application-id" :string-or-nil "utf8" application-id))
     (gi/call-with-cstring application-id (fn [application-id-p] (c-g-application-set-application-id self-ptr application-id-p)))
@@ -353,7 +353,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-default!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-default!" "self" :type "GApplication" self))
     (c-g-application-set-default self-ptr)
     self))
 
@@ -364,7 +364,7 @@
   [self flags]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-flags!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-flags!" "self" :type "GApplication" self))
     (c-g-application-set-flags self-ptr (gi/->flags gio.enums/application-flags flags))
     self))
 
@@ -375,7 +375,7 @@
   [self inactivity-timeout]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-inactivity-timeout!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-inactivity-timeout!" "self" :type "GApplication" self))
     (when-not (and (integer? inactivity-timeout) (<= 0 inactivity-timeout 4294967295))
       (gi/bad-argument! "gio.application/set-inactivity-timeout!" "inactivity-timeout" :integer "guint" inactivity-timeout 0 4294967295))
     (c-g-application-set-inactivity-timeout self-ptr inactivity-timeout)
@@ -388,7 +388,7 @@
   [self description]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-option-context-description!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-option-context-description!" "self" :type "GApplication" self))
     (when-not (or (nil? description) (string? description))
       (gi/bad-argument! "gio.application/set-option-context-description!" "description" :string-or-nil "utf8" description))
     (gi/call-with-cstring description (fn [description-p] (c-g-application-set-option-context-description self-ptr description-p)))
@@ -401,7 +401,7 @@
   [self parameter-string]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-option-context-parameter-string!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-option-context-parameter-string!" "self" :type "GApplication" self))
     (when-not (or (nil? parameter-string) (string? parameter-string))
       (gi/bad-argument! "gio.application/set-option-context-parameter-string!" "parameter-string" :string-or-nil "utf8" parameter-string))
     (gi/call-with-cstring parameter-string (fn [parameter-string-p] (c-g-application-set-option-context-parameter-string self-ptr parameter-string-p)))
@@ -414,7 +414,7 @@
   [self summary]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-option-context-summary!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-option-context-summary!" "self" :type "GApplication" self))
     (when-not (or (nil? summary) (string? summary))
       (gi/bad-argument! "gio.application/set-option-context-summary!" "summary" :string-or-nil "utf8" summary))
     (gi/call-with-cstring summary (fn [summary-p] (c-g-application-set-option-context-summary self-ptr summary-p)))
@@ -427,7 +427,7 @@
   [self resource-path]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-resource-base-path!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-resource-base-path!" "self" :type "GApplication" self))
     (when-not (or (nil? resource-path) (string? resource-path))
       (gi/bad-argument! "gio.application/set-resource-base-path!" "resource-path" :string-or-nil "utf8" resource-path))
     (gi/call-with-cstring resource-path (fn [resource-path-p] (c-g-application-set-resource-base-path self-ptr resource-path-p)))
@@ -440,7 +440,7 @@
   [self version]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/set-version!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/set-version!" "self" :type "GApplication" self))
     (when-not (string? version)
       (gi/bad-argument! "gio.application/set-version!" "version" :string "utf8" version))
     (c-g-application-set-version self-ptr version)
@@ -454,9 +454,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application)
         object-ptr (obj/checked-ptr object tc-g-object)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/unbind-busy-property!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/unbind-busy-property!" "self" :type "GApplication" self))
     (when (nil? object-ptr)
-      (gi/bad-argument! "gio.application/unbind-busy-property!" "object" :type "GObject.Object" object))
+      (gi/bad-argument! "gio.application/unbind-busy-property!" "object" :type "GObject" object))
     (c-g-application-unbind-busy-property self-ptr object-ptr (gi/->name property))
     self))
 
@@ -467,7 +467,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/unmark-busy!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/unmark-busy!" "self" :type "GApplication" self))
     (c-g-application-unmark-busy self-ptr)
     self))
 
@@ -478,7 +478,7 @@
   [self id]
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.application/withdraw-notification!" "self" :type "Gio.Application" self))
+      (gi/bad-argument! "gio.application/withdraw-notification!" "self" :type "GApplication" self))
     (when-not (string? id)
       (gi/bad-argument! "gio.application/withdraw-notification!" "id" :string "utf8" id))
     (c-g-application-withdraw-notification self-ptr id)

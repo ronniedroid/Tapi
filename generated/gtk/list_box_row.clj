@@ -51,7 +51,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/changed!" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/changed!" "self" :type "GtkListBoxRow" self))
     (c-gtk-list-box-row-changed self-ptr)
     self))
 
@@ -62,7 +62,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/activatable?" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/activatable?" "self" :type "GtkListBoxRow" self))
     (gi/gboolean->bool (c-gtk-list-box-row-get-activatable self-ptr))))
 
 (defn child
@@ -72,7 +72,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/child" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/child" "self" :type "GtkListBoxRow" self))
     (own/acquire (c-gtk-list-box-row-get-child self-ptr))))
 
 (defn header
@@ -82,7 +82,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/header" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/header" "self" :type "GtkListBoxRow" self))
     (own/acquire (c-gtk-list-box-row-get-header self-ptr))))
 
 (defn index
@@ -92,7 +92,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/index" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/index" "self" :type "GtkListBoxRow" self))
     (c-gtk-list-box-row-get-index self-ptr)))
 
 (defn selectable?
@@ -102,7 +102,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/selectable?" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/selectable?" "self" :type "GtkListBoxRow" self))
     (gi/gboolean->bool (c-gtk-list-box-row-get-selectable self-ptr))))
 
 (defn is-selected?
@@ -112,7 +112,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/is-selected?" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/is-selected?" "self" :type "GtkListBoxRow" self))
     (gi/gboolean->bool (c-gtk-list-box-row-is-selected self-ptr))))
 
 (defn set-activatable!
@@ -122,7 +122,7 @@
   [self activatable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/set-activatable!" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/set-activatable!" "self" :type "GtkListBoxRow" self))
     (c-gtk-list-box-row-set-activatable self-ptr (gi/->gboolean activatable))
     self))
 
@@ -134,9 +134,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)
         child-ptr (obj/checked-ptr child tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/set-child!" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/set-child!" "self" :type "GtkListBoxRow" self))
     (when (and (some? child) (nil? child-ptr))
-      (gi/bad-argument! "gtk.list-box-row/set-child!" "child" :type "Gtk.Widget" child))
+      (gi/bad-argument! "gtk.list-box-row/set-child!" "child" :type "GtkWidget" child))
     (c-gtk-list-box-row-set-child self-ptr (gi/->ptr child-ptr))
     self))
 
@@ -148,9 +148,9 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)
         header-ptr (obj/checked-ptr header tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/set-header!" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/set-header!" "self" :type "GtkListBoxRow" self))
     (when (and (some? header) (nil? header-ptr))
-      (gi/bad-argument! "gtk.list-box-row/set-header!" "header" :type "Gtk.Widget" header))
+      (gi/bad-argument! "gtk.list-box-row/set-header!" "header" :type "GtkWidget" header))
     (c-gtk-list-box-row-set-header self-ptr (gi/->ptr header-ptr))
     self))
 
@@ -161,7 +161,7 @@
   [self selectable]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gtk.list-box-row/set-selectable!" "self" :type "Gtk.ListBoxRow" self))
+      (gi/bad-argument! "gtk.list-box-row/set-selectable!" "self" :type "GtkListBoxRow" self))
     (c-gtk-list-box-row-set-selectable self-ptr (gi/->gboolean selectable))
     self))
 

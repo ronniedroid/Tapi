@@ -32,9 +32,9 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action-map)
         action-ptr (obj/checked-ptr action tc-g-action)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-map/add-action!" "self" :type "Gio.ActionMap" self))
+      (gi/bad-argument! "gio.action-map/add-action!" "self" :type "GActionMap" self))
     (when (nil? action-ptr)
-      (gi/bad-argument! "gio.action-map/add-action!" "action" :type "Gio.Action" action))
+      (gi/bad-argument! "gio.action-map/add-action!" "action" :type "GAction" action))
     (c-g-action-map-add-action self-ptr action-ptr)
     self))
 
@@ -45,7 +45,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-map)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-map/lookup-action" "self" :type "Gio.ActionMap" self))
+      (gi/bad-argument! "gio.action-map/lookup-action" "self" :type "GActionMap" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-map/lookup-action" "action-name" :string "utf8" action-name))
     (own/acquire (c-g-action-map-lookup-action self-ptr action-name))))
@@ -57,7 +57,7 @@
   [self action-name]
   (let [self-ptr (obj/checked-ptr self tc-g-action-map)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.action-map/remove-action!" "self" :type "Gio.ActionMap" self))
+      (gi/bad-argument! "gio.action-map/remove-action!" "self" :type "GActionMap" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-map/remove-action!" "action-name" :string "utf8" action-name))
     (c-g-action-map-remove-action self-ptr action-name)

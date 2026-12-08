@@ -60,9 +60,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)
         widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
-      (gi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "widget" :type "Gtk.Widget" widget))
+      (gi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "widget" :type "GtkWidget" widget))
     (c-adw-toolbar-view-add-bottom-bar self-ptr widget-ptr)
     self))
 
@@ -74,9 +74,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)
         widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/add-top-bar!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/add-top-bar!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
-      (gi/bad-argument! "adw.toolbar-view/add-top-bar!" "widget" :type "Gtk.Widget" widget))
+      (gi/bad-argument! "adw.toolbar-view/add-top-bar!" "widget" :type "GtkWidget" widget))
     (c-adw-toolbar-view-add-top-bar self-ptr widget-ptr)
     self))
 
@@ -87,7 +87,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/bottom-bar-height" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/bottom-bar-height" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-get-bottom-bar-height self-ptr)))
 
 (defn bottom-bar-style
@@ -97,7 +97,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/bottom-bar-style" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/bottom-bar-style" "self" :type "AdwToolbarView" self))
     (gi/enum-> adw.enums/toolbar-style (c-adw-toolbar-view-get-bottom-bar-style self-ptr))))
 
 (defn content
@@ -107,7 +107,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/content" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/content" "self" :type "AdwToolbarView" self))
     (own/acquire (c-adw-toolbar-view-get-content self-ptr))))
 
 (defn extend-content-to-bottom-edge?
@@ -117,7 +117,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/extend-content-to-bottom-edge?" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/extend-content-to-bottom-edge?" "self" :type "AdwToolbarView" self))
     (gi/gboolean->bool (c-adw-toolbar-view-get-extend-content-to-bottom-edge self-ptr))))
 
 (defn extend-content-to-top-edge?
@@ -127,7 +127,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/extend-content-to-top-edge?" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/extend-content-to-top-edge?" "self" :type "AdwToolbarView" self))
     (gi/gboolean->bool (c-adw-toolbar-view-get-extend-content-to-top-edge self-ptr))))
 
 (defn reveal-bottom-bars?
@@ -137,7 +137,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/reveal-bottom-bars?" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/reveal-bottom-bars?" "self" :type "AdwToolbarView" self))
     (gi/gboolean->bool (c-adw-toolbar-view-get-reveal-bottom-bars self-ptr))))
 
 (defn reveal-top-bars?
@@ -147,7 +147,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/reveal-top-bars?" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/reveal-top-bars?" "self" :type "AdwToolbarView" self))
     (gi/gboolean->bool (c-adw-toolbar-view-get-reveal-top-bars self-ptr))))
 
 (defn top-bar-height
@@ -157,7 +157,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/top-bar-height" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/top-bar-height" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-get-top-bar-height self-ptr)))
 
 (defn top-bar-style
@@ -167,7 +167,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/top-bar-style" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/top-bar-style" "self" :type "AdwToolbarView" self))
     (gi/enum-> adw.enums/toolbar-style (c-adw-toolbar-view-get-top-bar-style self-ptr))))
 
 (defn remove!
@@ -178,9 +178,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)
         widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/remove!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/remove!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
-      (gi/bad-argument! "adw.toolbar-view/remove!" "widget" :type "Gtk.Widget" widget))
+      (gi/bad-argument! "adw.toolbar-view/remove!" "widget" :type "GtkWidget" widget))
     (c-adw-toolbar-view-remove self-ptr widget-ptr)
     self))
 
@@ -191,7 +191,7 @@
   [self style]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-bottom-bar-style!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-bottom-bar-style!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-bottom-bar-style self-ptr (gi/->enum adw.enums/toolbar-style style))
     self))
 
@@ -203,9 +203,9 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)
         content-ptr (obj/checked-ptr content tc-gtk-widget)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-content!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-content!" "self" :type "AdwToolbarView" self))
     (when (and (some? content) (nil? content-ptr))
-      (gi/bad-argument! "adw.toolbar-view/set-content!" "content" :type "Gtk.Widget" content))
+      (gi/bad-argument! "adw.toolbar-view/set-content!" "content" :type "GtkWidget" content))
     (c-adw-toolbar-view-set-content self-ptr (gi/->ptr content-ptr))
     self))
 
@@ -216,7 +216,7 @@
   [self extend]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-extend-content-to-bottom-edge!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-extend-content-to-bottom-edge!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-extend-content-to-bottom-edge self-ptr (gi/->gboolean extend))
     self))
 
@@ -227,7 +227,7 @@
   [self extend]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-extend-content-to-top-edge!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-extend-content-to-top-edge!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-extend-content-to-top-edge self-ptr (gi/->gboolean extend))
     self))
 
@@ -238,7 +238,7 @@
   [self reveal]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-reveal-bottom-bars!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-reveal-bottom-bars!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-reveal-bottom-bars self-ptr (gi/->gboolean reveal))
     self))
 
@@ -249,7 +249,7 @@
   [self reveal]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-reveal-top-bars!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-reveal-top-bars!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-reveal-top-bars self-ptr (gi/->gboolean reveal))
     self))
 
@@ -260,7 +260,7 @@
   [self style]
   (let [self-ptr (obj/checked-ptr self tc-adw-toolbar-view)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "adw.toolbar-view/set-top-bar-style!" "self" :type "Adw.ToolbarView" self))
+      (gi/bad-argument! "adw.toolbar-view/set-top-bar-style!" "self" :type "AdwToolbarView" self))
     (c-adw-toolbar-view-set-top-bar-style self-ptr (gi/->enum adw.enums/toolbar-style style))
     self))
 

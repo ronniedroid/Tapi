@@ -50,7 +50,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/cancel!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/cancel!" "self" :type "GCancellable" self))
     (c-g-cancellable-cancel self-ptr)
     self))
 
@@ -61,7 +61,7 @@
   [self handler-id]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/disconnect!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/disconnect!" "self" :type "GCancellable" self))
     (when-not (and (integer? handler-id) (<= 0 handler-id 18446744073709551615))
       (gi/bad-argument! "gio.cancellable/disconnect!" "handler-id" :integer "gulong" handler-id 0 18446744073709551615))
     (c-g-cancellable-disconnect self-ptr handler-id)
@@ -74,7 +74,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/fd" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/fd" "self" :type "GCancellable" self))
     (c-g-cancellable-get-fd self-ptr)))
 
 (defn is-cancelled?
@@ -84,7 +84,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/is-cancelled?" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/is-cancelled?" "self" :type "GCancellable" self))
     (gi/gboolean->bool (c-g-cancellable-is-cancelled self-ptr))))
 
 (defn make-pollfd
@@ -94,7 +94,7 @@
   [self pollfd]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/make-pollfd" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/make-pollfd" "self" :type "GCancellable" self))
     (when (nil? pollfd)
       (gi/bad-argument! "gio.cancellable/make-pollfd" "pollfd" :not-nil "GLib.PollFD" pollfd))
     (gi/gboolean->bool (c-g-cancellable-make-pollfd self-ptr (boxed/ptr pollfd)))))
@@ -106,7 +106,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/pop-current!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/pop-current!" "self" :type "GCancellable" self))
     (c-g-cancellable-pop-current self-ptr)
     self))
 
@@ -117,7 +117,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/push-current!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/push-current!" "self" :type "GCancellable" self))
     (c-g-cancellable-push-current self-ptr)
     self))
 
@@ -128,7 +128,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/release-fd!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/release-fd!" "self" :type "GCancellable" self))
     (c-g-cancellable-release-fd self-ptr)
     self))
 
@@ -139,7 +139,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/reset!" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/reset!" "self" :type "GCancellable" self))
     (c-g-cancellable-reset self-ptr)
     self))
 
@@ -150,7 +150,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/set-error-if-cancelled" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/set-error-if-cancelled" "self" :type "GCancellable" self))
     (let [err (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-cancellable-set-error-if-cancelled self-ptr err)]
@@ -166,7 +166,7 @@
   [self]
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
-      (gi/bad-argument! "gio.cancellable/source-new" "self" :type "Gio.Cancellable" self))
+      (gi/bad-argument! "gio.cancellable/source-new" "self" :type "GCancellable" self))
     (boxed/adopt (c-g-source-get-type) (c-g-cancellable-source-new self-ptr))))
 
 (defn current
