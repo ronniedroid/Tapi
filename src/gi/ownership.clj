@@ -63,10 +63,14 @@
   something when finalized\".
 
   Release runs when `ffi/drain-auto-arenas!` runs, on whichever thread does
-  that, and GTK objects must be finalized on the main thread. The default
-  dispatcher therefore drops the toggle reference immediately only when the
-  calling thread owns the default GLib main context, and otherwise queues the
-  release and schedules a g_idle_add on the main loop.
+  that, and GTK objects must be finalized on GTK's thread. The default
+  dispatcher therefore drops the toggle reference immediately only on GTK's
+  thread (`main-thread?`: recorded the first time a thread is seen owning
+  the default main context, or with `claim-main-thread!`), and otherwise
+  queues the release and schedules a g_idle_add on the main loop. Queued
+  releases wait for the loop: with no loop running, nothing queued is freed
+  until GTK's thread calls `flush!`. `flush!`, `collect!` and `shutdown!`
+  refuse to run queued releases on any other thread.
 
   Needs libglib-2.0 and libgobject-2.0 declared under :jolt/native."
   (:require [jolt.ffi :as ffi]
@@ -84,6 +88,7 @@
 (ffi/defcfn ^:private g-main-context-default "g_main_context_default" [] :pointer)
 (ffi/defcfn ^:private g-main-context-is-owner "g_main_context_is_owner" [:pointer] :int)
 (ffi/defcfn ^:private g-idle-add "g_idle_add" [:pointer :pointer] :uint)
+(ffi/defcfn ^:private g-thread-self "g_thread_self" [] :pointer)
 (ffi/defcfn ^:private g-type-check-instance-is-a "g_type_check_instance_is_a" [:pointer :ulong] :int)
 (ffi/defcfn ^:private g-signal-connect-data "g_signal_connect_data"
   [:pointer :string :pointer :pointer :pointer :int] :ulong)
@@ -164,6 +169,46 @@
 
 (defonce ^:private pending (atom []))          ; release thunks waiting for the main thread
 (defonce ^:private idle-scheduled? (atom false))
+(defonce ^:private gtk-thread (atom nil))      ; GThread* of GTK's thread, once known
+
+(defn main-thread?
+  "True on GTK's thread, the one where GTK objects may be finalized.
+
+  GTK's thread is recorded the first time a thread is seen owning the
+  default GLib main context: while it runs `g_application_run` or a main
+  loop iteration, or inside the idle callback that drains the release
+  queue. From then on only that thread is the main thread, even if another
+  thread later acquires the context. A program that calls gtk_init itself
+  and runs no loop yet records it with `claim-main-thread!`. Threads are
+  compared by GLib's identity (`g_thread_self`), the OS thread."
+  []
+  (let [self (g-thread-self)]
+    (if-let [t @gtk-thread]
+      (= t self)
+      (boolean
+       (when-not (zero? (g-main-context-is-owner (g-main-context-default)))
+         (compare-and-set! gtk-thread nil self)
+         (= self @gtk-thread))))))
+
+(defn claim-main-thread!
+  "Records the calling thread as GTK's thread. Needed only by a program that
+  calls gtk_init and works with GTK before any main loop runs (tests, a
+  script, a REPL setup); an application's `run` records it on its own.
+  Throws `:gi/wrong-thread` if another thread was recorded already.
+  Answers true."
+  []
+  (let [self (g-thread-self)]
+    (compare-and-set! gtk-thread nil self)
+    (when-not (= self @gtk-thread)
+      (throw (ex-info "claim-main-thread!: GTK's thread is already another thread"
+                      {:type :gi/wrong-thread})))
+    true))
+
+(defn- wrong-thread! [f]
+  (throw (ex-info (str f ": releases must run on GTK's thread, and this is not it"
+                       (when-not @gtk-thread
+                         " (no thread is known as GTK's yet: run the main loop, or call claim-main-thread! on GTK's thread)"))
+                  {:type :gi/wrong-thread :function f :pending (count @pending)})))
 
 (defn pending-count
   "Number of releases queued for the main thread."
@@ -171,12 +216,16 @@
   (count @pending))
 
 (defn flush!
-  "Runs every queued release on the calling thread, which should be the GTK
-  main thread. Answers how many ran."
+  "Runs every queued release now. Must be called on GTK's thread (see
+  `main-thread?`): with releases pending, any other thread gets
+  `:gi/wrong-thread` and the queue is left as it is. Answers how many ran."
   []
-  (let [[old _] (swap-vals! pending (constantly []))]
-    (doseq [release old] (release))
-    (count old)))
+  (cond
+    (empty? @pending) 0
+    (main-thread?)    (let [[old _] (swap-vals! pending (constantly []))]
+                        (doseq [release old] (release))
+                        (count old))
+    :else             (wrong-thread! "gi.ownership/flush!")))
 
 (defonce ^:private idle-callback
   ;; GSourceFunc: gboolean (*)(gpointer). Returning 0 removes the source.
@@ -190,12 +239,6 @@
 (defn- schedule! []
   (when (compare-and-set! idle-scheduled? false true)
     (g-idle-add idle-callback 0)))
-
-(defn main-thread?
-  "True when this thread owns the default GLib main context: it is running the
-  main loop, or has acquired the context."
-  []
-  (not (zero? (g-main-context-is-owner (g-main-context-default)))))
 
 (defn default-dispatch!
   "Run the release now on the main thread; otherwise queue it and wake the
@@ -358,8 +401,9 @@
 
 (defn collect!
   "Forces a full collection, runs the cleanups of reclaimed handles and flushes
-  the queue on this thread. For tests and diagnostics; normal code never needs
-  it. Answers the number of handles released."
+  the queue. For tests and diagnostics; normal code never needs it. Call it on
+  GTK's thread: elsewhere the releases are queued and `flush!` throws
+  `:gi/wrong-thread`. Answers the number of handles released."
   []
   ((resolve 'jolt.host/gc-full!))
   (let [n (ffi/drain-auto-arenas!)]
@@ -367,8 +411,10 @@
     n))
 
 (defn shutdown!
-  "Releases what is already reclaimed and flushes the queue. Handles still
-  reachable keep their references, which is fine: the process is exiting."
+  "Releases what is already reclaimed and flushes the queue, on GTK's thread
+  (typically after `run` returns; elsewhere it throws `:gi/wrong-thread` if
+  anything is pending). Handles still reachable keep their references, which
+  is fine: the process is exiting."
   []
   (ffi/drain-auto-arenas!)
   (flush!))

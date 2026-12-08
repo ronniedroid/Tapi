@@ -5,6 +5,13 @@ generated from GObject Introspection (GIR) data.
 
 See [ROADMAP.md](ROADMAP.md) for status and next steps.
 
+**Platform: x86-64 Linux only, for now.** The runtime reads some GLib
+structures at fixed offsets and assumes 8-byte pointers (GValue's size,
+GParamSpec and enum class fields, GError, string arrays). These match the
+public ABI on 64-bit Linux and have not been checked anywhere else. Jolt's
+`layout` could derive them instead; until then, other platforms are
+unsupported, not merely untested.
+
 ## Layout
 
 ```
@@ -218,6 +225,48 @@ removed. Nothing has to be disconnected or disposed by hand
 (`test/it/gtk_leaks.clj` checks these cases). The one edge case: a widget
 that some other C owner keeps alive after its whole tree is gone loses its
 signal handlers, unless your code still holds its handle.
+
+### What clj-gi guarantees
+
+- **One handle per object.** While a handle for an object exists, every
+  function returns that same handle, so `identical?` and `=` work.
+- **No use-after-free through a handle.** An object stays alive while your
+  code can reach its handle, or while C holds it. clj-gi never drops a
+  reference behind your back, for example when a signal handler returns.
+- **Handlers live as long as their object.** A handler keeps working while
+  C holds the object, even after your code has dropped every handle. Two
+  documented exceptions, both rare: a widget kept alive by some other C
+  owner after its whole tree is freed, and the collected-handle race (see
+  ROADMAP).
+- **Cycles through handlers are freed** when they run through the handle
+  itself (a handler capturing its own widget) or through the widget tree (a
+  handler capturing an ancestor). A cycle through some other C container
+  (a `GListStore` whose item's handler captures the store, a ToastOverlay's
+  toast) is not freed while the container lives. Usually it lives exactly
+  as long as it should.
+- **Exceptions in handlers never reach C.** They go to
+  `gi.signal/on-error`, and C gets a zero result.
+- **Objects are finalized on GTK's thread**, when the collector reclaims
+  their handles, not at a predictable moment. When finalization does
+  something you can see, see the next section.
+- **Raw pointers are outside all of this.** A raw pointer passed in is
+  borrowed and never released, and connecting a signal through one pins its
+  handle for the life of the process.
+
+### Threads
+
+GTK objects must be finalized on GTK's thread. clj-gi records that thread
+the first time it sees one running the main loop: inside an application's
+`run`, or a main loop iteration. A program that calls `gtk_init` itself
+and works before any loop runs, such as a test or a script, calls
+`(gi.ownership/claim-main-thread!)` once on that thread. After that, only
+that thread counts, even if another thread acquires GLib's main context.
+
+A handle collected on another thread is not released there. The release is
+queued and the main loop runs it. With no loop running, queued releases
+wait. `gi.ownership/flush!`, `collect!` and `shutdown!` run them only on
+GTK's thread; elsewhere they throw `{:type :gi/wrong-thread}` and leave the
+queue alone.
 
 ### Objects that do something when finalized
 

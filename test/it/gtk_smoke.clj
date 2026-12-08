@@ -64,6 +64,7 @@
   (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
 
 (gtk-init)
+(own/claim-main-thread!)   ; gtk_init ran here, and no loop runs yet
 
 ;; --- Button ---------------------------------------------------------------
 (let [b (button/make-with-label "Hello")]

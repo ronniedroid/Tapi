@@ -31,6 +31,11 @@
 (defn- thrown-data [f]
   (try (f) nil (catch Exception e (ex-data e))))
 
+
+;; No main loop runs here, so this thread is GTK's by declaration: releases
+;; and flush! run on it (see gi.ownership/main-thread?).
+(own/claim-main-thread!)
+
 (deftest scalars
   (let [c (own/adopt (socket-client-new))]
     (testing "uint"

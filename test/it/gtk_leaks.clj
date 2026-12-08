@@ -168,6 +168,7 @@
        [baseline (signal/handler-count)]))
 
 (gtk-init)
+(own/claim-main-thread!)   ; gtk_init ran here, and no loop runs yet
 (settle!)
 (def baseline (signal/handler-count))
 (scenarios! baseline)

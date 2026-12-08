@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
-Status as of the first libadwaita example. Everything under "Done"
-has tests; run them with `jolt run -m runner` (66 tests, 461 assertions) and,
+Status as of tree-rooted widget handles and the hardened release dispatcher. Everything under "Done"
+has tests; run them with `jolt run -m runner` (67 tests, 475 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
 (41 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -217,23 +217,57 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   calls and emissions untouched. Checked by `it.gtk-leaks` scenarios 5-5d
   (window, grandchild, removed row, reparenting), which fail on the old
   code.
+- The release dispatcher knows GTK's thread. Before, "main thread" meant
+  whichever thread owned GLib's default main context at the moment, so a
+  thread that acquired the context (or ran `g_main_context_iteration`
+  itself) counted, and `flush!` ran queued releases on any thread that
+  called it. Now GTK's thread is recorded once, by GLib's own thread
+  identity (`g_thread_self`, the OS thread, so Jolt fibers do not confuse
+  it): the first time a thread is seen owning the default context, or by
+  `own/claim-main-thread!` in programs that call gtk_init without a loop
+  (the test suites). From then on only that thread is the main thread.
+  `flush!`, `collect!` and `shutdown!` throw `:gi/wrong-thread` on any
+  other thread while releases are pending, and leave the queue alone.
+  Tested (`gi.ownership-test/gtk-thread`): another thread is not the main
+  thread even while it owns the context, cannot claim it, and cannot flush.
+- README states what clj-gi guarantees about lifetimes (one handle per
+  object, no use-after-free through a handle, handlers as long as their
+  object, which cycles are freed and which are not, threads), and that
+  only x86-64 Linux is supported.
 
 ## Next
 
-- GVariant and ParamSpec property values still throw
-  `:gi/unsupported-property-type`. Few widgets have them (`action-target`),
-  and GVariant belongs with unions and fundamental types (below).
-- Optional: a dev check that a handle's type really is (or implements) the
-  namespace's type, via `g_type_check_instance_is_a`, to turn a wrong-type
-  call into an exception instead of a GTK critical.
+Stabilize before expanding: correctness of what exists comes before more
+generated namespaces. In this order:
+
+1. **GType checks in generated functions.** Check that a handle's type
+   really is (or implements) the namespace's type, via
+   `g_type_check_instance_is_a`, so passing a window where a button is
+   expected throws a Clojure exception instead of a GTK critical (or
+   worse, through a raw pointer). Measure it as the argument checks were
+   (~10 ns budget).
+2. **A stress application.** A real example that runs for an hour: several
+   windows opened and closed, list rows added and removed, property
+   changes, actions, signals, with forced collections, and counters for
+   live handles, the handler registry and pending releases that must stay
+   flat. This is the test for the queue-and-idle release under load, and
+   for the ownership rules as a whole.
+3. **Support matrix:** a generated table of which GIR constructs are
+   understood, implemented, or unsupported (the numbers already exist in
+   `dev/typestats.clj`). "Expressible" (99%+) must not read as coverage.
+4. **GVariant and ParamSpec values.** They still throw
+   `:gi/unsupported-property-type`; action parameters and state need
+   GVariant too.
+5. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
+   `async`, `notified`). Signals do not cover these.
+6. **GLib containers, unions and struct layouts** (below), which also
+   replace the fixed ABI offsets.
 
 ## After that
 
 - **Object data:** `g_object_set_data` is withheld. If Clojure values need
   to ride on an object, store them on the handle (like signal handlers),
   not in C.
-- **Callbacks with user_data and destroy notify** (GIR scopes `call`, `async`,
-  `notified`). Signals do not cover these.
 - **Arrays and GLib containers** (`GList`, `GSList`, `GHashTable`): recognised
   by `gi.types`. String arrays are marshalled; other arrays and the
   containers are not (`gtk.application/get-windows` is a GList).
@@ -263,13 +297,12 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   (inside `g_application_run` everything runs on the main thread); a REPL or
   background work does. Revisit once there are working applications:
   whether `run-on-main` blocks and returns a value or only queues, how an
-  exception reaches the caller, whether it shares gi.ownership's
+  exception reaches the caller (gi.ownership now records GTK's thread, so
+  `own/main-thread?` can tell a caller where it is), whether it shares gi.ownership's
   main-thread release queue, and whether any application helpers are
   needed beyond the generated Gtk.Application.
 - **Namespace-level generation:** constants, free functions,
   and a command that generates a whole namespace in one go.
-- **Support matrix:** a generated table of which GIR constructs are understood,
-  implemented, or unsupported (the numbers already exist in `dev/typestats.clj`).
 
 ## Open questions and known limitations
 
@@ -287,8 +320,15 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
 - **Not yet tested:** whether the queue-and-idle release holds up under
-  load; platforms other than x86-64
-  Linux.
+  load (the stress application, Next).
+- **x86-64 Linux only.** Fixed offsets and sizes: GValue (24 bytes),
+  GParamSpec flags and value type (16, 24), GEnumClass/GFlagsClass fields,
+  GEnumValue (24 bytes), GError (0, 4, 8), and 8-byte pointers in string
+  arrays. Public ABI on 64-bit Linux; Jolt's `layout` could derive them.
+  The README says other platforms are unsupported.
+- **Cycles through non-widget C containers** (a GListStore whose item's
+  handler captures the store, a ToastOverlay's toast) are not freed while
+  the container lives. Tree rooting could extend to them case by case.
 - **Signal cost.** Each emission looks up the handle once with
   `own/acquire`. Cheap, but not measured on high-frequency signals
   (motion, draw).
@@ -296,8 +336,6 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   `jolt-lang/xml` (libxml2-based) is an alternative: less code, one more
   native dependency. Undecided.
 - **`filename` strings** are treated as UTF-8; GLib filename encoding can differ.
-- **GError layout** is read at fixed offsets (stable public ABI, but could be
-  derived from a layout).
 - **Deprecated callables are skipped**, so `widget/show!` and `hide!` (GTK
   4.10) do not exist; use `set-visible!`. Should deprecated ones be
   generated behind a flag?

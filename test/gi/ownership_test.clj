@@ -26,6 +26,10 @@
 
 (defn- rc [p] (ffi/read p :uint32 8))
 
+;; No main loop runs here, so this thread is GTK's by declaration: releases
+;; and flush! run on it (see gi.ownership/main-thread?).
+(own/claim-main-thread!)
+
 (defn- fresh
   "A new object plus a weak-pointer slot that reads NULL once it is finalized."
   [type]
@@ -197,6 +201,39 @@
     ((fn [] (own/pin! (own/acquire p)) nil))
     (own/collect!)
     (is (alive? o))))
+
+(defn- error-type
+  "Calls f on a new thread; answers the :type of what it threw, or :none."
+  [f]
+  @(future (try (f) :none (catch Exception e (:type (ex-data e))))))
+
+(deftest gtk-thread
+  (testing "the claimed thread is the main thread; another thread is not"
+    (is (true? (own/main-thread?)))
+    (is (false? @(future (own/main-thread?)))))
+  (testing "another thread cannot claim it; this one can again"
+    (is (= :gi/wrong-thread (error-type own/claim-main-thread!)))
+    (is (true? (own/claim-main-thread!))))
+  (testing "a thread that acquires the main context is still not the main thread"
+    (let [ctx (g-ctx-default)]
+      (is (= [1 false] @(future (let [ok (g-ctx-acquire ctx)]
+                                  (try [ok (own/main-thread?)]
+                                       (finally (g-ctx-release ctx)))))))))
+  (testing "flush! and shutdown! refuse another thread while releases are pending"
+    (let [{:keys [p] :as o} (fresh (g-object-type))]
+      (adopt-and-drop p)
+      ((resolve 'jolt.host/gc-full!))
+      @(future (ffi/drain-auto-arenas!))   ; queued: not GTK's thread
+      (is (= 1 (own/pending-count)))
+      (is (= :gi/wrong-thread (error-type own/flush!)))
+      (is (= :gi/wrong-thread (error-type own/shutdown!)))
+      (is (= :gi/wrong-thread (error-type own/collect!)))
+      (is (= 1 (own/pending-count)) "the queue is left as it was")
+      (is (alive? o) "and nothing was released off GTK's thread")
+      (is (= 1 (own/flush!)) "GTK's thread runs it")
+      (is (not (alive? o)))))
+  (testing "with nothing pending, flush! is harmless anywhere"
+    (is (= 0 @(future (own/flush!))))))
 
 (deftest threads
   (let [ctx (g-ctx-default)]

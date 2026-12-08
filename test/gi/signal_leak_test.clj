@@ -32,6 +32,10 @@
 
 (defn- settle! [] (own/collect!) (own/collect!))
 
+;; No main loop runs here, so this thread is GTK's by declaration: releases
+;; and flush! run on it (see gi.ownership/main-thread?).
+(own/claim-main-thread!)
+
 (defn- baseline [t]
   (settle!)
   (let [before (signal/handler-count)]
