@@ -5,12 +5,13 @@ generated from GObject Introspection (GIR) data.
 
 See [ROADMAP.md](ROADMAP.md) for status and next steps.
 
-**Platform: x86-64 Linux only, for now.** The runtime reads some GLib
-structures at fixed offsets and assumes 8-byte pointers (GValue's size,
-GParamSpec and enum class fields, GError, string arrays). These match the
-public ABI on 64-bit Linux and have not been checked anywhere else. Jolt's
-`layout` could derive them instead; until then, other platforms are
-unsupported, not merely untested.
+**Platform: Linux, tested on x86-64.** The GLib structures the runtime
+reads (GValue, GParamSpec, enum and flags classes, GError) are Jolt
+`layout`s in `gi.abi`, so their sizes and offsets follow the machine, and
+`test/gi/abi_test.clj` checks them against what libgirepository reports.
+Other Linux architectures should work but are untested. Other systems also
+need their library names under `:jolt/native` in `deps.edn`, which lists
+Linux ones only.
 
 ## Layout
 
@@ -21,6 +22,7 @@ src/gi/gir.clj        GIR XML -> plain Clojure data                             
 src/gi/names.clj      gtk_window_set_title -> set-title!                        (done)
 src/gi/types.clj      GIR type -> FFI type + marshalling                        (done)
 src/gi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
+src/gi/abi.clj        GLib structures the runtime reads, as Jolt layouts        (done)
 src/gi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
 src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
 src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)

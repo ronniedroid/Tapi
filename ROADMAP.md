@@ -1,7 +1,7 @@
 # clj-gi roadmap
 
-Status as of tree-rooted widget handles and the hardened release dispatcher. Everything under "Done"
-has tests; run them with `jolt run -m runner` (67 tests, 478 assertions) and,
+Status as of the stress application and GLib structures as layouts. Everything under "Done"
+has tests; run them with `jolt run -m runner` (73 tests, 631 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 (41 checks); prefix `xvfb-run -a` when there is no display.
 
@@ -49,6 +49,19 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
   real display. Buttons are clicked with
   `g_signal_emit_by_name`: GTK 4's `gtk_widget_activate` emits `clicked`
   from a 250 ms timeout.
+- GLib structures as Jolt layouts (`gi.abi`): GTypeInstance, GTypeClass,
+  GValue (with its data union), GError, GEnumValue/GFlagsValue,
+  GEnumClass/GFlagsClass, GParamSpec and its ten numeric subclasses. No
+  hand-written offset or pointer size is left in the runtime.
+  `test/gi/abi_test.clj` checks every size and field offset against
+  libgirepository-2.0's typelib data (it fails on a wrong field type).
+  Hot paths read with a type and an offset resolved from the layout at load
+  time: a read through `place` or `read-field` costs about 190 ns, which
+  tripled a generated call on a raw pointer (184 -> 562 ns). With offsets,
+  `prop/get`, `prop/set!` and raw-pointer calls measure the same as before.
+  Spike: unions inside structs and arrays of unions work; a nested struct
+  must be written out literally (a macro splices GParamSpec into its
+  subclasses); bitfields are not supported (Open questions).
 - Generated code uses handles: object returns go through `own/adopt`
   (transfer=full) or `own/acquire` (transfer=none, sinks floating
   constructor results), object arguments through `obj/ptr` (a handle or a
@@ -262,7 +275,7 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 - README states what clj-gi guarantees about lifetimes (one handle per
   object, no use-after-free through a handle, handlers as long as their
   object, which cycles are freed and which are not, threads), and that
-  only x86-64 Linux is supported.
+  which platforms are supported.
 - Type checks in generated functions: `self` and every object argument
   is checked against its GIR type before the call, with
   `g_type_is_a` semantics (subclasses pass, and implementations of an
@@ -290,30 +303,24 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **Layouts for the fixed ABI offsets.** Replace the hand-written offsets
-   in `gi.property` and `gi.core` (GValue, GParamSpec, enum and flags
-   classes, GError, pointer sizes) with Jolt `layout`s, checked against
-   the sizes and offsets libgirepository reports. Small, no generator
-   change, and a spike on `layout` (unions inside structs, bitfields)
-   before item 4 builds on it.
-2. **Support matrix:** a generated table of which GIR constructs are
+1. **Support matrix:** a generated table of which GIR constructs are
    understood, implemented, or unsupported (the numbers already exist in
    `dev/typestats.clj`). "Expressible" (99%+) must not read as coverage.
-3. **GVariant and ParamSpec values.** They still throw
+2. **GVariant and ParamSpec values.** They still throw
    `:gi/unsupported-property-type`; action parameters and state (toggles,
    radio choices) need GVariant too. Before structs because real
    applications reach it sooner.
-4. **Unions and generated structs:** parse `<union>`, compute record
+3. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
    parameters, boxed field reads and records built from Clojure (below).
    If the stress application or an example needs one struct earlier
    (drawing is the likely one), do that case early, not the whole item.
-5. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
+4. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
    `async`, `notified`; signals do not cover these), and **GLib
    containers** (below).
 
-6. **Performance: widget tree changes.** Box append + remove costs 6.4
+5. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
    rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun
@@ -380,12 +387,16 @@ the end of this list, with every section.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
 - **Not yet tested:** whether the queue-and-idle release holds up under
-  load (the stress application, Next).
-- **x86-64 Linux only.** Fixed offsets and sizes: GValue (24 bytes),
-  GParamSpec flags and value type (16, 24), GEnumClass/GFlagsClass fields,
-  GEnumValue (24 bytes), GError (0, 4, 8), and 8-byte pointers in string
-  arrays. Public ABI on 64-bit Linux; Jolt's `layout` could derive them.
-  The README says other platforms are unsupported.
+  load. The stress application releases everything on GTK's thread, so
+  the queue stays empty; a section that drops handles on another thread
+  would cover it.
+- **Linux, tested on x86-64 only.** The structures are layouts now, but no
+  other architecture has run the tests, and `deps.edn` names Linux
+  libraries only.
+- **Bitfields:** Jolt's `layout` has none. 12 GIR types use them (GLib
+  Date, IOChannel, ScannerConfig, ...; GObject Closure, ParamSpecString;
+  Pango AttrSize, GlyphVisAttr, LayoutLine, LogAttr), none in Gtk, Gdk, Gio
+  or Adw. Generated structs (Next) must skip or hand-place them.
 - **Cycles through non-widget C containers** (a GListStore whose item's
   handler captures the store, a ToastOverlay's toast) are not freed while
   the container lives. Tree rooting could extend to them case by case.

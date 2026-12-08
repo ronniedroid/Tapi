@@ -41,6 +41,7 @@
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:refer-clojure :exclude [get set!])
   (:require [jolt.ffi :as ffi]
+            [gi.abi :as abi]
             [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
@@ -131,25 +132,22 @@
 (defonce ^:private tables (atom {}))   ; GType -> gi.core table
 
 (defn- read-members
-  "[[:nick value] ...] from a GEnumValue or GFlagsValue array. Both are
-  { int value; const char *name; const char *nick; }, 24 bytes."
-  [values n value-type]
+  "[[:nick value] ...] from a GEnumValue or GFlagsValue array, `layout`
+  being abi/enum-value or abi/flags-value."
+  [values n layout]
   (vec (for [i (range n)
-             :let [off (* 24 i)]]
-         [(keyword (ffi/ptr->string (ffi/read values :pointer (+ off 16))))
-          (ffi/read values value-type off)])))
+             :let [{:keys [value value-nick]} (ffi/read values layout (* i (ffi/sizeof layout)))]]
+         [(keyword (ffi/ptr->string value-nick)) value])))
 
 (defn- build-table [t k]
   ;; The class is referenced once and never released: a registered enum
   ;; class lives as long as the type does.
   (let [cls (type-class-ref t)]
     (case k
-      ;; GEnumClass  { GTypeClass; gint minimum; gint maximum; guint n_values; GEnumValue *values; }
-      :enum  (gi/enum-table (type-name t)
-                            (read-members (ffi/read cls :pointer 24) (ffi/read cls :uint32 16) :int32))
-      ;; GFlagsClass { GTypeClass; guint mask; guint n_values; GFlagsValue *values; }
-      :flags (gi/flags-table (type-name t)
-                             (read-members (ffi/read cls :pointer 16) (ffi/read cls :uint32 12) :uint32)))))
+      :enum  (let [{:keys [values n-values]} (ffi/read cls abi/enum-class)]
+               (gi/enum-table (type-name t) (read-members values n-values abi/enum-value)))
+      :flags (let [{:keys [values n-values]} (ffi/read cls abi/flags-class)]
+               (gi/flags-table (type-name t) (read-members values n-values abi/flags-value))))))
 
 (defn table
   "The gi.core table for enum or flags GType `t`, built once from the type's
@@ -162,8 +160,6 @@
 
 ;; ---------------------------------------------------------------------------
 ;; GValue <-> Clojure
-
-(def ^:private gvalue-size 24)   ; struct GValue { GType g_type; union { ... } data[2]; }
 
 (defn- value->clj
   "Reads GValue `v` of type `t`, marshalled as `k`."
@@ -215,7 +211,7 @@
 (defn- with-gvalue
   "Calls (f v) with a GValue initialised to type `t`, and unsets it after."
   [t f]
-  (let [v (ffi/alloc gvalue-size)]
+  (let [v (ffi/alloc abi/value)]   ; zeroed, as g_value_init requires
     (try
       (value-init v t)
       (try (f v) (finally (value-unset v)))
@@ -224,27 +220,14 @@
 ;; ---------------------------------------------------------------------------
 ;; ParamSpecs
 
-;; struct GParamSpec { GTypeInstance g_type_instance; const gchar *name;
-;;                     GParamFlags flags; GType value_type; GType owner_type;
-;;                     ... 72 bytes in all }
-;; Public, stable ABI, read at fixed offsets like GError in gi.core.
-(defn- pspec-flags [ps] (ffi/read ps :uint32 16))
-(defn- pspec-value-type [ps] (ffi/read ps :size_t 24))
+(defn- pspec-flags [ps] (ffi/read ps :uint32 abi/param-spec-flags))
+(defn- pspec-value-type [ps] (ffi/read ps :size_t abi/param-spec-value-type))
 
 (def ^:private readable 1)
 (def ^:private writable 2)
 (def ^:private construct-only 8)
 
 (defn- flag? [ps bit] (not (zero? (bit-and (pspec-flags ps) bit))))
-
-(def ^:private pspec-ranges
-  "Where the numeric ParamSpec subclasses keep their minimum and maximum,
-  right after the GParamSpec: [type min-offset max-offset]."
-  {"GParamChar"   [:int8 72 73]    "GParamUChar"  [:uint8 72 73]
-   "GParamInt"    [:int32 72 76]   "GParamUInt"   [:uint32 72 76]
-   "GParamLong"   [:long 72 80]    "GParamULong"  [:ulong 72 80]
-   "GParamInt64"  [:int64 72 80]   "GParamUInt64" [:uint64 72 80]
-   "GParamFloat"  [:float 72 76]   "GParamDouble" [:double 72 80]})
 
 (def ^:private type-ranges
   "The range of each integer kind, for a ParamSpec whose own range is unknown."
@@ -258,7 +241,7 @@
   "[min max] for a numeric property: the ParamSpec's own range when it is one
   of GLib's numeric ParamSpecs, else the range of the C type (nil for floats)."
   [ps k]
-  (if-let [[t lo hi] (pspec-ranges (type-name-from-instance ps))]
+  (if-let [[t lo hi] (abi/param-spec-ranges (type-name-from-instance ps))]
     [(ffi/read ps t lo) (ffi/read ps t hi)]
     (type-ranges k)))
 
@@ -268,7 +251,7 @@
   [pspec]
   (keyword (pspec-get-name pspec)))
 
-(defn- object-class [p] (ffi/read p :pointer 0))   ; GTypeInstance.g_class
+(defn- object-class [p] (ffi/read p :pointer abi/instance-class))
 
 (defn- class-property-names [cls]
   (let [n-out (ffi/alloc :uint32)]
@@ -276,7 +259,7 @@
       (let [arr (list-properties cls n-out)
             n   (ffi/read n-out :uint32)]
         (try
-          (vec (sort (for [i (range n)] (spec-name (ffi/read arr :pointer (* 8 i))))))
+          (vec (sort (for [i (range n)] (spec-name (ffi/read arr :pointer (* abi/pointer-size i))))))
           (finally (g-free arr))))
       (finally (ffi/free n-out)))))
 
@@ -317,7 +300,7 @@
                     {:value-type (type-name t)})))
     k))
 
-(defn- instance-type [q] (ffi/read (object-class q) :size_t 0))   ; GTypeClass.g_type
+(defn- instance-type [q] (ffi/read (object-class q) :size_t abi/class-type))
 
 (defn- check-value
   "Throws :gi/bad-property-value, naming what was expected, when `x` cannot

@@ -6,6 +6,7 @@
   (how a gboolean becomes true/false, who frees a returned string, what a
   GError turns into) lives here, so it can be fixed in one place."
   (:require [jolt.ffi :as ffi]
+            [gi.abi :as abi]
             [gi.object :as obj]))
 
 ;; ---------------------------------------------------------------------------
@@ -74,7 +75,7 @@
   [p]
   (when-not (ffi/null? p)
     (loop [i 0 acc []]
-      (let [s (ffi/read p :pointer (* 8 i))]
+      (let [s (ffi/read p :pointer (* abi/pointer-size i))]
         (if (ffi/null? s) acc (recur (inc i) (conj acc (ffi/ptr->string s))))))))
 
 (defn take-strv
@@ -101,7 +102,7 @@
   the array alone, :none nothing."
   [p n transfer]
   (when-not (ffi/null? p)
-    (let [ptrs (mapv #(ffi/read p :pointer (* 8 %)) (range n))]
+    (let [ptrs (mapv #(ffi/read p :pointer (* abi/pointer-size %)) (range n))]
       (try
         (mapv #(when-not (ffi/null? %) (ffi/ptr->string %)) ptrs)
         (finally
@@ -117,10 +118,10 @@
   (if (nil? xs)
     (f 0)
     (let [ss  (mapv #(ffi/string->ptr (str %)) xs)
-          arr (ffi/alloc (* 8 (inc (count ss))))]
+          arr (ffi/alloc (* abi/pointer-size (inc (count ss))))]
       (try
-        (doseq [[i s] (map-indexed vector ss)] (ffi/write arr :pointer s (* 8 i)))
-        (ffi/write arr :pointer 0 (* 8 (count ss)))
+        (doseq [[i s] (map-indexed vector ss)] (ffi/write arr :pointer s (* abi/pointer-size i)))
+        (ffi/write arr :pointer 0 (* abi/pointer-size (count ss)))
         (f arr)
         (finally
           (run! ffi/free ss)
@@ -197,10 +198,9 @@
   [slot]
   (let [e (ffi/read slot :pointer)]
     (when-not (ffi/null? e)
-      ;; struct GError { GQuark domain; gint code; gchar *message; }
-      (let [domain  (g-quark-to-string (ffi/read e :uint32 0))
-            code    (ffi/read e :int32 4)
-            message (ffi/ptr->string (ffi/read e :pointer 8))]
+      (let [{:keys [domain code message]} (ffi/read e abi/error)
+            domain  (g-quark-to-string domain)
+            message (ffi/ptr->string message)]
         (g-error-free e)
         (throw (ex-info message {:type :gi/gerror :domain domain :code code}))))))
 

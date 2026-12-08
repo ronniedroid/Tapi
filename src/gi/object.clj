@@ -16,7 +16,8 @@
   Generated functions check their object arguments with `checked-ptr` and a
   `type-check` per expected type. Needs libgobject-2.0 declared under
   :jolt/native."
-  (:require [jolt.ffi :as ffi]))
+  (:require [jolt.ffi :as ffi]
+            [gi.abi :as abi]))
 
 (deftype GIObject [ptr arena id handlers kids gtype]
   Object
@@ -77,7 +78,7 @@
   "The GType of the GObject at raw pointer `p`: G_TYPE_FROM_INSTANCE, the
   first field of its class, which is the instance's first field."
   [p]
-  (ffi/read (ffi/read p :pointer 0) :size_t 0))
+  (ffi/read (ffi/read p :pointer abi/instance-class) :size_t abi/class-type))
 
 (defprotocol ^:private Remember
   (remember! [c g ok?] "Records the answer for GType g."))
