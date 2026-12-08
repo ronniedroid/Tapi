@@ -73,31 +73,55 @@
 ;; GLib passes the handler id as user_data, the callback's last argument, so
 ;; one callable serves every connection with the same C signature: it finds
 ;; its handler by that id. foreign-callable is a macro that wants literal type
-;; vectors and signal shapes are only known at run time, so a callable is
-;; built with eval, once per signature, and kept for the life of the process
-;; (there are few distinct signatures).
+;; vectors, so `sig` builds the callable at compile time from a literal
+;; descriptor. Nothing is compiled at run time, which keeps `eval` (and the
+;; compiler) out of built binaries. Each signature's callable is made once
+;; and kept for the life of the process (there are few distinct signatures).
 
 (defonce ^:private callables (atom {}))   ; [c-args ret-ffi] -> callable
 
-(defn- zero-for
-  "What C gets when no handler answers: nothing for void, 0 otherwise."
+(defn zero-for
+  "What C gets when no handler answers: nothing for void, 0 otherwise.
+  Public because `sig` expands to it."
   [ret-ffi]
   (case ret-ffi :void nil (:float :double) 0.0 0))
 
-(defn- callable-for [c-args ret-ffi]
-  (let [k [c-args ret-ffi]]
-    (or (get @callables k)
-        (let [params (mapv #(symbol (str "p" %)) (range (count c-args)))
-              ;; the form holds only symbols, keywords and numbers: eval
-              ;; re-emits it as source
-              c (eval (list 'jolt.ffi/foreign-callable
-                            (list 'fn params
-                                  (list 'let ['handler (list 'gi.signal/lookup (peek params))]
-                                        (list 'if 'handler
-                                              (list* 'handler (pop params))
-                                              (zero-for ret-ffi))))
-                            c-args ret-ffi :collect-safe))]
-          (get (swap! callables #(if (% k) % (assoc % k c))) k)))))
+(defn cached-callable
+  "The callable for signature key `k`, made by `make` the first time.
+  Public because `sig` expands to it."
+  [k make]
+  (or (get @callables k)
+      (let [c (make)]
+        (get (swap! callables #(if (% k) % (assoc % k c))) k))))
+
+(defmacro sig
+  "A signal descriptor for `connect!`: the literal map `m`,
+
+      {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}}
+
+  with the callable for its C signature added under :callable. Every :ffi
+  must be a literal keyword, since the callable is built at compile time.
+  Cheap to evaluate repeatedly: the callable is made once per signature."
+  [m]
+  (let [ffi-of  (fn [d]
+                  (let [t (:ffi d)]
+                    (when-not (keyword? t)
+                      (throw (ex-info (str "gi.signal/sig needs literal :ffi keywords, got " (pr-str t))
+                                      {:type :gi/bad-signal-descriptor :descriptor m})))
+                    t))
+        c-args  (-> [:pointer] (into (map ffi-of (:args m))) (conj :pointer))
+        ret-ffi (ffi-of (:ret m))
+        params  (mapv #(symbol (str "p" %)) (range (count c-args)))
+        zero    (zero-for ret-ffi)]
+    `(assoc ~m :callable
+            (cached-callable
+             ~[c-args ret-ffi]
+             (fn []
+               (ffi/foreign-callable
+                (fn ~params
+                  (let [handler# (lookup ~(peek params))]
+                    (if handler# (handler# ~@(pop params)) ~zero)))
+                ~c-args ~ret-ffi :collect-safe))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Conversions, chosen once per connection
@@ -167,13 +191,13 @@
 
 (defn connect!
   "Connects `f` to `signal` on `obj`, a handle or a raw pointer (a raw pointer
-  gets a pinned handle: it is never collected). `sig` describes the signal:
+  gets a pinned handle: it is never collected). The descriptor describes the
+  signal and is built with the `sig` macro:
 
-      {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}}
+      (sig {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}})
 
-  (enum and flags descriptors also carry `:table`, see gi.core/enum-table)
-
-  (instance and user_data are implicit). f is called with the instance's
+  (enum and flags descriptors also carry `:table`, see gi.core/enum-table;
+  instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
   handles too (borrowed from C, so through `acquire`), and a `:param-name`
   argument (notify's GParamSpec) as the property's name, a keyword. f's
@@ -182,16 +206,17 @@
   status), the exception is reported to the `on-error` function and C gets
   a zero result; an exception never crosses into C. Returns GLib's handler
   id."
-  [obj signal {:keys [args ret]} f]
+  [obj signal {:keys [args ret callable]} f]
+  (when-not callable
+    (throw (ex-info (str "the descriptor for " signal " has no :callable: build it with gi.signal/sig")
+                    {:type :gi/bad-signal-descriptor :signal signal})))
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
-        c-args   (-> [:pointer] (into (map :ffi args)) (conj :pointer))
         handler  {:id id :fn (handler-fn h signal (vec args) ret f)}]
     (swap! (obj/handlers h) conj handler)           ; the handle owns the handler
     (swap! registry assoc id {:ref (java.lang.ref.WeakReference. handler)
                               :owner (java.lang.ref.WeakReference. h)})
-    (g-signal-connect-data (obj/ptr h) signal (callable-for c-args (:ffi ret))
-                           id destroy-notify 0)))
+    (g-signal-connect-data (obj/ptr h) signal callable id destroy-notify 0)))
 
 (defn disconnect!
   "Disconnects a handler by the id `connect!` returned."

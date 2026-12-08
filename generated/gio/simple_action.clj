@@ -83,8 +83,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "activate"
-                   {:args [{:ffi :pointer :marshal :record}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :record}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-change-state!
@@ -92,7 +92,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "change-state"
-                   {:args [{:ffi :pointer :marshal :record}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :record}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 

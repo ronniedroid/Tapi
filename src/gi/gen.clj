@@ -545,8 +545,8 @@
                                (when (and (= :record (:marshal a)) (:get-type a))
                                  (str " :gtype " (gtype-call a)))
                                "}"))
-            shape (str "{:args [" (str/join " " (map descr (:args sig))) "]\n"
-                       "                    :ret " (descr (:ret sig)) "}")
+            shape (str "(signal/sig {:args [" (str/join " " (map descr (:args sig))) "]\n"
+                       "                                :ret " (descr (:ret sig)) "})")
             doc   (str "  \"Connects f to the `" (:name signal) "` signal. f is called with the\n"
                        "  instance" (when (seq (:args sig)) " followed by the signal's arguments")
                        (when (some param-spec? (:args sig))

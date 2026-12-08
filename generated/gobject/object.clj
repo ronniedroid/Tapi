@@ -167,8 +167,8 @@
   ([self f] (connect-notify! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "notify" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :pointer :marshal :param-name}]
-                     :ret {:ffi :void :marshal :none}}
+                    (signal/sig {:args [{:ffi :pointer :marshal :param-name}]
+                                 :ret {:ffi :void :marshal :none}})
                     f)))
 
 ;; Skipped (not generated yet):

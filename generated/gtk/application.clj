@@ -212,8 +212,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "query-end"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-window-added!
@@ -221,8 +221,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "window-added"
-                   {:args [{:ffi :pointer :marshal :object}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :object}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-window-removed!
@@ -230,8 +230,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "window-removed"
-                   {:args [{:ffi :pointer :marshal :object}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :object}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 ;; Skipped (not generated yet):

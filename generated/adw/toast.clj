@@ -253,8 +253,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "button-clicked"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-dismissed!
@@ -262,7 +262,7 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "dismissed"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 

@@ -206,8 +206,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "activate"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-clicked!
@@ -215,7 +215,7 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "clicked"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 

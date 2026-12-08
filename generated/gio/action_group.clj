@@ -226,8 +226,8 @@
   ([self f] (connect-action-added! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "action-added" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :string :marshal :string}]
-                     :ret {:ffi :void :marshal :none}}
+                    (signal/sig {:args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
                     f)))
 
 (defn connect-action-enabled-changed!
@@ -238,8 +238,8 @@
   ([self f] (connect-action-enabled-changed! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "action-enabled-changed" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :string :marshal :string} {:ffi :int :marshal :boolean}]
-                     :ret {:ffi :void :marshal :none}}
+                    (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :void :marshal :none}})
                     f)))
 
 (defn connect-action-removed!
@@ -250,8 +250,8 @@
   ([self f] (connect-action-removed! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "action-removed" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :string :marshal :string}]
-                     :ret {:ffi :void :marshal :none}}
+                    (signal/sig {:args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
                     f)))
 
 (defn connect-action-state-changed!
@@ -262,7 +262,7 @@
   ([self f] (connect-action-state-changed! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "action-state-changed" detail (str "::" (gi/->name detail)))
-                    {:args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :record}]
-                     :ret {:ffi :void :marshal :none}}
+                    (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :record}]
+                                 :ret {:ffi :void :marshal :none}})
                     f)))
 

@@ -20,7 +20,7 @@
 (ffi/defcfn g-ref "g_object_ref" [:pointer] :pointer)
 (ffi/defcfn g-unref "g_object_unref" [:pointer] :void)
 
-(def activate {:args [{:ffi :pointer :marshal :record}] :ret {:ffi :void :marshal :none}})
+(def activate (signal/sig {:args [{:ffi :pointer :marshal :record}] :ret {:ffi :void :marshal :none}}))
 
 (defn- track [p]
   (let [slot (ffi/alloc :pointer)]

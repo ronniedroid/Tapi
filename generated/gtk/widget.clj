@@ -1846,8 +1846,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "destroy"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-direction-changed!
@@ -1855,8 +1855,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "direction-changed"
-                   {:args [{:ffi :int :marshal :enum :table gtk.enums/text-direction}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/text-direction}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-hide!
@@ -1864,8 +1864,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "hide"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-keynav-failed!
@@ -1873,8 +1873,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "keynav-failed"
-                   {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-map!
@@ -1882,8 +1882,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "map"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-mnemonic-activate!
@@ -1891,8 +1891,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "mnemonic-activate"
-                   {:args [{:ffi :int :marshal :boolean}]
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args [{:ffi :int :marshal :boolean}]
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-move-focus!
@@ -1900,8 +1900,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "move-focus"
-                   {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-query-tooltip!
@@ -1909,8 +1909,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "query-tooltip"
-                   {:args [{:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :boolean} {:ffi :pointer :marshal :object}]
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args [{:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :boolean} {:ffi :pointer :marshal :object}]
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-realize!
@@ -1918,8 +1918,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "realize"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-show!
@@ -1927,8 +1927,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "show"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-state-flags-changed!
@@ -1936,8 +1936,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "state-flags-changed"
-                   {:args [{:ffi :uint :marshal :flags :table gtk.enums/state-flags}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :uint :marshal :flags :table gtk.enums/state-flags}]
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-unmap!
@@ -1945,8 +1945,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "unmap"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-unrealize!
@@ -1954,8 +1954,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "unrealize"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 ;; Skipped (not generated yet):

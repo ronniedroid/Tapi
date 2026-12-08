@@ -2,6 +2,7 @@
   "The five operations of dev/bench_c.c through clj-gi, plus connecting a
   handler. Best of 3. Run: jolt run -m bench"
   (:require [jolt.ffi :as ffi]
+            [gi.object :as obj]
             [gi.ownership :as own]
             [gtk.widget :as widget]
             [gtk.button :as button]
@@ -24,7 +25,7 @@
   (let [b  (button/make-with-label "x")
         bx (box/make :vertical 0)
         counter (atom 0)
-        p (gi.object/ptr b)]
+        p (obj/ptr b)]
     (T "setter (set_margin_top)" 2000000 (widget/set-margin-top! b 3))
     (T "getter (get_margin_top)" 2000000 (widget/margin-top b))
     (T "new button + free" 200000 (button/make-with-label "y"))

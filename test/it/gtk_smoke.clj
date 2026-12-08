@@ -333,10 +333,10 @@
 (let [buf  (own/adopt (text-buffer-new 0))
       seen (atom nil)]
   (signal/connect! buf "insert-text"
-                   {:args [{:ffi :pointer :marshal :record :gtype (text-iter-get-type)}
-                           {:ffi :pointer :marshal :none}
-                           {:ffi :int :marshal :none}]
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :record :gtype (text-iter-get-type)}
+                                       {:ffi :pointer :marshal :none}
+                                       {:ffi :int :marshal :none}]
+                                :ret {:ffi :void :marshal :none}})
                    ;; an iterator is only valid until the buffer changes: read it here
                    (fn [_ iter _ _] (reset! seen [iter (text-iter-get-offset (boxed/ptr iter))])))
   (text-buffer-insert-at-cursor (obj/ptr buf) "abc" -1)

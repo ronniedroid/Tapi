@@ -9,7 +9,7 @@ The same operations in C, clj-gi, PyGObject and gjs, GTK 4.24.2, best of 3:
 | new button + free             | 23 µs    | 33 µs  | 33 µs     | 33 µs  |
 | emit "clicked" -> handler     | 0.2 µs   | 1.8 µs | 1.3 µs    | 1.6 µs |
 | append + remove child (box)   | 1.1 µs   | 6.4 µs | 2.9 µs    | 2.4 µs |
-| connect a handler             |          | 3.2 µs | 1.6 µs*   | 3.1 µs |
+| connect a handler             |          | 2.6 µs | 1.6 µs*   | 3.1 µs |
 
 Run with:
 
@@ -42,7 +42,7 @@ converters chosen at connect time.
 | Operation         | before  | after  |
 |-------------------|---------|--------|
 | emit -> handler   | 2.7 µs  | 1.8 µs |
-| connect a handler | 1.28 ms | 3.2 µs |
+| connect a handler | 1.28 ms | 2.6 µs |
 
 ## Built binary and startup (2026-12-08)
 
@@ -62,3 +62,19 @@ Startup to gtk_init plus one button in a box, process wall time and peak RSS:
 | clj-gi binary | jolt run       | PyGObject     | gjs           |
 |---------------|----------------|---------------|---------------|
 | 0.19 s, 125 MB | 0.25 s, 175 MB | 0.15 s, 65 MB | 0.10 s, 67 MB |
+
+## Binary size without eval (2026-12-08)
+
+`connect!` used `eval` to build callables, and an `eval` the build can reach
+stops `--closed-world` from tree-shaking. Descriptors now come from the
+`gi.signal/sig` macro, which builds the callable at compile time.
+`dev/size_probe.clj` (gtk_init, a button with a clicked handler, a box):
+
+| Build flags                              | with eval | without |
+|------------------------------------------|-----------|---------|
+| `--opt`                                  | 24.0 MB   | 14.7 MB |
+| `--opt --closed-world`                   | 23.9 MB (not shaken) | 11.8 MB |
+| `--opt --closed-world --boot small`      | 17.1 MB (not shaken) | 8.7 MB  |
+
+`dev/bench.clj` itself still cannot be tree-shaken (something in its `-main`
+resolves vars at run time); that is the bench, not clj-gi.

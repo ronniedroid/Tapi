@@ -29,7 +29,7 @@
 (ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
 (ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
 
-(def clicked {:args [] :ret {:ffi :void :marshal :none}})
+(def clicked (signal/sig {:args [] :ret {:ffi :void :marshal :none}}))
 
 (def results (atom []))
 (def ^:dynamic *where* nil)   ; a prefix naming the run: nil, or "in app"

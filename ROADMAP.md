@@ -24,7 +24,12 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
   `dev/BENCH_NOTES.md`). Calls are 8-17x faster than PyGObject and gjs, and
   widget creation matches them. Signals cache one foreign-callable per C
   signature and dispatch through fixed-arity handlers: emit 2.7 -> 1.8 µs,
-  connect 1.28 ms -> 3.2 µs.
+  connect 1.28 ms -> 2.6 µs.
+- No `eval` at run time: signal descriptors are built with the
+  `gi.signal/sig` macro, which makes each C signature's callable at compile
+  time. `jolt build --closed-world` can tree-shake a clj-gi app, and a
+  minimal one (`dev/size_probe.clj`) builds to 8.7 MB with `--opt
+  --closed-world --boot small`, down from 17.1 MB.
 - Generated code uses handles: object returns go through `own/adopt`
   (transfer=full) or `own/acquire` (transfer=none, sinks floating
   constructor results), object arguments through `obj/ptr` (a handle or a

@@ -769,8 +769,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "activate-default"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-activate-focus!
@@ -778,8 +778,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "activate-focus"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-close-request!
@@ -787,8 +787,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "close-request"
-                   {:args []
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args []
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-enable-debugging!
@@ -796,8 +796,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "enable-debugging"
-                   {:args [{:ffi :int :marshal :boolean}]
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args [{:ffi :int :marshal :boolean}]
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-force-close!
@@ -805,8 +805,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "force-close"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-keys-changed!
@@ -814,8 +814,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "keys-changed"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 ;; Skipped (not generated yet):

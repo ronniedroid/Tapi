@@ -490,8 +490,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "activate"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-command-line!
@@ -499,8 +499,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "command-line"
-                   {:args [{:ffi :pointer :marshal :object}]
-                    :ret {:ffi :int :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :object}]
+                                :ret {:ffi :int :marshal :none}})
                    f))
 
 (defn connect-handle-local-options!
@@ -508,8 +508,8 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "handle-local-options"
-                   {:args [{:ffi :pointer :marshal :record :gtype (c-g-variant-dict-get-type)}]
-                    :ret {:ffi :int :marshal :none}}
+                   (signal/sig {:args [{:ffi :pointer :marshal :record :gtype (c-g-variant-dict-get-type)}]
+                                :ret {:ffi :int :marshal :none}})
                    f))
 
 (defn connect-name-lost!
@@ -517,8 +517,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "name-lost"
-                   {:args []
-                    :ret {:ffi :int :marshal :boolean}}
+                   (signal/sig {:args []
+                                :ret {:ffi :int :marshal :boolean}})
                    f))
 
 (defn connect-shutdown!
@@ -526,8 +526,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "shutdown"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 (defn connect-startup!
@@ -535,8 +535,8 @@
   instance. Returns the handler id."
   [self f]
   (signal/connect! self "startup"
-                   {:args []
-                    :ret {:ffi :void :marshal :none}}
+                   (signal/sig {:args []
+                                :ret {:ffi :void :marshal :none}})
                    f))
 
 ;; Skipped (not generated yet):
