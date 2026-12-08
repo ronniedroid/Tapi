@@ -735,25 +735,34 @@
                 (str "\n\n  Interfaces (their functions also take this type's handles):\n"
                      (wrap-words (related-nss current (:implements t)))))))))
 
-(defn type-source
-  "Source text for the namespace of one GIR type. `gir-ns` is the parsed
-  namespace map, `reg` the type registry (see gi.types/registry).
+(defn- gtype-fn
+  "The public `gtype` of a type's namespace: its GType, from the C function
+  GIR names in glib:get-type. Nil for a type without one, or when a
+  generated function is already called `gtype`."
+  [t taken]
+  (when-let [g (:get-type t)]
+    (when-not (taken "gtype")
+      {:name   "gtype"
+       :gtypes #{g}
+       :defn   (join-lines
+                [(str "(defn gtype")
+                 (str "  \"The GType of " (:c-type t) " (" g "),")
+                 "  for functions that take one, e.g. gio.list-store/make.\""
+                 "  []"
+                 (str "  (" (cfn-name g) "))")])})))
 
-  `:library-version` is the release of the library the GIR file describes
-  (e.g. \"4.24.2\"), recorded in the header; the caller looks it up, so
-  generation stays a pure function of its inputs."
-  [gir-ns reg type-name {:keys [skip-deprecated? library-version]
-                         :or {skip-deprecated? true}}]
-  (let [t         (gir/find-type gir-ns type-name)
-        _         (when-not t (throw (ex-info (str "No such type " type-name) {})))
-        current   (:name gir-ns)
-        ns-name   (names/type-ns current type-name)
-        callables (remove #(skip-callable? % skip-deprecated?)
-                          (concat (:constructors t) (:methods t) (:functions t)))
+(defn- unit-source
+  "Source text for one generated namespace: `callables` and `signals` of
+  GIR namespace `gir-ns`, as `ns-name` with docstring `doc`. `extra` are
+  emitted results added as they are (gtype-fn)."
+  [gir-ns reg {:keys [ns-name doc callables signals extra]} {:keys [library-version]}]
+  (let [current   (:name gir-ns)
         nm        (names/assign-names callables)
         emitted   (map #(emit-callable reg current ns-name % (nm (:c-name %))) callables)
-        signals   (map #(emit-signal reg current %) (:signals t))
-        ok        (remove :skipped (concat emitted signals))
+        signals   (map #(emit-signal reg current %) signals)
+        emitted-ok (remove :skipped (concat emitted signals))
+        extra     (extra (set (map :name emitted-ok)))
+        ok        (concat (some-> extra vector) emitted-ok)
         skipped   (filter :skipped (concat emitted signals))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         libs      (:shared-libraries gir-ns)
@@ -769,7 +778,8 @@
         cb-defs   (vals (into (sorted-map) (apply merge {} (map :callbacks ok))))
         all-src   (str bodies "\n" (str/join "\n" cb-defs))
         nothing?  (and (empty? ok) (empty? skipped))
-        requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
+        requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]"])
+                          (when (str/includes? all-src "(gi/") ["[gi.core :as gi]"])
                           (when (str/includes? bodies "(boxed/") ["[gi.boxed :as boxed]"])
                           (when (str/includes? bodies "(callback/") ["[gi.callback :as callback]"])
                           (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[gi.object :as obj]"])
@@ -786,7 +796,7 @@
        (str ";; Needs " (str/join ", " libs) " declared under :jolt/native in deps.edn.")
        ""
        (str "(ns " ns-name)
-       (str "  \"" (escape-doc (ns-doc current type-name t)) "\"" (when nothing? ")"))]
+       (str "  \"" (escape-doc doc) "\"" (when nothing? ")"))]
       (cond
         nothing?        ["" ";; This type has no functions or signals of its own to bind."]
         (seq requires)  [(str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
@@ -805,6 +815,80 @@
         (concat [";; Skipped (not generated yet):"]
                 (for [s skipped]
                   (str ";;   " (or (:c-name s) (:name s)) " -- " (:skipped s)))))))))
+
+(defn type-source
+  "Source text for the namespace of one GIR type. `gir-ns` is the parsed
+  namespace map, `reg` the type registry (see gi.types/registry).
+
+  `:library-version` is the release of the library the GIR file describes
+  (e.g. \"4.24.2\"), recorded in the header; the caller looks it up, so
+  generation stays a pure function of its inputs."
+  [gir-ns reg type-name {:keys [skip-deprecated?] :or {skip-deprecated? true} :as opts}]
+  (let [t       (gir/find-type gir-ns type-name)
+        _       (when-not t (throw (ex-info (str "No such type " type-name) {})))
+        current (:name gir-ns)]
+    (unit-source gir-ns reg
+                 {:ns-name   (names/type-ns current type-name)
+                  :doc       (ns-doc current type-name t)
+                  :callables (remove #(skip-callable? % skip-deprecated?)
+                                     (concat (:constructors t) (:methods t) (:functions t)))
+                  :signals   (:signals t)
+                  :extra     #(gtype-fn t %)}
+                 opts)))
+
+;; Free functions (those of no type) are grouped by the C header that
+;; declares them, which is how the C documentation groups them too: GLib's
+;; gmain.h (timeouts, idles, sources, the main loop) becomes
+;; glib.functions.main. One namespace per library would make a program
+;; that wants a timeout load all of GLib's ~480 functions.
+
+(defn function-group
+  "Group of a free function: its header without directory, extension and
+  library prefix (\"../glib/gmain.h\" -> \"main\", \"adw-accent-color.h\" ->
+  \"accent-color\"). \"other\" when GIR records no header."
+  [gir-ns f]
+  (if-let [file (:source-file f)]
+    (let [base     (-> file (str/split #"/") last (str/replace #"\.[^.]*$" ""))
+          prefixes (sort-by count > (cons (str/lower-case (:name gir-ns))
+                                          (:symbol-prefixes gir-ns)))
+          stem     (or (some #(when (and (str/starts-with? base %) (> (count base) (count %)))
+                                (subs base (count %)))
+                             prefixes)
+                       base)]
+      (names/snake->kebab (str/replace stem #"^[-_]" "")))
+    "other"))
+
+(defn function-groups
+  "The free function groups of a GIR namespace, sorted."
+  [gir-ns]
+  (sort (distinct (map #(function-group gir-ns %) (filter gir/usable? (:functions gir-ns))))))
+
+(defn functions-ns
+  "Namespace of one group of a GIR namespace's free functions: \"GLib\"
+  \"main\" -> \"glib.functions.main\"."
+  [gir-namespace group]
+  (str (names/ns-prefix gir-namespace) ".functions." group))
+
+(defn functions-source
+  "Source text for one group of the free functions of a GIR namespace
+  (see function-group): g_timeout_add_full, gtk_show_uri and the like."
+  [gir-ns reg group {:keys [skip-deprecated?] :or {skip-deprecated? true} :as opts}]
+  (let [current (:name gir-ns)
+        fs      (filter #(= group (function-group gir-ns %)) (:functions gir-ns))
+        headers (sort (distinct (keep :source-file fs)))]
+    (when (empty? fs)
+      (throw (ex-info (str "No functions in group " group " of " current) {})))
+    (unit-source gir-ns reg
+                 {:ns-name   (functions-ns current group)
+                  :doc       (str "Functions of " current " that belong to no type, from "
+                                  (if (seq headers)
+                                    (str/join ", " (map #(last (str/split % #"/")) headers))
+                                    "no recorded header")
+                                  ".")
+                  :callables (remove #(skip-callable? % skip-deprecated?) fs)
+                  :signals   []
+                  :extra     (constantly nil)}
+                 opts)))
 
 ;; ---------------------------------------------------------------------------
 ;; Enum and flags tables: one namespace per GIR namespace

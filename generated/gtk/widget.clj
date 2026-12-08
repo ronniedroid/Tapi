@@ -18,6 +18,7 @@
             [gtk.enums]))
 
 (ffi/defcfn ^:private c-gsk-transform-get-type "gsk_transform_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gtk-widget-get-type "gtk_widget_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-widget-action-set-enabled "gtk_widget_action_set_enabled" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-activate "gtk_widget_activate" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-activate-action-variant "gtk_widget_activate_action_variant" [:pointer :string :pointer] :int)
@@ -181,6 +182,12 @@
                        {:ffi :pointer :marshal :object}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :int :marshal :boolean}}))
+
+(defn gtype
+  "The GType of GtkWidget (gtk_widget_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-widget-get-type))
 
 (defn action-set-enabled!
   "gtk_widget_action_set_enabled

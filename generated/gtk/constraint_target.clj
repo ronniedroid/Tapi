@@ -3,7 +3,15 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.constraint-target
-  "Gtk.ConstraintTarget (GtkConstraintTarget), an interface.")
+  "Gtk.ConstraintTarget (GtkConstraintTarget), an interface."
+  (:refer-clojure :exclude [])
+  (:require [jolt.ffi :as ffi]))
 
-;; This type has no functions or signals of its own to bind.
+(ffi/defcfn ^:private c-gtk-constraint-target-get-type "gtk_constraint_target_get_type" [] :size_t)
+
+(defn gtype
+  "The GType of GtkConstraintTarget (gtk_constraint_target_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-constraint-target-get-type))
 

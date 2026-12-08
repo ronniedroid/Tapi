@@ -18,6 +18,7 @@
             [gdk.enums]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-entry-get-type "gtk_entry_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-attr-list-get-type "pango_attr_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-tab-array-get-type "pango_tab_array_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-entry-new "gtk_entry_new" [] :pointer)
@@ -86,6 +87,12 @@
 (def ^:private tc-gdk-paintable (obj/type-check :GdkPaintable "Gdk.Paintable"))
 (def ^:private tc-gtk-entry (obj/type-check :GtkEntry "Gtk.Entry"))
 (def ^:private tc-gtk-entry-buffer (obj/type-check :GtkEntryBuffer "Gtk.EntryBuffer"))
+
+(defn gtype
+  "The GType of GtkEntry (gtk_entry_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-entry-get-type))
 
 (defn make
   "gtk_entry_new

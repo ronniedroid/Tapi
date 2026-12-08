@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-gtk-button-get-type "gtk_button_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-button-new "gtk_button_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-button-new-from-icon-name "gtk_button_new_from_icon_name" [:string] :pointer)
 (ffi/defcfn ^:private c-gtk-button-new-with-label "gtk_button_new_with_label" [:string] :pointer)
@@ -33,6 +34,12 @@
 
 (def ^:private tc-gtk-button (obj/type-check :GtkButton "Gtk.Button"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkButton (gtk_button_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-button-get-type))
 
 (defn make
   "gtk_button_new

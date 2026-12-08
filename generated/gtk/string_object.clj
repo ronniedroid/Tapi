@@ -10,10 +10,17 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-string-object-get-type "gtk_string_object_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-string-object-new "gtk_string_object_new" [:string] :pointer)
 (ffi/defcfn ^:private c-gtk-string-object-get-string "gtk_string_object_get_string" [:pointer] :string)
 
 (def ^:private tc-gtk-string-object (obj/type-check :GtkStringObject "Gtk.StringObject"))
+
+(defn gtype
+  "The GType of GtkStringObject (gtk_string_object_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-string-object-get-type))
 
 (defn make
   "gtk_string_object_new

@@ -3,7 +3,15 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.list-item-factory
-  "Gtk.ListItemFactory (GtkListItemFactory). Parent: gobject.object.")
+  "Gtk.ListItemFactory (GtkListItemFactory). Parent: gobject.object."
+  (:refer-clojure :exclude [])
+  (:require [jolt.ffi :as ffi]))
 
-;; This type has no functions or signals of its own to bind.
+(ffi/defcfn ^:private c-gtk-list-item-factory-get-type "gtk_list_item_factory_get_type" [] :size_t)
+
+(defn gtype
+  "The GType of GtkListItemFactory (gtk_list_item_factory_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-list-item-factory-get-type))
 

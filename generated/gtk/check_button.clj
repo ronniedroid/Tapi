@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-gtk-check-button-get-type "gtk_check_button_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-check-button-new "gtk_check_button_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-check-button-new-with-label "gtk_check_button_new_with_label" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-check-button-new-with-mnemonic "gtk_check_button_new_with_mnemonic" [:pointer] :pointer)
@@ -31,6 +32,12 @@
 
 (def ^:private tc-gtk-check-button (obj/type-check :GtkCheckButton "Gtk.CheckButton"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkCheckButton (gtk_check_button_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-check-button-get-type))
 
 (defn make
   "gtk_check_button_new

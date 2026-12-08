@@ -12,6 +12,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-g-cancellable-get-type "g_cancellable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-cancellable-new "g_cancellable_new" [] :pointer)
 (ffi/defcfn ^:private c-g-cancellable-cancel "g_cancellable_cancel" [:pointer] :void)
@@ -28,6 +29,12 @@
 (ffi/defcfn ^:private c-g-cancellable-get-current "g_cancellable_get_current" [] :pointer)
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
+
+(defn gtype
+  "The GType of GCancellable (g_cancellable_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-cancellable-get-type))
 
 (defn make
   "g_cancellable_new

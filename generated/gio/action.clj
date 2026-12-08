@@ -10,6 +10,7 @@
             [gi.boxed :as boxed]
             [gi.object :as obj]))
 
+(ffi/defcfn ^:private c-g-action-get-type "g_action_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-type-get-gtype "g_variant_type_get_gtype" [] :size_t)
 (ffi/defcfn ^:private c-g-action-activate "g_action_activate" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-action-change-state "g_action_change_state" [:pointer :pointer] :void)
@@ -23,6 +24,12 @@
 (ffi/defcfn ^:private c-g-action-print-detailed-name "g_action_print_detailed_name" [:string :pointer] :pointer)
 
 (def ^:private tc-g-action (obj/type-check :GAction "Gio.Action"))
+
+(defn gtype
+  "The GType of GAction (g_action_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-action-get-type))
 
 (defn activate!
   "g_action_activate

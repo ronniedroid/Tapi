@@ -11,6 +11,7 @@
             [gi.ownership :as own]
             [gobject.enums]))
 
+(ffi/defcfn ^:private c-g-binding-get-type "g_binding_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-binding-dup-source "g_binding_dup_source" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-binding-dup-target "g_binding_dup_target" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-binding-get-flags "g_binding_get_flags" [:pointer] :uint)
@@ -19,6 +20,12 @@
 (ffi/defcfn ^:private c-g-binding-unbind "g_binding_unbind" [:pointer] :void)
 
 (def ^:private tc-g-binding (obj/type-check :GBinding "GObject.Binding"))
+
+(defn gtype
+  "The GType of GBinding (g_binding_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-binding-get-type))
 
 (defn dup-source
   "g_binding_dup_source

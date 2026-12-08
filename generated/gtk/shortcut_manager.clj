@@ -3,7 +3,15 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.shortcut-manager
-  "Gtk.ShortcutManager (GtkShortcutManager), an interface.")
+  "Gtk.ShortcutManager (GtkShortcutManager), an interface."
+  (:refer-clojure :exclude [])
+  (:require [jolt.ffi :as ffi]))
 
-;; This type has no functions or signals of its own to bind.
+(ffi/defcfn ^:private c-gtk-shortcut-manager-get-type "gtk_shortcut_manager_get_type" [] :size_t)
+
+(defn gtype
+  "The GType of GtkShortcutManager (gtk_shortcut_manager_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-shortcut-manager-get-type))
 

@@ -14,6 +14,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-g-list-store-get-type "g_list_store_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-list-store-new "g_list_store_new" [:size_t] :pointer)
 (ffi/defcfn ^:private c-g-list-store-append "g_list_store_append" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-list-store-find "g_list_store_find" [:pointer :pointer :pointer] :int)
@@ -40,6 +41,12 @@
                        {:ffi :pointer :marshal :none}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :int :marshal :boolean}}))
+
+(defn gtype
+  "The GType of GListStore (g_list_store_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-list-store-get-type))
 
 (defn make
   "g_list_store_new

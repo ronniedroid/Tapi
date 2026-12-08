@@ -1,9 +1,9 @@
 # clj-gi roadmap
 
-Status as of callbacks. Everything under "Done"
-has tests; run them with `jolt run -m runner` (78 tests, 670 assertions) and,
+Status as of free functions. Everything under "Done"
+has tests; run them with `jolt run -m runner` (80 tests, 683 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
-(41 checks) and `it.gtk-callbacks` (19 checks); prefix `xvfb-run -a` when there is no display.
+(41 checks) and `it.gtk-callbacks` (25 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -85,6 +85,19 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
   Gio.ListStore, Gio.ListModel, Gio.AsyncResult, Gio.Cancellable. The
   stress application's settle! now collects until nothing is released:
   releases chain (a list box, then its model, then the model's items).
+- Free functions and `gtype`. Functions of no type are generated, grouped
+  by the C header that declares them, as the C documentation groups them:
+  `glib.functions.main` (gmain.h: timeouts, idles, sources, the main
+  loop), `glib.functions.unicode`, `gtk.functions.show`, ... One namespace
+  for all of GLib's ~480 would cost about 100 ms of loading for a program
+  that wants a timeout; `glib.functions.main` loads in under 30 ms. Their
+  `notified` callbacks have no owner and are held until GLib's destroy
+  notify. `jolt run -m generate GLib functions` writes every group,
+  `functions.main` one. Every type namespace gets a public `gtype` (from
+  GIR's `glib:get-type`), e.g. `(list-store/make (string-object/gtype))`.
+  The stress application's timer is now `main/timeout-add-full`, with no
+  hand-written FFI; `it.gtk-callbacks` checks timeouts, idles and
+  `source-remove` against real GLib (25 checks).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -341,15 +354,13 @@ with a display, `jolt run -m it.gtk-smoke` (138 checks), `it.gtk-leaks`
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **Callbacks, the rest.** The common case is done (see Done). Left,
-   in SUPPORT.md's callback rows: **namespace-level functions** first,
-   since `g_timeout_add_full`, `g_idle_add_full` and `g_bus_own_name` are
-   free functions the generator does not emit yet (After that); then
-   several callbacks in one call (19: `g_file_copy_async`'s progress and
-   ready callbacks, `g_bus_own_name`), callbacks a function passes no
-   user_data for (37), and callback types that take an out argument or
-   return a string. With it, **out parameters holding strings** (49
-   items), since many `_finish` functions return one.
+1. **Callbacks, the rest.** The common case, free functions and `gtype`
+   are done (see Done). Next, **out parameters holding strings** (49
+   items), since many `_finish` functions return one. Then, in
+   SUPPORT.md's callback rows: several callbacks in one call (19:
+   `g_file_copy_async`'s progress and ready callbacks, `g_bus_own_name`),
+   callbacks a function passes no user_data for (37), and callback types
+   that take an out argument or return a string.
 2. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
@@ -413,10 +424,9 @@ the end of this list, with every section.
   `own/main-thread?` can tell a caller where it is), whether it shares gi.ownership's
   main-thread release queue, and whether any application helpers are
   needed beyond the generated Gtk.Application.
-- **Namespace-level generation:** constants, free functions,
-  and a command that generates a whole namespace in one go. Free
-  functions are needed soon: GLib's timeouts and idles are among them
-  (Next 1).
+- **Namespace-level generation:** constants, and a command that
+  generates a whole namespace (types and functions) in one go. Free
+  functions are done (`generate GLib functions`).
 
 ## Open questions and known limitations
 
@@ -429,14 +439,11 @@ the end of this list, with every section.
   collection, and draining inside the callback could finalize the object
   GTK is using. Workaround: unbind before dropping. gjs has the same
   window.
-- **No public GType per type.** Bindings check types by name internally,
-  but do not expose a type's GType, which `Gio.ListStore` needs to be made.
-  examples/todo.clj calls `gtk_string_object_get_type` through jolt.ffi.
-  The generator should emit a `gtype` function per type from GIR's
-  `glib:get-type`.
 - **Shadowed names.** `g_list_model_get_object` shadows `get_item` in the
   GIR, so introspection bindings call it `get_item`; ours is
-  `gio.list-model/get-object`. The generator does not apply `shadows`.
+  `gio.list-model/get-object`. Likewise `g_timeout_add_full` shadows
+  `timeout_add`: ours is `glib.functions.main/timeout-add-full`. The
+  generator does not apply `shadows`.
 - **Widgets kept alive outside their tree.** A widget's handle is rooted
   only through its parent's handle. If some other C owner (a list model, a
   builder) keeps the widget alive after its whole ancestor tree is freed,

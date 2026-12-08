@@ -10,12 +10,19 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-g-action-map-get-type "g_action_map_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-action-map-add-action "g_action_map_add_action" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-action-map-lookup-action "g_action_map_lookup_action" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-action-map-remove-action "g_action_map_remove_action" [:pointer :string] :void)
 
 (def ^:private tc-g-action (obj/type-check :GAction "Gio.Action"))
 (def ^:private tc-g-action-map (obj/type-check :GActionMap "Gio.ActionMap"))
+
+(defn gtype
+  "The GType of GActionMap (g_action_map_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-action-map-get-type))
 
 (defn add-action!
   "g_action_map_add_action

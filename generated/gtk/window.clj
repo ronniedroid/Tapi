@@ -16,6 +16,7 @@
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-window-get-type "gtk_window_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-window-new "gtk_window_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-window-close "gtk_window_close" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-window-destroy "gtk_window_destroy" [:pointer] :void)
@@ -84,6 +85,12 @@
 (def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
 (def ^:private tc-gtk-window (obj/type-check :GtkWindow "Gtk.Window"))
+
+(defn gtype
+  "The GType of GtkWindow (gtk_window_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-window-get-type))
 
 (defn make
   "gtk_window_new

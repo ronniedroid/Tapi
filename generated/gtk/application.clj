@@ -16,6 +16,7 @@
             [gio.enums]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-application-get-type "gtk_application_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-application-new "gtk_application_new" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-gtk-application-add-window "gtk_application_add_window" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-application-get-accels-for-action "gtk_application_get_accels_for_action" [:pointer :string] :pointer)
@@ -34,6 +35,12 @@
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
 (def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
 (def ^:private tc-gtk-window (obj/type-check :GtkWindow "Gtk.Window"))
+
+(defn gtype
+  "The GType of GtkApplication (gtk_application_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-application-get-type))
 
 (defn make
   "gtk_application_new

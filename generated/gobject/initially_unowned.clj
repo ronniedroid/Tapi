@@ -3,7 +3,15 @@
 ;; Needs libgobject-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gobject.initially-unowned
-  "GObject.InitiallyUnowned (GInitiallyUnowned). Parent: gobject.object.")
+  "GObject.InitiallyUnowned (GInitiallyUnowned). Parent: gobject.object."
+  (:refer-clojure :exclude [])
+  (:require [jolt.ffi :as ffi]))
 
-;; This type has no functions or signals of its own to bind.
+(ffi/defcfn ^:private c-g-initially-unowned-get-type "g_initially_unowned_get_type" [] :size_t)
+
+(defn gtype
+  "The GType of GInitiallyUnowned (g_initially_unowned_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-initially-unowned-get-type))
 

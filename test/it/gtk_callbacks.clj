@@ -11,6 +11,7 @@
             [gi.callback :as callback]
             [gi.object :as obj]
             [gi.ownership :as own]
+            [glib.functions.main :as main]
             [gio.application :as gio-app]
             [gio.file :as file]
             [gio.file-info :as file-info]
@@ -24,7 +25,6 @@
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
-(ffi/defcfn string-object-type "gtk_string_object_get_type" [] :size_t)
 (ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
 
 (def results (atom []))
@@ -38,7 +38,7 @@
 (defn settle! [] (own/collect!) (own/collect!))
 
 (defn- strings-store [& ss]
-  (let [store (list-store/make (string-object-type))]
+  (let [store (list-store/make (string-object/gtype))]
     (doseq [s ss] (list-store/append! store (string-object/make s)))
     store))
 
@@ -127,6 +127,36 @@
                                         (then baseline)
                                         false))))))
 
+;; GLib's free functions (glib.functions.main): the callback is held until
+;; GLib's destroy notify, owned by no handle
+
+(defn timeouts! [app]
+  (let [baseline (callback/callback-count)
+        n        (atom 0)
+        idled    (atom false)
+        removed  (main/timeout-add-full 0 60000 (fn [] (check "timeout: a removed timeout never runs" false) false))]
+    (check "timeout: registered while pending" (= (+ 1 baseline) (callback/callback-count)))
+    (check "timeout: source-remove removes it" (true? (main/source-remove removed)))
+    (check "timeout: and its destroy notify unregisters it" (= baseline (callback/callback-count)))
+    (main/idle-add-full 0 (fn [] (reset! idled true) false))
+    (main/timeout-add-full 0 10
+                           (fn []
+                             (swap! n inc)
+                             (if (< @n 3)
+                               true
+                               (do (check "timeout: called until it returns false" (= 3 @n))
+                                   (check "idle: ran before" @idled)
+                                   ;; GLib drops it after this call; check later. The
+                                   ;; baseline counts the async callback that called
+                                   ;; timeouts!, gone by then; this idle replaces it.
+                                   (main/idle-add-full 0 (fn []
+                                                           (check "timeout and idle: unregistered once they stop"
+                                                                  (= baseline (callback/callback-count))
+                                                                  [baseline (callback/callback-count)])
+                                                           (gio-app/quit! app)
+                                                           false))
+                                   false))))))
+
 (defn async! [app]
   ;; g_file_query_info_async: called once, later, from the main loop
   (let [baseline (callback/callback-count)
@@ -137,7 +167,7 @@
                                 (check "async: the source object and result arrive; finish works"
                                        (= "/" (file-info/name info)) (file-info/name info)))
                               ;; after the callback returns it is unregistered
-                              (gio-app/quit! app)))
+                              (timeouts! app)))
     (check "async: registered until it runs" (= (inc baseline) (callback/callback-count)))))
 
 (defn -main [& _]

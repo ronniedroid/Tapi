@@ -13,6 +13,7 @@
             [gi.signal :as signal]
             [gobject.enums]))
 
+(ffi/defcfn ^:private c-g-object-get-type "g_object_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-object-bind-property "g_object_bind_property" [:pointer :string :pointer :string :uint] :pointer)
 (ffi/defcfn ^:private c-g-object-bind-property-with-closures "g_object_bind_property_with_closures" [:pointer :string :pointer :string :uint :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-object-freeze-notify "g_object_freeze_notify" [:pointer] :void)
@@ -26,6 +27,12 @@
 (ffi/defcfn ^:private c-g-object-interface-install-property "g_object_interface_install_property" [:pointer :pointer] :void)
 
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+
+(defn gtype
+  "The GType of GObject (g_object_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-object-get-type))
 
 (defn bind-property
   "g_object_bind_property

@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [adw.enums]))
 
+(ffi/defcfn ^:private c-adw-header-bar-get-type "adw_header_bar_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-header-bar-new "adw_header_bar_new" [] :pointer)
 (ffi/defcfn ^:private c-adw-header-bar-get-centering-policy "adw_header_bar_get_centering_policy" [:pointer] :int)
 (ffi/defcfn ^:private c-adw-header-bar-get-decoration-layout "adw_header_bar_get_decoration_layout" [:pointer] :string)
@@ -35,6 +36,12 @@
 
 (def ^:private tc-adw-header-bar (obj/type-check :AdwHeaderBar "Adw.HeaderBar"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwHeaderBar (adw_header_bar_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-header-bar-get-type))
 
 (defn make
   "adw_header_bar_new

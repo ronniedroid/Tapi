@@ -36,7 +36,7 @@
 (def ^:private skip-tags
   "Tags we never read. Dropping them at parse time saves most of the work."
   #{"doc" "doc-deprecated" "doc-version" "doc-stability" "doc-struct"
-    "source-position" "annotation"})
+    "annotation"})
 
 ;; ---------------------------------------------------------------------------
 ;; Small helpers
@@ -134,6 +134,8 @@
              :introspectable? (flag el :introspectable true)
              :return          (parse-return el)
              :params          (mapv parse-param (children params :parameter))}
+      (child el :source-position)
+      (assoc :source-file (:filename (attrs (child el :source-position))))
       (:shadowed-by a)   (assoc :shadowed-by (:shadowed-by a))
       (:shadows a)       (assoc :shadows (:shadows a))
       (:moved-to a)      (assoc :moved-to (:moved-to a))

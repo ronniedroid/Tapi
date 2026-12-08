@@ -6,11 +6,17 @@
   "Gtk.SignalListItemFactory (GtkSignalListItemFactory). Parent: gtk.list-item-factory."
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
-            [gi.core :as gi]
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-gtk-signal-list-item-factory-get-type "gtk_signal_list_item_factory_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-signal-list-item-factory-new "gtk_signal_list_item_factory_new" [] :pointer)
+
+(defn gtype
+  "The GType of GtkSignalListItemFactory (gtk_signal_list_item_factory_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-signal-list-item-factory-get-type))
 
 (defn make
   "gtk_signal_list_item_factory_new

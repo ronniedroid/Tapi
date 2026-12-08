@@ -3,7 +3,11 @@
 
       jolt run -m generate Gtk Button Window
 
-  First argument is the GIR namespace, the rest are type names."
+  First argument is the GIR namespace, the rest are type names, or groups
+  of the namespace's free functions (those of no type), grouped by C
+  header: `functions.main` for one group, `functions` for all of them.
+
+      jolt run -m generate GLib functions.main   ; -> glib.functions.main"
   (:require [gi.gir :as gir]
             [gi.gen :as gen]
             [gi.names :as names]
@@ -59,13 +63,23 @@
   (let [girs (keep load-gir dependencies)
         reg  (types/registry girs)
         g    (first (filter #(= ns-name (:name %)) girs))
+        units (mapcat (fn [tn]
+                        (cond
+                          (= "functions" tn) (map #(str "functions." %) (gen/function-groups g))
+                          :else [tn]))
+                      type-names)
         srcs (doall
-              (for [tn type-names]
+              (for [tn units]
                 (let [ver (package-version (first (:packages g)))]
                   (when-not ver
                     (println "warning: no pkg-config version for" (:packages g)))
-                  (let [target (target-path (names/type-ns ns-name tn))
-                        src    (gen/type-source g reg tn {:library-version ver})]
+                  (let [group  (second (re-matches #"functions\.(.+)" tn))
+                        target (target-path (if group
+                                              (gen/functions-ns ns-name group)
+                                              (names/type-ns ns-name tn)))
+                        src    (if group
+                                 (gen/functions-source g reg group {:library-version ver})
+                                 (gen/type-source g reg tn {:library-version ver}))]
                     (write-file! target (str src "\n"))
                     (println "wrote" target)
                     src))))

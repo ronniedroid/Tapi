@@ -13,6 +13,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-adw-toast-overlay-get-type "adw_toast_overlay_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-toast-overlay-new "adw_toast_overlay_new" [] :pointer)
 (ffi/defcfn ^:private c-adw-toast-overlay-add-toast "adw_toast_overlay_add_toast" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-toast-overlay-dismiss-all "adw_toast_overlay_dismiss_all" [:pointer] :void)
@@ -22,6 +23,12 @@
 (def ^:private tc-adw-toast (obj/type-check :AdwToast "Adw.Toast"))
 (def ^:private tc-adw-toast-overlay (obj/type-check :AdwToastOverlay "Adw.ToastOverlay"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwToastOverlay (adw_toast_overlay_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-toast-overlay-get-type))
 
 (defn make
   "adw_toast_overlay_new

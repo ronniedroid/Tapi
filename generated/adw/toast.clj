@@ -13,6 +13,7 @@
             [gi.signal :as signal]
             [adw.enums]))
 
+(ffi/defcfn ^:private c-adw-toast-get-type "adw_toast_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-toast-new "adw_toast_new" [:string] :pointer)
 (ffi/defcfn ^:private c-adw-toast-dismiss "adw_toast_dismiss" [:pointer] :void)
 (ffi/defcfn ^:private c-adw-toast-get-action-name "adw_toast_get_action_name" [:pointer] :string)
@@ -35,6 +36,12 @@
 
 (def ^:private tc-adw-toast (obj/type-check :AdwToast "Adw.Toast"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwToast (adw_toast_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-toast-get-type))
 
 (defn make
   "adw_toast_new

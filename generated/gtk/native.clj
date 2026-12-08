@@ -13,6 +13,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-native-get-type "gtk_native_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-native-get-renderer "gtk_native_get_renderer" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-native-get-surface "gtk_native_get_surface" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-native-get-surface-transform "gtk_native_get_surface_transform" [:pointer :pointer :pointer] :void)
@@ -22,6 +23,12 @@
 
 (def ^:private tc-gdk-surface (obj/type-check :GdkSurface "Gdk.Surface"))
 (def ^:private tc-gtk-native (obj/type-check :GtkNative "Gtk.Native"))
+
+(defn gtype
+  "The GType of GtkNative (gtk_native_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-native-get-type))
 
 (defn renderer
   "gtk_native_get_renderer

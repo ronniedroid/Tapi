@@ -11,12 +11,19 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-g-list-model-get-type "g_list_model_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-list-model-get-item-type "g_list_model_get_item_type" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-list-model-get-n-items "g_list_model_get_n_items" [:pointer] :uint)
 (ffi/defcfn ^:private c-g-list-model-get-object "g_list_model_get_object" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-g-list-model-items-changed "g_list_model_items_changed" [:pointer :uint :uint :uint] :void)
 
 (def ^:private tc-g-list-model (obj/type-check :GListModel "Gio.ListModel"))
+
+(defn gtype
+  "The GType of GListModel (g_list_model_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-list-model-get-type))
 
 (defn item-type
   "g_list_model_get_item_type

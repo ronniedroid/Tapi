@@ -13,6 +13,7 @@
             [gi.boxed :as boxed]
             [gi.object :as obj]))
 
+(ffi/defcfn ^:private c-gtk-actionable-get-type "gtk_actionable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-actionable-get-action-name "gtk_actionable_get_action_name" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-actionable-get-action-target-value "gtk_actionable_get_action_target_value" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-actionable-set-action-name "gtk_actionable_set_action_name" [:pointer :pointer] :void)
@@ -20,6 +21,12 @@
 (ffi/defcfn ^:private c-gtk-actionable-set-detailed-action-name "gtk_actionable_set_detailed_action_name" [:pointer :string] :void)
 
 (def ^:private tc-gtk-actionable (obj/type-check :GtkActionable "Gtk.Actionable"))
+
+(defn gtype
+  "The GType of GtkActionable (gtk_actionable_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-actionable-get-type))
 
 (defn action-name
   "gtk_actionable_get_action_name

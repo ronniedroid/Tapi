@@ -13,6 +13,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-adw-status-page-get-type "adw_status_page_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-status-page-new "adw_status_page_new" [] :pointer)
 (ffi/defcfn ^:private c-adw-status-page-get-child "adw_status_page_get_child" [:pointer] :pointer)
 (ffi/defcfn ^:private c-adw-status-page-get-description "adw_status_page_get_description" [:pointer] :string)
@@ -28,6 +29,12 @@
 (def ^:private tc-adw-status-page (obj/type-check :AdwStatusPage "Adw.StatusPage"))
 (def ^:private tc-gdk-paintable (obj/type-check :GdkPaintable "Gdk.Paintable"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwStatusPage (adw_status_page_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-status-page-get-type))
 
 (defn make
   "adw_status_page_new

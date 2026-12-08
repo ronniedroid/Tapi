@@ -14,6 +14,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-application-window-get-type "gtk_application_window_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-application-window-new "gtk_application_window_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-application-window-get-id "gtk_application_window_get_id" [:pointer] :uint)
 (ffi/defcfn ^:private c-gtk-application-window-get-show-menubar "gtk_application_window_get_show_menubar" [:pointer] :int)
@@ -21,6 +22,12 @@
 
 (def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
 (def ^:private tc-gtk-application-window (obj/type-check :GtkApplicationWindow "Gtk.ApplicationWindow"))
+
+(defn gtype
+  "The GType of GtkApplicationWindow (gtk_application_window_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-application-window-get-type))
 
 (defn make
   "gtk_application_window_new

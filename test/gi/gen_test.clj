@@ -8,7 +8,7 @@
 (def sample
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
   <namespace name=\"Demo\" version=\"1.0\" shared-library=\"libdemo.so.1\">
-    <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\">
+    <class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\" glib:get-type=\"demo_thing_get_type\">
       <implements name=\"Shape\"/>
       <implements name=\"Gio.ListModel\"/>
       <constructor name=\"new\" c:identifier=\"demo_thing_new\">
@@ -269,6 +269,28 @@
     <enumeration name=\"Type\" c:type=\"DemoType\">
       <member name=\"a\" value=\"0\" c:identifier=\"DEMO_TYPE_A\"/>
     </enumeration>
+    <function name=\"run_later\" c:identifier=\"demo_run_later\">
+      <source-position filename=\"../demo/demomain.h\" line=\"10\"/>
+      <return-value><type name=\"guint\"/></return-value>
+      <parameters>
+        <parameter name=\"delay\"><type name=\"guint\"/></parameter>
+        <parameter name=\"func\" scope=\"notified\" closure=\"2\" destroy=\"3\"><type name=\"ItemFunc\"/></parameter>
+        <parameter name=\"data\"><type name=\"gpointer\"/></parameter>
+        <parameter name=\"notify\" scope=\"async\"><type name=\"GLib.DestroyNotify\"/></parameter>
+      </parameters>
+    </function>
+    <function name=\"cancel\" c:identifier=\"demo_cancel\">
+      <source-position filename=\"../demo/demomain.h\" line=\"12\"/>
+      <return-value><type name=\"none\"/></return-value>
+      <parameters><parameter name=\"id\"><type name=\"guint\"/></parameter></parameters>
+    </function>
+    <function name=\"version\" c:identifier=\"demo_version\">
+      <source-position filename=\"demo-version.h\" line=\"3\"/>
+      <return-value><type name=\"guint\"/></return-value>
+    </function>
+    <function name=\"misc\" c:identifier=\"demo_misc\">
+      <return-value><type name=\"none\"/></return-value>
+    </function>
     <callback name=\"Func\" c:type=\"DemoFunc\"><return-value><type name=\"none\"/></return-value></callback>
     <callback name=\"ItemFunc\" c:type=\"DemoItemFunc\">
       <return-value transfer-ownership=\"full\"><type name=\"Thing\"/></return-value>
@@ -561,3 +583,27 @@
     (is (has? "(callback/with-callback cb-demo-item-func :call cmp nil (fn [cmp-id]")))
   (is (seq (read-all src))))
 
+
+(deftest gtype
+  (testing "a type with glib:get-type gets a public gtype"
+    (is (has? "(ffi/defcfn ^:private c-demo-thing-get-type \"demo_thing_get_type\" [] :size_t)"))
+    (is (has? "(defn gtype\n  \"The GType of DemoThing (demo_thing_get_type),"))
+    (is (has? "  []\n  (c-demo-thing-get-type))")))
+  (testing "a type without one does not"
+    (is (not (str/includes? (gen/type-source g reg "Marker" {}) "gtype")))))
+
+(deftest free-functions
+  (testing "grouped by header, without directory, extension and library prefix"
+    (is (= ["main" "other" "version"] (gen/function-groups g)))
+    (is (= "demo.functions.main" (gen/functions-ns "Demo" "main"))))
+  (let [main (gen/functions-source g reg "main" {})]
+    (testing "a namespace per group, documented with its header"
+      (is (= '(ns demo.functions.main "Functions of Demo that belong to no type, from demomain.h.")
+             (take 3 (first (read-all main)))))
+      (is (str/includes? main "(defn run-later\n"))
+      (is (str/includes? main "(defn cancel!\n"))
+      (is (not (str/includes? main "demo_version"))))
+    (testing "callbacks of free functions are held until the destroy notify: no owner"
+      (is (str/includes? main "(callback/with-callback cb-demo-item-func :notified func nil (fn [func-id] (c-demo-run-later delay (callback/pointer cb-demo-item-func func) func-id (callback/destroy func))))")))
+    (is (seq (read-all main))))
+  (is (thrown? Exception (gen/functions-source g reg "nope" {}))))

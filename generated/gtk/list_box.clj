@@ -16,6 +16,7 @@
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-list-box-get-type "gtk_list_box_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-list-box-new "gtk_list_box_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-append "gtk_list_box_append" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-bind-model "gtk_list_box_bind_model" [:pointer :pointer :pointer :pointer :pointer] :void)
@@ -89,6 +90,12 @@
                        {:ffi :pointer :marshal :object}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :void :marshal :none}}))
+
+(defn gtype
+  "The GType of GtkListBox (gtk_list_box_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-list-box-get-type))
 
 (defn make
   "gtk_list_box_new

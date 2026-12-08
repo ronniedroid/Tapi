@@ -21,7 +21,7 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2869 / 2986 (96.1%) | 84 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 19 / 316 |
+| Gtk-4.0 | 2869 / 2986 (96.1%) | 84 | 23 | 10 | 99.2% | 333 / 337 (98.8%) | 1240 / 1247 (99.4%) | 29 / 316 |
 | Gdk-4.0 | 506 / 560 (90.4%) | 32 | 12 | 10 | 97.9% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 1 / 62 |
 | Gsk-4.0 | 258 / 311 (83.0%) | 26 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
 | Gio-2.0 | 1570 / 1734 (90.5%) | 136 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 251 / 265 (94.7%) | 12 / 157 |

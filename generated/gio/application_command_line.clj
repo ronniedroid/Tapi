@@ -11,6 +11,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-g-application-command-line-get-type "g_application_command_line_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-dict-get-type "g_variant_dict_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-application-command-line-create-file-for-arg "g_application_command_line_create_file_for_arg" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-application-command-line-done "g_application_command_line_done" [:pointer] :void)
@@ -28,6 +29,12 @@
 (ffi/defcfn ^:private c-g-application-command-line-set-exit-status "g_application_command_line_set_exit_status" [:pointer :int] :void)
 
 (def ^:private tc-g-application-command-line (obj/type-check :GApplicationCommandLine "Gio.ApplicationCommandLine"))
+
+(defn gtype
+  "The GType of GApplicationCommandLine (g_application_command_line_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-application-command-line-get-type))
 
 (defn create-file-for-arg
   "g_application_command_line_create_file_for_arg

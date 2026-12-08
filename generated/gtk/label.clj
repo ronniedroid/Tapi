@@ -18,6 +18,7 @@
             [gtk.enums]
             [pango.enums]))
 
+(ffi/defcfn ^:private c-gtk-label-get-type "gtk_label_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-attr-list-get-type "pango_attr_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-tab-array-get-type "pango_tab_array_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-label-new "gtk_label_new" [:pointer] :pointer)
@@ -75,6 +76,12 @@
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
 (def ^:private tc-gtk-label (obj/type-check :GtkLabel "Gtk.Label"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkLabel (gtk_label_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-label-get-type))
 
 (defn make
   "gtk_label_new

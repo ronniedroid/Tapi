@@ -10,12 +10,19 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-g-async-result-get-type "g_async_result_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-async-result-get-source-object "g_async_result_get_source_object" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-async-result-get-user-data "g_async_result_get_user_data" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-async-result-is-tagged "g_async_result_is_tagged" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-async-result-legacy-propagate-error "g_async_result_legacy_propagate_error" [:pointer :pointer] :int)
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
+
+(defn gtype
+  "The GType of GAsyncResult (g_async_result_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-async-result-get-type))
 
 (defn source-object
   "g_async_result_get_source_object

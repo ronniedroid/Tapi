@@ -15,6 +15,7 @@
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-scrolled-window-get-type "gtk_scrolled_window_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-scrolled-window-new "gtk_scrolled_window_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-scrolled-window-get-child "gtk_scrolled_window_get_child" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-scrolled-window-get-hadjustment "gtk_scrolled_window_get_hadjustment" [:pointer] :pointer)
@@ -51,6 +52,12 @@
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 (def ^:private tc-gtk-scrolled-window (obj/type-check :GtkScrolledWindow "Gtk.ScrolledWindow"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkScrolledWindow (gtk_scrolled_window_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-scrolled-window-get-type))
 
 (defn make
   "gtk_scrolled_window_new

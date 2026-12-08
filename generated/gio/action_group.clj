@@ -11,6 +11,7 @@
             [gi.object :as obj]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-g-action-group-get-type "g_action_group_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-type-get-gtype "g_variant_type_get_gtype" [] :size_t)
 (ffi/defcfn ^:private c-g-action-group-action-added "g_action_group_action_added" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-action-group-action-enabled-changed "g_action_group_action_enabled_changed" [:pointer :string :int] :void)
@@ -28,6 +29,12 @@
 (ffi/defcfn ^:private c-g-action-group-query-action "g_action_group_query_action" [:pointer :string :pointer :pointer :pointer :pointer :pointer] :int)
 
 (def ^:private tc-g-action-group (obj/type-check :GActionGroup "Gio.ActionGroup"))
+
+(defn gtype
+  "The GType of GActionGroup (g_action_group_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-action-group-get-type))
 
 (defn action-added!
   "g_action_group_action_added

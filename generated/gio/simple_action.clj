@@ -15,6 +15,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-g-simple-action-get-type "g_simple_action_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
 (ffi/defcfn ^:private c-g-simple-action-new-stateful "g_simple_action_new_stateful" [:string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-simple-action-set-enabled "g_simple_action_set_enabled" [:pointer :int] :void)
@@ -22,6 +23,12 @@
 (ffi/defcfn ^:private c-g-simple-action-set-state-hint "g_simple_action_set_state_hint" [:pointer :pointer] :void)
 
 (def ^:private tc-g-simple-action (obj/type-check :GSimpleAction "Gio.SimpleAction"))
+
+(defn gtype
+  "The GType of GSimpleAction (g_simple_action_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-simple-action-get-type))
 
 (defn make
   "g_simple_action_new

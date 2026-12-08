@@ -13,12 +13,19 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-root-get-type "gtk_root_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-root-get-display "gtk_root_get_display" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-root-get-focus "gtk_root_get_focus" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-root-set-focus "gtk_root_set_focus" [:pointer :pointer] :void)
 
 (def ^:private tc-gtk-root (obj/type-check :GtkRoot "Gtk.Root"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkRoot (gtk_root_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-root-get-type))
 
 (defn display
   "gtk_root_get_display

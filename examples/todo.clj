@@ -16,7 +16,6 @@
   Type a todo and press Enter (or +) to add it; tick it to mark it done;
   the trash button deletes it, \"Clear done\" deletes every done todo."
   (:require [clojure.string :as str]
-            [jolt.ffi :as ffi]
             [gi.ownership :as own]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
@@ -39,15 +38,6 @@
             [gtk.string-object :as string-object]
             [gtk.widget :as widget]
             [gtk.window :as window]))
-
-;; A Gio.ListStore is told the GType of its items when it is made (a number
-;; GLib assigns each class at runtime), so it can refuse items of another
-;; type. The generated bindings do not expose a type's GType yet: they check
-;; types by name internally. So this one line calls the C function GTK
-;; provides for it directly. Once the generator emits a public `gtype` per
-;; type (GIR names the C function, glib:get-type), this becomes
-;; (list-store/make (string-object/gtype)) and the jolt.ffi require goes.
-(ffi/defcfn ^:private string-object-type "gtk_string_object_get_type" [] :size_t)
 
 ;; ---------------------------------------------------------------------------
 ;; State: the todos by id, and the store that orders them for the list view
@@ -149,7 +139,9 @@
 ;; Window
 
 (defn- activate [app]
-  (reset! store (list-store/make (string-object-type)))
+  ;; a list store is told the type of its items (a GType, the number GLib
+  ;; gives each class at runtime) and refuses others
+  (reset! store (list-store/make (string-object/gtype)))
   (doseq [t ["Try clj-gi" "Write a list view" "Tick this one off"]] (add-todo! t))
   (let [input  (doto (entry/make)
                  (entry/set-placeholder-text! "What needs doing?")

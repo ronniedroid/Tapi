@@ -44,6 +44,8 @@ generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.w
                       gobject.binding, gdk.rgba (a boxed record), gio.application,
                       gtk.application, gio.simple-action, gio.action,
                       gio.action-map, gio.action-group,
+                      glib.functions.main (free functions, one namespace per C
+                      header: timeouts, idles, the main loop),
                       gio.application-command-line, gtk.application-window,
                       adw.application, adw.application-window, adw.toolbar-view,
                       adw.header-bar, adw.status-page, adw.toast,
@@ -85,9 +87,10 @@ jolt run -m support                                     # rewrite SUPPORT.md, th
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
+jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
 xvfb-run -a jolt run -m it.gtk-smoke        # 138 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
-xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio (19 checks)
+xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (25 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -202,6 +205,34 @@ take them back; a record's own namespace works on them:
 
 Their fields cannot be read yet, and a new struct cannot be allocated from
 Clojure (both need struct layouts).
+
+A callback parameter takes a Clojure function, or nil where the C function
+allows NULL. user_data and the destroy notify are filled in, and the
+function lives as long as C may call it: a sort comparator for the call,
+an async callback until it runs, a list box's factory as long as the list
+box, a timeout until it returns false or is removed.
+
+```clojure
+(list-store/sort! store (fn [a b] (compare (string-object/string a) (string-object/string b))))
+(list-box/bind-model! lst store (fn [item] (label/make (string-object/string item))))
+(file/query-info-async! f "standard::name" #{} 0 nil
+                        (fn [source result] (file-info/name (file/query-info-finish source result))))
+```
+
+Functions of no type are grouped by the C header that declares them,
+`glib.functions.main` for gmain.h. Each type's namespace has `gtype`, for
+functions that take one:
+
+```clojure
+(require '[glib.functions.main :as main])
+
+(main/timeout-add-full 0 500 (fn [] (println "tick") true))  ; every 500 ms while true
+(main/idle-add-full 0 (fn [] (println "idle") false))        ; once
+(list-store/make (string-object/gtype))                      ; a store of StringObjects
+```
+
+A callback that throws reports through `gi.callback/on-error` and C gets a
+zero result (false, NULL): an exception never unwinds into C.
 
 Generated functions check their arguments before calling C, and only build
 the error when a check fails. Numbers, strings and nil cost about 10 ns on a

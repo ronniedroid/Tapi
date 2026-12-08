@@ -10,10 +10,17 @@
             [gi.object :as obj]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-orientable-get-type "gtk_orientable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-orientable-get-orientation "gtk_orientable_get_orientation" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-orientable-set-orientation "gtk_orientable_set_orientation" [:pointer :int] :void)
 
 (def ^:private tc-gtk-orientable (obj/type-check :GtkOrientable "Gtk.Orientable"))
+
+(defn gtype
+  "The GType of GtkOrientable (gtk_orientable_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-orientable-get-type))
 
 (defn orientation
   "gtk_orientable_get_orientation

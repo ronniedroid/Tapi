@@ -57,6 +57,7 @@
             [gi.property :as prop]
             [gi.signal :as signal]
             [gi.callback :as callback]
+            [glib.functions.main :as main]
             [gio.file :as file]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
@@ -72,11 +73,8 @@
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
-(ffi/defcfn ^:private g-timeout-add "g_timeout_add" [:uint :pointer :pointer] :uint)
 (ffi/defcfn ^:private g-object-weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
-(ffi/defcfn ^:private g-get-monotonic-time "g_get_monotonic_time" [] :long)
 (ffi/defcfn ^:private g-signal-emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
-(ffi/defcfn ^:private string-object-type "gtk_string_object_get_type" [] :size_t)
 
 (def ^:private tick-ms 2)
 (def ^:private cycle-ticks 20)
@@ -125,7 +123,7 @@
            (#(quot % 1024))))
 
 (defn- seconds-since [t0]
-  (/ (- (g-get-monotonic-time) t0) 1e6))
+  (/ (- (main/monotonic-time) t0) 1e6))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -137,7 +135,6 @@
 (defonce ^:private window-closers (atom []))   ; Close buttons' raw pointers, oldest first
 (defonce ^:private row-deleters (atom []))     ; Delete buttons' raw pointers, oldest first
 (defonce ^:private serial (atom 0))
-(defonce ^:private ticker (atom nil))          ; the timer's callable: must outlive the timer
 
 ;; ---------------------------------------------------------------------------
 ;; Section: windows
@@ -352,7 +349,7 @@
         parked  (tracked (box/make :horizontal 4))
         shuttle (tracked (button/make-with-label "shuttle"))
         bound   (tracked (box/make :vertical 0))
-        store   (tracked (list-store/make (string-object-type)))
+        store   (tracked (list-store/make (string-object/gtype)))
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
@@ -398,8 +395,10 @@
   boundary, then `finish!` runs."
   [app seconds sections]
   (settle!)
-  (let [baseline  (sample)
-        t0        (g-get-monotonic-time)
+  (let [;; the tick timer, started below, is a registered callback while the
+        ;; samples (the last one included) are taken
+        baseline  (update (sample) :callbacks inc)
+        t0        (main/monotonic-time)
         every     (min 10.0 (max 1.0 (/ seconds 12.0)))   ; seconds between samples
         state     (atom {:ticks 0 :last-sample -1e9 :samples []})
         step      (fn []
@@ -430,20 +429,18 @@
                           true)
 
                         :else true)))
-        callback  (ffi/foreign-callable
-                   (fn [_]
-                     (try
-                       (if (step) 1 0)
-                       (catch Exception e
-                         (check "ticks run without throwing" false (ex-message e))
-                         (gio-app/quit! app)
-                         0)))
-                   [:pointer] :int :collect-safe)]
+        tick      (fn []
+                    (try
+                      (step)
+                      (catch Exception e
+                        (check "ticks run without throwing" false (ex-message e))
+                        (gio-app/quit! app)
+                        false)))]
     (println (format "running for %ss, a sample every %.1fs, sections: %s"
                      seconds every (str/join " " (map name (sort sections)))))
     (print-sample 0 0 baseline)
-    (reset! ticker callback)
-    (g-timeout-add tick-ms callback 0)))
+    ;; runs while tick returns true; GLib then drops it (destroy notify)
+    (main/timeout-add-full 0 tick-ms tick)))
 
 (def ^:private all-sections #{:windows :rows :boxes :callbacks})
 

@@ -17,6 +17,7 @@
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-list-view-get-type "gtk_list_view_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-scroll-info-get-type "gtk_scroll_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-list-view-new "gtk_list_view_new" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-list-view-get-enable-rubberband "gtk_list_view_get_enable_rubberband" [:pointer] :int)
@@ -38,6 +39,12 @@
 (def ^:private tc-gtk-list-item-factory (obj/type-check :GtkListItemFactory "Gtk.ListItemFactory"))
 (def ^:private tc-gtk-list-view (obj/type-check :GtkListView "Gtk.ListView"))
 (def ^:private tc-gtk-selection-model (obj/type-check :GtkSelectionModel "Gtk.SelectionModel"))
+
+(defn gtype
+  "The GType of GtkListView (gtk_list_view_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-list-view-get-type))
 
 (defn make
   "gtk_list_view_new

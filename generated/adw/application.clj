@@ -14,10 +14,17 @@
             [gi.ownership :as own]
             [gio.enums]))
 
+(ffi/defcfn ^:private c-adw-application-get-type "adw_application_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-application-new "adw_application_new" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-adw-application-get-style-manager "adw_application_get_style_manager" [:pointer] :pointer)
 
 (def ^:private tc-adw-application (obj/type-check :AdwApplication "Adw.Application"))
+
+(defn gtype
+  "The GType of AdwApplication (adw_application_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-application-get-type))
 
 (defn make
   "adw_application_new

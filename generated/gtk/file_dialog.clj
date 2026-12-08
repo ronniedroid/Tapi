@@ -11,6 +11,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-file-dialog-get-type "gtk_file_dialog_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-file-dialog-new "gtk_file_dialog_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-file-dialog-get-accept-label "gtk_file_dialog_get_accept_label" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-file-dialog-get-default-filter "gtk_file_dialog_get_default_filter" [:pointer] :pointer)
@@ -56,6 +57,12 @@
                        {:ffi :pointer :marshal :object}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :void :marshal :none}}))
+
+(defn gtype
+  "The GType of GtkFileDialog (gtk_file_dialog_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-file-dialog-get-type))
 
 (defn make
   "gtk_file_dialog_new

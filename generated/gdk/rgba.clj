@@ -18,6 +18,12 @@
 (ffi/defcfn ^:private c-gdk-rgba-parse "gdk_rgba_parse" [:pointer :string] :int)
 (ffi/defcfn ^:private c-gdk-rgba-to-string "gdk_rgba_to_string" [:pointer] :pointer)
 
+(defn gtype
+  "The GType of GdkRGBA (gdk_rgba_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gdk-rgba-get-type))
+
 (defn copy
   "gdk_rgba_copy
 

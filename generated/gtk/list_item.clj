@@ -10,6 +10,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-list-item-get-type "gtk_list_item_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-list-item-get-accessible-description "gtk_list_item_get_accessible_description" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-list-item-get-accessible-label "gtk_list_item_get_accessible_label" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-list-item-get-activatable "gtk_list_item_get_activatable" [:pointer] :int)
@@ -28,6 +29,12 @@
 
 (def ^:private tc-gtk-list-item (obj/type-check :GtkListItem "Gtk.ListItem"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkListItem (gtk_list_item_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-list-item-get-type))
 
 (defn accessible-description
   "gtk_list_item_get_accessible_description

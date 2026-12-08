@@ -13,12 +13,19 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-gtk-no-selection-get-type "gtk_no_selection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-no-selection-new "gtk_no_selection_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-no-selection-get-model "gtk_no_selection_get_model" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-no-selection-set-model "gtk_no_selection_set_model" [:pointer :pointer] :void)
 
 (def ^:private tc-g-list-model (obj/type-check :GListModel "Gio.ListModel"))
 (def ^:private tc-gtk-no-selection (obj/type-check :GtkNoSelection "Gtk.NoSelection"))
+
+(defn gtype
+  "The GType of GtkNoSelection (gtk_no_selection_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-no-selection-get-type))
 
 (defn make
   "gtk_no_selection_new

@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [gi.signal :as signal]))
 
+(ffi/defcfn ^:private c-gtk-list-box-row-get-type "gtk_list_box_row_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-list-box-row-new "gtk_list_box_row_new" [] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-row-changed "gtk_list_box_row_changed" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-row-get-activatable "gtk_list_box_row_get_activatable" [:pointer] :int)
@@ -29,6 +30,12 @@
 
 (def ^:private tc-gtk-list-box-row (obj/type-check :GtkListBoxRow "Gtk.ListBoxRow"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkListBoxRow (gtk_list_box_row_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-list-box-row-get-type))
 
 (defn make
   "gtk_list_box_row_new

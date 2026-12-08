@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [adw.enums]))
 
+(ffi/defcfn ^:private c-adw-toolbar-view-get-type "adw_toolbar_view_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-toolbar-view-new "adw_toolbar_view_new" [] :pointer)
 (ffi/defcfn ^:private c-adw-toolbar-view-add-bottom-bar "adw_toolbar_view_add_bottom_bar" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-toolbar-view-add-top-bar "adw_toolbar_view_add_top_bar" [:pointer :pointer] :void)
@@ -37,6 +38,12 @@
 
 (def ^:private tc-adw-toolbar-view (obj/type-check :AdwToolbarView "Adw.ToolbarView"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwToolbarView (adw_toolbar_view_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-toolbar-view-get-type))
 
 (defn make
   "adw_toolbar_view_new

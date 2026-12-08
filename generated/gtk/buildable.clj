@@ -9,9 +9,16 @@
             [gi.core :as gi]
             [gi.object :as obj]))
 
+(ffi/defcfn ^:private c-gtk-buildable-get-type "gtk_buildable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-buildable-get-buildable-id "gtk_buildable_get_buildable_id" [:pointer] :string)
 
 (def ^:private tc-gtk-buildable (obj/type-check :GtkBuildable "Gtk.Buildable"))
+
+(defn gtype
+  "The GType of GtkBuildable (gtk_buildable_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-buildable-get-type))
 
 (defn buildable-id
   "gtk_buildable_get_buildable_id

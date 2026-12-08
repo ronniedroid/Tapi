@@ -17,6 +17,7 @@
             [gio.enums]
             [glib.enums]))
 
+(ffi/defcfn ^:private c-g-application-get-type "g_application_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-option-group-get-type "g_option_group_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-dict-get-type "g_variant_dict_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-application-new "g_application_new" [:pointer :uint] :pointer)
@@ -60,6 +61,12 @@
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-notification (obj/type-check :GNotification "Gio.Notification"))
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+
+(defn gtype
+  "The GType of GApplication (g_application_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-application-get-type))
 
 (defn make
   "g_application_new

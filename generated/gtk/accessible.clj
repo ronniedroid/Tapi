@@ -11,6 +11,7 @@
             [gi.ownership :as own]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-accessible-get-type "gtk_accessible_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-accessible-announce "gtk_accessible_announce" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-accessible-get-accessible-id "gtk_accessible_get_accessible_id" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-accessible-get-accessible-parent "gtk_accessible_get_accessible_parent" [:pointer] :pointer)
@@ -28,6 +29,12 @@
 (ffi/defcfn ^:private c-gtk-accessible-update-platform-state "gtk_accessible_update_platform_state" [:pointer :int] :void)
 
 (def ^:private tc-gtk-accessible (obj/type-check :GtkAccessible "Gtk.Accessible"))
+
+(defn gtype
+  "The GType of GtkAccessible (gtk_accessible_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-accessible-get-type))
 
 (defn announce!
   "gtk_accessible_announce

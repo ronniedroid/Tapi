@@ -14,6 +14,7 @@
             [gi.ownership :as own]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-box-get-type "gtk_box_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-box-new "gtk_box_new" [:int :int] :pointer)
 (ffi/defcfn ^:private c-gtk-box-append "gtk_box_append" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-box-get-baseline-child "gtk_box_get_baseline_child" [:pointer] :int)
@@ -31,6 +32,12 @@
 
 (def ^:private tc-gtk-box (obj/type-check :GtkBox "Gtk.Box"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkBox (gtk_box_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-box-get-type))
 
 (defn make
   "gtk_box_new

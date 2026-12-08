@@ -13,6 +13,7 @@
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-date-time-get-type "g_date_time_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-file-info-get-type "g_file_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-info-new "g_file_info_new" [] :pointer)
 (ffi/defcfn ^:private c-g-file-info-clear-status "g_file_info_clear_status" [:pointer] :void)
 (ffi/defcfn ^:private c-g-file-info-copy-into "g_file_info_copy_into" [:pointer :pointer] :void)
@@ -86,6 +87,12 @@
 (def ^:private tc-g-file-info (obj/type-check :GFileInfo "Gio.FileInfo"))
 (def ^:private tc-g-icon (obj/type-check :GIcon "Gio.Icon"))
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+
+(defn gtype
+  "The GType of GFileInfo (g_file_info_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-file-info-get-type))
 
 (defn make
   "g_file_info_new

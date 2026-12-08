@@ -14,6 +14,7 @@
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-file-attribute-info-list-get-type "g_file_attribute_info_list_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-file-get-type "g_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-append-to "g_file_append_to" [:pointer :uint :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-append-to-async "g_file_append_to_async" [:pointer :uint :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-append-to-finish "g_file_append_to_finish" [:pointer :pointer :pointer] :pointer)
@@ -169,6 +170,12 @@
                        {:ffi :int64 :marshal :none}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :void :marshal :none}}))
+
+(defn gtype
+  "The GType of GFile (g_file_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-g-file-get-type))
 
 (defn append-to
   "g_file_append_to

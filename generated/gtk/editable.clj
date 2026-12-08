@@ -16,6 +16,7 @@
             [gi.signal :as signal]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gtk-editable-get-type "gtk_editable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-editable-delegate-get-accessible-platform-state "gtk_editable_delegate_get_accessible_platform_state" [:pointer :int] :int)
 (ffi/defcfn ^:private c-gtk-editable-delete-selection "gtk_editable_delete_selection" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-editable-delete-text "gtk_editable_delete_text" [:pointer :int :int] :void)
@@ -49,6 +50,12 @@
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
 (def ^:private tc-gtk-editable (obj/type-check :GtkEditable "Gtk.Editable"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of GtkEditable (gtk_editable_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-editable-get-type))
 
 (defn delegate-get-accessible-platform-state
   "gtk_editable_delegate_get_accessible_platform_state

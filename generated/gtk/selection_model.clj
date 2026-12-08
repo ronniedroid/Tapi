@@ -15,6 +15,7 @@
             [gi.signal :as signal]))
 
 (ffi/defcfn ^:private c-gtk-bitset-get-type "gtk_bitset_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gtk-selection-model-get-type "gtk_selection_model_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-selection-model-get-selection "gtk_selection_model_get_selection" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-selection-model-get-selection-in-range "gtk_selection_model_get_selection_in_range" [:pointer :uint :uint] :pointer)
 (ffi/defcfn ^:private c-gtk-selection-model-is-selected "gtk_selection_model_is_selected" [:pointer :uint] :int)
@@ -28,6 +29,12 @@
 (ffi/defcfn ^:private c-gtk-selection-model-unselect-range "gtk_selection_model_unselect_range" [:pointer :uint :uint] :int)
 
 (def ^:private tc-gtk-selection-model (obj/type-check :GtkSelectionModel "Gtk.SelectionModel"))
+
+(defn gtype
+  "The GType of GtkSelectionModel (gtk_selection_model_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-gtk-selection-model-get-type))
 
 (defn selection
   "gtk_selection_model_get_selection

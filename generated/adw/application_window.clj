@@ -14,6 +14,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]))
 
+(ffi/defcfn ^:private c-adw-application-window-get-type "adw_application_window_get_type" [] :size_t)
 (ffi/defcfn ^:private c-adw-application-window-new "adw_application_window_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-adw-application-window-add-breakpoint "adw_application_window_add_breakpoint" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-application-window-get-adaptive-preview "adw_application_window_get_adaptive_preview" [:pointer] :int)
@@ -28,6 +29,12 @@
 (def ^:private tc-adw-breakpoint (obj/type-check :AdwBreakpoint "Adw.Breakpoint"))
 (def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(defn gtype
+  "The GType of AdwApplicationWindow (adw_application_window_get_type),
+  for functions that take one, e.g. gio.list-store/make."
+  []
+  (c-adw-application-window-get-type))
 
 (defn make
   "adw_application_window_new
