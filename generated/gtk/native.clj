@@ -20,66 +20,75 @@
 (ffi/defcfn ^:private c-gtk-native-unrealize "gtk_native_unrealize" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-native-get-for-surface "gtk_native_get_for_surface" [:pointer] :pointer)
 
+(def ^:private tc-gdk-surface (obj/type-check :GdkSurface "Gdk.Surface"))
+(def ^:private tc-gtk-native (obj/type-check :GtkNative "Gtk.Native"))
+
 (defn renderer
   "gtk_native_get_renderer
 
   (self) -> Gsk.Renderer"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.native/renderer" "self" :not-nil "Gtk.Native" self))
-  (own/acquire (c-gtk-native-get-renderer (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.native/renderer" "self" :type "Gtk.Native" self))
+    (own/acquire (c-gtk-native-get-renderer self-ptr))))
 
 (defn surface
   "gtk_native_get_surface
 
   (self) -> Gdk.Surface"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.native/surface" "self" :not-nil "Gtk.Native" self))
-  (own/acquire (c-gtk-native-get-surface (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.native/surface" "self" :type "Gtk.Native" self))
+    (own/acquire (c-gtk-native-get-surface self-ptr))))
 
 (defn get-surface-transform
   "gtk_native_get_surface_transform
 
   (self, x: gdouble, y: gdouble) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.native/get-surface-transform" "self" :not-nil "Gtk.Native" self))
-  (let [x-out (ffi/alloc :double)
-        y-out (ffi/alloc :double)]
-    (try
-      (let [_ (c-gtk-native-get-surface-transform (obj/ptr self) x-out y-out)]
-        [(ffi/read x-out :double) (ffi/read y-out :double)])
-      (finally
-        (ffi/free x-out)
-        (ffi/free y-out)))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.native/get-surface-transform" "self" :type "Gtk.Native" self))
+    (let [x-out (ffi/alloc :double)
+          y-out (ffi/alloc :double)]
+      (try
+        (let [_ (c-gtk-native-get-surface-transform self-ptr x-out y-out)]
+          [(ffi/read x-out :double) (ffi/read y-out :double)])
+        (finally
+          (ffi/free x-out)
+          (ffi/free y-out))))))
 
 (defn realize!
   "gtk_native_realize
 
   (self) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.native/realize!" "self" :not-nil "Gtk.Native" self))
-  (c-gtk-native-realize (obj/ptr self))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.native/realize!" "self" :type "Gtk.Native" self))
+    (c-gtk-native-realize self-ptr)
+    self))
 
 (defn unrealize!
   "gtk_native_unrealize
 
   (self) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.native/unrealize!" "self" :not-nil "Gtk.Native" self))
-  (c-gtk-native-unrealize (obj/ptr self))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.native/unrealize!" "self" :type "Gtk.Native" self))
+    (c-gtk-native-unrealize self-ptr)
+    self))
 
 (defn get-for-surface
   "gtk_native_get_for_surface
 
   (surface: Gdk.Surface) -> Native"
   [surface]
-  (when (nil? surface)
-    (gi/bad-argument! "gtk.native/get-for-surface" "surface" :not-nil "Gdk.Surface" surface))
-  (own/acquire (c-gtk-native-get-for-surface (obj/ptr surface))))
+  (let [surface-ptr (obj/checked-ptr surface tc-gdk-surface)]
+    (when (nil? surface-ptr)
+      (gi/bad-argument! "gtk.native/get-for-surface" "surface" :type "Gdk.Surface" surface))
+    (own/acquire (c-gtk-native-get-for-surface surface-ptr))))
 

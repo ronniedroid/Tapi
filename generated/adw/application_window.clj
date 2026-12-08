@@ -24,89 +24,107 @@
 (ffi/defcfn ^:private c-adw-application-window-set-adaptive-preview "adw_application_window_set_adaptive_preview" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-application-window-set-content "adw_application_window_set_content" [:pointer :pointer] :void)
 
+(def ^:private tc-adw-application-window (obj/type-check :AdwApplicationWindow "Adw.ApplicationWindow"))
+(def ^:private tc-adw-breakpoint (obj/type-check :AdwBreakpoint "Adw.Breakpoint"))
+(def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "adw_application_window_new
 
   (app: Gtk.Application) -> Gtk.Widget"
   [app]
-  (when (nil? app)
-    (gi/bad-argument! "adw.application-window/make" "app" :not-nil "Gtk.Application" app))
-  (own/acquire (c-adw-application-window-new (obj/ptr app))))
+  (let [app-ptr (obj/checked-ptr app tc-gtk-application)]
+    (when (nil? app-ptr)
+      (gi/bad-argument! "adw.application-window/make" "app" :type "Gtk.Application" app))
+    (own/acquire (c-adw-application-window-new app-ptr))))
 
 (defn add-breakpoint!
   "adw_application_window_add_breakpoint
 
   (self, breakpoint: Breakpoint) -> none"
   [self breakpoint]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/add-breakpoint!" "self" :not-nil "Adw.ApplicationWindow" self))
-  (when (nil? breakpoint)
-    (gi/bad-argument! "adw.application-window/add-breakpoint!" "breakpoint" :not-nil "Adw.Breakpoint" breakpoint))
-  (c-adw-application-window-add-breakpoint (obj/ptr self) (own/ref! breakpoint))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)
+        breakpoint-ptr (obj/checked-ptr breakpoint tc-adw-breakpoint)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/add-breakpoint!" "self" :type "Adw.ApplicationWindow" self))
+    (when (nil? breakpoint-ptr)
+      (gi/bad-argument! "adw.application-window/add-breakpoint!" "breakpoint" :type "Adw.Breakpoint" breakpoint))
+    (c-adw-application-window-add-breakpoint self-ptr (own/ref! breakpoint-ptr))
+    self))
 
 (defn adaptive-preview?
   "adw_application_window_get_adaptive_preview
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/adaptive-preview?" "self" :not-nil "Adw.ApplicationWindow" self))
-  (gi/gboolean->bool (c-adw-application-window-get-adaptive-preview (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/adaptive-preview?" "self" :type "Adw.ApplicationWindow" self))
+    (gi/gboolean->bool (c-adw-application-window-get-adaptive-preview self-ptr))))
 
 (defn content
   "adw_application_window_get_content
 
   (self) -> Gtk.Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/content" "self" :not-nil "Adw.ApplicationWindow" self))
-  (own/acquire (c-adw-application-window-get-content (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/content" "self" :type "Adw.ApplicationWindow" self))
+    (own/acquire (c-adw-application-window-get-content self-ptr))))
 
 (defn current-breakpoint
   "adw_application_window_get_current_breakpoint
 
   (self) -> Breakpoint"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/current-breakpoint" "self" :not-nil "Adw.ApplicationWindow" self))
-  (own/acquire (c-adw-application-window-get-current-breakpoint (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/current-breakpoint" "self" :type "Adw.ApplicationWindow" self))
+    (own/acquire (c-adw-application-window-get-current-breakpoint self-ptr))))
 
 (defn dialogs
   "adw_application_window_get_dialogs
 
   (self) -> Gio.ListModel"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/dialogs" "self" :not-nil "Adw.ApplicationWindow" self))
-  (own/adopt (c-adw-application-window-get-dialogs (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/dialogs" "self" :type "Adw.ApplicationWindow" self))
+    (own/adopt (c-adw-application-window-get-dialogs self-ptr))))
 
 (defn visible-dialog
   "adw_application_window_get_visible_dialog
 
   (self) -> Dialog"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/visible-dialog" "self" :not-nil "Adw.ApplicationWindow" self))
-  (own/acquire (c-adw-application-window-get-visible-dialog (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/visible-dialog" "self" :type "Adw.ApplicationWindow" self))
+    (own/acquire (c-adw-application-window-get-visible-dialog self-ptr))))
 
 (defn set-adaptive-preview!
   "adw_application_window_set_adaptive_preview
 
   (self, adaptive_preview: gboolean) -> none"
   [self adaptive-preview]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/set-adaptive-preview!" "self" :not-nil "Adw.ApplicationWindow" self))
-  (c-adw-application-window-set-adaptive-preview (obj/ptr self) (gi/->gboolean adaptive-preview))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/set-adaptive-preview!" "self" :type "Adw.ApplicationWindow" self))
+    (c-adw-application-window-set-adaptive-preview self-ptr (gi/->gboolean adaptive-preview))
+    self))
 
 (defn set-content!
   "adw_application_window_set_content
 
   (self, content: Gtk.Widget) -> none"
   [self content]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application-window/set-content!" "self" :not-nil "Adw.ApplicationWindow" self))
-  (c-adw-application-window-set-content (obj/ptr self) (gi/->ptr (obj/ptr content)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-application-window)
+        content-ptr (obj/checked-ptr content tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application-window/set-content!" "self" :type "Adw.ApplicationWindow" self))
+    (when (and (some? content) (nil? content-ptr))
+      (gi/bad-argument! "adw.application-window/set-content!" "content" :type "Gtk.Widget" content))
+    (c-adw-application-window-set-content self-ptr (gi/->ptr content-ptr))
+    self))
 

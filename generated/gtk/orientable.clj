@@ -13,22 +13,26 @@
 (ffi/defcfn ^:private c-gtk-orientable-get-orientation "gtk_orientable_get_orientation" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-orientable-set-orientation "gtk_orientable_set_orientation" [:pointer :int] :void)
 
+(def ^:private tc-gtk-orientable (obj/type-check :GtkOrientable "Gtk.Orientable"))
+
 (defn orientation
   "gtk_orientable_get_orientation
 
   (self) -> Orientation"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.orientable/orientation" "self" :not-nil "Gtk.Orientable" self))
-  (gi/enum-> gtk.enums/orientation (c-gtk-orientable-get-orientation (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-orientable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.orientable/orientation" "self" :type "Gtk.Orientable" self))
+    (gi/enum-> gtk.enums/orientation (c-gtk-orientable-get-orientation self-ptr))))
 
 (defn set-orientation!
   "gtk_orientable_set_orientation
 
   (self, orientation: Orientation) -> none"
   [self orientation]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.orientable/set-orientation!" "self" :not-nil "Gtk.Orientable" self))
-  (c-gtk-orientable-set-orientation (obj/ptr self) (gi/->enum gtk.enums/orientation orientation))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-orientable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.orientable/set-orientation!" "self" :type "Gtk.Orientable" self))
+    (c-gtk-orientable-set-orientation self-ptr (gi/->enum gtk.enums/orientation orientation))
+    self))
 

@@ -19,6 +19,10 @@
 (ffi/defcfn ^:private c-adw-toast-overlay-get-child "adw_toast_overlay_get_child" [:pointer] :pointer)
 (ffi/defcfn ^:private c-adw-toast-overlay-set-child "adw_toast_overlay_set_child" [:pointer :pointer] :void)
 
+(def ^:private tc-adw-toast (obj/type-check :AdwToast "Adw.Toast"))
+(def ^:private tc-adw-toast-overlay (obj/type-check :AdwToastOverlay "Adw.ToastOverlay"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "adw_toast_overlay_new
 
@@ -31,39 +35,47 @@
 
   (self, toast: Toast) -> none"
   [self toast]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast-overlay/add-toast!" "self" :not-nil "Adw.ToastOverlay" self))
-  (when (nil? toast)
-    (gi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :not-nil "Adw.Toast" toast))
-  (c-adw-toast-overlay-add-toast (obj/ptr self) (own/ref! toast))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)
+        toast-ptr (obj/checked-ptr toast tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast-overlay/add-toast!" "self" :type "Adw.ToastOverlay" self))
+    (when (nil? toast-ptr)
+      (gi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :type "Adw.Toast" toast))
+    (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr))
+    self))
 
 (defn dismiss-all!
   "adw_toast_overlay_dismiss_all
 
   (self) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast-overlay/dismiss-all!" "self" :not-nil "Adw.ToastOverlay" self))
-  (c-adw-toast-overlay-dismiss-all (obj/ptr self))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast-overlay/dismiss-all!" "self" :type "Adw.ToastOverlay" self))
+    (c-adw-toast-overlay-dismiss-all self-ptr)
+    self))
 
 (defn child
   "adw_toast_overlay_get_child
 
   (self) -> Gtk.Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast-overlay/child" "self" :not-nil "Adw.ToastOverlay" self))
-  (own/acquire (c-adw-toast-overlay-get-child (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast-overlay/child" "self" :type "Adw.ToastOverlay" self))
+    (own/acquire (c-adw-toast-overlay-get-child self-ptr))))
 
 (defn set-child!
   "adw_toast_overlay_set_child
 
   (self, child: Gtk.Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast-overlay/set-child!" "self" :not-nil "Adw.ToastOverlay" self))
-  (c-adw-toast-overlay-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast-overlay/set-child!" "self" :type "Adw.ToastOverlay" self))
+    (when (and (some? child) (nil? child-ptr))
+      (gi/bad-argument! "adw.toast-overlay/set-child!" "child" :type "Gtk.Widget" child))
+    (c-adw-toast-overlay-set-child self-ptr (gi/->ptr child-ptr))
+    self))
 

@@ -17,6 +17,8 @@
 (ffi/defcfn ^:private c-adw-application-new "adw_application_new" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-adw-application-get-style-manager "adw_application_get_style_manager" [:pointer] :pointer)
 
+(def ^:private tc-adw-application (obj/type-check :AdwApplication "Adw.Application"))
+
 (defn make
   "adw_application_new
 
@@ -31,7 +33,8 @@
 
   (self) -> StyleManager"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.application/style-manager" "self" :not-nil "Adw.Application" self))
-  (own/acquire (c-adw-application-get-style-manager (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.application/style-manager" "self" :type "Adw.Application" self))
+    (own/acquire (c-adw-application-get-style-manager self-ptr))))
 

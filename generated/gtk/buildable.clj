@@ -11,12 +11,15 @@
 
 (ffi/defcfn ^:private c-gtk-buildable-get-buildable-id "gtk_buildable_get_buildable_id" [:pointer] :string)
 
+(def ^:private tc-gtk-buildable (obj/type-check :GtkBuildable "Gtk.Buildable"))
+
 (defn buildable-id
   "gtk_buildable_get_buildable_id
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.buildable/buildable-id" "self" :not-nil "Gtk.Buildable" self))
-  (c-gtk-buildable-get-buildable-id (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-buildable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.buildable/buildable-id" "self" :type "Gtk.Buildable" self))
+    (c-gtk-buildable-get-buildable-id self-ptr)))
 

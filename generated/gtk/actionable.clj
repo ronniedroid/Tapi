@@ -19,55 +19,62 @@
 (ffi/defcfn ^:private c-gtk-actionable-set-action-target-value "gtk_actionable_set_action_target_value" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-actionable-set-detailed-action-name "gtk_actionable_set_detailed_action_name" [:pointer :string] :void)
 
+(def ^:private tc-gtk-actionable (obj/type-check :GtkActionable "Gtk.Actionable"))
+
 (defn action-name
   "gtk_actionable_get_action_name
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.actionable/action-name" "self" :not-nil "Gtk.Actionable" self))
-  (c-gtk-actionable-get-action-name (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.actionable/action-name" "self" :type "Gtk.Actionable" self))
+    (c-gtk-actionable-get-action-name self-ptr)))
 
 (defn action-target-value
   "gtk_actionable_get_action_target_value
 
   (self) -> GLib.Variant"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.actionable/action-target-value" "self" :not-nil "Gtk.Actionable" self))
-  (gi/ptr->obj (c-gtk-actionable-get-action-target-value (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.actionable/action-target-value" "self" :type "Gtk.Actionable" self))
+    (gi/ptr->obj (c-gtk-actionable-get-action-target-value self-ptr))))
 
 (defn set-action-name!
   "gtk_actionable_set_action_name
 
   (self, action_name: utf8) -> none"
   [self action-name]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.actionable/set-action-name!" "self" :not-nil "Gtk.Actionable" self))
-  (when-not (or (nil? action-name) (string? action-name))
-    (gi/bad-argument! "gtk.actionable/set-action-name!" "action-name" :string-or-nil "utf8" action-name))
-  (gi/call-with-cstring action-name (fn [action-name-p] (c-gtk-actionable-set-action-name (obj/ptr self) action-name-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.actionable/set-action-name!" "self" :type "Gtk.Actionable" self))
+    (when-not (or (nil? action-name) (string? action-name))
+      (gi/bad-argument! "gtk.actionable/set-action-name!" "action-name" :string-or-nil "utf8" action-name))
+    (gi/call-with-cstring action-name (fn [action-name-p] (c-gtk-actionable-set-action-name self-ptr action-name-p)))
+    self))
 
 (defn set-action-target-value!
   "gtk_actionable_set_action_target_value
 
   (self, target_value: GLib.Variant) -> none"
   [self target-value]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.actionable/set-action-target-value!" "self" :not-nil "Gtk.Actionable" self))
-  (c-gtk-actionable-set-action-target-value (obj/ptr self) (gi/->ptr (boxed/ptr target-value)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.actionable/set-action-target-value!" "self" :type "Gtk.Actionable" self))
+    (c-gtk-actionable-set-action-target-value self-ptr (gi/->ptr (boxed/ptr target-value)))
+    self))
 
 (defn set-detailed-action-name!
   "gtk_actionable_set_detailed_action_name
 
   (self, detailed_action_name: utf8) -> none"
   [self detailed-action-name]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "self" :not-nil "Gtk.Actionable" self))
-  (when-not (string? detailed-action-name)
-    (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "detailed-action-name" :string "utf8" detailed-action-name))
-  (c-gtk-actionable-set-detailed-action-name (obj/ptr self) detailed-action-name)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "self" :type "Gtk.Actionable" self))
+    (when-not (string? detailed-action-name)
+      (gi/bad-argument! "gtk.actionable/set-detailed-action-name!" "detailed-action-name" :string "utf8" detailed-action-name))
+    (c-gtk-actionable-set-detailed-action-name self-ptr detailed-action-name)
+    self))
 

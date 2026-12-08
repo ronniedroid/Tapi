@@ -10,9 +10,15 @@
 
   Generated functions accept either a GIObject or a raw pointer. A raw pointer
   is an interop escape hatch and is always treated as borrowed: nothing
-  releases it.")
+  releases it.
 
-(deftype GIObject [ptr arena id handlers kids]
+  A handle also records its object's GType (`gtype`), which never changes.
+  Generated functions check their object arguments with `checked-ptr` and a
+  `type-check` per expected type. Needs libgobject-2.0 declared under
+  :jolt/native."
+  (:require [jolt.ffi :as ffi]))
+
+(deftype GIObject [ptr arena id handlers kids gtype]
   Object
   (equals [this o] (and (instance? GIObject o) (= ptr (.-ptr o))))
   (hashCode [this] (hash ptr))
@@ -51,3 +57,89 @@
   widget's children, by handle id (see gi.ownership)."
   [h]
   (.-kids h))
+
+;; ---------------------------------------------------------------------------
+;; Type checks
+
+(ffi/defcfn ^:private g-type-from-name "g_type_from_name" [:string] :size_t)
+(ffi/defcfn ^:private g-type-is-a "g_type_is_a" [:size_t :size_t] :int)
+(ffi/defcfn ^:private g-type-name "g_type_name" [:size_t] :string)
+
+(def ^:private min-pointer
+  ;; Linux never maps the first 64 KiB (vm.mmap_min_addr), so a smaller
+  ;; integer is a mistake (a count passed as a widget), not an object.
+  65536)
+
+(defn- pointer-like? [x]
+  (and (integer? x) (>= x min-pointer)))
+
+(defn instance-gtype
+  "The GType of the GObject at raw pointer `p`: G_TYPE_FROM_INSTANCE, the
+  first field of its class, which is the instance's first field."
+  [p]
+  (ffi/read (ffi/read p :pointer 0) :size_t 0))
+
+(defprotocol ^:private Remember
+  (remember! [c g ok?] "Records the answer for GType g."))
+
+;; One per expected type, shared by every function that checks for it.
+;; `last` is the GType most recently accepted for the first time: code
+;; mostly passes one concrete type to a function, so most checks are one
+;; identical? test (GTypes are fixnums on 64-bit Linux). `known` answers
+;; the others with one map lookup, and writes nothing: switching `last` on
+;; every alternation cost more than the lookup it saved.
+(deftype TypeCheck [type-name label ^:volatile-mutable last ^:volatile-mutable known]
+  Remember
+  (remember! [_ g ok?]
+    (set! known (assoc known g ok?))
+    (when ok? (set! last g))
+    ok?))
+
+(defonce ^:private type-checks (atom {}))   ; type-name keyword -> TypeCheck
+
+(defn type-check
+  "The check for GType name `type-name` (a keyword, :GtkButton), with `label`
+  (\"Gtk.Button\") for messages. Generated namespaces hold one per type they
+  check. Answers the same instance for the same name."
+  [type-name label]
+  (or (get @type-checks type-name)
+      (get (swap! type-checks (fn [m] (if (m type-name) m
+                                          (assoc m type-name (TypeCheck. type-name label 0 {})))))
+           type-name)))
+
+(defn- accepts? [c g]
+  (let [r (get (.-known c) g)]
+    (if (nil? r)
+      (let [want (g-type-from-name (name (.-type-name c)))]
+        ;; an unregistered type has no instances, so nothing is one
+        (remember! c g (and (not (zero? want)) (not (zero? (g-type-is-a g want))))))
+      r)))
+
+(defn checked-ptr
+  "The raw pointer behind `x` if it is an instance of the type `c` checks
+  for (`type-check`): that type, a subclass, or an implementation of it (an
+  interface). nil for anything else, nil included, so the caller can say what
+  was wrong.
+
+  `x` is a handle or a raw pointer. A raw pointer is read to find its GType,
+  so it must point at a live GObject: that cannot be validated. An integer
+  below 64 KiB is never one."
+  [x c]
+  (if (instance? GIObject x)
+    (let [g (.-gtype x)]
+      (when (or (identical? g (.-last c)) (accepts? c g))
+        (.-ptr x)))
+    (when (and (pointer-like? x) (accepts? c (instance-gtype x)))
+      x)))
+
+(defn type-label
+  "The label of check `c`, for messages."
+  [c]
+  (.-label c))
+
+(defn type-name
+  "The GType name of the object behind a handle or raw pointer (\"GtkWindow\"),
+  or nil for anything else. For messages."
+  [x]
+  (cond (instance? GIObject x) (g-type-name (.-gtype x))
+        (pointer-like? x)      (g-type-name (instance-gtype x))))

@@ -25,6 +25,10 @@
 (ffi/defcfn ^:private c-adw-status-page-set-paintable "adw_status_page_set_paintable" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-status-page-set-title "adw_status_page_set_title" [:pointer :string] :void)
 
+(def ^:private tc-adw-status-page (obj/type-check :AdwStatusPage "Adw.StatusPage"))
+(def ^:private tc-gdk-paintable (obj/type-check :GdkPaintable "Gdk.Paintable"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "adw_status_page_new
 
@@ -37,99 +41,115 @@
 
   (self) -> Gtk.Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/child" "self" :not-nil "Adw.StatusPage" self))
-  (own/acquire (c-adw-status-page-get-child (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/child" "self" :type "Adw.StatusPage" self))
+    (own/acquire (c-adw-status-page-get-child self-ptr))))
 
 (defn description
   "adw_status_page_get_description
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/description" "self" :not-nil "Adw.StatusPage" self))
-  (c-adw-status-page-get-description (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/description" "self" :type "Adw.StatusPage" self))
+    (c-adw-status-page-get-description self-ptr)))
 
 (defn icon-name
   "adw_status_page_get_icon_name
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/icon-name" "self" :not-nil "Adw.StatusPage" self))
-  (c-adw-status-page-get-icon-name (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/icon-name" "self" :type "Adw.StatusPage" self))
+    (c-adw-status-page-get-icon-name self-ptr)))
 
 (defn paintable
   "adw_status_page_get_paintable
 
   (self) -> Gdk.Paintable"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/paintable" "self" :not-nil "Adw.StatusPage" self))
-  (own/acquire (c-adw-status-page-get-paintable (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/paintable" "self" :type "Adw.StatusPage" self))
+    (own/acquire (c-adw-status-page-get-paintable self-ptr))))
 
 (defn title
   "adw_status_page_get_title
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/title" "self" :not-nil "Adw.StatusPage" self))
-  (c-adw-status-page-get-title (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/title" "self" :type "Adw.StatusPage" self))
+    (c-adw-status-page-get-title self-ptr)))
 
 (defn set-child!
   "adw_status_page_set_child
 
   (self, child: Gtk.Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/set-child!" "self" :not-nil "Adw.StatusPage" self))
-  (c-adw-status-page-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/set-child!" "self" :type "Adw.StatusPage" self))
+    (when (and (some? child) (nil? child-ptr))
+      (gi/bad-argument! "adw.status-page/set-child!" "child" :type "Gtk.Widget" child))
+    (c-adw-status-page-set-child self-ptr (gi/->ptr child-ptr))
+    self))
 
 (defn set-description!
   "adw_status_page_set_description
 
   (self, description: utf8) -> none"
   [self description]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/set-description!" "self" :not-nil "Adw.StatusPage" self))
-  (when-not (or (nil? description) (string? description))
-    (gi/bad-argument! "adw.status-page/set-description!" "description" :string-or-nil "utf8" description))
-  (gi/call-with-cstring description (fn [description-p] (c-adw-status-page-set-description (obj/ptr self) description-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/set-description!" "self" :type "Adw.StatusPage" self))
+    (when-not (or (nil? description) (string? description))
+      (gi/bad-argument! "adw.status-page/set-description!" "description" :string-or-nil "utf8" description))
+    (gi/call-with-cstring description (fn [description-p] (c-adw-status-page-set-description self-ptr description-p)))
+    self))
 
 (defn set-icon-name!
   "adw_status_page_set_icon_name
 
   (self, icon_name: utf8) -> none"
   [self icon-name]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/set-icon-name!" "self" :not-nil "Adw.StatusPage" self))
-  (when-not (or (nil? icon-name) (string? icon-name))
-    (gi/bad-argument! "adw.status-page/set-icon-name!" "icon-name" :string-or-nil "utf8" icon-name))
-  (gi/call-with-cstring icon-name (fn [icon-name-p] (c-adw-status-page-set-icon-name (obj/ptr self) icon-name-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/set-icon-name!" "self" :type "Adw.StatusPage" self))
+    (when-not (or (nil? icon-name) (string? icon-name))
+      (gi/bad-argument! "adw.status-page/set-icon-name!" "icon-name" :string-or-nil "utf8" icon-name))
+    (gi/call-with-cstring icon-name (fn [icon-name-p] (c-adw-status-page-set-icon-name self-ptr icon-name-p)))
+    self))
 
 (defn set-paintable!
   "adw_status_page_set_paintable
 
   (self, paintable: Gdk.Paintable) -> none"
   [self paintable]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/set-paintable!" "self" :not-nil "Adw.StatusPage" self))
-  (c-adw-status-page-set-paintable (obj/ptr self) (gi/->ptr (obj/ptr paintable)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)
+        paintable-ptr (obj/checked-ptr paintable tc-gdk-paintable)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/set-paintable!" "self" :type "Adw.StatusPage" self))
+    (when (and (some? paintable) (nil? paintable-ptr))
+      (gi/bad-argument! "adw.status-page/set-paintable!" "paintable" :type "Gdk.Paintable" paintable))
+    (c-adw-status-page-set-paintable self-ptr (gi/->ptr paintable-ptr))
+    self))
 
 (defn set-title!
   "adw_status_page_set_title
 
   (self, title: utf8) -> none"
   [self title]
-  (when (nil? self)
-    (gi/bad-argument! "adw.status-page/set-title!" "self" :not-nil "Adw.StatusPage" self))
-  (when-not (string? title)
-    (gi/bad-argument! "adw.status-page/set-title!" "title" :string "utf8" title))
-  (c-adw-status-page-set-title (obj/ptr self) title)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-status-page)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.status-page/set-title!" "self" :type "Adw.StatusPage" self))
+    (when-not (string? title)
+      (gi/bad-argument! "adw.status-page/set-title!" "title" :string "utf8" title))
+    (c-adw-status-page-set-title self-ptr title)
+    self))
 

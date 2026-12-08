@@ -96,9 +96,11 @@
         q       #(str ns-name "." %)]
     (concat
      (for [t (:classes gir)]    [(q (:name t)) {:kind :class     :c-type (:c-type t)
+                                                :type-name (or (:type-name t) (:c-type t))
                                                 :parent (some->> (:parent t) (qualify ns-name))
                                                 :fundamental? (:fundamental? t)}])
-     (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)}])
+     (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)
+                                                :type-name (or (:type-name t) (:c-type t))}])
      (for [t (:records gir)]    [(q (:name t)) {:kind :record    :c-type (:c-type t)
                                                 :disguised? (:disguised? t)
                                                 :get-type (boxed-get-type t)}])
@@ -175,10 +177,10 @@
             :callback  {:ffi :pointer :marshal :callback :type qn}
             :class
             (if (gobject-class? reg qn)
-              {:ffi :pointer :marshal :object :type qn}
+              {:ffi :pointer :marshal :object :type qn :type-name (:type-name entry)}
               {:ffi :pointer :marshal :fundamental :type qn})
             :interface
-            {:ffi :pointer :marshal :object :type qn}
+            {:ffi :pointer :marshal :object :type qn :type-name (:type-name entry)}
             :record
             (if (by-value? t)
               {:marshal :unsupported :reason (str "struct by value: " qn)}
@@ -301,7 +303,7 @@
                    (let [qn    (some-> (:type i) :name (->> (qualify current-ns)))
                          entry (get reg qn)]
                      (cond-> {:name (:name i) :ffi :pointer :marshal :object :instance? true
-                              :type qn}
+                              :type qn :type-name (:type-name entry)}
                        ;; a method of a record: the instance is a struct pointer
                        (= :record (:kind entry))
                        (assoc :marshal :record :get-type (:get-type entry)))))

@@ -21,6 +21,8 @@
 (ffi/defcfn ^:private c-g-simple-action-set-state "g_simple_action_set_state" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-simple-action-set-state-hint "g_simple_action_set_state_hint" [:pointer :pointer] :void)
 
+(def ^:private tc-g-simple-action (obj/type-check :GSimpleAction "Gio.SimpleAction"))
+
 (defn make
   "g_simple_action_new
 
@@ -46,32 +48,35 @@
 
   (self, enabled: gboolean) -> none"
   [self enabled]
-  (when (nil? self)
-    (gi/bad-argument! "gio.simple-action/set-enabled!" "self" :not-nil "Gio.SimpleAction" self))
-  (c-g-simple-action-set-enabled (obj/ptr self) (gi/->gboolean enabled))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.simple-action/set-enabled!" "self" :type "Gio.SimpleAction" self))
+    (c-g-simple-action-set-enabled self-ptr (gi/->gboolean enabled))
+    self))
 
 (defn set-state!
   "g_simple_action_set_state
 
   (self, value: GLib.Variant) -> none"
   [self value]
-  (when (nil? self)
-    (gi/bad-argument! "gio.simple-action/set-state!" "self" :not-nil "Gio.SimpleAction" self))
-  (when (nil? value)
-    (gi/bad-argument! "gio.simple-action/set-state!" "value" :not-nil "GLib.Variant" value))
-  (c-g-simple-action-set-state (obj/ptr self) (boxed/ptr value))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.simple-action/set-state!" "self" :type "Gio.SimpleAction" self))
+    (when (nil? value)
+      (gi/bad-argument! "gio.simple-action/set-state!" "value" :not-nil "GLib.Variant" value))
+    (c-g-simple-action-set-state self-ptr (boxed/ptr value))
+    self))
 
 (defn set-state-hint!
   "g_simple_action_set_state_hint
 
   (self, state_hint: GLib.Variant) -> none"
   [self state-hint]
-  (when (nil? self)
-    (gi/bad-argument! "gio.simple-action/set-state-hint!" "self" :not-nil "Gio.SimpleAction" self))
-  (c-g-simple-action-set-state-hint (obj/ptr self) (gi/->ptr (boxed/ptr state-hint)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.simple-action/set-state-hint!" "self" :type "Gio.SimpleAction" self))
+    (c-g-simple-action-set-state-hint self-ptr (gi/->ptr (boxed/ptr state-hint)))
+    self))
 
 (defn connect-activate!
   "Connects f to the `activate` signal. f is called with the

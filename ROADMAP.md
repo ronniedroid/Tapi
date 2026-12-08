@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
 Status as of tree-rooted widget handles and the hardened release dispatcher. Everything under "Done"
-has tests; run them with `jolt run -m runner` (67 tests, 475 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
+has tests; run them with `jolt run -m runner` (67 tests, 478 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (138 checks) and `it.gtk-leaks`
 (41 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -128,8 +128,8 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   error instead was considered and measured: entering a `try` costs ~33 ns
   even when nothing throws, and it would miss the NULL string and the
   wrapped integer. Enums and flags are checked by their tables, handles by
-  `obj/ptr`/`boxed/ptr`; whether a handle is of the right GObject type is
-  not checked (see Next).
+  `obj/ptr`/`boxed/ptr`; object types are checked since (type checks,
+  below).
 
 - String arrays in generated code: a `utf8[]`/`filename[]` argument takes a
   collection of strings (nil where GIR allows NULL), passed as a
@@ -234,34 +234,67 @@ with a display, `jolt run -m it.gtk-smoke` (127 checks) and `it.gtk-leaks`
   object, no use-after-free through a handle, handlers as long as their
   object, which cycles are freed and which are not, threads), and that
   only x86-64 Linux is supported.
+- Type checks in generated functions: `self` and every object argument
+  is checked against its GIR type before the call, with
+  `g_type_is_a` semantics (subclasses pass, and implementations of an
+  interface). A wrong type is a `:gi/bad-argument` naming what came
+  (`self must be a Gtk.Box, got a GtkWindow handle`, `got a pointer to a
+  GtkWindow`) instead of a GTK critical, or a crash through a raw
+  pointer of another type. How: a handle records its GType when created;
+  each generated file declares one `obj/type-check` per type it checks
+  (shared by name across files), holding the GType it first accepted and
+  a map of answers; generated functions bind `<name>-ptr` with
+  `obj/checked-ptr` in place of `obj/ptr`, so the handle test is paid
+  once. Measured on `widget/set-margin-top!` (best of five): 50 -> 56 ns
+  on one concrete type; 65 -> 94 ns alternating two types (a map lookup;
+  updating the fast path on every switch went through Jolt's protocol
+  dispatch and cost more). Raw pointers are read for their GType, so they
+  must point at a live GObject; integers below 64 KiB are refused as
+  pointers. Records (boxed) are not type-checked yet: `boxed/ptr` takes
+  any GIBoxed or pointer. Checked against real GTK (it.gtk-smoke, 11
+  checks: wrong self, non-widget child, interface, subclass, raw
+  pointers right and wrong, small integers, strings, nullable, alternating
+  types).
 
 ## Next
 
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces. In this order:
 
-1. **GType checks in generated functions.** Check that a handle's type
-   really is (or implements) the namespace's type, via
-   `g_type_check_instance_is_a`, so passing a window where a button is
-   expected throws a Clojure exception instead of a GTK critical (or
-   worse, through a raw pointer). Measure it as the argument checks were
-   (~10 ns budget).
-2. **A stress application.** A real example that runs for an hour: several
-   windows opened and closed, list rows added and removed, property
-   changes, actions, signals, with forced collections, and counters for
-   live handles, the handler registry and pending releases that must stay
-   flat. This is the test for the queue-and-idle release under load, and
-   for the ownership rules as a whole.
+1. **A stress application, first version.** An example that churns
+   windows and list rows, with handlers capturing ancestors, property
+   changes and signals, forced collections, and counters for live
+   handles, the handler registry and pending releases that must stay flat
+   over 10 to 60 minutes. It tests the ownership core (tree rooting, the
+   dispatcher) under load before the rest builds on it. It is a harness
+   that grows: every item below adds its own section when it lands, so a
+   bug shows up next to the change that caused it. The full one-hour run
+   comes at the end of this list, with every section.
+2. **Layouts for the fixed ABI offsets.** Replace the hand-written offsets
+   in `gi.property` and `gi.core` (GValue, GParamSpec, enum and flags
+   classes, GError, pointer sizes) with Jolt `layout`s, checked against
+   the sizes and offsets libgirepository reports. Small, no generator
+   change, and a spike on `layout` (unions inside structs, bitfields)
+   before item 5 builds on it.
 3. **Support matrix:** a generated table of which GIR constructs are
    understood, implemented, or unsupported (the numbers already exist in
    `dev/typestats.clj`). "Expressible" (99%+) must not read as coverage.
 4. **GVariant and ParamSpec values.** They still throw
-   `:gi/unsupported-property-type`; action parameters and state need
-   GVariant too.
-5. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
-   `async`, `notified`). Signals do not cover these.
-6. **GLib containers, unions and struct layouts** (below), which also
-   replace the fixed ABI offsets.
+   `:gi/unsupported-property-type`; action parameters and state (toggles,
+   radio choices) need GVariant too. Before structs because real
+   applications reach it sooner.
+5. **Unions and generated structs:** parse `<union>`, compute record
+   layouts from GIR field types (GIR gives no offsets), check them against
+   libgirepository, then struct by value, caller-allocated out
+   parameters, boxed field reads and records built from Clojure (below).
+   If the stress application or an example needs one struct earlier
+   (drawing is the likely one), do that case early, not the whole item.
+6. **Callbacks with user_data and destroy notify** (GIR scopes `call`,
+   `async`, `notified`; signals do not cover these), and **GLib
+   containers** (below).
+
+Each item is done when it has tests and a section in the stress
+application.
 
 ## After that
 

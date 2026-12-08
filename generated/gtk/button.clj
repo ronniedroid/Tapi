@@ -31,6 +31,9 @@
 (ffi/defcfn ^:private c-gtk-button-set-label "gtk_button_set_label" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-button-set-use-underline "gtk_button_set_use_underline" [:pointer :int] :void)
 
+(def ^:private tc-gtk-button (obj/type-check :GtkButton "Gtk.Button"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "gtk_button_new
 
@@ -70,118 +73,133 @@
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/can-shrink?" "self" :not-nil "Gtk.Button" self))
-  (gi/gboolean->bool (c-gtk-button-get-can-shrink (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/can-shrink?" "self" :type "Gtk.Button" self))
+    (gi/gboolean->bool (c-gtk-button-get-can-shrink self-ptr))))
 
 (defn child
   "gtk_button_get_child
 
   (self) -> Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/child" "self" :not-nil "Gtk.Button" self))
-  (own/acquire (c-gtk-button-get-child (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/child" "self" :type "Gtk.Button" self))
+    (own/acquire (c-gtk-button-get-child self-ptr))))
 
 (defn has-frame?
   "gtk_button_get_has_frame
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/has-frame?" "self" :not-nil "Gtk.Button" self))
-  (gi/gboolean->bool (c-gtk-button-get-has-frame (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/has-frame?" "self" :type "Gtk.Button" self))
+    (gi/gboolean->bool (c-gtk-button-get-has-frame self-ptr))))
 
 (defn icon-name
   "gtk_button_get_icon_name
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/icon-name" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-get-icon-name (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/icon-name" "self" :type "Gtk.Button" self))
+    (c-gtk-button-get-icon-name self-ptr)))
 
 (defn label
   "gtk_button_get_label
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/label" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-get-label (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/label" "self" :type "Gtk.Button" self))
+    (c-gtk-button-get-label self-ptr)))
 
 (defn use-underline?
   "gtk_button_get_use_underline
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/use-underline?" "self" :not-nil "Gtk.Button" self))
-  (gi/gboolean->bool (c-gtk-button-get-use-underline (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/use-underline?" "self" :type "Gtk.Button" self))
+    (gi/gboolean->bool (c-gtk-button-get-use-underline self-ptr))))
 
 (defn set-can-shrink!
   "gtk_button_set_can_shrink
 
   (self, can_shrink: gboolean) -> none"
   [self can-shrink]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-can-shrink!" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-set-can-shrink (obj/ptr self) (gi/->gboolean can-shrink))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-can-shrink!" "self" :type "Gtk.Button" self))
+    (c-gtk-button-set-can-shrink self-ptr (gi/->gboolean can-shrink))
+    self))
 
 (defn set-child!
   "gtk_button_set_child
 
   (self, child: Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-child!" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-set-child (obj/ptr self) (gi/->ptr (obj/ptr child)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-child!" "self" :type "Gtk.Button" self))
+    (when (and (some? child) (nil? child-ptr))
+      (gi/bad-argument! "gtk.button/set-child!" "child" :type "Gtk.Widget" child))
+    (c-gtk-button-set-child self-ptr (gi/->ptr child-ptr))
+    self))
 
 (defn set-has-frame!
   "gtk_button_set_has_frame
 
   (self, has_frame: gboolean) -> none"
   [self has-frame]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-has-frame!" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-set-has-frame (obj/ptr self) (gi/->gboolean has-frame))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-has-frame!" "self" :type "Gtk.Button" self))
+    (c-gtk-button-set-has-frame self-ptr (gi/->gboolean has-frame))
+    self))
 
 (defn set-icon-name!
   "gtk_button_set_icon_name
 
   (self, icon_name: utf8) -> none"
   [self icon-name]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-icon-name!" "self" :not-nil "Gtk.Button" self))
-  (when-not (string? icon-name)
-    (gi/bad-argument! "gtk.button/set-icon-name!" "icon-name" :string "utf8" icon-name))
-  (c-gtk-button-set-icon-name (obj/ptr self) icon-name)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-icon-name!" "self" :type "Gtk.Button" self))
+    (when-not (string? icon-name)
+      (gi/bad-argument! "gtk.button/set-icon-name!" "icon-name" :string "utf8" icon-name))
+    (c-gtk-button-set-icon-name self-ptr icon-name)
+    self))
 
 (defn set-label!
   "gtk_button_set_label
 
   (self, label: utf8) -> none"
   [self label]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-label!" "self" :not-nil "Gtk.Button" self))
-  (when-not (string? label)
-    (gi/bad-argument! "gtk.button/set-label!" "label" :string "utf8" label))
-  (c-gtk-button-set-label (obj/ptr self) label)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-label!" "self" :type "Gtk.Button" self))
+    (when-not (string? label)
+      (gi/bad-argument! "gtk.button/set-label!" "label" :string "utf8" label))
+    (c-gtk-button-set-label self-ptr label)
+    self))
 
 (defn set-use-underline!
   "gtk_button_set_use_underline
 
   (self, use_underline: gboolean) -> none"
   [self use-underline]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.button/set-use-underline!" "self" :not-nil "Gtk.Button" self))
-  (c-gtk-button-set-use-underline (obj/ptr self) (gi/->gboolean use-underline))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.button/set-use-underline!" "self" :type "Gtk.Button" self))
+    (c-gtk-button-set-use-underline self-ptr (gi/->gboolean use-underline))
+    self))
 
 (defn connect-activate!
   "Connects f to the `activate` signal. f is called with the

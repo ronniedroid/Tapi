@@ -33,6 +33,9 @@
 (ffi/defcfn ^:private c-adw-header-bar-set-show-title "adw_header_bar_set_show_title" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-header-bar-set-title-widget "adw_header_bar_set_title_widget" [:pointer :pointer] :void)
 
+(def ^:private tc-adw-header-bar (obj/type-check :AdwHeaderBar "Adw.HeaderBar"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "adw_header_bar_new
 
@@ -45,169 +48,192 @@
 
   (self) -> CenteringPolicy"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/centering-policy" "self" :not-nil "Adw.HeaderBar" self))
-  (gi/enum-> adw.enums/centering-policy (c-adw-header-bar-get-centering-policy (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/centering-policy" "self" :type "Adw.HeaderBar" self))
+    (gi/enum-> adw.enums/centering-policy (c-adw-header-bar-get-centering-policy self-ptr))))
 
 (defn decoration-layout
   "adw_header_bar_get_decoration_layout
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/decoration-layout" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-get-decoration-layout (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/decoration-layout" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-get-decoration-layout self-ptr)))
 
 (defn show-back-button?
   "adw_header_bar_get_show_back_button
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/show-back-button?" "self" :not-nil "Adw.HeaderBar" self))
-  (gi/gboolean->bool (c-adw-header-bar-get-show-back-button (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/show-back-button?" "self" :type "Adw.HeaderBar" self))
+    (gi/gboolean->bool (c-adw-header-bar-get-show-back-button self-ptr))))
 
 (defn show-end-title-buttons?
   "adw_header_bar_get_show_end_title_buttons
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/show-end-title-buttons?" "self" :not-nil "Adw.HeaderBar" self))
-  (gi/gboolean->bool (c-adw-header-bar-get-show-end-title-buttons (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/show-end-title-buttons?" "self" :type "Adw.HeaderBar" self))
+    (gi/gboolean->bool (c-adw-header-bar-get-show-end-title-buttons self-ptr))))
 
 (defn show-start-title-buttons?
   "adw_header_bar_get_show_start_title_buttons
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/show-start-title-buttons?" "self" :not-nil "Adw.HeaderBar" self))
-  (gi/gboolean->bool (c-adw-header-bar-get-show-start-title-buttons (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/show-start-title-buttons?" "self" :type "Adw.HeaderBar" self))
+    (gi/gboolean->bool (c-adw-header-bar-get-show-start-title-buttons self-ptr))))
 
 (defn show-title?
   "adw_header_bar_get_show_title
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/show-title?" "self" :not-nil "Adw.HeaderBar" self))
-  (gi/gboolean->bool (c-adw-header-bar-get-show-title (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/show-title?" "self" :type "Adw.HeaderBar" self))
+    (gi/gboolean->bool (c-adw-header-bar-get-show-title self-ptr))))
 
 (defn title-widget
   "adw_header_bar_get_title_widget
 
   (self) -> Gtk.Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/title-widget" "self" :not-nil "Adw.HeaderBar" self))
-  (own/acquire (c-adw-header-bar-get-title-widget (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/title-widget" "self" :type "Adw.HeaderBar" self))
+    (own/acquire (c-adw-header-bar-get-title-widget self-ptr))))
 
 (defn pack-end!
   "adw_header_bar_pack_end
 
   (self, child: Gtk.Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/pack-end!" "self" :not-nil "Adw.HeaderBar" self))
-  (when (nil? child)
-    (gi/bad-argument! "adw.header-bar/pack-end!" "child" :not-nil "Gtk.Widget" child))
-  (c-adw-header-bar-pack-end (obj/ptr self) (obj/ptr child))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/pack-end!" "self" :type "Adw.HeaderBar" self))
+    (when (nil? child-ptr)
+      (gi/bad-argument! "adw.header-bar/pack-end!" "child" :type "Gtk.Widget" child))
+    (c-adw-header-bar-pack-end self-ptr child-ptr)
+    self))
 
 (defn pack-start!
   "adw_header_bar_pack_start
 
   (self, child: Gtk.Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/pack-start!" "self" :not-nil "Adw.HeaderBar" self))
-  (when (nil? child)
-    (gi/bad-argument! "adw.header-bar/pack-start!" "child" :not-nil "Gtk.Widget" child))
-  (c-adw-header-bar-pack-start (obj/ptr self) (obj/ptr child))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/pack-start!" "self" :type "Adw.HeaderBar" self))
+    (when (nil? child-ptr)
+      (gi/bad-argument! "adw.header-bar/pack-start!" "child" :type "Gtk.Widget" child))
+    (c-adw-header-bar-pack-start self-ptr child-ptr)
+    self))
 
 (defn remove!
   "adw_header_bar_remove
 
   (self, child: Gtk.Widget) -> none"
   [self child]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/remove!" "self" :not-nil "Adw.HeaderBar" self))
-  (when (nil? child)
-    (gi/bad-argument! "adw.header-bar/remove!" "child" :not-nil "Gtk.Widget" child))
-  (c-adw-header-bar-remove (obj/ptr self) (obj/ptr child))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/remove!" "self" :type "Adw.HeaderBar" self))
+    (when (nil? child-ptr)
+      (gi/bad-argument! "adw.header-bar/remove!" "child" :type "Gtk.Widget" child))
+    (c-adw-header-bar-remove self-ptr child-ptr)
+    self))
 
 (defn set-centering-policy!
   "adw_header_bar_set_centering_policy
 
   (self, centering_policy: CenteringPolicy) -> none"
   [self centering-policy]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-centering-policy!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-centering-policy (obj/ptr self) (gi/->enum adw.enums/centering-policy centering-policy))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-centering-policy!" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-set-centering-policy self-ptr (gi/->enum adw.enums/centering-policy centering-policy))
+    self))
 
 (defn set-decoration-layout!
   "adw_header_bar_set_decoration_layout
 
   (self, layout: utf8) -> none"
   [self layout]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-decoration-layout!" "self" :not-nil "Adw.HeaderBar" self))
-  (when-not (or (nil? layout) (string? layout))
-    (gi/bad-argument! "adw.header-bar/set-decoration-layout!" "layout" :string-or-nil "utf8" layout))
-  (gi/call-with-cstring layout (fn [layout-p] (c-adw-header-bar-set-decoration-layout (obj/ptr self) layout-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-decoration-layout!" "self" :type "Adw.HeaderBar" self))
+    (when-not (or (nil? layout) (string? layout))
+      (gi/bad-argument! "adw.header-bar/set-decoration-layout!" "layout" :string-or-nil "utf8" layout))
+    (gi/call-with-cstring layout (fn [layout-p] (c-adw-header-bar-set-decoration-layout self-ptr layout-p)))
+    self))
 
 (defn set-show-back-button!
   "adw_header_bar_set_show_back_button
 
   (self, show_back_button: gboolean) -> none"
   [self show-back-button]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-show-back-button!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-show-back-button (obj/ptr self) (gi/->gboolean show-back-button))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-show-back-button!" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-set-show-back-button self-ptr (gi/->gboolean show-back-button))
+    self))
 
 (defn set-show-end-title-buttons!
   "adw_header_bar_set_show_end_title_buttons
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-show-end-title-buttons!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-show-end-title-buttons (obj/ptr self) (gi/->gboolean setting))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-show-end-title-buttons!" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-set-show-end-title-buttons self-ptr (gi/->gboolean setting))
+    self))
 
 (defn set-show-start-title-buttons!
   "adw_header_bar_set_show_start_title_buttons
 
   (self, setting: gboolean) -> none"
   [self setting]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-show-start-title-buttons!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-show-start-title-buttons (obj/ptr self) (gi/->gboolean setting))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-show-start-title-buttons!" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-set-show-start-title-buttons self-ptr (gi/->gboolean setting))
+    self))
 
 (defn set-show-title!
   "adw_header_bar_set_show_title
 
   (self, show_title: gboolean) -> none"
   [self show-title]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-show-title!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-show-title (obj/ptr self) (gi/->gboolean show-title))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-show-title!" "self" :type "Adw.HeaderBar" self))
+    (c-adw-header-bar-set-show-title self-ptr (gi/->gboolean show-title))
+    self))
 
 (defn set-title-widget!
   "adw_header_bar_set_title_widget
 
   (self, title_widget: Gtk.Widget) -> none"
   [self title-widget]
-  (when (nil? self)
-    (gi/bad-argument! "adw.header-bar/set-title-widget!" "self" :not-nil "Adw.HeaderBar" self))
-  (c-adw-header-bar-set-title-widget (obj/ptr self) (gi/->ptr (obj/ptr title-widget)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-header-bar)
+        title-widget-ptr (obj/checked-ptr title-widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.header-bar/set-title-widget!" "self" :type "Adw.HeaderBar" self))
+    (when (and (some? title-widget) (nil? title-widget-ptr))
+      (gi/bad-argument! "adw.header-bar/set-title-widget!" "title-widget" :type "Gtk.Widget" title-widget))
+    (c-adw-header-bar-set-title-widget self-ptr (gi/->ptr title-widget-ptr))
+    self))
 

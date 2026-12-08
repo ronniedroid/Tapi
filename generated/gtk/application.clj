@@ -31,6 +31,10 @@
 (ffi/defcfn ^:private c-gtk-application-set-menubar "gtk_application_set_menubar" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-application-uninhibit "gtk_application_uninhibit" [:pointer :uint] :void)
 
+(def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
+(def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
+(def ^:private tc-gtk-window (obj/type-check :GtkWindow "Gtk.Window"))
+
 (defn make
   "gtk_application_new
 
@@ -45,142 +49,163 @@
 
   (self, window: Window) -> none"
   [self window]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/add-window!" "self" :not-nil "Gtk.Application" self))
-  (when (nil? window)
-    (gi/bad-argument! "gtk.application/add-window!" "window" :not-nil "Gtk.Window" window))
-  (c-gtk-application-add-window (obj/ptr self) (obj/ptr window))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        window-ptr (obj/checked-ptr window tc-gtk-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/add-window!" "self" :type "Gtk.Application" self))
+    (when (nil? window-ptr)
+      (gi/bad-argument! "gtk.application/add-window!" "window" :type "Gtk.Window" window))
+    (c-gtk-application-add-window self-ptr window-ptr)
+    self))
 
 (defn get-accels-for-action
   "gtk_application_get_accels_for_action
 
   (self, detailed_action_name: utf8) -> utf8[]"
   [self detailed-action-name]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/get-accels-for-action" "self" :not-nil "Gtk.Application" self))
-  (when-not (string? detailed-action-name)
-    (gi/bad-argument! "gtk.application/get-accels-for-action" "detailed-action-name" :string "utf8" detailed-action-name))
-  (gi/take-strv (c-gtk-application-get-accels-for-action (obj/ptr self) detailed-action-name)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/get-accels-for-action" "self" :type "Gtk.Application" self))
+    (when-not (string? detailed-action-name)
+      (gi/bad-argument! "gtk.application/get-accels-for-action" "detailed-action-name" :string "utf8" detailed-action-name))
+    (gi/take-strv (c-gtk-application-get-accels-for-action self-ptr detailed-action-name))))
 
 (defn get-actions-for-accel
   "gtk_application_get_actions_for_accel
 
   (self, accel: utf8) -> utf8[]"
   [self accel]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/get-actions-for-accel" "self" :not-nil "Gtk.Application" self))
-  (when-not (string? accel)
-    (gi/bad-argument! "gtk.application/get-actions-for-accel" "accel" :string "utf8" accel))
-  (gi/take-strv (c-gtk-application-get-actions-for-accel (obj/ptr self) accel)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/get-actions-for-accel" "self" :type "Gtk.Application" self))
+    (when-not (string? accel)
+      (gi/bad-argument! "gtk.application/get-actions-for-accel" "accel" :string "utf8" accel))
+    (gi/take-strv (c-gtk-application-get-actions-for-accel self-ptr accel))))
 
 (defn active-window
   "gtk_application_get_active_window
 
   (self) -> Window"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/active-window" "self" :not-nil "Gtk.Application" self))
-  (own/acquire (c-gtk-application-get-active-window (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/active-window" "self" :type "Gtk.Application" self))
+    (own/acquire (c-gtk-application-get-active-window self-ptr))))
 
 (defn get-menu-by-id
   "gtk_application_get_menu_by_id
 
   (self, id: utf8) -> Gio.Menu"
   [self id]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/get-menu-by-id" "self" :not-nil "Gtk.Application" self))
-  (when-not (string? id)
-    (gi/bad-argument! "gtk.application/get-menu-by-id" "id" :string "utf8" id))
-  (own/acquire (c-gtk-application-get-menu-by-id (obj/ptr self) id)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/get-menu-by-id" "self" :type "Gtk.Application" self))
+    (when-not (string? id)
+      (gi/bad-argument! "gtk.application/get-menu-by-id" "id" :string "utf8" id))
+    (own/acquire (c-gtk-application-get-menu-by-id self-ptr id))))
 
 (defn menubar
   "gtk_application_get_menubar
 
   (self) -> Gio.MenuModel"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/menubar" "self" :not-nil "Gtk.Application" self))
-  (own/acquire (c-gtk-application-get-menubar (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/menubar" "self" :type "Gtk.Application" self))
+    (own/acquire (c-gtk-application-get-menubar self-ptr))))
 
 (defn get-window-by-id
   "gtk_application_get_window_by_id
 
   (self, id: guint) -> Window"
   [self id]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/get-window-by-id" "self" :not-nil "Gtk.Application" self))
-  (when-not (and (integer? id) (<= 0 id 4294967295))
-    (gi/bad-argument! "gtk.application/get-window-by-id" "id" :integer "guint" id 0 4294967295))
-  (own/acquire (c-gtk-application-get-window-by-id (obj/ptr self) id)))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/get-window-by-id" "self" :type "Gtk.Application" self))
+    (when-not (and (integer? id) (<= 0 id 4294967295))
+      (gi/bad-argument! "gtk.application/get-window-by-id" "id" :integer "guint" id 0 4294967295))
+    (own/acquire (c-gtk-application-get-window-by-id self-ptr id))))
 
 (defn inhibit
   "gtk_application_inhibit
 
   (self, window: Window, flags: ApplicationInhibitFlags, reason: utf8) -> guint"
   [self window flags reason]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/inhibit" "self" :not-nil "Gtk.Application" self))
-  (when-not (or (nil? reason) (string? reason))
-    (gi/bad-argument! "gtk.application/inhibit" "reason" :string-or-nil "utf8" reason))
-  (gi/call-with-cstring reason (fn [reason-p] (c-gtk-application-inhibit (obj/ptr self) (gi/->ptr (obj/ptr window)) (gi/->flags gtk.enums/application-inhibit-flags flags) reason-p))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        window-ptr (obj/checked-ptr window tc-gtk-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/inhibit" "self" :type "Gtk.Application" self))
+    (when (and (some? window) (nil? window-ptr))
+      (gi/bad-argument! "gtk.application/inhibit" "window" :type "Gtk.Window" window))
+    (when-not (or (nil? reason) (string? reason))
+      (gi/bad-argument! "gtk.application/inhibit" "reason" :string-or-nil "utf8" reason))
+    (gi/call-with-cstring reason (fn [reason-p] (c-gtk-application-inhibit self-ptr (gi/->ptr window-ptr) (gi/->flags gtk.enums/application-inhibit-flags flags) reason-p)))))
 
 (defn list-action-descriptions
   "gtk_application_list_action_descriptions
 
   (self) -> utf8[]"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/list-action-descriptions" "self" :not-nil "Gtk.Application" self))
-  (gi/take-strv (c-gtk-application-list-action-descriptions (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/list-action-descriptions" "self" :type "Gtk.Application" self))
+    (gi/take-strv (c-gtk-application-list-action-descriptions self-ptr))))
 
 (defn remove-window!
   "gtk_application_remove_window
 
   (self, window: Window) -> none"
   [self window]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/remove-window!" "self" :not-nil "Gtk.Application" self))
-  (when (nil? window)
-    (gi/bad-argument! "gtk.application/remove-window!" "window" :not-nil "Gtk.Window" window))
-  (c-gtk-application-remove-window (obj/ptr self) (obj/ptr window))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        window-ptr (obj/checked-ptr window tc-gtk-window)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/remove-window!" "self" :type "Gtk.Application" self))
+    (when (nil? window-ptr)
+      (gi/bad-argument! "gtk.application/remove-window!" "window" :type "Gtk.Window" window))
+    (c-gtk-application-remove-window self-ptr window-ptr)
+    self))
 
 (defn set-accels-for-action!
   "gtk_application_set_accels_for_action
 
   (self, detailed_action_name: utf8, accels: utf8[]) -> none"
   [self detailed-action-name accels]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/set-accels-for-action!" "self" :not-nil "Gtk.Application" self))
-  (when-not (string? detailed-action-name)
-    (gi/bad-argument! "gtk.application/set-accels-for-action!" "detailed-action-name" :string "utf8" detailed-action-name))
-  (when-not (gi/strings? accels)
-    (gi/bad-argument! "gtk.application/set-accels-for-action!" "accels" :strings "utf8[]" accels))
-  (gi/call-with-strv accels (fn [accels-p] (c-gtk-application-set-accels-for-action (obj/ptr self) detailed-action-name accels-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/set-accels-for-action!" "self" :type "Gtk.Application" self))
+    (when-not (string? detailed-action-name)
+      (gi/bad-argument! "gtk.application/set-accels-for-action!" "detailed-action-name" :string "utf8" detailed-action-name))
+    (when-not (gi/strings? accels)
+      (gi/bad-argument! "gtk.application/set-accels-for-action!" "accels" :strings "utf8[]" accels))
+    (gi/call-with-strv accels (fn [accels-p] (c-gtk-application-set-accels-for-action self-ptr detailed-action-name accels-p)))
+    self))
 
 (defn set-menubar!
   "gtk_application_set_menubar
 
   (self, menubar: Gio.MenuModel) -> none"
   [self menubar]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/set-menubar!" "self" :not-nil "Gtk.Application" self))
-  (c-gtk-application-set-menubar (obj/ptr self) (gi/->ptr (obj/ptr menubar)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        menubar-ptr (obj/checked-ptr menubar tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/set-menubar!" "self" :type "Gtk.Application" self))
+    (when (and (some? menubar) (nil? menubar-ptr))
+      (gi/bad-argument! "gtk.application/set-menubar!" "menubar" :type "Gio.MenuModel" menubar))
+    (c-gtk-application-set-menubar self-ptr (gi/->ptr menubar-ptr))
+    self))
 
 (defn uninhibit!
   "gtk_application_uninhibit
 
   (self, cookie: guint) -> none"
   [self cookie]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.application/uninhibit!" "self" :not-nil "Gtk.Application" self))
-  (when-not (and (integer? cookie) (<= 0 cookie 4294967295))
-    (gi/bad-argument! "gtk.application/uninhibit!" "cookie" :integer "guint" cookie 0 4294967295))
-  (c-gtk-application-uninhibit (obj/ptr self) cookie)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.application/uninhibit!" "self" :type "Gtk.Application" self))
+    (when-not (and (integer? cookie) (<= 0 cookie 4294967295))
+      (gi/bad-argument! "gtk.application/uninhibit!" "cookie" :integer "guint" cookie 0 4294967295))
+    (c-gtk-application-uninhibit self-ptr cookie)
+    self))
 
 (defn connect-query-end!
   "Connects f to the `query-end` signal. f is called with the

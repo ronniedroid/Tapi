@@ -27,16 +27,20 @@
       `get_source_property`/`get_target_property` return come back as one
     * GObjects come back as canonical handles (gi.object): `own/adopt` when
       the return is transfer=full, `own/acquire` when it is transfer=none,
-      which also sinks a floating constructor result. Object arguments go
-      through `obj/ptr`, so a handle or a raw (borrowed) pointer both work; a
-      transfer=full argument passes `(own/ref! x)`, a reference of its own
-      for C to consume. Classes rooted at another fundamental type
+      which also sinks a floating constructor result. Object arguments and
+      `self` go through `obj/checked-ptr` with the file's `type-check` for
+      their GIR type (`tc-gtk-widget`), bound as `<name>-ptr` before the
+      checks: a handle or a raw (borrowed) pointer of that type, a subclass
+      or an implementation (interfaces) both work, anything else (nil where
+      GIR does not allow NULL, another type, a string) fails the check. A
+      transfer=full argument passes `(own/ref! x-ptr)`, a reference of its
+      own for C to consume. Classes rooted at another fundamental type
       (marshal :fundamental) stay raw pointers.
     * arguments are checked inline before the call, where Jolt's FFI would
       reject them with an unhelpful message, silently wrap them or pass NULL
       to C: integers against their C type's range, floats and doubles are
-      numbers (an integer is converted), strings are strings, and `self`
-      and non-nullable object and record arguments are not nil. Only a
+      numbers (an integer is converted), strings are strings, objects are
+      of their type (above), and non-nullable record arguments are not nil. Only a
       failed test calls `gi/bad-argument!`, which builds the message, so a
       good call pays for the test alone (a few ns per argument)
     * records with a GType (boxed: GdkRGBA, PangoFontDescription, ...) come
@@ -103,6 +107,18 @@
              (concat [ret]
                      (filter #(= :out (:marshal %)) args)
                      (filter #(and (= :full (:transfer %)) (not (:instance? %))) args)))))
+
+(defn- checked-object?
+  "An object argument whose GType generated code checks: a GObject class or
+  interface with a known type name. It is passed as `<name>-ptr`, the
+  pointer gi.object/checked-ptr answers."
+  [a]
+  (and (= :object (:marshal a)) (:type-name a)))
+
+(defn- check-sym
+  "The namespace-level gi.object/type-check for an object descriptor's type."
+  [a]
+  (str "tc-" (names/camel->kebab (:type-name a))))
 
 (defn- nullable-string-arg? [a]
   (and (= :string (:marshal a)) (:nullable? a)))
@@ -281,7 +297,14 @@
                   (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
                     (bad (str "(string? " sym ")") :string label)))
-        (:object :record :fundamental)
+        :object
+        (if (checked-object? a)
+          (if (:nullable? a)
+            [(str "(when (and (some? " sym ") (nil? " sym "-ptr))") (call :type (:type a))]
+            [(str "(when (nil? " sym "-ptr)") (call :type (:type a))])
+          (when-not (:nullable? a)
+            [(str "(when (nil? " sym ")") (call :not-nil (:type a))]))
+        (:record :fundamental)
         (when-not (:nullable? a)
           [(str "(when (nil? " sym ")") (call :not-nil (:type a))])
         nil))))
@@ -294,6 +317,15 @@
     :none    (if (#{:float :double} (:ffi a)) (str "(double " sym ")") sym)
     :boolean (str "(gi/->gboolean " sym ")")
     :object  (cond
+               ;; checked already: pass the pointer the check answered
+               (checked-object? a)
+               (let [p (str sym "-ptr")]
+                 (cond
+                   (= :full (:transfer a)) (if (:nullable? a)
+                                             (str "(gi/->ptr (some-> " p " own/ref!))")
+                                             (str "(own/ref! " p ")"))
+                   (:nullable? a)          (str "(gi/->ptr " p ")")
+                   :else                   p))
                ;; C consumes a reference: give it one of its own
                (= :full (:transfer a))
                (if (:nullable? a)
@@ -382,9 +414,10 @@
             ;; the C call
             c-args    (map (fn [a]
                              (cond
-                               (:instance? a) (if (= :record (:marshal a))
-                                                "(boxed/ptr self)"
-                                                "(obj/ptr self)")
+                               (:instance? a) (cond
+                                                (= :record (:marshal a)) "(boxed/ptr self)"
+                                                (checked-object? a)      "self-ptr"
+                                                :else                    "(obj/ptr self)")
                                (= :gerror (:marshal a)) "err"
                                (= :out (:marshal a)) (out-sym a)
                                ;; an array's length is the count of the array argument
@@ -461,20 +494,31 @@
                  [(str "      " (str/replace result "%RET%" "ret") ")")
                   "    (finally"]
                  free-lines)))
+            ;; checked object arguments, bound to their pointers first
+            checked   (concat (when (and instance (checked-object? instance)) [["self" instance]])
+                              (for [a ins :when (checked-object? a)] [(sym-of a) a]))
+            bindings  (for [[sym a] checked]
+                        (str sym "-ptr (obj/checked-ptr " sym " " (check-sym a) ")"))
+            inner     (concat checks body)
+            inner     (if (seq bindings)
+                        (concat [(str "(let [" (str/join (str "\n        ") bindings) "]")]
+                                (indent 2 (concat (butlast inner) [(str (last inner) ")")])))
+                        inner)
             defn-src
             (join-lines
              (concat
               [(str "(defn " clj-name)
                (str "  \"" (doc-string callable sig) "\"")
                (str "  [" (str/join " " params) "]")]
-              (indent 2 (concat checks body))
+              (indent 2 inner)
               [")"]))
             ;; closing paren goes on the last body line
             defn-src  (str/replace defn-src #"\n\)$" ")")
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
                            (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
-         :gtypes (gtype-fns ret args)}))))
+         :gtypes (gtype-fns ret args)
+         :checks (into {} (for [[_ a] checked] [(check-sym a) a]))}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Signals
@@ -602,10 +646,14 @@
         gtype-cfns (for [g (sort (apply clojure.set/union #{} (map :gtypes ok)))
                          :when (not (defined g))]
                      (str "(ffi/defcfn ^:private " (cfn-name g) " \"" g "\" [] :size_t)"))
+        checks    (apply merge {} (map :checks ok))
+        check-defs (for [[sym a] (sort-by key checks)]
+                     (str "(def ^:private " sym " (obj/type-check :" (:type-name a)
+                          " \"" (:type a) "\"))"))
         nothing?  (and (empty? ok) (empty? skipped))
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]" "[gi.core :as gi]"])
                           (when (str/includes? bodies "(boxed/") ["[gi.boxed :as boxed]"])
-                          (when (str/includes? bodies "(obj/") ["[gi.object :as obj]"])
+                          (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
                           (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" bodies))))]
@@ -630,6 +678,8 @@
       gtype-cfns
       (for [e ok :when (:cfn e)] (:cfn e))
       [""]
+      check-defs
+      (when (seq check-defs) [""])
       (for [e ok] (str (:defn e) "\n"))
       (when (seq skipped)
         (concat [";; Skipped (not generated yet):"]

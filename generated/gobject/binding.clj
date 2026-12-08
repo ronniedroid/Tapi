@@ -18,58 +18,66 @@
 (ffi/defcfn ^:private c-g-binding-get-target-property "g_binding_get_target_property" [:pointer] :string)
 (ffi/defcfn ^:private c-g-binding-unbind "g_binding_unbind" [:pointer] :void)
 
+(def ^:private tc-g-binding (obj/type-check :GBinding "GObject.Binding"))
+
 (defn dup-source
   "g_binding_dup_source
 
   (self) -> Object"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/dup-source" "self" :not-nil "GObject.Binding" self))
-  (own/adopt (c-g-binding-dup-source (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/dup-source" "self" :type "GObject.Binding" self))
+    (own/adopt (c-g-binding-dup-source self-ptr))))
 
 (defn dup-target
   "g_binding_dup_target
 
   (self) -> Object"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/dup-target" "self" :not-nil "GObject.Binding" self))
-  (own/adopt (c-g-binding-dup-target (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/dup-target" "self" :type "GObject.Binding" self))
+    (own/adopt (c-g-binding-dup-target self-ptr))))
 
 (defn flags
   "g_binding_get_flags
 
   (self) -> BindingFlags"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/flags" "self" :not-nil "GObject.Binding" self))
-  (gi/flags-> gobject.enums/binding-flags (c-g-binding-get-flags (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/flags" "self" :type "GObject.Binding" self))
+    (gi/flags-> gobject.enums/binding-flags (c-g-binding-get-flags self-ptr))))
 
 (defn source-property
   "g_binding_get_source_property
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/source-property" "self" :not-nil "GObject.Binding" self))
-  (keyword (c-g-binding-get-source-property (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/source-property" "self" :type "GObject.Binding" self))
+    (keyword (c-g-binding-get-source-property self-ptr))))
 
 (defn target-property
   "g_binding_get_target_property
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/target-property" "self" :not-nil "GObject.Binding" self))
-  (keyword (c-g-binding-get-target-property (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/target-property" "self" :type "GObject.Binding" self))
+    (keyword (c-g-binding-get-target-property self-ptr))))
 
 (defn unbind!
   "g_binding_unbind
 
   (self) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gobject.binding/unbind!" "self" :not-nil "GObject.Binding" self))
-  (c-g-binding-unbind (obj/ptr self))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-binding)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gobject.binding/unbind!" "self" :type "GObject.Binding" self))
+    (c-g-binding-unbind self-ptr)
+    self))
 

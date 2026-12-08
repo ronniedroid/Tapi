@@ -5,7 +5,8 @@
   Generated code stays small and declarative; everything that needs a decision
   (how a gboolean becomes true/false, who frees a returned string, what a
   GError turns into) lives here, so it can be fixed in one place."
-  (:require [jolt.ffi :as ffi]))
+  (:require [jolt.ffi :as ffi]
+            [gi.object :as obj]))
 
 ;; ---------------------------------------------------------------------------
 ;; Native libraries are declared in deps.edn under :jolt/native, and Jolt loads
@@ -139,6 +140,7 @@
     (char? x)    (str "the character " (pr-str x))
     (or (number? x) (boolean? x)) (pr-str x)
     (or (map? x) (vector? x) (set? x) (seq? x)) (str "a collection, " (pr-str x))
+    (obj/object? x) (str "a " (obj/type-name x) " handle")
     :else        (str x)))
 
 (defn bad-argument!
@@ -155,6 +157,8 @@
       :string         ... must be a string, got nil
       :string-or-nil  ... must be a string or nil, got 5
       :not-nil        ... must be a Gtk.Widget, got nil
+      :type           ... must be a Gtk.Button, got a GtkWindow handle
+                      (also nil, a raw pointer of another type, a string ...)
       :strings        ... must be a collection of strings, got the string \"-v\"
       :strings-or-nil ... must be a collection of strings or nil, got 5
 
@@ -174,8 +178,11 @@
                     :string-or-nil "a string or nil"
                     :strings        "a collection of strings"
                     :strings-or-nil "a collection of strings or nil"
-                    :not-nil       (str "a " label))]
-     (throw (ex-info (str f ": " param " must be " expected ", got " (describe-value x))
+                    (:not-nil :type) (str "a " label))
+         x*       (if (and (= :type check) (integer? x) (obj/type-name x))
+                    (str "a pointer to a " (obj/type-name x))
+                    (describe-value x))]
+     (throw (ex-info (str f ": " param " must be " expected ", got " x*)
                      (cond-> {:type :gi/bad-argument :function (symbol f) :param (keyword param)
                               :expected expected :value x}
                        range? (assoc :min lo :max hi)))))))

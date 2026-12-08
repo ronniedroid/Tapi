@@ -33,6 +33,9 @@
 (ffi/defcfn ^:private c-adw-toast-set-title "adw_toast_set_title" [:pointer :string] :void)
 (ffi/defcfn ^:private c-adw-toast-set-use-markup "adw_toast_set_use_markup" [:pointer :int] :void)
 
+(def ^:private tc-adw-toast (obj/type-check :AdwToast "Adw.Toast"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn make
   "adw_toast_new
 
@@ -47,182 +50,203 @@
 
   (self) -> none"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/dismiss!" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-dismiss (obj/ptr self))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/dismiss!" "self" :type "Adw.Toast" self))
+    (c-adw-toast-dismiss self-ptr)
+    self))
 
 (defn action-name
   "adw_toast_get_action_name
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/action-name" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-get-action-name (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/action-name" "self" :type "Adw.Toast" self))
+    (c-adw-toast-get-action-name self-ptr)))
 
 (defn action-target-value
   "adw_toast_get_action_target_value
 
   (self) -> GLib.Variant"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/action-target-value" "self" :not-nil "Adw.Toast" self))
-  (gi/ptr->obj (c-adw-toast-get-action-target-value (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/action-target-value" "self" :type "Adw.Toast" self))
+    (gi/ptr->obj (c-adw-toast-get-action-target-value self-ptr))))
 
 (defn button-label
   "adw_toast_get_button_label
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/button-label" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-get-button-label (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/button-label" "self" :type "Adw.Toast" self))
+    (c-adw-toast-get-button-label self-ptr)))
 
 (defn custom-title
   "adw_toast_get_custom_title
 
   (self) -> Gtk.Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/custom-title" "self" :not-nil "Adw.Toast" self))
-  (own/acquire (c-adw-toast-get-custom-title (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/custom-title" "self" :type "Adw.Toast" self))
+    (own/acquire (c-adw-toast-get-custom-title self-ptr))))
 
 (defn priority
   "adw_toast_get_priority
 
   (self) -> ToastPriority"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/priority" "self" :not-nil "Adw.Toast" self))
-  (gi/enum-> adw.enums/toast-priority (c-adw-toast-get-priority (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/priority" "self" :type "Adw.Toast" self))
+    (gi/enum-> adw.enums/toast-priority (c-adw-toast-get-priority self-ptr))))
 
 (defn timeout
   "adw_toast_get_timeout
 
   (self) -> guint"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/timeout" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-get-timeout (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/timeout" "self" :type "Adw.Toast" self))
+    (c-adw-toast-get-timeout self-ptr)))
 
 (defn title
   "adw_toast_get_title
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/title" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-get-title (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/title" "self" :type "Adw.Toast" self))
+    (c-adw-toast-get-title self-ptr)))
 
 (defn use-markup?
   "adw_toast_get_use_markup
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/use-markup?" "self" :not-nil "Adw.Toast" self))
-  (gi/gboolean->bool (c-adw-toast-get-use-markup (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/use-markup?" "self" :type "Adw.Toast" self))
+    (gi/gboolean->bool (c-adw-toast-get-use-markup self-ptr))))
 
 (defn set-action-name!
   "adw_toast_set_action_name
 
   (self, action_name: utf8) -> none"
   [self action-name]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-action-name!" "self" :not-nil "Adw.Toast" self))
-  (when-not (or (nil? action-name) (string? action-name))
-    (gi/bad-argument! "adw.toast/set-action-name!" "action-name" :string-or-nil "utf8" action-name))
-  (gi/call-with-cstring action-name (fn [action-name-p] (c-adw-toast-set-action-name (obj/ptr self) action-name-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-action-name!" "self" :type "Adw.Toast" self))
+    (when-not (or (nil? action-name) (string? action-name))
+      (gi/bad-argument! "adw.toast/set-action-name!" "action-name" :string-or-nil "utf8" action-name))
+    (gi/call-with-cstring action-name (fn [action-name-p] (c-adw-toast-set-action-name self-ptr action-name-p)))
+    self))
 
 (defn set-action-target-value!
   "adw_toast_set_action_target_value
 
   (self, action_target: GLib.Variant) -> none"
   [self action-target]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-action-target-value!" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-set-action-target-value (obj/ptr self) (gi/->ptr (boxed/ptr action-target)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-action-target-value!" "self" :type "Adw.Toast" self))
+    (c-adw-toast-set-action-target-value self-ptr (gi/->ptr (boxed/ptr action-target)))
+    self))
 
 (defn set-button-label!
   "adw_toast_set_button_label
 
   (self, button_label: utf8) -> none"
   [self button-label]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-button-label!" "self" :not-nil "Adw.Toast" self))
-  (when-not (or (nil? button-label) (string? button-label))
-    (gi/bad-argument! "adw.toast/set-button-label!" "button-label" :string-or-nil "utf8" button-label))
-  (gi/call-with-cstring button-label (fn [button-label-p] (c-adw-toast-set-button-label (obj/ptr self) button-label-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-button-label!" "self" :type "Adw.Toast" self))
+    (when-not (or (nil? button-label) (string? button-label))
+      (gi/bad-argument! "adw.toast/set-button-label!" "button-label" :string-or-nil "utf8" button-label))
+    (gi/call-with-cstring button-label (fn [button-label-p] (c-adw-toast-set-button-label self-ptr button-label-p)))
+    self))
 
 (defn set-custom-title!
   "adw_toast_set_custom_title
 
   (self, widget: Gtk.Widget) -> none"
   [self widget]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-custom-title!" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-set-custom-title (obj/ptr self) (gi/->ptr (obj/ptr widget)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-custom-title!" "self" :type "Adw.Toast" self))
+    (when (and (some? widget) (nil? widget-ptr))
+      (gi/bad-argument! "adw.toast/set-custom-title!" "widget" :type "Gtk.Widget" widget))
+    (c-adw-toast-set-custom-title self-ptr (gi/->ptr widget-ptr))
+    self))
 
 (defn set-detailed-action-name!
   "adw_toast_set_detailed_action_name
 
   (self, detailed_action_name: utf8) -> none"
   [self detailed-action-name]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-detailed-action-name!" "self" :not-nil "Adw.Toast" self))
-  (when-not (or (nil? detailed-action-name) (string? detailed-action-name))
-    (gi/bad-argument! "adw.toast/set-detailed-action-name!" "detailed-action-name" :string-or-nil "utf8" detailed-action-name))
-  (gi/call-with-cstring detailed-action-name (fn [detailed-action-name-p] (c-adw-toast-set-detailed-action-name (obj/ptr self) detailed-action-name-p)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-detailed-action-name!" "self" :type "Adw.Toast" self))
+    (when-not (or (nil? detailed-action-name) (string? detailed-action-name))
+      (gi/bad-argument! "adw.toast/set-detailed-action-name!" "detailed-action-name" :string-or-nil "utf8" detailed-action-name))
+    (gi/call-with-cstring detailed-action-name (fn [detailed-action-name-p] (c-adw-toast-set-detailed-action-name self-ptr detailed-action-name-p)))
+    self))
 
 (defn set-priority!
   "adw_toast_set_priority
 
   (self, priority: ToastPriority) -> none"
   [self priority]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-priority!" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-set-priority (obj/ptr self) (gi/->enum adw.enums/toast-priority priority))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-priority!" "self" :type "Adw.Toast" self))
+    (c-adw-toast-set-priority self-ptr (gi/->enum adw.enums/toast-priority priority))
+    self))
 
 (defn set-timeout!
   "adw_toast_set_timeout
 
   (self, timeout: guint) -> none"
   [self timeout]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-timeout!" "self" :not-nil "Adw.Toast" self))
-  (when-not (and (integer? timeout) (<= 0 timeout 4294967295))
-    (gi/bad-argument! "adw.toast/set-timeout!" "timeout" :integer "guint" timeout 0 4294967295))
-  (c-adw-toast-set-timeout (obj/ptr self) timeout)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-timeout!" "self" :type "Adw.Toast" self))
+    (when-not (and (integer? timeout) (<= 0 timeout 4294967295))
+      (gi/bad-argument! "adw.toast/set-timeout!" "timeout" :integer "guint" timeout 0 4294967295))
+    (c-adw-toast-set-timeout self-ptr timeout)
+    self))
 
 (defn set-title!
   "adw_toast_set_title
 
   (self, title: utf8) -> none"
   [self title]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-title!" "self" :not-nil "Adw.Toast" self))
-  (when-not (string? title)
-    (gi/bad-argument! "adw.toast/set-title!" "title" :string "utf8" title))
-  (c-adw-toast-set-title (obj/ptr self) title)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-title!" "self" :type "Adw.Toast" self))
+    (when-not (string? title)
+      (gi/bad-argument! "adw.toast/set-title!" "title" :string "utf8" title))
+    (c-adw-toast-set-title self-ptr title)
+    self))
 
 (defn set-use-markup!
   "adw_toast_set_use_markup
 
   (self, use_markup: gboolean) -> none"
   [self use-markup]
-  (when (nil? self)
-    (gi/bad-argument! "adw.toast/set-use-markup!" "self" :not-nil "Adw.Toast" self))
-  (c-adw-toast-set-use-markup (obj/ptr self) (gi/->gboolean use-markup))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "adw.toast/set-use-markup!" "self" :type "Adw.Toast" self))
+    (c-adw-toast-set-use-markup self-ptr (gi/->gboolean use-markup))
+    self))
 
 (defn connect-button-clicked!
   "Connects f to the `button-clicked` signal. f is called with the

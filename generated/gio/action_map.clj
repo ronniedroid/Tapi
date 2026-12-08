@@ -14,40 +14,47 @@
 (ffi/defcfn ^:private c-g-action-map-lookup-action "g_action_map_lookup_action" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-action-map-remove-action "g_action_map_remove_action" [:pointer :string] :void)
 
+(def ^:private tc-g-action (obj/type-check :GAction "Gio.Action"))
+(def ^:private tc-g-action-map (obj/type-check :GActionMap "Gio.ActionMap"))
+
 (defn add-action!
   "g_action_map_add_action
 
   (self, action: Action) -> none"
   [self action]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action-map/add-action!" "self" :not-nil "Gio.ActionMap" self))
-  (when (nil? action)
-    (gi/bad-argument! "gio.action-map/add-action!" "action" :not-nil "Gio.Action" action))
-  (c-g-action-map-add-action (obj/ptr self) (obj/ptr action))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-action-map)
+        action-ptr (obj/checked-ptr action tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action-map/add-action!" "self" :type "Gio.ActionMap" self))
+    (when (nil? action-ptr)
+      (gi/bad-argument! "gio.action-map/add-action!" "action" :type "Gio.Action" action))
+    (c-g-action-map-add-action self-ptr action-ptr)
+    self))
 
 (defn lookup-action
   "g_action_map_lookup_action
 
   (self, action_name: utf8) -> Action"
   [self action-name]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action-map/lookup-action" "self" :not-nil "Gio.ActionMap" self))
-  (when-not (string? action-name)
-    (gi/bad-argument! "gio.action-map/lookup-action" "action-name" :string "utf8" action-name))
-  (own/acquire (c-g-action-map-lookup-action (obj/ptr self) action-name)))
+  (let [self-ptr (obj/checked-ptr self tc-g-action-map)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action-map/lookup-action" "self" :type "Gio.ActionMap" self))
+    (when-not (string? action-name)
+      (gi/bad-argument! "gio.action-map/lookup-action" "action-name" :string "utf8" action-name))
+    (own/acquire (c-g-action-map-lookup-action self-ptr action-name))))
 
 (defn remove-action!
   "g_action_map_remove_action
 
   (self, action_name: utf8) -> none"
   [self action-name]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action-map/remove-action!" "self" :not-nil "Gio.ActionMap" self))
-  (when-not (string? action-name)
-    (gi/bad-argument! "gio.action-map/remove-action!" "action-name" :string "utf8" action-name))
-  (c-g-action-map-remove-action (obj/ptr self) action-name)
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-action-map)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action-map/remove-action!" "self" :type "Gio.ActionMap" self))
+    (when-not (string? action-name)
+      (gi/bad-argument! "gio.action-map/remove-action!" "action-name" :string "utf8" action-name))
+    (c-g-action-map-remove-action self-ptr action-name)
+    self))
 
 ;; Skipped (not generated yet):
 ;;   g_action_map_add_action_entries -- marshalling not implemented: array

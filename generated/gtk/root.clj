@@ -17,31 +17,40 @@
 (ffi/defcfn ^:private c-gtk-root-get-focus "gtk_root_get_focus" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-root-set-focus "gtk_root_set_focus" [:pointer :pointer] :void)
 
+(def ^:private tc-gtk-root (obj/type-check :GtkRoot "Gtk.Root"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
 (defn display
   "gtk_root_get_display
 
   (self) -> Gdk.Display"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.root/display" "self" :not-nil "Gtk.Root" self))
-  (own/acquire (c-gtk-root-get-display (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-root)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.root/display" "self" :type "Gtk.Root" self))
+    (own/acquire (c-gtk-root-get-display self-ptr))))
 
 (defn focus
   "gtk_root_get_focus
 
   (self) -> Widget"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.root/focus" "self" :not-nil "Gtk.Root" self))
-  (own/acquire (c-gtk-root-get-focus (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-gtk-root)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.root/focus" "self" :type "Gtk.Root" self))
+    (own/acquire (c-gtk-root-get-focus self-ptr))))
 
 (defn set-focus!
   "gtk_root_set_focus
 
   (self, focus: Widget) -> none"
   [self focus]
-  (when (nil? self)
-    (gi/bad-argument! "gtk.root/set-focus!" "self" :not-nil "Gtk.Root" self))
-  (c-gtk-root-set-focus (obj/ptr self) (gi/->ptr (obj/ptr focus)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-gtk-root)
+        focus-ptr (obj/checked-ptr focus tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gtk.root/set-focus!" "self" :type "Gtk.Root" self))
+    (when (and (some? focus) (nil? focus-ptr))
+      (gi/bad-argument! "gtk.root/set-focus!" "focus" :type "Gtk.Widget" focus))
+    (c-gtk-root-set-focus self-ptr (gi/->ptr focus-ptr))
+    self))
 

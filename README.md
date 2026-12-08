@@ -69,7 +69,7 @@ jolt run -m typestats Gtk Adw Gio                       # how much is expressibl
 ```
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-xvfb-run -a jolt run -m it.gtk-smoke        # 127 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 138 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 ```
 
@@ -180,13 +180,24 @@ Their fields cannot be read yet, and a new struct cannot be allocated from
 Clojure (both need struct layouts).
 
 Generated functions check their arguments before calling C, and only build
-the error when a check fails (about 10 ns on a call):
+the error when a check fails. Numbers, strings and nil cost about 10 ns on a
+call. Objects, `self` included, are checked against their GIR type: a
+subclass passes, and so does any type that implements the expected
+interface. This works for raw pointers too:
 
 ```
 gtk.box/make: spacing must be an integer (gint), got the string "6"
 gtk.widget/set-margin-top!: margin must be at most 2147483647 (gint), got 2147483648
 gtk.widget/set-visible!: self must be a Gtk.Widget, got nil
+gtk.box/append!: self must be a Gtk.Box, got a GtkWindow handle
+gtk.actionable/set-action-name!: self must be a Gtk.Actionable, got a GtkBox handle
+gtk.box/append!: child must be a Gtk.Widget, got a pointer to a GtkWindow
 ```
+
+A type check costs about 6 ns when a function keeps getting the same
+concrete type, and about 30 ns when it alternates between types (one map
+lookup). A raw pointer is read to find its type, so it must point at a live
+GObject; an integer below 64 KiB is never taken for one.
 
 ## Native libraries
 

@@ -22,81 +22,91 @@
 (ffi/defcfn ^:private c-g-action-name-is-valid "g_action_name_is_valid" [:string] :int)
 (ffi/defcfn ^:private c-g-action-print-detailed-name "g_action_print_detailed_name" [:string :pointer] :pointer)
 
+(def ^:private tc-g-action (obj/type-check :GAction "Gio.Action"))
+
 (defn activate!
   "g_action_activate
 
   (self, parameter: GLib.Variant) -> none"
   [self parameter]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/activate!" "self" :not-nil "Gio.Action" self))
-  (c-g-action-activate (obj/ptr self) (gi/->ptr (boxed/ptr parameter)))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/activate!" "self" :type "Gio.Action" self))
+    (c-g-action-activate self-ptr (gi/->ptr (boxed/ptr parameter)))
+    self))
 
 (defn change-state!
   "g_action_change_state
 
   (self, value: GLib.Variant) -> none"
   [self value]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/change-state!" "self" :not-nil "Gio.Action" self))
-  (when (nil? value)
-    (gi/bad-argument! "gio.action/change-state!" "value" :not-nil "GLib.Variant" value))
-  (c-g-action-change-state (obj/ptr self) (boxed/ptr value))
-  self)
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/change-state!" "self" :type "Gio.Action" self))
+    (when (nil? value)
+      (gi/bad-argument! "gio.action/change-state!" "value" :not-nil "GLib.Variant" value))
+    (c-g-action-change-state self-ptr (boxed/ptr value))
+    self))
 
 (defn enabled?
   "g_action_get_enabled
 
   (self) -> gboolean"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/enabled?" "self" :not-nil "Gio.Action" self))
-  (gi/gboolean->bool (c-g-action-get-enabled (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/enabled?" "self" :type "Gio.Action" self))
+    (gi/gboolean->bool (c-g-action-get-enabled self-ptr))))
 
 (defn name
   "g_action_get_name
 
   (self) -> utf8"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/name" "self" :not-nil "Gio.Action" self))
-  (c-g-action-get-name (obj/ptr self)))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/name" "self" :type "Gio.Action" self))
+    (c-g-action-get-name self-ptr)))
 
 (defn parameter-type
   "g_action_get_parameter_type
 
   (self) -> GLib.VariantType"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/parameter-type" "self" :not-nil "Gio.Action" self))
-  (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-get-parameter-type (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/parameter-type" "self" :type "Gio.Action" self))
+    (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-get-parameter-type self-ptr))))
 
 (defn state
   "g_action_get_state
 
   (self) -> GLib.Variant"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/state" "self" :not-nil "Gio.Action" self))
-  (gi/ptr->obj (c-g-action-get-state (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/state" "self" :type "Gio.Action" self))
+    (gi/ptr->obj (c-g-action-get-state self-ptr))))
 
 (defn state-hint
   "g_action_get_state_hint
 
   (self) -> GLib.Variant"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/state-hint" "self" :not-nil "Gio.Action" self))
-  (gi/ptr->obj (c-g-action-get-state-hint (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/state-hint" "self" :type "Gio.Action" self))
+    (gi/ptr->obj (c-g-action-get-state-hint self-ptr))))
 
 (defn state-type
   "g_action_get_state_type
 
   (self) -> GLib.VariantType"
   [self]
-  (when (nil? self)
-    (gi/bad-argument! "gio.action/state-type" "self" :not-nil "Gio.Action" self))
-  (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-get-state-type (obj/ptr self))))
+  (let [self-ptr (obj/checked-ptr self tc-g-action)]
+    (when (nil? self-ptr)
+      (gi/bad-argument! "gio.action/state-type" "self" :type "Gio.Action" self))
+    (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-get-state-type self-ptr))))
 
 (defn name-is-valid
   "g_action_name_is_valid
