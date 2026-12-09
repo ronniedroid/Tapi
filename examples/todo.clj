@@ -157,11 +157,11 @@
         left   (doto (label/make "") (label/set-xalign! 0) (widget/set-hexpand! true)
                      (widget/add-css-class! "dim-label"))
         clear  (doto (button/make-with-label "Clear done")
-                 (widget/add-css-class! "flat")
-                 (button/connect-clicked! (fn [_] (clear-done!))))]
+                 (widget/add-css-class! "flat"))]
     (entry/connect-activate! input submit)
-    (action/install! app {:add-item {:accels ["<Control>n"] :on-activate submit}})
+    (action/install! app {:add-item {:accels ["<Control>n"] :on-activate submit} :clear-all {:accels ["<Control>c"] :on-activate clear-done!}})
     (action/set-action! add app :add-item)
+    (action/set-action! clear app :clear-all)
     (reset! on-change
             (fn []
               (let [states (map (comp deref class/state) (todos))

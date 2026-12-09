@@ -42,7 +42,7 @@
         container (doto (box/make :horizontal 6)
                     (box/append! b)
                     (box/append! rss)
-                    (prop/set! :valign :center :halign :center :orientation :horizontal))
+                    (prop/set! :valign :center :halign :center))
         ;; The window handle is not kept. The application holds the window
         ;; until it is closed, so its handle (and the handlers it owns) stays
         ;; alive until then.
