@@ -1,7 +1,7 @@
 (ns tapi.layout-test
   "Checks the layouts tapi.layout computes from GIR against the sizes and
   offsets libgirepository's typelibs record, for every record and union of
-  the namespaces Ṭapi binds.
+  the namespaces Tapi binds.
 
   The typelibs are wrong for C bitfields (each gets a whole field) and give
   size 0 to a struct with an anonymous union, and GLib.Thread's is 8 bytes

@@ -10,7 +10,7 @@
 
   is enough. test/tapi/layout_test.clj checks the result against the sizes
   and offsets libgirepository's typelibs record, for every record and union
-  of the namespaces Ṭapi binds.
+  of the namespaces Tapi binds.
 
   `describe` answers {:descriptor d :fields [...]} for a type with a layout,
   or {:unsupported reason}. :fields lists the top-level fields a Clojure

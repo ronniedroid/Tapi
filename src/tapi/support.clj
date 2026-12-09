@@ -1,11 +1,11 @@
 (ns tapi.support
-  "The support matrix: what Ṭapi does with every callable, signal and
+  "The support matrix: what Tapi does with every callable, signal and
   property of a GIR namespace, and which GIR constructs keep the rest out.
 
   Each item gets one status:
 
       :implemented  the generator emits it (tapi.property reads and writes it)
-      :understood   Ṭapi parses it and can express its C types, but the
+      :understood   Tapi parses it and can express its C types, but the
                     marshalling it needs is not written yet
       :unsupported  a type in it can't be expressed yet (unknown to the
                     registry, a struct by value, ...)
@@ -77,7 +77,7 @@
         #"^no user_data"                 "callback without user_data"
         #"has no user_data argument"     "callback type without user_data"
         #"has (unknown type|struct by value)" :>> (fn [[_ k]] (str "callback type: " (if (= k "unknown type")
-                                                                                       "type unknown to Ṭapi"
+                                                                                       "type unknown to Tapi"
                                                                                        k)))
         #"argument kind (\S+)"           :>> (fn [[_ k]] (str "callback type: argument " k))
         #"result kind (\S+)"             :>> (fn [[_ k]] (str "callback type: result " k))
@@ -101,7 +101,7 @@
 
 (defn- unsupported-label [r]
   (cond
-    (str/starts-with? r "unknown type ")    "type unknown to Ṭapi"
+    (str/starts-with? r "unknown type ")    "type unknown to Tapi"
     (str/starts-with? r "struct by value:") "struct by value"
     :else r))
 
@@ -278,7 +278,7 @@
      "namespaces has one status:"
      ""
      "- **implemented**: the generator emits it; for a property, `tapi.property` reads and writes it."
-     "- **understood**: Ṭapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file."
+     "- **understood**: Tapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file."
      "- **unsupported**: a type in it can't be expressed yet."
      "- **withheld**: it marshals fine but is deliberately not bound."
      ""

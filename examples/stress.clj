@@ -495,7 +495,7 @@
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
-    (window/set-title! w "Ṭapi stress")
+    (window/set-title! w "Tapi stress")
     (window/set-default-size! w 480 640)
     (window/set-child! w (doto (tracked (box/make :vertical 6))
                            (box/append! work)

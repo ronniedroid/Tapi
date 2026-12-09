@@ -1,8 +1,8 @@
 # Binding overhead benchmark (2026-12-08)
 
-The same operations in C, Ṭapi, PyGObject and gjs, GTK 4.24.2, best of 3:
+The same operations in C, Tapi, PyGObject and gjs, GTK 4.24.2, best of 3:
 
-| Operation                     | C / Vala | Ṭapi | PyGObject | gjs |
+| Operation                     | C / Vala | Tapi | PyGObject | gjs |
 |-------------------------------|----------|--------|-----------|-----|
 | setter (set_margin_top)       | 7.5 ns   | 39 ns  | 686 ns    | 314 ns |
 | getter (get_margin_top)       | 7.4 ns   | 35 ns  | 605 ns    | 293 ns |
@@ -14,19 +14,19 @@ The same operations in C, Ṭapi, PyGObject and gjs, GTK 4.24.2, best of 3:
 Run with:
 
 - C: `gcc -O2 dev/bench_c.c -o bench $(pkg-config --cflags --libs gtk4) && ./bench`
-- Ṭapi: `jolt run -m bench` (dev/bench.clj)
+- Tapi: `jolt run -m bench` (dev/bench.clj)
 - PyGObject 3.58.1: `python3 dev/bench_py.py`
 - gjs 1.90.2: `gjs -m dev/bench_gjs.js`
 
 Notes:
 
 - Loop cost is included: an empty Python loop+call is 38 ns, gjs 3 ns.
-- "new button + free" includes collecting the handles for Ṭapi and gjs
+- "new button + free" includes collecting the handles for Tapi and gjs
   (both free through their collector).
 - \* PyGObject's connect slows as handlers pile up on one object: 1.6 µs
   each for the first 100, 3.2 µs at 1000, 21 µs at 10000. The script's
-  82 µs comes from piling up 23,000 handlers. Ṭapi and gjs stay flat.
-- Emit: ~1.55 µs of Ṭapi's 1.8 µs is Jolt's foreign-callable entry. Ṭapi's
+  82 µs comes from piling up 23,000 handlers. Tapi and gjs stay flat.
+- Emit: ~1.55 µs of Tapi's 1.8 µs is Jolt's foreign-callable entry. Tapi's
   own dispatch is ~0.25 µs.
 - Append/remove includes two notify::parent callbacks (tree rooting, see
   tapi.ownership), each paying Jolt's callable entry.
@@ -59,7 +59,7 @@ append/remove ~10% faster, creation and connect unchanged. `--opt` and
 
 Startup to gtk_init plus one button in a box, process wall time and peak RSS:
 
-| Ṭapi binary | jolt run       | PyGObject     | gjs           |
+| Tapi binary | jolt run       | PyGObject     | gjs           |
 |---------------|----------------|---------------|---------------|
 | 0.19 s, 125 MB | 0.25 s, 175 MB | 0.15 s, 65 MB | 0.10 s, 67 MB |
 
@@ -77,4 +77,4 @@ stops `--closed-world` from tree-shaking. Descriptors now come from the
 | `--opt --closed-world --boot small`      | 17.1 MB (not shaken) | 8.7 MB  |
 
 `dev/bench.clj` itself still cannot be tree-shaken (something in its `-main`
-resolves vars at run time); that is the bench, not Ṭapi.
+resolves vars at run time); that is the bench, not Tapi.

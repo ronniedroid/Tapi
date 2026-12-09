@@ -1,4 +1,4 @@
-# Ṭapi roadmap
+# Tapi roadmap
 
 Status as of structs and unions. Everything under "Done"
 has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
@@ -29,7 +29,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   connect 1.28 ms -> 2.6 µs.
 - No `eval` at run time: signal descriptors are built with the
   `tapi.signal/sig` macro, which makes each C signature's callable at compile
-  time. `jolt build --closed-world` can tree-shake a Ṭapi app, and a
+  time. `jolt build --closed-world` can tree-shake a Tapi app, and a
   minimal one (`dev/size_probe.clj`) builds to 8.7 MB with `--opt
   --closed-world --boot small`, down from 17.1 MB.
 - Stress application, first version (`examples/stress.clj`): inside a
@@ -424,7 +424,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   other thread while releases are pending, and leave the queue alone.
   Tested (`tapi.ownership-test/gtk-thread`): another thread is not the main
   thread even while it owns the context, cannot claim it, and cannot flush.
-- README states what Ṭapi guarantees about lifetimes (one handle per
+- README states what Tapi guarantees about lifetimes (one handle per
   object, no use-after-free through a handle, handlers as long as their
   object, which cycles are freed and which are not, threads), and that
   which platforms are supported.
@@ -620,7 +620,7 @@ the end of this list, with every section.
   4.10) do not exist; use `set-visible!`. Should deprecated ones be
   generated behind a flag?
 - **Relationship to glimmer / glimmer-gtk / glitter.** They appear to
-  hand-write their own GTK bindings and add reactive UI on top. Ṭapi aims to
+  hand-write their own GTK bindings and add reactive UI on top. Tapi aims to
   be the broad, generated low-level layer underneath; not yet verified against
   their code.
 - **Packaging.** Meson, Flatpak and gresource notes are in the conversation

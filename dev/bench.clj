@@ -1,5 +1,5 @@
 (ns bench
-  "The five operations of dev/bench_c.c through Ṭapi, plus connecting a
+  "The five operations of dev/bench_c.c through Tapi, plus connecting a
   handler. Best of 3. Run: jolt run -m bench"
   (:require [jolt.ffi :as ffi]
             [tapi.object :as obj]

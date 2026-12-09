@@ -28,7 +28,7 @@
 
   The other way, a type string decides, and gives the error when the value
   does not fit it. Strings also take keywords (their name), \"b\" takes any
-  value by truthiness (as everywhere in Ṭapi), and a handle fits any type
+  value by truthiness (as everywhere in Tapi), and a handle fits any type
   string it is of. With no type, or an indefinite one (\"*\", \"?\", \"r\",
   inside \"v\"), the type is inferred:
 

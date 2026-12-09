@@ -14,9 +14,9 @@
             when they run, since the row is reused for other todos.
     bind    fills a row in from a todo.
 
-  Type a todo and press Enter, + or Ctrl+N to add it (+ and Ctrl+N go
-  through the app.add-item action); tick it to mark it done;
-  the trash button deletes it, \"Clear done\" deletes every done todo."
+  Type a todo and press Enter or + to add it; tick it to mark it done;
+  the trash button deletes it. \"Clear done\" or Ctrl+Delete deletes every
+  done todo (both go through the app.clear-all action)."
   (:require [clojure.string :as str]
             [tapi.action :as action]
             [tapi.class :as class]
@@ -138,7 +138,7 @@
   ;; a list store is told the type of its items (a GType, the number GLib
   ;; gives each class at runtime) and refuses others
   (reset! store (list-store/make (class/gtype Todo)))
-  (doseq [t ["Try Ṭapi" "Write a list view" "Tick this one off"]] (add-todo! t))
+  (doseq [t ["Try Tapi" "Write a list view" "Tick this one off"]] (add-todo! t))
   (let [input  (doto (entry/make)
                  (entry/set-placeholder-text! "What needs doing?")
                  (widget/set-hexpand! true))
@@ -159,8 +159,8 @@
         clear  (doto (button/make-with-label "Clear done")
                  (widget/add-css-class! "flat"))]
     (entry/connect-activate! input submit)
-    (action/install! app {:add-item {:accels ["<Control>n"] :on-activate submit} :clear-all {:accels ["<Control>c"] :on-activate clear-done!}})
-    (action/set-action! add app :add-item)
+    (button/connect-clicked! add submit)
+    (action/install! app {:clear-all {:accels ["<Control>Delete"] :on-activate clear-done!}})
     (action/set-action! clear app :clear-all)
     (reset! on-change
             (fn []

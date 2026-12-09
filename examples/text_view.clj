@@ -32,7 +32,7 @@
             [gtk.window :as window]))
 
 (def ^:private sample
-  "Ṭapi glues Clojure to GTK.\nSelect some words, then press Uppercase or Highlight.\n")
+  "Tapi glues Clojure to GTK.\nSelect some words, then press Uppercase or Highlight.\n")
 
 (defn- cursor
   "An iterator at the cursor (the buffer's insert mark)."

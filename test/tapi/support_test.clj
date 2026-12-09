@@ -123,7 +123,7 @@
   (testing "properties, by GIR type; non-introspectable and deprecated ones are left out"
     (is (= :implemented (:status (item :property "Thing:visible"))))
     (is (= :implemented (:status (item :property "Thing:state"))))
-    (is (= [:unsupported "property: type unknown to Ṭapi" "cairo.Surface"]
+    (is (= [:unsupported "property: type unknown to Tapi" "cairo.Surface"]
            ((juxt :status :construct :example) (item :property "Thing:surface"))))
     (is (nil? (item :property "Thing:hidden")))
     (is (nil? (item :property "Thing:legacy")))))
