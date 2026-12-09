@@ -11,7 +11,7 @@
        :shared-libraries [\"libgtk-4.so.1\"]
        :identifier-prefixes [\"Gtk\"] :symbol-prefixes [\"gtk\"]
        :includes [{:name \"Gdk\" :version \"4.0\"} ...]
-       :classes [...] :interfaces [...] :records [...]
+       :classes [...] :interfaces [...] :records [...] :unions [...]
        :enums [...] :bitfields [...]
        :functions [...] :callbacks [...] :constants [...] :aliases [...]}
 
@@ -24,6 +24,13 @@
        :params [{:name \"title\" :direction :in :transfer :none
                  :nullable? true :optional? false :caller-allocates? false
                  :closure nil :destroy nil :scope nil :type T} ...]}
+
+  A record or union has :fields, in C order:
+
+      {:name \"red\" :readable? true :writable? true :private? false
+       :type T}                                ; or :callback? true, a function pointer
+      {:name \"flags\" ... :bits 3 :type T}     ; a C bitfield
+      {:name \"u\" :nested {:kind :union :fields [...]}}   ; anonymous, inline
 
   A type T is one of
       {:name \"utf8\" :c-type \"const gchar*\"}
@@ -70,7 +77,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Types
 
-(declare parse-type)
+(declare parse-type parse-fields)
 
 (defn- type-element
   "The <type>, <array> or <varargs> child of a parameter, return value,
@@ -164,6 +171,32 @@
      :transfer       (kw-attr el :transfer-ownership "none")
      :type           (some-> (type-element el) parse-type)}))
 
+(defn- parse-field
+  "A <field>, or an anonymous <union> or <record> nested among a record's
+  fields, which GIR writes in C order. A nested one carries :nested, its
+  kind and fields; a function pointer carries :callback? instead of :type."
+  [el]
+  (let [a (attrs el)]
+    (case (:tag el)
+      (:union :record)
+      {:name   (:name a)
+       :nested {:kind   (if (= :union (:tag el)) :union :record)
+                :fields (parse-fields el)}}
+
+      :field
+      (cond-> {:name      (:name a)
+               :readable? (flag el :readable true)
+               :writable? (flag el :writable false)
+               :private?  (flag el :private)}
+        (int-attr el :bits)  (assoc :bits (int-attr el :bits))
+        (child el :callback) (assoc :callback? true)
+        (type-element el)    (assoc :type (parse-type (type-element el)))))))
+
+(defn- parse-fields [el]
+  (into [] (comp (filter #(#{:field :union :record} (:tag %)))
+                 (map parse-field))
+        (:content el)))
+
 (defn- parse-member [el]
   (let [a (attrs el)]
     {:name         (:name a)
@@ -197,7 +230,8 @@
      :functions       (parse-callables el :function :function)
      :virtual-methods (parse-callables el :virtual-method :virtual)
      :signals         (parse-callables el :glib:signal :signal)
-     :properties      (mapv parse-property (children el :property))}))
+     :properties      (mapv parse-property (children el :property))
+     :fields          (parse-fields el)}))
 
 (defn- parse-record [el]
   (let [a (attrs el)]
@@ -211,6 +245,21 @@
      :opaque?       (flag el :opaque)
      :class-struct-for (:glib:is-gtype-struct-for a)
      :deprecated?   (flag el :deprecated)
+     :fields        (parse-fields el)
+     :constructors  (parse-callables el :constructor :constructor)
+     :methods       (parse-callables el :method :method)
+     :functions     (parse-callables el :function :function)}))
+
+(defn- parse-union [el]
+  (let [a (attrs el)]
+    {:kind          :union
+     :name          (:name a)
+     :c-type        (:c:type a)
+     :symbol-prefix (:c:symbol-prefix a)
+     :get-type      (:glib:get-type a)
+     :type-name     (:glib:type-name a)
+     :deprecated?   (flag el :deprecated)
+     :fields        (parse-fields el)
      :constructors  (parse-callables el :constructor :constructor)
      :methods       (parse-callables el :method :method)
      :functions     (parse-callables el :function :function)}))
@@ -256,6 +305,7 @@
      :classes     (mapv #(parse-object % :class) (children ns-el :class))
      :interfaces  (mapv #(parse-object % :interface) (children ns-el :interface))
      :records     (mapv parse-record (children ns-el :record))
+     :unions      (mapv parse-union (children ns-el :union))
      :enums       (mapv #(parse-enum % :enum) (children ns-el :enumeration))
      :bitfields   (mapv #(parse-enum % :bitfield) (children ns-el :bitfield))
      :functions   (parse-callables ns-el :function :function)
@@ -277,10 +327,10 @@
 ;; Lookups
 
 (defn all-types
-  "Every named type in the namespace: classes, interfaces, records, enums,
-  bitfields."
+  "Every named type in the namespace: classes, interfaces, records, unions,
+  enums, bitfields."
   [gir]
-  (concat (:classes gir) (:interfaces gir) (:records gir)
+  (concat (:classes gir) (:interfaces gir) (:records gir) (:unions gir)
           (:enums gir) (:bitfields gir)))
 
 (defn find-type

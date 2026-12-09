@@ -34,7 +34,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Fundamental types
 
-(def ^:private basic-ffi
+(def basic-ffi
   "GIR fundamental type name -> FFI keyword. Only types that need no
   marshalling; gboolean, strings and friends are handled separately."
   {"gint"      :int      "guint"     :uint
@@ -98,12 +98,18 @@
      (for [t (:classes gir)]    [(q (:name t)) {:kind :class     :c-type (:c-type t)
                                                 :type-name (or (:type-name t) (:c-type t))
                                                 :parent (some->> (:parent t) (qualify ns-name))
-                                                :fundamental? (:fundamental? t)}])
+                                                :fundamental? (:fundamental? t)
+                                                :fields (:fields t) :ns ns-name}])
      (for [t (:interfaces gir)] [(q (:name t)) {:kind :interface :c-type (:c-type t)
                                                 :type-name (or (:type-name t) (:c-type t))}])
      (for [t (:records gir)]    [(q (:name t)) {:kind :record    :c-type (:c-type t)
                                                 :disguised? (:disguised? t)
-                                                :get-type (boxed-get-type t)}])
+                                                :opaque? (:opaque? t)
+                                                :get-type (boxed-get-type t)
+                                                :fields (:fields t) :ns ns-name}])
+     (for [t (:unions gir)]     [(q (:name t)) {:kind :union     :c-type (:c-type t)
+                                                :get-type (boxed-get-type t)
+                                                :fields (:fields t) :ns ns-name}])
      (for [t (:enums gir)]      [(q (:name t)) {:kind :enum      :c-type (:c-type t)}])
      (for [t (:bitfields gir)]  [(q (:name t)) {:kind :bitfield  :c-type (:c-type t)}])
      (for [t (:callbacks gir)]  [(q (:name t)) {:kind :callback  :c-type (:c-name t)
@@ -192,6 +198,13 @@
             :record
             (if (by-value? t)
               {:marshal :unsupported :reason (str "struct by value: " qn)}
+              (cond-> {:ffi :pointer :marshal :record :type qn}
+                (:get-type entry) (assoc :get-type (:get-type entry))))
+            ;; by pointer, a union is handled as a record is; Jolt passes no
+            ;; union by value (which member is live decides the registers)
+            :union
+            (if (by-value? t)
+              {:marshal :unsupported :reason (str "union by value: " qn)}
               (cond-> {:ffi :pointer :marshal :record :type qn}
                 (:get-type entry) (assoc :get-type (:get-type entry))))))))))
 
@@ -312,8 +325,8 @@
                          entry (get reg qn)]
                      (cond-> {:name (:name i) :ffi :pointer :marshal :object :instance? true
                               :type qn :type-name (:type-name entry)}
-                       ;; a method of a record: the instance is a struct pointer
-                       (= :record (:kind entry))
+                       ;; a method of a record or union: the instance is a pointer
+                       (#{:record :union} (:kind entry))
                        (assoc :marshal :record :get-type (:get-type entry)))))
         ret      (if-let [r (:return callable)]
                    (describe-return reg current-ns r)

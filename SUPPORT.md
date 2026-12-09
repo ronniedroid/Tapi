@@ -26,7 +26,7 @@ with a namespace under `generated/`; the rest can be generated on demand.
 | Gsk-4.0 | 258 / 311 (83.0%) | 26 | 19 | 8 | 93.9% | - | 4 / 4 (100.0%) | 0 / 52 |
 | Gio-2.0 | 1583 / 1727 (91.7%) | 116 | 14 | 14 | 99.2% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 12 / 157 |
 | GObject-2.0 | 293 / 333 (88.0%) | 17 | 10 | 13 | 97.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1305 / 1523 (85.7%) | 174 | 14 | 30 | 99.1% | - | - | 0 / 35 |
+| GLib-2.0 | 1313 / 1528 (85.9%) | 174 | 11 | 30 | 99.3% | - | - | 0 / 35 |
 | Adw-1 | 1091 / 1105 (98.7%) | 12 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 7 / 94 |
 | Pango-1.0 | 374 / 446 (83.9%) | 50 | 9 | 13 | 98.0% | - | 7 / 7 (100.0%) | 0 / 26 |
 
@@ -77,7 +77,7 @@ columns count items (callables, signals and properties together).
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | struct by value | unsupported | 76 | 19 | 1 | 12 | 14 | 10 | 11 |  | 9 | Gsk.ColorStop, Gio.OutputVector, GObject.Value, Pango.LogAttr | Next: unions and generated structs |
-| type unknown to Ṭapi | unsupported | 26 | 4 | 12 | 7 |  |  | 3 |  |  | cairo.Context, cairo.Region, GLib.Mutex, cairo.Surface | Next: unions and generated structs (for unions such as GLib.Mutex) |
+| type unknown to Ṭapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Next: unions and generated structs (for unions such as GLib.Mutex) |
 | property: type unknown to Ṭapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |
