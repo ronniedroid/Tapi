@@ -17,7 +17,8 @@
             [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
-            [gi.ownership :as own]))
+            [gi.ownership :as own]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private g-signal-connect-data
   "g_signal_connect_data"
@@ -142,6 +143,8 @@
     :param-name  #(keyword (param-spec-get-name %))
     ;; borrowed for the emission: a boxed value is copied into a handle
     :record      (if gtype #(boxed/copy gtype %) gi/ptr->obj)
+    ;; a handle with a reference of its own (`@v` for the Clojure value)
+    :variant     variant/borrow
     identity))
 
 (defn- bad-return!
@@ -165,6 +168,13 @@
                #(gi/->ptr (some-> % own/ref!))
                #(gi/->ptr (obj/ptr %)))
     :record  #(gi/->ptr (boxed/ptr %))
+    ;; a handle or a Clojure value; C only borrows a transfer=none result,
+    ;; and nothing would free one made here
+    :variant (if (= :full transfer)
+               variant/dup
+               #(if (or (nil? %) (variant/variant? %))
+                  (gi/->ptr (variant/ptr %))
+                  (bad-return! signal "a GIVariant or nil: C borrows the result" %)))
     (:string :string-owned)
     (if (= :full transfer)
       #(if (or (nil? %) (string? %)) (gi/->ptr (some-> % g-strdup)) (bad-return! signal "a string or nil" %))

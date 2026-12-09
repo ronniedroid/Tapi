@@ -15,6 +15,7 @@
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [gi.variant :as variant]
             [gtk.enums]))
 
 (ffi/defcfn ^:private c-gsk-transform-get-type "gsk_transform_get_type" [] :size_t)
@@ -222,7 +223,7 @@
       (gi/bad-argument! "gtk.widget/activate-action" "self" :type "GtkWidget" self))
     (when-not (string? name)
       (gi/bad-argument! "gtk.widget/activate-action" "name" :string "utf8" name))
-    (gi/gboolean->bool (c-gtk-widget-activate-action-variant self-ptr name (gi/->ptr (boxed/ptr args))))))
+    (gi/gboolean->bool (variant/call-with args (fn [args-p] (c-gtk-widget-activate-action-variant self-ptr name args-p))))))
 
 (defn activate-default!
   "gtk_widget_activate_default

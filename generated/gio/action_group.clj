@@ -9,7 +9,8 @@
             [gi.core :as gi]
             [gi.boxed :as boxed]
             [gi.object :as obj]
-            [gi.signal :as signal]))
+            [gi.signal :as signal]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private c-g-action-group-get-type "g_action_group_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-type-get-gtype "g_variant_type_get_gtype" [] :size_t)
@@ -87,7 +88,7 @@
       (gi/bad-argument! "gio.action-group/action-state-changed!" "action-name" :string "utf8" action-name))
     (when (nil? state)
       (gi/bad-argument! "gio.action-group/action-state-changed!" "state" :not-nil "GLib.Variant" state))
-    (c-g-action-group-action-state-changed self-ptr action-name (boxed/ptr state))
+    (variant/call-with state (fn [state-p] (c-g-action-group-action-state-changed self-ptr action-name state-p)))
     self))
 
 (defn activate-action!
@@ -100,7 +101,7 @@
       (gi/bad-argument! "gio.action-group/activate-action!" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/activate-action!" "action-name" :string "utf8" action-name))
-    (c-g-action-group-activate-action self-ptr action-name (gi/->ptr (boxed/ptr parameter)))
+    (variant/call-with parameter (fn [parameter-p] (c-g-action-group-activate-action self-ptr action-name parameter-p)))
     self))
 
 (defn change-action-state!
@@ -115,7 +116,7 @@
       (gi/bad-argument! "gio.action-group/change-action-state!" "action-name" :string "utf8" action-name))
     (when (nil? value)
       (gi/bad-argument! "gio.action-group/change-action-state!" "value" :not-nil "GLib.Variant" value))
-    (c-g-action-group-change-action-state self-ptr action-name (boxed/ptr value))
+    (variant/call-with value (fn [value-p] (c-g-action-group-change-action-state self-ptr action-name value-p)))
     self))
 
 (defn get-action-enabled
@@ -152,7 +153,7 @@
       (gi/bad-argument! "gio.action-group/get-action-state" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-state" "action-name" :string "utf8" action-name))
-    (gi/ptr->obj (c-g-action-group-get-action-state self-ptr action-name))))
+    (variant/take (c-g-action-group-get-action-state self-ptr action-name))))
 
 (defn get-action-state-hint
   "g_action_group_get_action_state_hint
@@ -164,7 +165,7 @@
       (gi/bad-argument! "gio.action-group/get-action-state-hint" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (gi/bad-argument! "gio.action-group/get-action-state-hint" "action-name" :string "utf8" action-name))
-    (gi/ptr->obj (c-g-action-group-get-action-state-hint self-ptr action-name))))
+    (variant/take (c-g-action-group-get-action-state-hint self-ptr action-name))))
 
 (defn get-action-state-type
   "g_action_group_get_action_state_type
@@ -217,7 +218,7 @@
           state-out (ffi/alloc :pointer)]
       (try
         (let [ret (c-g-action-group-query-action self-ptr action-name enabled-out parameter-type-out state-type-out state-hint-out state-out)]
-          [(gi/gboolean->bool ret) (gi/gboolean->bool (ffi/read enabled-out :int)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read parameter-type-out :pointer)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read state-type-out :pointer)) (gi/ptr->obj (ffi/read state-hint-out :pointer)) (gi/ptr->obj (ffi/read state-out :pointer))])
+          [(gi/gboolean->bool ret) (gi/gboolean->bool (ffi/read enabled-out :int)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read parameter-type-out :pointer)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read state-type-out :pointer)) (variant/take (ffi/read state-hint-out :pointer)) (variant/take (ffi/read state-out :pointer))])
         (finally
           (ffi/free enabled-out)
           (ffi/free parameter-type-out)
@@ -269,7 +270,7 @@
   ([self f] (connect-action-state-changed! self nil f))
   ([self detail f]
    (signal/connect! self (cond-> "action-state-changed" detail (str "::" (gi/->name detail)))
-                    (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :record}]
+                    (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :variant}]
                                  :ret {:ffi :void :marshal :none}})
                     f)))
 

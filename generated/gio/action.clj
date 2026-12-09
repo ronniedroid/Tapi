@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
             [gi.boxed :as boxed]
-            [gi.object :as obj]))
+            [gi.object :as obj]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private c-g-action-get-type "g_action_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-type-get-gtype "g_variant_type_get_gtype" [] :size_t)
@@ -40,7 +41,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gio.action/activate!" "self" :type "GAction" self))
-    (c-g-action-activate self-ptr (gi/->ptr (boxed/ptr parameter)))
+    (variant/call-with parameter (fn [parameter-p] (c-g-action-activate self-ptr parameter-p)))
     self))
 
 (defn change-state!
@@ -53,7 +54,7 @@
       (gi/bad-argument! "gio.action/change-state!" "self" :type "GAction" self))
     (when (nil? value)
       (gi/bad-argument! "gio.action/change-state!" "value" :not-nil "GLib.Variant" value))
-    (c-g-action-change-state self-ptr (boxed/ptr value))
+    (variant/call-with value (fn [value-p] (c-g-action-change-state self-ptr value-p)))
     self))
 
 (defn enabled?
@@ -94,7 +95,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gio.action/state" "self" :type "GAction" self))
-    (gi/ptr->obj (c-g-action-get-state self-ptr))))
+    (variant/take (c-g-action-get-state self-ptr))))
 
 (defn state-hint
   "g_action_get_state_hint
@@ -104,7 +105,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gio.action/state-hint" "self" :type "GAction" self))
-    (gi/ptr->obj (c-g-action-get-state-hint self-ptr))))
+    (variant/take (c-g-action-get-state-hint self-ptr))))
 
 (defn state-type
   "g_action_get_state_type
@@ -138,7 +139,7 @@
     (try
       (let [ret (c-g-action-parse-detailed-name detailed-name action-name-out target-value-out err)]
         (gi/check-error! err)
-        [(gi/gboolean->bool ret) (gi/take-string (ffi/read action-name-out :pointer)) (gi/ptr->obj (ffi/read target-value-out :pointer))])
+        [(gi/gboolean->bool ret) (gi/take-string (ffi/read action-name-out :pointer)) (variant/take (ffi/read target-value-out :pointer))])
       (finally
         (ffi/free action-name-out)
         (ffi/free target-value-out)
@@ -151,5 +152,5 @@
   [action-name target-value]
   (when-not (string? action-name)
     (gi/bad-argument! "gio.action/print-detailed-name" "action-name" :string "utf8" action-name))
-  (gi/take-string (c-g-action-print-detailed-name action-name (gi/->ptr (boxed/ptr target-value)))))
+  (gi/take-string (variant/call-with target-value (fn [target-value-p] (c-g-action-print-detailed-name action-name target-value-p)))))
 

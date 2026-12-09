@@ -33,6 +33,7 @@ src/gi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope   
 src/gi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
+src/gi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
 src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
 src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
@@ -207,6 +208,27 @@ take them back; a record's own namespace works on them:
 
 Their fields cannot be read yet, and a new struct cannot be allocated from
 Clojure (both need struct layouts).
+
+GVariants (action state and parameters, action targets, GSettings values)
+are `gi.variant` handles: `@v` is the Clojure value, `=` compares type and
+value. Generated functions and properties take a handle or a plain Clojure
+value, and signal handlers get handles:
+
+```clojure
+(require '[gi.variant :as variant])
+
+(variant/make "i" 5)                      ; int32, as the type string says
+(variant/make {"id" 3 "tags" ["a"]})      ; type inferred: a{sv}
+@(action/state counter)                   ; => 5
+(action/change-state! counter (variant/make "i" 6))
+(actionable/set-action-target-value! btn "blue")   ; a plain value: type s
+(simple-action/connect-activate! a (fn [_ param] (println @param)))
+```
+
+A plain value gets an inferred type, and every integer infers to int64
+(`x`). Where C wants one type (an action whose state is `i`), make the
+handle with its type string. A property passes its declared type along, so
+there a plain value is enough. See `gi.variant` for how each type converts.
 
 A callback parameter takes a Clojure function, or nil where the C function
 allows NULL. user_data and the destroy notify are filled in, and the

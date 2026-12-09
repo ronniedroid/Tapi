@@ -59,11 +59,11 @@
 
 (def ^:private supported-marshals
   #{:none :boolean :string :string-owned :object :fundamental :record :enum :flags
-    :out :gerror :array :callback})
+    :out :gerror :array :callback :variant})
 
 (def ^:private callback-arg-marshals
   "What a callback can receive from C: what gi.signal/arg-converter takes."
-  #{:none :boolean :string :object :fundamental :record :enum :flags :user-data})
+  #{:none :boolean :string :object :fundamental :record :enum :flags :user-data :variant})
 
 (def ^:private callback-ret-marshals
   "What a callback can hand back: gi.signal/result-converter. A string only
@@ -71,10 +71,10 @@
   #{:none :boolean :enum :flags :object :string-owned})
 
 (def ^:private supported-out-inner
-  #{:none :boolean :enum :flags :object :fundamental :record :string})
+  #{:none :boolean :enum :flags :object :fundamental :record :string :variant})
 
 (def ^:private supported-signal-marshals
-  #{:none :boolean :string :object :fundamental :record :enum :flags})
+  #{:none :boolean :string :object :fundamental :record :enum :flags :variant})
 
 ;; ---------------------------------------------------------------------------
 ;; Small helpers
@@ -137,6 +137,12 @@
   a char** for C."
   [a]
   (and (= :array (:marshal a)) (= :string (get-in a [:elem :marshal]))))
+
+(defn- variant-arg?
+  "A GVariant argument C borrows: a handle or a Clojure value, held for the
+  call by gi.variant/call-with."
+  [a]
+  (and (= :variant (:marshal a)) (not= :full (:transfer a))))
 
 (defn- ffi-type-of [a]
   (if (nullable-string-arg? a) :pointer (:ffi a)))
@@ -348,7 +354,7 @@
             [(str "(when (nil? " sym "-ptr)") (call :type (gtype-label a))])
           (when-not (:nullable? a)
             [(str "(when (nil? " sym ")") (call :not-nil (gtype-label a))]))
-        (:record :fundamental)
+        (:record :fundamental :variant)
         (when-not (:nullable? a)
           [(str "(when (nil? " sym ")") (call :not-nil (gtype-label a))])
         :callback (if (:nullable? a)
@@ -387,6 +393,8 @@
                (str "(boxed/dup " (gtype-call a) " " sym ")")
                (:nullable? a) (str "(gi/->ptr (boxed/ptr " sym "))")
                :else          (str "(boxed/ptr " sym ")"))
+    ;; C consumes a reference (a borrowed one goes through variant-arg?)
+    :variant (str "(variant/dup " sym ")")
     :enum    (str "(gi/->enum " (table-sym (:type a)) " " sym ")")
     :flags   (str "(gi/->flags " (table-sym (:type a)) " " sym ")")
     :string  (string-sym a sym)
@@ -406,6 +414,9 @@
                     (not (:get-type d))     (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
                     (= :full (:transfer d)) (str "(boxed/adopt " (gtype-call d) " " expr ")")
                     :else                   (str "(boxed/copy " (gtype-call d) " " expr ")"))
+    :variant      (if (= :full (:transfer d))
+                    (str "(variant/take " expr ")")
+                    (str "(variant/borrow " expr ")"))
     :enum         (str "(gi/enum-> " (table-sym (:type d)) " " expr ")")
     :flags        (str "(gi/flags-> " (table-sym (:type d)) " " expr ")")
     :array        (case (:transfer d)
@@ -441,7 +452,7 @@
          (str " :table " (table-sym (:type a))))
        (when (and (= :record (:marshal a)) (:get-type a))
          (str " :gtype " (gtype-call a)))
-       (when (and (#{:object :string-owned} (:marshal a)) (= :full (:transfer a)))
+       (when (and (#{:object :string-owned :variant} (:marshal a)) (= :full (:transfer a)))
          " :transfer :full")
        "}"))
 
@@ -584,22 +595,30 @@
                                ;; an array's length is the count of the array argument
                                (= :array-length (:hidden a))
                                (str "(count " (local-name (:name (nth (:params callable) (:for a)))) ")")
-                               (or (nullable-string-arg? a) (strv-arg? a)) (str (sym-of a) "-p")
+                               (or (nullable-string-arg? a) (strv-arg? a) (variant-arg? a))
+                               (str (sym-of a) "-p")
                                :else (arg-expr a (sym-of a))))
                            args)
             cfn       (cfn-name (:c-name callable))
             call      (str "(" cfn (apply str (map #(str " " %) c-args)) ")")
-            ;; wrap nullable string and string array args, innermost last:
-            ;; (gi/call-with-cstring s (fn [s-p] ...)), (gi/call-with-strv xs (fn [xs-p] ...))
+            ;; wrap nullable string, string array and GVariant args, innermost last:
+            ;; (gi/call-with-cstring s (fn [s-p] ...)), (gi/call-with-strv xs (fn [xs-p] ...)),
+            ;; (variant/call-with v (fn [v-p] ...))
             wrap      (fn [expr]
                         (reduce (fn [e a]
-                                  (if (strv-arg? a)
+                                  (cond
+                                    (strv-arg? a)
                                     (str "(gi/call-with-strv " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
+                                    (variant-arg? a)
+                                    (str "(variant/call-with " (sym-of a)
+                                         " (fn [" (sym-of a) "-p] " e "))")
+                                    :else
                                     (str "(gi/call-with-cstring " (string-sym a (sym-of a))
                                          " (fn [" (sym-of a) "-p] " e "))")))
                                 expr
-                                (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %)) ins))))
+                                (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %) (variant-arg? %))
+                                                 ins))))
             call*     (wrap call)
             ;; register the callback around the call; a :notified one given
             ;; to a GObject method is owned by that object's handle
@@ -877,6 +896,7 @@
                           (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[gi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
+                          (when (str/includes? bodies "(variant/") ["[gi.variant :as variant]"])
                           (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" all-src))))]
                             (str "[" n "]")))]
     (str/join

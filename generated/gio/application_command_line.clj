@@ -9,7 +9,8 @@
             [gi.core :as gi]
             [gi.boxed :as boxed]
             [gi.object :as obj]
-            [gi.ownership :as own]))
+            [gi.ownership :as own]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private c-g-application-command-line-get-type "g_application_command_line_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-dict-get-type "g_variant_dict_get_type" [] :size_t)
@@ -132,7 +133,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gio.application-command-line/platform-data" "self" :type "GApplicationCommandLine" self))
-    (gi/ptr->obj (c-g-application-command-line-get-platform-data self-ptr))))
+    (variant/take (c-g-application-command-line-get-platform-data self-ptr))))
 
 (defn stdin
   "g_application_command_line_get_stdin

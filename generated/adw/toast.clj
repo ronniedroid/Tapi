@@ -7,10 +7,10 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
-            [gi.boxed :as boxed]
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.signal :as signal]
+            [gi.variant :as variant]
             [adw.enums]))
 
 (ffi/defcfn ^:private c-adw-toast-get-type "adw_toast_get_type" [] :size_t)
@@ -81,7 +81,7 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
     (when (nil? self-ptr)
       (gi/bad-argument! "adw.toast/action-target-value" "self" :type "AdwToast" self))
-    (gi/ptr->obj (c-adw-toast-get-action-target-value self-ptr))))
+    (variant/borrow (c-adw-toast-get-action-target-value self-ptr))))
 
 (defn button-label
   "adw_toast_get_button_label
@@ -164,7 +164,7 @@
   (let [self-ptr (obj/checked-ptr self tc-adw-toast)]
     (when (nil? self-ptr)
       (gi/bad-argument! "adw.toast/set-action-target-value!" "self" :type "AdwToast" self))
-    (c-adw-toast-set-action-target-value self-ptr (gi/->ptr (boxed/ptr action-target)))
+    (variant/call-with action-target (fn [action-target-p] (c-adw-toast-set-action-target-value self-ptr action-target-p)))
     self))
 
 (defn set-button-label!

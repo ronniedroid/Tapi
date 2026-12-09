@@ -1,8 +1,8 @@
 # clj-gi roadmap
 
-Status as of classes defined in Clojure. Everything under "Done"
-has tests; run them with `jolt run -m runner` (86 tests, 750 assertions) and,
-with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
+Status as of GVariant values. Everything under "Done"
+has tests; run them with `jolt run -m runner` (93 tests, 916 assertions) and,
+with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (26 checks) and `it.gtk-classes` (11 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
@@ -151,6 +151,29 @@ with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
   instance whose state refers back to it, freed once removed, an instance
   made by C), and a `classes` stress section (four instances a tick, the
   ownership tables and object count flat).
+- GVariant values (`gi.variant`). A GIVariant handle owns one reference
+  (g_variant_unref when collected; thread-safe, so no main-thread
+  dispatch); `@v` is the Clojure value, `=` is g_variant_equal, and it
+  prints in GVariant text format. `make` takes a type string, or infers
+  one (integers are int64, maps a{sv}, homogeneous vectors a<T>, else av;
+  nil and empty collections need a type), and `parse` reads text format.
+  Each type converts both ways: basic types, v, m, arrays (a{..} as maps),
+  tuples, dict entries; indefinite types (*, ?, r) infer what they leave
+  open. GLib.Variant is its own marshal kind in gi.types, not a boxed
+  record: generated arguments take a handle or a Clojure value, lent for
+  the call through `variant/call-with` (or `variant/dup` for
+  transfer=full), and returns and out parameters are handles by transfer
+  (`take` sinks a floating one, `borrow` takes a reference). Signal and
+  callback arguments arrive as handles. Properties read as handles and
+  set from a handle or a value made with the type the GParamSpecVariant
+  declares (gi.abi gains its layout). 7 generated files regenerated;
+  SUPPORT.md: the 9 GVariant properties implemented (Gio 94.7% -> 97.0%
+  of properties). Tested: gi.variant-test (round trips of every type,
+  inference, errors), gi.property-test, gi.gen-test, it.gtk-smoke (action
+  state, change-state and activate handlers, targets through function and
+  property, an out parameter), and a `variants` stress section: 27,500
+  state changes, activations and target round trips in 60 s, live
+  handles (`variant/live-count`, now a stress flat key) and RSS flat.
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -253,7 +276,7 @@ with a display, `jolt run -m it.gtk-smoke` (144 checks), `it.gtk-leaks`
   reference. Each file declares the `*_get_type` functions it calls. A
   record's own namespace (`gdk.rgba`, generated) takes handles as `self`
   and withholds the record's `free`/`unref`. Records without a GType, and
-  `intern` types (GVariant), stay raw pointers. `gconstpointer` parameters
+  `intern` types (GVariant, until gi.variant), stay raw pointers. `gconstpointer` parameters
   are no longer mistaken for structs by value (`gdk_rgba_equal`). Checked
   against real GTK: `gdk.rgba` on a property's value, and a GtkTextIter
   signal argument.
@@ -421,11 +444,8 @@ generated namespaces. In this order:
    GtkTextIter alone keeps 20 text buffer and view functions out. If the
    stress application or an example needs one struct earlier (drawing is
    the likely one), do that case early, not the whole item.
-3. **GVariant and ParamSpec values.** They still throw
-   `:gi/unsupported-property-type`; action parameters and state (toggles,
-   radio choices) need GVariant too. After callbacks and structs because
-   only 10 properties are blocked and the generated `g_variant_new_*`
-   functions are a workaround meanwhile.
+3. **ParamSpec values.** One property still throws
+   `:gi/unsupported-property-type` (GVariant is done, see Done).
 4. **GLib containers** (GList, GSList, GHashTable; 122 items):
    `gtk_application_get_windows`, `gtk_list_box_get_selected_rows`.
 
@@ -476,8 +496,9 @@ the end of this list, with every section.
     choice) updates the atom.
   - Parameters from a keyword (`:parameter :string`), with GVariant
     conversion hidden.
-  - Depends on GVariant (Next, item 3) for state and parameters; the
-    parameterless part can come first.
+  - GVariant (Done) gives state and parameters their values. Left to
+    add: parameter and state types from a type string (GSimpleAction
+    takes a GVariantType, which has no Clojure constructor yet).
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has

@@ -130,9 +130,8 @@
   (let [d  (types/describe-type reg current-ns (:type p))
         no (fn [s label] {:status s :construct label})]
     (case (:marshal d)
-      (:boolean :string :none :enum :flags :object) {:status :implemented}
+      (:boolean :string :none :enum :flags :object :variant) {:status :implemented}
       :record      (cond
-                     (= "GLib.Variant" (:type d)) (no :understood "property: GVariant")
                      (:get-type d)                {:status :implemented}
                      :else                        (no :understood "property: struct without a GType"))
       :fundamental (if (= "GObject.ParamSpec" (:type d))
@@ -205,8 +204,7 @@
    ["signal argument: GLib container" "Next: GLib containers"]
    ["caller-allocated"               "Next: unions and generated structs"]
    ["struct by value"                "Next: unions and generated structs"]
-   ["property: GVariant"             "Next: GVariant and ParamSpec values"]
-   ["property: ParamSpec"            "Next: GVariant and ParamSpec values"]
+   ["property: ParamSpec"            "Next: ParamSpec values"]
    ["inout"                          "After that: inout parameters"]
    ["array"                          "After that: arrays"]
    ["string array"                   "After that: arrays"]

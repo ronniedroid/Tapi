@@ -135,6 +135,14 @@
 (def param-spec-float  (numeric-param-spec :float [:epsilon :float]))
 (def param-spec-double (numeric-param-spec :double [:epsilon :double]))
 
+;; struct GParamSpecVariant { GParamSpec parent_instance; GVariantType *type;
+;;                            GVariant *default_value; gpointer padding[4]; }
+(defmacro ^:private variant-param-spec-layout []
+  `(ffi/layout [:struct [[:parent-instance ~param-spec-descriptor]
+                         [:type :pointer] [:default-value :pointer]]]))
+
+(def param-spec-variant (variant-param-spec-layout))
+
 (def numeric-param-specs
   "Each of GLib's numeric ParamSpec types, by type name: its layout and the
   type of its minimum and maximum."
@@ -153,6 +161,8 @@
 (def param-spec-value-type "GParamSpec.value_type, a :size_t" (ffi/field-offset param-spec :value-type))
 (def param-spec-name "GParamSpec.name, a :pointer" (ffi/field-offset param-spec :name))
 (def param-spec-owner-type "GParamSpec.owner_type, a :size_t" (ffi/field-offset param-spec :owner-type))
+(def param-spec-variant-type "GParamSpecVariant.type, a :pointer (GVariantType*)"
+  (ffi/field-offset param-spec-variant :type))
 (def value-type "GValue.g_type, a :size_t" (ffi/field-offset value :g-type))
 (def object-class-set-property "GObjectClass.set_property, a :pointer"
   (ffi/field-offset object-class :set-property))

@@ -170,6 +170,13 @@
           (> depth 8)
           {:marshal :unsupported :reason (str "alias loop at " qn)}
 
+          ;; a value type with its own reference counting (and floating
+          ;; references), not a boxed record: see gi.variant
+          (= qn "GLib.Variant")
+          (if (by-value? t)
+            {:marshal :unsupported :reason (str "struct by value: " qn)}
+            {:ffi :pointer :marshal :variant :type qn})
+
           :else
           (case (:kind entry)
             :alias     (describe-type reg (:ns entry) (:type entry) (inc depth))

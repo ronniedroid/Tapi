@@ -241,6 +241,33 @@
         <return-value><type name=\"none\"/></return-value>
         <parameters><parameter name=\"n\"><type name=\"gint\"/></parameter></parameters>
       </glib:signal>
+      <method name=\"get_state\" c:identifier=\"demo_thing_get_state\">
+        <return-value transfer-ownership=\"full\" nullable=\"1\"><type name=\"GLib.Variant\" c:type=\"GVariant*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"peek_state\" c:identifier=\"demo_thing_peek_state\">
+        <return-value transfer-ownership=\"none\" nullable=\"1\"><type name=\"GLib.Variant\" c:type=\"GVariant*\"/></return-value>
+        <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
+      </method>
+      <method name=\"set_state\" c:identifier=\"demo_thing_set_state\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"state\"><type name=\"GLib.Variant\" c:type=\"GVariant*\"/></parameter>
+          <parameter name=\"hint\" nullable=\"1\"><type name=\"GLib.Variant\" c:type=\"GVariant*\"/></parameter>
+        </parameters>
+      </method>
+      <method name=\"give_state\" c:identifier=\"demo_thing_give_state\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter>
+          <parameter name=\"state\" transfer-ownership=\"full\"><type name=\"GLib.Variant\" c:type=\"GVariant*\"/></parameter>
+        </parameters>
+      </method>
+      <glib:signal name=\"state-set\">
+        <return-value><type name=\"none\"/></return-value>
+        <parameters><parameter name=\"state\"><type name=\"GLib.Variant\"/></parameter></parameters>
+      </glib:signal>
     </class>
     <interface name=\"Shape\" c:type=\"DemoShape\">
       <prerequisite name=\"Thing\"/>
@@ -328,7 +355,14 @@
   </namespace>
 </repository>")
 
-(def reg (types/registry [g (gir/parse-string gio-mini)]))
+(def glib-mini
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"GLib\" version=\"2.0\" shared-library=\"libglib-2.0.so.0\">
+    <record name=\"Variant\" c:type=\"GVariant\" glib:type-name=\"GVariant\" glib:get-type=\"intern\"/>
+  </namespace>
+</repository>")
+
+(def reg (types/registry [g (gir/parse-string gio-mini) (gir/parse-string glib-mini)]))
 (def src (gen/type-source g reg "Thing" {}))
 
 (defn- has? [s] (str/includes? src s))
@@ -424,6 +458,21 @@
     (testing "its free function is withheld: the handle frees the value"
       (is (str/includes? color ";;   demo_color_free -- the gi.boxed handle frees its value when collected"))
       (is (not (str/includes? color "(defn free"))))))
+
+(deftest variants
+  (testing "GVariant is its own kind, not a boxed record"
+    (is (has? "[gi.variant :as variant]")))
+  (testing "returns are handles, owning a reference by transfer"
+    (is (has? "(variant/take (c-demo-thing-get-state self-ptr))"))
+    (is (has? "(variant/borrow (c-demo-thing-peek-state self-ptr))")))
+  (testing "borrowed arguments are lent for the call; nil is checked unless nullable"
+    (is (has? "(gi/bad-argument! \"demo.thing/set-state!\" \"state\" :not-nil \"GLib.Variant\" state)"))
+    (is (not (has? "\"hint\" :not-nil")))
+    (is (has? "(variant/call-with state (fn [state-p] (variant/call-with hint (fn [hint-p] (c-demo-thing-set-state self-ptr state-p hint-p)))))")))
+  (testing "a transfer=full argument gets a reference of its own"
+    (is (has? "(c-demo-thing-give-state self-ptr (variant/dup state))")))
+  (testing "signal arguments arrive as handles"
+    (is (has? "(signal/sig {:args [{:ffi :pointer :marshal :variant}]"))))
 
 (deftest argument-checks
   (testing "integers are checked against their C type's range; the error is built only on failure"

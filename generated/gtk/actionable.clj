@@ -10,8 +10,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [gi.core :as gi]
-            [gi.boxed :as boxed]
-            [gi.object :as obj]))
+            [gi.object :as obj]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private c-gtk-actionable-get-type "gtk_actionable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-actionable-get-action-name "gtk_actionable_get_action_name" [:pointer] :string)
@@ -46,7 +46,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gtk.actionable/action-target-value" "self" :type "GtkActionable" self))
-    (gi/ptr->obj (c-gtk-actionable-get-action-target-value self-ptr))))
+    (variant/borrow (c-gtk-actionable-get-action-target-value self-ptr))))
 
 (defn set-action-name!
   "gtk_actionable_set_action_name
@@ -69,7 +69,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-actionable)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gtk.actionable/set-action-target-value!" "self" :type "GtkActionable" self))
-    (c-gtk-actionable-set-action-target-value self-ptr (gi/->ptr (boxed/ptr target-value)))
+    (variant/call-with target-value (fn [target-value-p] (c-gtk-actionable-set-action-target-value self-ptr target-value-p)))
     self))
 
 (defn set-detailed-action-name!

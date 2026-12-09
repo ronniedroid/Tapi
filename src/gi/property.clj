@@ -14,8 +14,10 @@
   boxed values (GdkRGBA, PangoFontDescription, ...) as gi.boxed handles that
   own a copy. A boxed property takes a boxed handle of its type or a raw
   pointer, and GLib copies the value. A raw gpointer property is a raw
-  pointer. GVariant and ParamSpec values are not converted yet and throw
-  `{:type :gi/unsupported-property-type}`.
+  pointer. A GVariant property reads as a gi.variant handle (`@v` is its
+  Clojure value) and takes a handle or a Clojure value, made into a GVariant
+  of the type the property declares (see gi.variant). ParamSpec values are
+  not converted yet and throw `{:type :gi/unsupported-property-type}`.
 
   Enum and flags keywords come from GObject's own type data at run time (the
   value nicks), so any enum works whether or not its `<lib>.enums` namespace
@@ -45,7 +47,8 @@
             [gi.boxed :as boxed]
             [gi.core :as gi]
             [gi.object :as obj]
-            [gi.ownership :as own]))
+            [gi.ownership :as own]
+            [gi.variant :as variant]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions
@@ -85,6 +88,7 @@
 (ffi/defcfn ^:private get-object "g_value_get_object" [:pointer] :pointer)
 (ffi/defcfn ^:private get-boxed "g_value_get_boxed" [:pointer] :pointer)
 (ffi/defcfn ^:private dup-boxed "g_value_dup_boxed" [:pointer] :pointer)       ; a copy of our own
+(ffi/defcfn ^:private get-variant "g_value_get_variant" [:pointer] :pointer)    ; borrowed
 
 (ffi/defcfn ^:private set-boolean "g_value_set_boolean" [:pointer :int] :void)
 (ffi/defcfn ^:private set-schar "g_value_set_schar" [:pointer :int8] :void)
@@ -103,6 +107,8 @@
 (ffi/defcfn ^:private set-pointer "g_value_set_pointer" [:pointer :pointer] :void)
 (ffi/defcfn ^:private set-object "g_value_set_object" [:pointer :pointer] :void)   ; takes its own reference
 (ffi/defcfn ^:private set-boxed "g_value_set_boxed" [:pointer :pointer] :void)     ; copies
+(ffi/defcfn ^:private set-variant "g_value_set_variant" [:pointer :pointer] :void) ; sinks or refs
+(ffi/defcfn ^:private variant-type-dup-string "g_variant_type_dup_string" [:pointer] :pointer)
 
 ;; ---------------------------------------------------------------------------
 ;; Types
@@ -182,6 +188,7 @@
     :pointer (gi/ptr->obj (get-pointer v))
     :strv    (gi/read-strv (get-boxed v))
     :boxed   (boxed/adopt t (dup-boxed v))
+    :variant (variant/borrow (get-variant v))
     ;; the GValue holds a reference until it is unset; acquire takes our own
     :object  (own/acquire (get-object v))))
 
@@ -206,6 +213,8 @@
     :pointer (set-pointer v (gi/->ptr x))
     :strv    (gi/call-with-strv x #(set-boxed v %))
     :boxed   (set-boxed v (gi/->ptr (boxed/ptr x)))
+    ;; a GValue says only GVariant, not which type: the value says
+    :variant (set-variant v (if (nil? x) 0 (variant/floating nil x)))
     :object  (set-object v (gi/->ptr (obj/ptr x)))))
 
 (defn read-value
@@ -239,6 +248,13 @@
 (def ^:private readable 1)
 (def ^:private writable 2)
 (def ^:private construct-only 8)
+
+(defn- variant-type
+  "The type string a GVariant property declares (\"*\" for any)."
+  [ps]
+  (if (= "GParamVariant" (type-name-from-instance ps))
+    (gi/take-string (variant-type-dup-string (ffi/read ps :pointer abi/param-spec-variant-type)))
+    "*"))
 
 (defn- flag? [ps bit] (not (zero? (bit-and (pspec-flags ps) bit))))
 
@@ -307,7 +323,7 @@
   [p n ps]
   (let [t (pspec-value-type ps)
         k (kind t)]
-    (when (#{:param :variant :unknown} k)
+    (when (#{:param :unknown} k)
       (throw (error p n :gi/unsupported-property-type
                     (str "has type " (type-name t) ", which is not converted yet")
                     {:value-type (type-name t)})))
@@ -395,7 +411,9 @@
     (check-value p n ps k x)
     (with-gvalue t (fn [v]
                      (try
-                       (clj->value! v t k x)
+                       (if (and (= :variant k) (some? x))
+                         (set-variant v (variant/floating (variant-type ps) x))
+                         (clj->value! v t k x))
                        (catch Exception e
                          ;; an enum or flags table's error, given the property
                          (let [o (type-name-from-instance p)]

@@ -8,7 +8,7 @@
       xvfb-run -a jolt run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  classes, or none (the tick loop and the samples alone, a control). Default: all.
+  classes, variants, or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -38,13 +38,19 @@
              whose state refers back to them, appends them to a list store,
              changes them through swap! and prop/set!, and past 40 items
              removes the four oldest.
+    variants changes a stateful action's state (a tuple, whose change-state
+             handler gets the request as a handle and sets it), activates an
+             action with a string parameter given as a Clojure value, sets
+             a button's action target from a map and reads it back, through
+             its function and its property.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
 
   At the end of a cycle, every few seconds, it forces collections and takes
   a sample: the ownership tables (`gi.ownership/stats`), the signal handler
-  registry, the GObjects it created that are not finalized yet (counted with
+  registry, the live gi.variant handles, the GObjects it created that are
+  not finalized yet (counted with
   g_object_weak_ref, independent of the handle bookkeeping) and the
   process's resident memory (judge it under Xvfb or a real display: GTK's
   Broadway backend grows by about 6 KB per window opened, C programs too). Samples are taken at the same point of the
@@ -62,8 +68,12 @@
             [gi.signal :as signal]
             [gi.callback :as callback]
             [gi.class :as class]
-            [gi.property :as prop]
+            [gi.boxed :as boxed]
+            [gi.variant :as variant]
             [glib.functions.main :as main]
+            [gio.action :as action]
+            [gio.simple-action :as simple-action]
+            [gtk.actionable :as actionable]
             [gio.file :as file]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
@@ -81,6 +91,8 @@
 
 (ffi/defcfn ^:private g-object-weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private g-signal-emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
+(ffi/defcfn ^:private variant-type-new "g_variant_type_new" [:string] :pointer)
+(ffi/defcfn ^:private variant-type-gtype "g_variant_type_get_gtype" [] :size_t)
 
 (def ^:private tick-ms 2)
 (def ^:private cycle-ticks 20)
@@ -299,10 +311,41 @@
       (dotimes [_ 4] (list-store/remove! notes 0)))))
 
 ;; ---------------------------------------------------------------------------
+;; Section: variants
+
+(defn- variants-tick! [_]
+  (let [{:keys [counter say target]} @ui
+        n (swap! serial inc)]
+    (action/change-state! counter (variant/make "(si)" [(str "n" n) (mod n 1000)]))
+    (count! :expected-states)
+    (count! :expected-activations)
+    (action/activate! say (str "hello " n))
+    (actionable/set-action-target-value! target {"n" n "tags" ["a" "b"]})
+    (let [v (actionable/action-target-value target)]
+      (when (and (= {"n" n "tags" ["a" "b"]} @v) (= v (prop/get target :action-target)))
+        (count! :targets)))
+    (prop/set! target :action-target (variant/make "u" n))
+    (count! :expected-targets)))
+
+(defn- variant-actions
+  "The stateful and the parameterized action the variants section uses."
+  []
+  (let [counter (doto (simple-action/make-stateful "counter" nil (variant/make "(si)" ["n0" 0]))
+                  (simple-action/connect-change-state!
+                   (fn [self v]
+                     (when (= "(si)" (variant/type-string v)) (count! :states))
+                     (simple-action/set-state! self v))))
+        say     (doto (simple-action/make "say" (boxed/adopt (variant-type-gtype) (variant-type-new "s")))
+                  (simple-action/connect-activate!
+                   (fn [_ p] (when (str/starts-with? @p "hello") (count! :activations)))))]
+    [counter say]))
+
+;; ---------------------------------------------------------------------------
 ;; Samples and checks
 
 (def ^:private flat-keys
-  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :callbacks :objects])
+  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :callbacks :variants
+   :objects])
 
 (defn- settle!
   "Collects until a collection releases nothing. Releases can chain: a
@@ -319,13 +362,14 @@
     (merge (own/stats)
            {:handlers  (signal/handler-count)
             :callbacks (callback/callback-count)
+            :variants  (variant/live-count)
             :objects  (- created finalized)
             :rss      (rss-mb)})))
 
 (defn- print-sample [t ticks s]
-  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  callbacks %d  objects %4d  pinned %d  pending %d  rss %d MB"
+  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  callbacks %d  variants %d  objects %4d  pinned %d  pending %d  rss %d MB"
                    (double t) ticks (:handles s) (:held s) (:global s) (:in-parent s)
-                   (:handlers s) (:callbacks s) (:objects s) (:pinned s) (:pending s) (:rss s))))
+                   (:handlers s) (:callbacks s) (:variants s) (:objects s) (:pinned s) (:pending s) (:rss s))))
 
 (def ^:private results (atom []))
 
@@ -374,6 +418,8 @@
         bound   (tracked (box/make :vertical 0))
         store   (tracked (list-store/make (string-object/gtype)))
         notes   (tracked (list-store/make (class/gtype Note)))
+        [counter say] (map tracked (variant-actions))
+        target  (tracked (button/make-with-label "target"))
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
@@ -383,11 +429,13 @@
                            (box/append! work)
                            (box/append! parked)
                            (box/append! bound)
+                           (box/append! target)
                            (box/append! lst)))
     (window/set-application! w app)
     (window/present! w)
     (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
-                :bound bound :store store :notes notes})))
+                :bound bound :store store :notes notes
+                :counter counter :say say :target target})))
 
 (defn- finish!
   "Tears down, settles and runs the final checks, then quits `app`."
@@ -395,9 +443,12 @@
   (teardown!)
   (settle!)
   (let [end (sample)
-        {:keys [clicks expected-clicks notifies expected-notifies async expected-async]
+        {:keys [clicks expected-clicks notifies expected-notifies async expected-async
+                states expected-states activations expected-activations
+                targets expected-targets]
          :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0
-              async 0 expected-async 0}} @counts]
+              async 0 expected-async 0 states 0 expected-states 0
+              activations 0 expected-activations 0 targets 0 expected-targets 0}} @counts]
     (println)
     (check-flat! samples)
     (doseq [k flat-keys]
@@ -411,7 +462,13 @@
     (check (format "property changes were notified (%d)" notifies)
            (>= notifies expected-notifies) [notifies expected-notifies])
     (check (format "every async call was answered (%d)" expected-async)
-           (= async expected-async) [async expected-async]))
+           (= async expected-async) [async expected-async])
+    (check (format "every state change reached its handler as a tuple (%d)" expected-states)
+           (= states expected-states) [states expected-states])
+    (check (format "every activation got its string parameter (%d)" expected-activations)
+           (= activations expected-activations) [activations expected-activations])
+    (check (format "every action target read back as set (%d)" expected-targets)
+           (= targets expected-targets) [targets expected-targets]))
   (gio-app/quit! app))
 
 (defn- run-ticks!
@@ -433,7 +490,8 @@
                         (when (sections :rows) (rows-tick! tick))
                         (when (sections :boxes) (boxes-tick! tick))
                         (when (sections :callbacks) (callbacks-tick! tick))
-                        (when (sections :classes) (classes-tick! tick)))
+                        (when (sections :classes) (classes-tick! tick))
+                        (when (sections :variants) (variants-tick! tick)))
                       (swap! state update :ticks inc)
                       (cond
                         ;; time is up: wait for outstanding async calls, then finish
@@ -467,7 +525,7 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :variants})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)

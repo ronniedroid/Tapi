@@ -10,6 +10,7 @@
             [gi.ownership :as own]
             [gi.property :as prop]
             [gi.signal :as signal]
+            [gi.variant :as variant]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
             [adw.header-bar :as header-bar]
@@ -52,6 +53,8 @@
 (ffi/defcfn text-buffer-new "gtk_text_buffer_new" [:pointer] :pointer)
 (ffi/defcfn text-buffer-insert-at-cursor "gtk_text_buffer_insert_at_cursor" [:pointer :string :int] :void)
 (ffi/defcfn text-iter-get-type "gtk_text_iter_get_type" [] :size_t)
+(ffi/defcfn variant-type-new "g_variant_type_new" [:string] :pointer)
+(ffi/defcfn variant-type-gtype "g_variant_type_get_gtype" [] :size_t)
 (ffi/defcfn text-iter-get-offset "gtk_text_iter_get_offset" [:pointer] :int)
 
 (defn spin-until
@@ -566,6 +569,57 @@
          (and ok? (= "app.quit" nm)) [ok? nm]))
 (let [e (try (action/parse-detailed-name "app..quit(") nil (catch Exception e e))]
   (check "a GError still throws when there are string outs" (some? e) e))
+
+;; --- GVariant: action state and parameters, targets, properties ------------
+(let [a    (gio.simple-action/make-stateful "count" nil (variant/make "i" 1))
+      seen (atom [])]
+  (check "a stateful action's state reads back as a handle of its type"
+         (and (= "i" (variant/type-string (action/state a))) (= 1 @(action/state a)))
+         (action/state a))
+  (gio.simple-action/connect-change-state!
+   a (fn [self v] (swap! seen conj v) (gio.simple-action/set-state! self v)))
+  (action/change-state! a (variant/make "i" 5))
+  (check "change-state's handler gets the requested value as a handle"
+         (= [(variant/make "i" 5)] @seen) @seen)
+  (check "and set-state! takes it" (= 5 @(action/state a)) (action/state a))
+  (gio.simple-action/set-state! a (variant/make "i" 7))
+  (check "set-state! takes a typed handle" (= 7 @(action/state a)) (action/state a)))
+(let [a   (gio.simple-action/make "say" nil)
+      got (atom :none)]
+  (gio.simple-action/connect-activate! a (fn [_ param] (reset! got param)))
+  (action/activate! a nil)
+  (check "activate with no parameter: the handler gets nil" (nil? @got) @got))
+(let [a   (gio.simple-action/make "pick" (boxed/adopt (variant-type-gtype) (variant-type-new "s")))
+      got (atom nil)]
+  (gio.simple-action/connect-activate! a (fn [_ param] (reset! got @param)))
+  (action/activate! a "blue")
+  (check "a Clojure string is a parameter of type s, and reaches the handler"
+         (= "blue" @got) @got))
+(let [b (button/make)]
+  (actionable/set-action-target-value! b {"id" 3})
+  (check "an action target set from a map reads back (a{sv})"
+         (and (= "a{sv}" (variant/type-string (actionable/action-target-value b)))
+              (= {"id" 3} @(actionable/action-target-value b)))
+         (actionable/action-target-value b))
+  (check "and is the action-target property's value"
+         (= (actionable/action-target-value b) (prop/get b :action-target)))
+  (prop/set! b :action-target (variant/make "u" 9))
+  (check "a typed handle set through the property reads back through the function"
+         (= (variant/make "u" 9) (actionable/action-target-value b)))
+  (actionable/set-action-target-value! b nil)
+  (check "nil clears the target" (nil? (actionable/action-target-value b))))
+(let [[ok? nm target] (action/parse-detailed-name "app.zoom(150)")]
+  (check "parse-detailed-name's target comes out as a handle (transfer=full out)"
+         (and ok? (= "app.zoom" nm) (= (variant/make "i" 150) target)) [ok? nm target]))
+(check "print-detailed-name takes a Clojure value (a string target is written ::x)"
+       (= "app.go::x" (action/print-detailed-name "app.go" "x"))
+       (action/print-detailed-name "app.go" "x"))
+(check "and a typed handle"
+       (= "app.zoom(150)" (action/print-detailed-name "app.zoom" (variant/make "i" 150)))
+       (action/print-detailed-name "app.zoom" (variant/make "i" 150)))
+(let [e (try (action/change-state! (gio.simple-action/make "x" nil) nil) nil
+             (catch Exception e (ex-data e)))]
+  (check "a non-nullable GVariant argument refuses nil" (= :gi/bad-argument (:type e)) e))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

@@ -13,7 +13,8 @@
             [gi.boxed :as boxed]
             [gi.object :as obj]
             [gi.ownership :as own]
-            [gi.signal :as signal]))
+            [gi.signal :as signal]
+            [gi.variant :as variant]))
 
 (ffi/defcfn ^:private c-g-simple-action-get-type "g_simple_action_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
@@ -48,7 +49,7 @@
     (gi/bad-argument! "gio.simple-action/make-stateful" "name" :string "utf8" name))
   (when (nil? state)
     (gi/bad-argument! "gio.simple-action/make-stateful" "state" :not-nil "GLib.Variant" state))
-  (own/adopt (c-g-simple-action-new-stateful name (gi/->ptr (boxed/ptr parameter-type)) (boxed/ptr state))))
+  (own/adopt (variant/call-with state (fn [state-p] (c-g-simple-action-new-stateful name (gi/->ptr (boxed/ptr parameter-type)) state-p)))))
 
 (defn set-enabled!
   "g_simple_action_set_enabled
@@ -71,7 +72,7 @@
       (gi/bad-argument! "gio.simple-action/set-state!" "self" :type "GSimpleAction" self))
     (when (nil? value)
       (gi/bad-argument! "gio.simple-action/set-state!" "value" :not-nil "GLib.Variant" value))
-    (c-g-simple-action-set-state self-ptr (boxed/ptr value))
+    (variant/call-with value (fn [value-p] (c-g-simple-action-set-state self-ptr value-p)))
     self))
 
 (defn set-state-hint!
@@ -82,7 +83,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-simple-action)]
     (when (nil? self-ptr)
       (gi/bad-argument! "gio.simple-action/set-state-hint!" "self" :type "GSimpleAction" self))
-    (c-g-simple-action-set-state-hint self-ptr (gi/->ptr (boxed/ptr state-hint)))
+    (variant/call-with state-hint (fn [state-hint-p] (c-g-simple-action-set-state-hint self-ptr state-hint-p)))
     self))
 
 (defn connect-activate!
@@ -90,7 +91,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "activate"
-                   (signal/sig {:args [{:ffi :pointer :marshal :record}]
+                   (signal/sig {:args [{:ffi :pointer :marshal :variant}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
@@ -99,7 +100,7 @@
   instance followed by the signal's arguments. Returns the handler id."
   [self f]
   (signal/connect! self "change-state"
-                   (signal/sig {:args [{:ffi :pointer :marshal :record}]
+                   (signal/sig {:args [{:ffi :pointer :marshal :variant}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
 

@@ -11,12 +11,14 @@
             [gi.object :as obj]
             [gi.ownership :as own]
             [gi.property :as p]
+            [gi.variant :as variant]
             [gobject.enums]))
 
 (ffi/defcfn ^:private socket-client-new "g_socket_client_new" [] :pointer)
 (ffi/defcfn ^:private application-new "g_application_new" [:pointer :int] :pointer)
 (ffi/defcfn ^:private simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
 (ffi/defcfn ^:private simple-action-new-typed "g_simple_action_new" [:string :pointer] :pointer)
+(ffi/defcfn ^:private simple-action-new-stateful "g_simple_action_new_stateful" [:string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private resolver-get-default "g_proxy_resolver_get_default" [] :pointer)
 (ffi/defcfn ^:private binding-flags-type "g_binding_flags_get_type" [] :size_t)
 (ffi/defcfn ^:private variant-type-new "g_variant_type_new" [:string] :pointer)
@@ -147,6 +149,27 @@
       (is (= 1 (bytes-refcount bs)))
       (bytes-unref bs))))
 
+(deftest variant-values
+  (let [s (own/adopt (simple-action-new-stateful "go" 0 (variant/floating "i" 1)))]
+    (testing "a GVariant property reads as a handle"
+      (let [v (p/get s :state)]
+        (is (variant/variant? v))
+        (is (= "i" (variant/type-string v)))
+        (is (= 1 @v))))
+    (testing "and takes a handle"
+      (p/set! s :state (variant/make "i" 5))
+      (is (= (variant/make "i" 5) (p/get s :state))))
+    (testing "or a Clojure value, whose type is inferred when the property says \"*\""
+      ;; GSimpleAction:state takes any type, then refuses one that is not
+      ;; the action's: an int64 would be refused, so ask for a string action
+      (let [t (own/adopt (simple-action-new-stateful "say" 0 (variant/floating "s" "hi")))]
+        (p/set! t :state "there")
+        (is (= "there" @(p/get t :state)))))
+    (testing "a value that makes no GVariant: gi.variant's error, naming the property"
+      (is (= {:type :gi/bad-variant-value :property :state :object "GSimpleAction" :value []}
+             (select-keys (thrown-data #(p/set! s :state [])) [:type :property :object :value])))))
+  (is (nil? (p/get (own/adopt (simple-action-new "go" 0)) :state)) "NULL is nil"))
+
 (deftest errors
   (let [c (own/adopt (socket-client-new))
         a (own/adopt (application-new 0 0))
@@ -167,9 +190,6 @@
                  (try (p/set! s :name "stop") "" (catch Exception e (ex-message e))))
         "construct-only")
     (is (= "go" (p/get s :name)) "construct-only properties still read")
-    (is (= {:type :gi/unsupported-property-type :property :state :object "GSimpleAction"
-            :value-type "GVariant"}
-           (thrown-data #(p/get s :state))))
     (is (= {:type :gi/odd-arguments :property :family}
            (thrown-data #(p/set! c :timeout 1 :family))))
     (is (re-find #":family has no value"
