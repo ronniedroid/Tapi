@@ -1,12 +1,12 @@
-(ns gi.object
+(ns tapi.object
   "The handle for a GObject.
 
-  There is one canonical GIObject per live object (see gi.ownership), so
+  There is one canonical GIObject per live object (see tapi.ownership), so
   `identical?` works between handles for the same object. A handle owns the
   object's *toggle reference* and the signal handlers connected through it,
   and is released when the handle is garbage collected. A widget's handle
   also holds the handles of its children while GTK holds them (`kids`, see
-  gi.ownership), so the Clojure side mirrors the widget tree.
+  tapi.ownership), so the Clojure side mirrors the widget tree.
 
   Generated functions accept either a GIObject or a raw pointer. A raw pointer
   is an interop escape hatch and is always treated as borrowed: nothing
@@ -17,14 +17,14 @@
   `type-check` per expected type. Needs libgobject-2.0 declared under
   :jolt/native."
   (:require [jolt.ffi :as ffi]
-            [gi.abi :as abi]))
+            [tapi.abi :as abi]))
 
 (defprotocol ^:private Stateful
   (-state [h] "The state atom, or nil.")
   (-state! [h make] "The state atom, made with (make) the first time."))
 
 ;; `state` is the atom of an object whose class is defined in Clojure
-;; (gi.class), made when first asked for. Like `handlers`, it lives in the
+;; (tapi.class), made when first asked for. Like `handlers`, it lives in the
 ;; handle, so a state that refers back to its own object is collected with
 ;; it instead of being rooted by a global table.
 (deftype GIObject [ptr arena id handlers kids gtype ^:volatile-mutable state]
@@ -51,7 +51,7 @@
     (object? x)  (.-ptr x)
     (integer? x) x
     :else (throw (ex-info (str "Not a GObject handle or pointer: " (pr-str x))
-                          {:type :gi/not-an-object :value x}))))
+                          {:type :tapi/not-an-object :value x}))))
 
 (defn id
   "The handle's unique id. It pairs the handle with its toggle reference."
@@ -67,13 +67,13 @@
 
 (defn state
   "The state atom of `h`, made with (make) the first time it is asked for;
-  see gi.class. Without `make`, nil until then."
+  see tapi.class. Without `make`, nil until then."
   ([h] (-state h))
   ([h make] (-state! h make)))
 
 (defn kids
   "Atom holding the handles this handle keeps alive on GTK's behalf: its
-  widget's children, by handle id (see gi.ownership)."
+  widget's children, by handle id (see tapi.ownership)."
   [h]
   (.-kids h))
 

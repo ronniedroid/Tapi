@@ -1,4 +1,4 @@
-(ns gi.types
+(ns tapi.types
   "Maps GIR types to Jolt FFI types, plus a description of how the generated
   wrapper has to marshal each value.
 
@@ -171,7 +171,7 @@
           {:marshal :unsupported :reason (str "alias loop at " qn)}
 
           ;; a value type with its own reference counting (and floating
-          ;; references), not a boxed record: see gi.variant
+          ;; references), not a boxed record: see tapi.variant
           (= qn "GLib.Variant")
           (if (by-value? t)
             {:marshal :unsupported :reason (str "struct by value: " qn)}
@@ -196,7 +196,7 @@
                 (:get-type entry) (assoc :get-type (:get-type entry))))))))))
 
 (defn describe-type
-  "Descriptor for a GIR type map (as produced by gi.gir). `current-ns` is the
+  "Descriptor for a GIR type map (as produced by tapi.gir). `current-ns` is the
   namespace the declaration appears in, for resolving unqualified names."
   ([reg current-ns t] (describe-type reg current-ns t 0))
   ([reg current-ns t depth]

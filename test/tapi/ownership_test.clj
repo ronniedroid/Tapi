@@ -1,4 +1,4 @@
-(ns gi.ownership-test
+(ns tapi.ownership-test
   "Ownership against real GObject refcounts. Uses GObject and GInitiallyUnowned
   directly, so no display is needed.
 
@@ -8,8 +8,8 @@
   the handle is garbage unless the program still uses it."
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.ownership :as own]))
+            [tapi.object :as obj]
+            [tapi.ownership :as own]))
 
 (ffi/defcfn g-object-type "g_object_get_type" [] :size_t)
 (ffi/defcfn g-unowned-type "g_initially_unowned_get_type" [] :size_t)
@@ -27,7 +27,7 @@
 (defn- rc [p] (ffi/read p :uint32 8))
 
 ;; No main loop runs here, so this thread is GTK's by declaration: releases
-;; and flush! run on it (see gi.ownership/main-thread?).
+;; and flush! run on it (see tapi.ownership/main-thread?).
 (own/claim-main-thread!)
 
 (defn- fresh
@@ -212,7 +212,7 @@
     (is (true? (own/main-thread?)))
     (is (false? @(future (own/main-thread?)))))
   (testing "another thread cannot claim it; this one can again"
-    (is (= :gi/wrong-thread (error-type own/claim-main-thread!)))
+    (is (= :tapi/wrong-thread (error-type own/claim-main-thread!)))
     (is (true? (own/claim-main-thread!))))
   (testing "a thread that acquires the main context is still not the main thread"
     (let [ctx (g-ctx-default)]
@@ -225,9 +225,9 @@
       ((resolve 'jolt.host/gc-full!))
       @(future (ffi/drain-auto-arenas!))   ; queued: not GTK's thread
       (is (= 1 (own/pending-count)))
-      (is (= :gi/wrong-thread (error-type own/flush!)))
-      (is (= :gi/wrong-thread (error-type own/shutdown!)))
-      (is (= :gi/wrong-thread (error-type own/collect!)))
+      (is (= :tapi/wrong-thread (error-type own/flush!)))
+      (is (= :tapi/wrong-thread (error-type own/shutdown!)))
+      (is (= :tapi/wrong-thread (error-type own/collect!)))
       (is (= 1 (own/pending-count)) "the queue is left as it was")
       (is (alive? o) "and nothing was released off GTK's thread")
       (is (= 1 (own/flush!)) "GTK's thread runs it")

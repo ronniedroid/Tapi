@@ -1,4 +1,4 @@
-(ns gi.core
+(ns tapi.core
   "Runtime support for generated bindings. Needs libglib-2.0 declared under
   :jolt/native in deps.edn.
 
@@ -6,8 +6,8 @@
   (how a gboolean becomes true/false, who frees a returned string, what a
   GError turns into) lives here, so it can be fixed in one place."
   (:require [jolt.ffi :as ffi]
-            [gi.abi :as abi]
-            [gi.object :as obj]))
+            [tapi.abi :as abi]
+            [tapi.object :as obj]))
 
 ;; ---------------------------------------------------------------------------
 ;; Native libraries are declared in deps.edn under :jolt/native, and Jolt loads
@@ -173,7 +173,7 @@
       :options        glib.functions.main/idle-add: opts must be nil or a map
                         with the keys :priority, got {:prio 1}
 
-  ex-data is {:type :gi/bad-argument :function .. :param .. :expected ..
+  ex-data is {:type :tapi/bad-argument :function .. :param .. :expected ..
   :value ..}; :expected is the part after \"must be\". An integer out of
   range adds `:min` and `:max`."
   ([f param check label x] (bad-argument! f param check label x nil nil))
@@ -197,7 +197,7 @@
                     (str "a pointer to a " (obj/type-name x))
                     (describe-value x))]
      (throw (ex-info (str f ": " param " must be " expected ", got " x*)
-                     (cond-> {:type :gi/bad-argument :function (symbol f) :param (keyword param)
+                     (cond-> {:type :tapi/bad-argument :function (symbol f) :param (keyword param)
                               :expected expected :value x}
                        range? (assoc :min lo :max hi)))))))
 
@@ -207,7 +207,7 @@
 (defn check-error!
   "`slot` is the GError** we passed to C. Throws ex-info when C set it.
 
-      (ex-data e) => {:type :gi/gerror :domain \"g-file-error-quark\" :code 4}"
+      (ex-data e) => {:type :tapi/gerror :domain \"g-file-error-quark\" :code 4}"
   [slot]
   (let [e (ffi/read slot :pointer)]
     (when-not (ffi/null? e)
@@ -215,7 +215,7 @@
             domain  (g-quark-to-string domain)
             message (ffi/ptr->string message)]
         (g-error-free e)
-        (throw (ex-info message {:type :gi/gerror :domain domain :code code}))))))
+        (throw (ex-info message {:type :tapi/gerror :domain domain :code code}))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Names
@@ -230,7 +230,7 @@
     (string? x)  x
     (keyword? x) (name x)
     :else (throw (ex-info (str "Not a property or detail name: " (pr-str x))
-                          {:type :gi/not-a-name :value x}))))
+                          {:type :tapi/not-a-name :value x}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Enums and flags
@@ -288,13 +288,13 @@
     (ex-info (str "No " (:c-type t) " value " k "; "
                   (if guess (str "did you mean " guess "? Expected") "expected")
                   " one of " (pr-str (seq expected)))
-             (cond-> {:type :gi/unknown-enum :enum (:c-type t) :value k :expected expected}
+             (cond-> {:type :tapi/unknown-enum :enum (:c-type t) :value k :expected expected}
                guess (assoc :did-you-mean guess)))))
 
 (defn- not-a-member [t x]
   (ex-info (str "Not a " (:c-type t) " value: " (pr-str x) "; expected one of "
                 (pr-str (sort (keys (:->c t)))))
-           {:type :gi/unknown-enum :enum (:c-type t) :value x
+           {:type :tapi/unknown-enum :enum (:c-type t) :value x
             :expected (vec (sort (keys (:->c t))))}))
 
 (defn ->enum

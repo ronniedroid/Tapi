@@ -1,7 +1,7 @@
-(ns gi.gir-test
+(ns tapi.gir-test
   (:require [clojure.test :refer [deftest is testing]]
-            [gi.xml :as xml]
-            [gi.gir :as gir]))
+            [tapi.xml :as xml]
+            [tapi.gir :as gir]))
 
 (deftest xml-basics
   (let [r (xml/parse "<?xml version=\"1.0\"?><!-- c --><a x=\"1&amp;2\" c:y='z'>

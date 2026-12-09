@@ -1,4 +1,4 @@
-(ns gi.action
+(ns tapi.action
   "Actions declared as data, on an application, a window or any widget:
 
       (action/install! app
@@ -49,17 +49,17 @@
   activating a boolean one toggles it, and one whose parameter type is its
   state type (a radio choice) takes the parameter as its new state.
 
-  Handlers that throw are reported like any signal handler's (gi.signal);
+  Handlers that throw are reported like any signal handler's (tapi.signal);
   GTK never sees the exception.
 
   Needs libgio-2.0 and libgtk-4 declared under :jolt/native in deps.edn."
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [gi.core :as gi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.signal :as signal]
-            [gi.variant :as variant]))
+            [tapi.core :as tapi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.signal :as signal]
+            [tapi.variant :as variant]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions
@@ -105,7 +105,7 @@
 ;; Errors
 
 (defn- bad! [msg data]
-  (throw (ex-info msg (merge {:type :gi/bad-action} data))))
+  (throw (ex-info msg (merge {:type :tapi/bad-action} data))))
 
 (def ^:private spec-keys
   #{:on-activate :parameter :state :state-type :on-change :enabled :accels})
@@ -116,7 +116,7 @@
           {:action nm :value spec}))
   (when (map? spec)
     (doseq [k (keys spec) :when (not (spec-keys k))]
-      (let [guess (gi/did-you-mean (sort spec-keys) (name k))]
+      (let [guess (tapi/did-you-mean (sort spec-keys) (name k))]
         (bad! (str "action " nm ": unknown key " k
                    (when guess (str "; did you mean " guess "?")))
               (cond-> {:action nm :key k} guess (assoc :did-you-mean guess)))))
@@ -151,7 +151,7 @@
   [k]
   (let [n (if (keyword? k) (subs (str k) 1) k)]
     (when-not (and (string? n) (not (str/includes? n "."))
-                   (gi/gboolean->bool (action-name-is-valid n)))
+                   (tapi/gboolean->bool (action-name-is-valid n)))
       (bad! (str "Not an action name: " (pr-str k)
                  " (letters, digits and '-'; no prefix like \"app.\")")
             {:action k}))
@@ -169,7 +169,7 @@
   [target]
   (or (when (obj/checked-ptr target tc-gtk-application) target)
       (when-let [w (obj/checked-ptr target tc-window)]
-        (gi/ptr->obj (window-get-application w)))))
+        (tapi/ptr->obj (window-get-application w)))))
 
 ;; ---------------------------------------------------------------------------
 ;; One action
@@ -233,7 +233,7 @@
                           (new-action n param-type st first-st))
                         (catch clojure.lang.ExceptionInfo e
                           (bad! (str "action " nm ": " (ex-message e))
-                                (merge (ex-data e) {:type :gi/bad-action :action nm}))))
+                                (merge (ex-data e) {:type :tapi/bad-action :action nm}))))
         state-type (when stateful? (variant/type-string (variant/take (action-get-state (obj/ptr action)))))]
     (when (some? on-activate)
       (signal/connect! action "activate" activate-sig
@@ -281,7 +281,7 @@
     (doseq [[nm spec action] made]
       (action-map-add map-ptr (obj/ptr action))
       (when-let [accels (when (map? spec) (:accels spec))]
-        (gi/call-with-strv accels
+        (tapi/call-with-strv accels
                            #(set-accels-for-action (obj/ptr app) (str prefix "." (action-name nm)) %))))))
 
 (defn- check-accels!
@@ -292,7 +292,7 @@
           :let [accels (when (map? spec) (:accels spec))]
           :when (some? accels)]
     (cond
-      (not (gi/strings? accels))
+      (not (tapi/strings? accels))
       (bad! (str "action " nm ": :accels must be a collection of strings, got " (pr-str accels))
             {:action nm :key :accels :value accels})
       (some? (:parameter spec))
@@ -350,7 +350,7 @@
   "The parameter type string of action pointer `a`, or nil for none."
   [a]
   (let [t (action-get-parameter-type a)]
-    (when-not (ffi/null? t) (gi/take-string (variant-type-dup-string t)))))
+    (when-not (ffi/null? t) (tapi/take-string (variant-type-dup-string t)))))
 
 (defn- found
   "{:name \"prefix.name\" :action ptr} for action `nm` of an application,
@@ -432,7 +432,7 @@
       (set-action! btn nil)                      ; no action
 
   The action must exist, and a value is made with the action's parameter
-  type (an int 150 for a :int parameter), so it needs no gi.variant. An
+  type (an int 150 for a :int parameter), so it needs no tapi.variant. An
   action with a parameter needs a value; one without takes none."
   [widget target & args]
   (let [w (obj/checked-ptr widget tc-actionable)]
@@ -462,10 +462,10 @@
           (variant/call-with (try (variant/make pt value)
                                   (catch clojure.lang.ExceptionInfo e
                                     (bad! (str "action " name ": " (ex-message e))
-                                          (merge (ex-data e) {:type :gi/bad-action :action name}))))
+                                          (merge (ex-data e) {:type :tapi/bad-action :action name}))))
                              #(actionable-set-target-value w %))
           (actionable-set-target-value w 0))
-        (gi/call-with-cstring name #(actionable-set-action-name w %))))
+        (tapi/call-with-cstring name #(actionable-set-action-name w %))))
     widget))
 
 (defn set-enabled!
@@ -480,7 +480,7 @@
     (when-not (seq more)
       (bad! (str "set-enabled! " name ": give true or false") {:action name}))
     (when-not (obj/checked-ptr action tc-simple-action)
-      (bad! (str "action " name " was not made by gi.action (not a GSimpleAction)")
+      (bad! (str "action " name " was not made by tapi.action (not a GSimpleAction)")
             {:action name}))
-    (simple-action-set-enabled action (gi/->gboolean on?))
+    (simple-action-set-enabled action (tapi/->gboolean on?))
     target))

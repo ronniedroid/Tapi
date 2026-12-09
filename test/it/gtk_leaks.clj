@@ -12,9 +12,9 @@
   a C callback with the main loop running). Then a window the application
   holds, and an Adw toast handed to a ToastOverlay."
   (:require [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.signal :as signal]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.signal :as signal]
             [adw.application :as adw-app]
             [adw.toast :as toast]
             [adw.toast-overlay :as toast-overlay]

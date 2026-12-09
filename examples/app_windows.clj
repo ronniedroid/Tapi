@@ -9,7 +9,7 @@
   each window holds the application while it is open. Running the command
   again while it is open activates this instance, which opens one more
   window, instead of starting a second process."
-  (:require [gi.ownership :as own]
+  (:require [tapi.ownership :as own]
             [gio.application :as gio-app]
             [gtk.application :as gtk-app]
             [gtk.box :as box]

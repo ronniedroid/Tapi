@@ -1,4 +1,4 @@
-(ns gi.names
+(ns tapi.names
   "Turns GObject identifiers into idiomatic Clojure names.
 
       gtk_window_set_title      ->  gtk.window/set-title!
@@ -140,7 +140,7 @@
 
 (defn base-name
   "Clojure name for a callable, ignoring collisions. `callable` is a map as
-  produced by gi.gir (needs :kind, :name, :params, :return)."
+  produced by tapi.gir (needs :kind, :name, :params, :return)."
   [callable]
   (let [n (:name callable)]
     (if (= :constructor (:kind callable))
@@ -168,7 +168,7 @@
   "The callable as other bindings name it: one that shadows another
   (g_timeout_add_full shadows timeout_add, g_list_model_get_object
   get_item) takes that one's name, which GIR then marks shadowed-by and
-  gi.gir/usable? drops."
+  tapi.gir/usable? drops."
   [callable]
   (if-let [n (:shadows callable)] (assoc callable :name n) callable))
 

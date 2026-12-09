@@ -10,7 +10,7 @@
 
   Adw.Application sets libadwaita up in its own startup, so there is
   nothing to initialise by hand."
-  (:require [gi.ownership :as own]
+  (:require [tapi.ownership :as own]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
             [adw.header-bar :as header-bar]

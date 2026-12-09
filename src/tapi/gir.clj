@@ -1,4 +1,4 @@
-(ns gi.gir
+(ns tapi.gir
   "Reads a .gir file into plain Clojure data.
 
   This namespace is the front half of the binding generator. It knows the
@@ -30,7 +30,7 @@
       {:name \"GLib.List\" :c-type \"GList*\" :params [T]}
       {:array? true :c-type ... :zero-terminated? true :length 2 :fixed-size nil :elem T}
       {:varargs? true}"
-  (:require [gi.xml :as xml]
+  (:require [tapi.xml :as xml]
             [clojure.string :as str]))
 
 (def ^:private skip-tags

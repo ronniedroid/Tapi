@@ -1,4 +1,4 @@
-# clj-gi roadmap
+# Ṭapi roadmap
 
 Status as of actions declared as data. Everything under "Done"
 has tests; run them with `jolt run -m runner` (93 tests, 916 assertions) and,
@@ -8,27 +8,27 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 
 ## Done
 
-- GIR parsing (`gi.xml`, `gi.gir`) verified on 18 system GIR files.
-- Naming rules (`gi.names`): `x?` for boolean getters (`is_x` keeps its
+- GIR parsing (`tapi.xml`, `tapi.gir`) verified on 18 system GIR files.
+- Naming rules (`tapi.names`): `x?` for boolean getters (`is_x` keeps its
   prefix: `is-x?`), `x` for other getters,
   `verb!` for commands, `make` for constructors, plain kebab-case otherwise.
-- Type descriptors and FFI signatures (`gi.types`): 99%+ of Gtk, Adw and Gio
+- Type descriptors and FFI signatures (`tapi.types`): 99%+ of Gtk, Adw and Gio
   callables are expressible. "Expressible" is not "marshalled".
-- Generator (`gi.gen`) for one type per namespace; Button, Window and Widget
+- Generator (`tapi.gen`) for one type per namespace; Button, Window and Widget
   are generated and committed under `generated/`. Unsupported marshalling is
   skipped and listed at the end of each file.
 - Native libraries come from `deps.edn` under `:jolt/native`.
-- Ownership (`gi.object`, `gi.ownership`): toggle references, one canonical
+- Ownership (`tapi.object`, `tapi.ownership`): toggle references, one canonical
   handle per object, main-thread release dispatcher.
-- Signals (`gi.signal`): handlers owned by the handle; exceptions never reach C.
+- Signals (`tapi.signal`): handlers owned by the handle; exceptions never reach C.
 - Binding overhead measured against C, PyGObject and gjs (`dev/bench*`,
   `dev/BENCH_NOTES.md`). Calls are 8-17x faster than PyGObject and gjs, and
   widget creation matches them. Signals cache one foreign-callable per C
   signature and dispatch through fixed-arity handlers: emit 2.7 -> 1.8 µs,
   connect 1.28 ms -> 2.6 µs.
 - No `eval` at run time: signal descriptors are built with the
-  `gi.signal/sig` macro, which makes each C signature's callable at compile
-  time. `jolt build --closed-world` can tree-shake a clj-gi app, and a
+  `tapi.signal/sig` macro, which makes each C signature's callable at compile
+  time. `jolt build --closed-world` can tree-shake a Ṭapi app, and a
   minimal one (`dev/size_probe.clj`) builds to 8.7 MB with `--opt
   --closed-world --boot small`, down from 17.1 MB.
 - Stress application, first version (`examples/stress.clj`): inside a
@@ -38,7 +38,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   children (append + remove pairs, reparenting, buttons left in a box with
   no handle), with property changes and notify handlers. Samples taken at
   the same point of each cycle after forced collections must be equal for
-  `gi.ownership/stats` (handles, toggle references, rooting, pinned,
+  `tapi.ownership/stats` (handles, toggle references, rooting, pinned,
   pending), the handler registry and the created-but-not-finalized
   GObjects (counted with `g_object_weak_ref`); after teardown all return to
   the baseline. Every click must reach its handler. RSS is reported, not
@@ -50,11 +50,11 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   real display. Buttons are clicked with
   `g_signal_emit_by_name`: GTK 4's `gtk_widget_activate` emits `clicked`
   from a 250 ms timeout.
-- GLib structures as Jolt layouts (`gi.abi`): GTypeInstance, GTypeClass,
+- GLib structures as Jolt layouts (`tapi.abi`): GTypeInstance, GTypeClass,
   GValue (with its data union), GError, GEnumValue/GFlagsValue,
   GEnumClass/GFlagsClass, GParamSpec and its ten numeric subclasses. No
   hand-written offset or pointer size is left in the runtime.
-  `test/gi/abi_test.clj` checks every size and field offset against
+  `test/tapi/abi_test.clj` checks every size and field offset against
   libgirepository-2.0's typelib data (it fails on a wrong field type).
   Hot paths read with a type and an offset resolved from the layout at load
   time: a read through `place` or `read-field` costs about 190 ns, which
@@ -63,7 +63,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   Spike: unions inside structs and arrays of unions work; a nested struct
   must be written out literally (a macro splices GParamSpec into its
   subclasses); bitfields are not supported (Open questions).
-- Callbacks (`gi.callback`): a callback parameter takes a plain Clojure
+- Callbacks (`tapi.callback`): a callback parameter takes a plain Clojure
   function (or nil where GIR allows it). One C function pointer per
   callback signature, built at compile time by the `cb` macro (like
   `signal/sig`, no `eval`); user_data is a registry id, so a function is
@@ -101,7 +101,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   `source-remove` against real GLib (25 checks).
 - Shadowed names, as other bindings have them: a function that GIR marks
   as shadowing another takes its name, and the shadowed one is not
-  generated (`gi.gir/usable?`). `g_timeout_add_full` is
+  generated (`tapi.gir/usable?`). `g_timeout_add_full` is
   `main/timeout-add`, `g_idle_add_full` `main/idle-add`,
   `g_list_model_get_object` `list-model/get-item`,
   `g_object_bind_property_with_closures` `gobject/bind-property-full`,
@@ -114,8 +114,8 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   is the one the shorter C function passes: `idle-add` uses
   G_PRIORITY_DEFAULT_IDLE (200), as g_idle_add. Required arguments by
   position, optional ones by name; an unknown key or a non-map throws
-  `:gi/bad-argument`. GIR records no defaults, so they are a hand-written
-  table in gi.gen (`param-defaults`, five entries); the code is generated.
+  `:tapi/bad-argument`. GIR records no defaults, so they are a hand-written
+  table in tapi.gen (`param-defaults`, five entries); the code is generated.
   By rule, not table, every `io_priority` (G_PRIORITY_DEFAULT) and every
   nullable `cancellable` (nil) is optional too, in async and synchronous
   functions alike: `(file/query-info f "standard::name" #{})`,
@@ -123,13 +123,13 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   committed bindings; a cancelled Cancellable given by name reaches C
   (it.gtk-smoke).
 - Out parameters holding strings: C writes a `char*` into a zeroed slot;
-  a `transfer=full` string is read and freed (`gi/take-string`), a `none`
-  one copied (`gi/peek-string`), and one C did not write is nil. 49 items:
+  a `transfer=full` string is read and freed (`tapi/take-string`), a `none`
+  one copied (`tapi/peek-string`), and one C did not write is nil. 49 items:
   `gio.file/load-bytes` answers `[bytes etag]`, `gtk.file-dialog`'s
   text-file `_finish` functions the encoding, `gio.action/parse-detailed-name`
   the action name. SUPPORT.md: GLib 84.2% -> 85.7%, Gio 90.9% -> 91.7%,
   Gtk 96.1% -> 96.3%. Checked with real Gio in it.gtk-smoke (141 checks).
-- GObject classes defined in Clojure (`gi.class`), with their state in an
+- GObject classes defined in Clojure (`tapi.class`), with their state in an
   atom. `defobject` registers a GType derived from GObject; each property
   is a view onto a key of the instance's atom: GTK reading it reads the
   key, setting it (prop/set!, a binding) swap!s. A watch on the atom emits
@@ -144,15 +144,15 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   (with :of). Instances made by C work too: set_property during
   construction finds no handle yet and makes it. Registering again with
   the same properties (a namespace reload) answers the class; with others
-  it throws, since GLib cannot change a type. gi.abi gains GObjectClass
-  and GTypeQuery layouts (checked against the typelib); gi.property gains
+  it throws, since GLib cannot change a type. tapi.abi gains GObjectClass
+  and GTypeQuery layouts (checked against the typelib); tapi.property gains
   read-value and write-value!. examples/todo.clj is now a ListStore of
-  Todo objects, with no side table of ids. Tested: gi.class-test (no
+  Todo objects, with no side table of ids. Tested: tapi.class-test (no
   display), it.gtk-classes (bind-property, a list store keeping an
   instance whose state refers back to it, freed once removed, an instance
   made by C), and a `classes` stress section (four instances a tick, the
   ownership tables and object count flat).
-- GVariant values (`gi.variant`). A GIVariant handle owns one reference
+- GVariant values (`tapi.variant`). A GIVariant handle owns one reference
   (g_variant_unref when collected; thread-safe, so no main-thread
   dispatch); `@v` is the Clojure value, `=` is g_variant_equal, and it
   prints in GVariant text format. `make` takes a type string, or infers
@@ -160,22 +160,22 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   nil and empty collections need a type), and `parse` reads text format.
   Each type converts both ways: basic types, v, m, arrays (a{..} as maps),
   tuples, dict entries; indefinite types (*, ?, r) infer what they leave
-  open. GLib.Variant is its own marshal kind in gi.types, not a boxed
+  open. GLib.Variant is its own marshal kind in tapi.types, not a boxed
   record: generated arguments take a handle or a Clojure value, lent for
   the call through `variant/call-with` (or `variant/dup` for
   transfer=full), and returns and out parameters are handles by transfer
   (`take` sinks a floating one, `borrow` takes a reference). Signal and
   callback arguments arrive as handles. Properties read as handles and
   set from a handle or a value made with the type the GParamSpecVariant
-  declares (gi.abi gains its layout). 7 generated files regenerated;
+  declares (tapi.abi gains its layout). 7 generated files regenerated;
   SUPPORT.md: the 9 GVariant properties implemented (Gio 94.7% -> 97.0%
-  of properties). Tested: gi.variant-test (round trips of every type,
-  inference, errors), gi.property-test, gi.gen-test, it.gtk-smoke (action
+  of properties). Tested: tapi.variant-test (round trips of every type,
+  inference, errors), tapi.property-test, tapi.gen-test, it.gtk-smoke (action
   state, change-state and activate handlers, targets through function and
   property, an out parameter), and a `variants` stress section: 27,500
   state changes, activations and target round trips in 60 s, live
   handles (`variant/live-count`, now a stress flat key) and RSS flat.
-- Actions declared as data (`gi.action`). `install!` adds one GSimpleAction
+- Actions declared as data (`tapi.action`). `install!` adds one GSimpleAction
   per entry of a map (name -> function, or a spec: :on-activate,
   :parameter, :state, :state-type, :on-change, :enabled, :accels) to an
   application (app.), an application window (win.) or, with a prefix,
@@ -189,7 +189,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   making its target with the action's own parameter type (150 is an int32
   for a :int action, where inference would give int64); `set-enabled!`;
   `qualify` gives the name as a string. All three check the action
-  exists, a widget's through its groups, which gi.action keeps by widget
+  exists, a widget's through its groups, which tapi.action keeps by widget
   pointer until the widget is destroyed (GTK cannot answer them). Every entry is checked and made before any is added.
   Action names with dots are refused (they read as prefixes). Uses its
   own C bindings, no generated namespace. examples/todo.clj uses it.
@@ -198,7 +198,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   a button bound by name, radio check buttons, enabling, switching and
   clearing a button's action, sixteen refused mistakes; 49 checks).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
-  `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
+  `tapi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
   implemented, understood (types expressible, marshalling not written),
   unsupported (types not expressible) or withheld, with one row per
@@ -241,9 +241,9 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   Binding handle.
   `freeze-notify!`, `thaw-notify!`, `notify!` and `run-dispose!` work on any
   handle. Withheld on purpose and listed in the file's skip list:
-  `ref`/`unref`/`ref_sink`/`force_floating` (ownership is gi.ownership's
+  `ref`/`unref`/`ref_sink`/`force_floating` (ownership is tapi.ownership's
   job), `get/set/steal_data` and `qdata` (raw pointers with no lifetime),
-  and `get/set_property` (raw GValue; `gi.property` covers them). Checked
+  and `get/set_property` (raw GValue; `tapi.property` covers them). Checked
   against real GTK.
 
 - Enums and flags: an enum is a keyword, flags a set of keywords, in
@@ -255,14 +255,14 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   integers (an enum) or as one integer inside the set (flags). Members with
   one bit name the bits coming out; zero and mask members (`:default`,
   `:readwrite`) are accepted going in only. An unknown keyword throws
-  `{:type :gi/unknown-enum :enum "GtkAlign" :value :middle}`.
+  `{:type :tapi/unknown-enum :enum "GtkAlign" :value :middle}`.
 - Property names as keywords: `property_name`, `source_property`,
   `target_property` and `property` string parameters, and signal details,
   take a keyword or a string (`(gobject/bind-property b :label w :title
   #{:sync-create})`). Returned names (`binding/source-property`) are still
   strings (see Next).
 
-- Properties (`gi.property`, used as `prop`): `(prop/get w :label)`,
+- Properties (`tapi.property`, used as `prop`): `(prop/get w :label)`,
   `(prop/set! w :title "x" :default-width 640)` (pairs, answers the object)
   and `prop/names`, on any
   handle or raw pointer, through `g_object_get/set_property` and a GValue.
@@ -274,19 +274,19 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   ex-info before GLib is called, with `:property` and `:object`: unknown
   names (with a suggestion), write-only reads, read-only or construct-only
   writes, and values of the wrong type or outside the ParamSpec's range
-  (`:gi/bad-property-value`, with `:min`/`:max`). A `notify` handler
+  (`:tapi/bad-property-value`, with `:min`/`:max`). A `notify` handler
   gets the property's name as a keyword (not the raw ParamSpec), and
   `binding/source-property` and `target-property` return keywords. Checked against Gio
   without a display and against real GTK.
 
-- Boxed values (`gi.boxed`): a GIBoxed handle owns a pointer and its GType,
+- Boxed values (`tapi.boxed`): a GIBoxed handle owns a pointer and its GType,
   and frees it with `g_boxed_free` when collected, on the main thread through
-  gi.ownership's dispatcher (`own/dispatch!`). `boxed/adopt` takes a
+  tapi.ownership's dispatcher (`own/dispatch!`). `boxed/adopt` takes a
   transfer=full pointer, `boxed/copy` copies a borrowed one. Boxed
   properties (`GdkRGBA`, `PangoFontDescription`, `GBytes`, `GVariantType`,
   ...) read as handles that own a copy (`g_value_dup_boxed`) and take a
   handle of the property's type, a raw pointer or nil; a handle of another
-  boxed type throws `:gi/bad-property-value` naming both. Fields are not
+  boxed type throws `:tapi/bad-property-value` naming both. Fields are not
   readable yet (needs struct layouts). Checked against Gio (reads, and that
   a collected handle drops its GBytes reference) and against real GTK
   (GtkTextTag colours and fonts).
@@ -299,7 +299,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   reference. Each file declares the `*_get_type` functions it calls. A
   record's own namespace (`gdk.rgba`, generated) takes handles as `self`
   and withholds the record's `free`/`unref`. Records without a GType, and
-  `intern` types (GVariant, until gi.variant), stay raw pointers. `gconstpointer` parameters
+  `intern` types (GVariant, until tapi.variant), stay raw pointers. `gconstpointer` parameters
   are no longer mistaken for structs by value (`gdk_rgba_equal`). Checked
   against real GTK: `gdk.rgba` on a property's value, and a GtkTextIter
   signal argument.
@@ -311,7 +311,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   used to fail), strings are strings (nil only where GIR allows NULL; a nil
   for a non-nullable `:string` reached C as NULL), and `self` and
   non-nullable object and record arguments are not nil. Only a failed test
-  calls `gi/bad-argument!`, which builds `{:type :gi/bad-argument :function
+  calls `tapi/bad-argument!`, which builds `{:type :tapi/bad-argument :function
   :param :expected :value}` and a message that says what was given
   (`gtk.box/make: spacing must be an integer (gint), got the string "6"`);
   the range is mentioned, with `:min`/`:max`, only when an integer breaks
@@ -328,7 +328,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   NULL-terminated `char**` that C borrows; a length argument of its own
   (`argc`) is hidden and passed as the count. A returned NULL-terminated
   array comes back as a vector, freed by its transfer (`g_strfreev` for
-  full). The conversion lives in `gi.core` and `gi.property` uses it for
+  full). The conversion lives in `tapi.core` and `tapi.property` uses it for
   GStrv properties. This brings `gio.application/run`,
   `gtk.application/set-accels-for-action!` and its getters, and
   `widget/css-classes`/`set-css-classes!`. Arrays C would keep
@@ -362,7 +362,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   so `get_arguments` is the getter `arguments`.
 - Signal handlers that return a plain number (`command-line`'s gint
   status) now reach C: the number was dropped as if the signal were void.
-  A result C cannot take (nil for a gint) throws `:gi/bad-return` inside
+  A result C cannot take (nil for a gint) throws `:tapi/bad-return` inside
   the handler's try, so it is reported through `on-error` and C gets 0.
 - libadwaita: `adw.application`, `application-window`, `toolbar-view`,
   `header-bar`, `status-page`, `toast` and `toast-overlay` are generated
@@ -395,7 +395,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   releases on return only because Python counts references. The README
   explains this ("Objects that do something when finalized").
 - Ancestor capture no longer leaks. A widget's handle is held by its
-  parent's handle (`gi.object/kids`) instead of a global root, so the
+  parent's handle (`tapi.object/kids`) instead of a global root, so the
   handles mirror the widget tree, and `notify::parent` keeps them in step.
   A button whose handler captures its window, a grandchild capturing it,
   and a list row whose delete button captures the row are all freed once
@@ -403,7 +403,7 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   `g_object_run_dispose` or disconnecting needed. Before, the cycle ran
   through C: every widget C owned was a global root, so the button held its
   handler, which held the window. GTK is found at run time
-  (`gtk_widget_get_type`), so gi.ownership still works without it. Cost,
+  (`gtk_widget_get_type`), so tapi.ownership still works without it. Cost,
   measured: handle creation unchanged (~34 µs per button, GTK's own work);
   an append/remove pair ~7 µs slower (two `notify::parent` callbacks);
   calls and emissions untouched. Checked by `it.gtk-leaks` scenarios 5-5d
@@ -418,18 +418,18 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   it): the first time a thread is seen owning the default context, or by
   `own/claim-main-thread!` in programs that call gtk_init without a loop
   (the test suites). From then on only that thread is the main thread.
-  `flush!`, `collect!` and `shutdown!` throw `:gi/wrong-thread` on any
+  `flush!`, `collect!` and `shutdown!` throw `:tapi/wrong-thread` on any
   other thread while releases are pending, and leave the queue alone.
-  Tested (`gi.ownership-test/gtk-thread`): another thread is not the main
+  Tested (`tapi.ownership-test/gtk-thread`): another thread is not the main
   thread even while it owns the context, cannot claim it, and cannot flush.
-- README states what clj-gi guarantees about lifetimes (one handle per
+- README states what Ṭapi guarantees about lifetimes (one handle per
   object, no use-after-free through a handle, handlers as long as their
   object, which cycles are freed and which are not, threads), and that
   which platforms are supported.
 - Type checks in generated functions: `self` and every object argument
   is checked against its GIR type before the call, with
   `g_type_is_a` semantics (subclasses pass, and implementations of an
-  interface). A wrong type is a `:gi/bad-argument` naming what came
+  interface). A wrong type is a `:tapi/bad-argument` naming what came
   (`self must be a GtkBox, got a GtkWindow handle`, `got a pointer to a
   GtkWindow`) instead of a GTK critical, or a crash through a raw
   pointer of another type. How: a handle records its GType when created;
@@ -468,13 +468,13 @@ generated namespaces. In this order:
    stress application or an example needs one struct earlier (drawing is
    the likely one), do that case early, not the whole item.
 3. **ParamSpec values.** One property still throws
-   `:gi/unsupported-property-type` (GVariant is done, see Done).
+   `:tapi/unsupported-property-type` (GVariant is done, see Done).
 4. **GLib containers** (GList, GSList, GHashTable; 122 items):
    `gtk_application_get_windows`, `gtk_list_box_get_selected_rows`.
 
 5. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
-   rooting (`reroot!` in `gi.ownership`) runs twice per pair; profile it
+   rooting (`reroot!` in `tapi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun
    `dev/BENCH_NOTES.md` after any change to calls, handles or signals.
 
@@ -488,7 +488,7 @@ the end of this list, with every section.
   to ride on an object, store them on the handle (like signal handlers),
   not in C.
 - **Arrays and GLib containers** (`GList`, `GSList`, `GHashTable`): recognised
-  by `gi.types`. String arrays are marshalled; other arrays and the
+  by `tapi.types`. String arrays are marshalled; other arrays and the
   containers are not (`gtk.application/get-windows` is a GList).
 - **Sugar layer:** conveniences over the generated layer, which stays a
   plain mirror of C. First candidate: a `run` that adds the program name to
@@ -496,7 +496,7 @@ the end of this list, with every section.
 - **Actions, what is left** (the rest is Done):
   - Classes: an `:actions` key in `class/defobject` for widget
     subclasses, through `gtk_widget_class_install_action`, the handler
-    getting the instance (and so its `class/state`). Waits for gi.class
+    getting the instance (and so its `class/state`). Waits for tapi.class
     to derive from a parent other than GObject.
   - Accels for an action with a parameter (one shortcut per target:
     `{"<Control>1" 100}`), and for a widget's group (a
@@ -518,14 +518,14 @@ the end of this list, with every section.
   (`glib:ref-func` in the GIR).
 - **Objects returned from signal handlers** are passed back as borrowed
   pointers; a signal whose return is transfer=full would need `own/ref!`.
-- **Running code on GTK's thread (`gi.main`), research:**
+- **Running code on GTK's thread (`tapi.main`), research:**
   `examples/hello_repl.clj` queues functions for GTK's thread with
   `g_idle_add`, as an experiment. A working application does not need it
   (inside `g_application_run` everything runs on the main thread); a REPL or
   background work does. Revisit once there are working applications:
   whether `run-on-main` blocks and returns a value or only queues, how an
-  exception reaches the caller (gi.ownership now records GTK's thread, so
-  `own/main-thread?` can tell a caller where it is), whether it shares gi.ownership's
+  exception reaches the caller (tapi.ownership now records GTK's thread, so
+  `own/main-thread?` can tell a caller where it is), whether it shares tapi.ownership's
   main-thread release queue, and whether any application helpers are
   needed beyond the generated Gtk.Application.
 - **Namespace-level generation:** constants, and a command that
@@ -580,7 +580,7 @@ the end of this list, with every section.
 - **Signal cost.** Each emission looks up the handle once with
   `own/acquire`. Cheap, but not measured on high-frequency signals
   (motion, draw).
-- **XML.** `gi.xml` is hand-written and parses every system GIR file tried.
+- **XML.** `tapi.xml` is hand-written and parses every system GIR file tried.
   `jolt-lang/xml` (libxml2-based) is an alternative: less code, one more
   native dependency. Undecided.
 - **`filename` strings** are treated as UTF-8; GLib filename encoding can differ.
@@ -588,7 +588,7 @@ the end of this list, with every section.
   4.10) do not exist; use `set-visible!`. Should deprecated ones be
   generated behind a flag?
 - **Relationship to glimmer / glimmer-gtk / glitter.** They appear to
-  hand-write their own GTK bindings and add reactive UI on top. clj-gi aims to
+  hand-write their own GTK bindings and add reactive UI on top. Ṭapi aims to
   be the broad, generated low-level layer underneath; not yet verified against
   their code.
 - **Packaging.** Meson, Flatpak and gresource notes are in the conversation
@@ -609,7 +609,7 @@ the end of this list, with every section.
 - Enums are keywords, flags sets of keywords; integers pass through.
 - Property names are keywords, going in (strings work too) and coming
   back (`notify` handlers, `binding/source-property`).
-- `GError**` becomes an exception: `ex-data` is `{:type :gi/gerror :domain .. :code ..}`.
+- `GError**` becomes an exception: `ex-data` is `{:type :tapi/gerror :domain .. :code ..}`.
 - Errors say what failed and what would work: an unknown enum keyword lists
   the members (`:expected`) and suggests a near miss (`:did-you-mean`), and
   property errors carry `:property` (always a keyword) and `:object`, and

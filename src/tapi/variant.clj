@@ -1,4 +1,4 @@
-(ns gi.variant
+(ns tapi.variant
   "GVariant values: GLib's typed, immutable values, as action state and
   parameters, GSettings values and D-Bus messages use them.
 
@@ -28,7 +28,7 @@
 
   The other way, a type string decides, and gives the error when the value
   does not fit it. Strings also take keywords (their name), \"b\" takes any
-  value by truthiness (as everywhere in clj-gi), and a handle fits any type
+  value by truthiness (as everywhere in Ṭapi), and a handle fits any type
   string it is of. With no type, or an indefinite one (\"*\", \"?\", \"r\",
   inside \"v\"), the type is inferred:
 
@@ -51,8 +51,8 @@
   (:refer-clojure :exclude [print take])
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [gi.abi :as abi]
-            [gi.core :as gi]))
+            [tapi.abi :as abi]
+            [tapi.core :as tapi]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions
@@ -112,17 +112,17 @@
 ;; Errors
 
 (defn- bad-value!
-  "Throws :gi/bad-variant-value: `x` does not fit type string `t`."
+  "Throws :tapi/bad-variant-value: `x` does not fit type string `t`."
   [t x expected]
   (throw (ex-info (str "Cannot make a GVariant of type " t " from " (pr-str x)
                        ": expected " expected)
-                  {:type :gi/bad-variant-value :variant-type t :value x :expected expected})))
+                  {:type :tapi/bad-variant-value :variant-type t :value x :expected expected})))
 
 (defn- no-type!
-  "Throws :gi/bad-variant-value: no type can be inferred for `x`."
+  "Throws :tapi/bad-variant-value: no type can be inferred for `x`."
   [x why]
   (throw (ex-info (str "Cannot infer a GVariant type for " (pr-str x) ": " why)
-                  {:type :gi/bad-variant-value :value x :expected why})))
+                  {:type :tapi/bad-variant-value :value x :expected why})))
 
 ;; ---------------------------------------------------------------------------
 ;; The handle
@@ -133,7 +133,7 @@
   clojure.lang.IDeref
   (deref [_] (->clj ptr))
   Object
-  (equals [_ o] (and (instance? GIVariant o) (gi/gboolean->bool (v-equal ptr (.-ptr o)))))
+  (equals [_ o] (and (instance? GIVariant o) (tapi/gboolean->bool (v-equal ptr (.-ptr o)))))
   ;; equal values print alike, and g_variant_hash takes basic types only
   (hashCode [_] (hash (print-ptr ptr true)))
   (toString [_] (str "#GIVariant[" (print-ptr ptr true) "]")))
@@ -152,7 +152,7 @@
     (nil? v)      nil
     (variant? v)  (.-ptr v)
     :else (throw (ex-info (str "Not a GVariant handle: " (pr-str v))
-                          {:type :gi/not-a-variant :value v}))))
+                          {:type :tapi/not-a-variant :value v}))))
 
 (defonce ^:private live (atom 0))
 
@@ -191,7 +191,7 @@
   (v-type-string (ptr v)))
 
 (defn- print-ptr [p annotate?]
-  (gi/take-string (v-print p (gi/->gboolean annotate?))))
+  (tapi/take-string (v-print p (tapi/->gboolean annotate?))))
 
 (defn print
   "Handle `v` in GVariant text format, as `parse` reads it. With
@@ -225,18 +225,18 @@
       [{:c c :s (str c)} (inc i)])))
 
 (defn- type-node
-  "The parsed form of type string `t`, or throws :gi/bad-variant-type."
+  "The parsed form of type string `t`, or throws :tapi/bad-variant-type."
   [t]
-  (when-not (and (string? t) (seq t) (gi/gboolean->bool (type-string-valid t)))
+  (when-not (and (string? t) (seq t) (tapi/gboolean->bool (type-string-valid t)))
     (let [tuple? (and (string? t) (seq t)
-                      (gi/gboolean->bool (type-string-valid (str "(" t ")"))))]
+                      (tapi/gboolean->bool (type-string-valid (str "(" t ")"))))]
       (throw (ex-info (str "Not a GVariant type string: " (pr-str t)
                            (when tuple? (str " (several types make a tuple: \"(" t ")\")")))
-                      {:type :gi/bad-variant-type :variant-type t}))))
+                      {:type :tapi/bad-variant-type :variant-type t}))))
   (first (parse-type t 0)))
 
 (defn check-type!
-  "`t` when it is a GVariant type string, else throws :gi/bad-variant-type."
+  "`t` when it is a GVariant type string, else throws :tapi/bad-variant-type."
   [t]
   (type-node t)
   t)
@@ -355,14 +355,14 @@
   "A GVariant pointer for Clojure value `x` as type node `node`: floating
   when it is new, or the pointer of a handle `x` (still the handle's). Hand
   it to a C function that sinks floating values, or `release!` it.
-  Public only for gi.property; use `make`."
+  Public only for tapi.property; use `make`."
   [{:keys [c s] :as node} x]
   (cond
     ;; a handle fits any type it is of; in a "v" slot, it is the content
     (and (variant? x) (or (not= c \v) (= "v" (type-string x))))
     (if (or (= s (type-string x))
             (and (not (definite? s))
-                 (with-type s #(gi/gboolean->bool (v-is-of-type (ptr x) %)))))
+                 (with-type s #(tapi/gboolean->bool (v-is-of-type (ptr x) %)))))
       (ptr x)
       (bad-value! s x (str "a value of type " s ", not " (type-string x))))
 
@@ -375,7 +375,7 @@
 
     :else
     (case c
-      \b (new-boolean (gi/->gboolean x))
+      \b (new-boolean (tapi/->gboolean x))
       (\y \n \q \i \u \x \t \h)
       (let [[lo hi] (int-ranges c)]
         (if (and (integer? x) (<= lo x hi))
@@ -383,10 +383,10 @@
           (bad-value! s x (str "an integer from " lo " to " hi))))
       \d (if (number? x) (new-double (double x)) (bad-value! s x "a number"))
       \s (if (text? x) (new-string (text x)) (bad-value! s x "a string or keyword"))
-      \o (if (and (text? x) (gi/gboolean->bool (object-path? (text x))))
+      \o (if (and (text? x) (tapi/gboolean->bool (object-path? (text x))))
            (new-object-path (text x))
            (bad-value! s x "a D-Bus object path, such as \"/org/example/Thing\""))
-      \g (if (and (text? x) (gi/gboolean->bool (signature? (text x))))
+      \g (if (and (text? x) (tapi/gboolean->bool (signature? (text x))))
            (new-signature (text x))
            (bad-value! s x "a D-Bus type signature, such as \"a{sv}\""))
       \v (new-variant (build (type-node (infer x)) x))
@@ -461,7 +461,7 @@
   [p]
   (when-not (ffi/null? p)
     (case (char (v-classify p))
-      \b (gi/gboolean->bool (get-boolean p))
+      \b (tapi/gboolean->bool (get-boolean p))
       \y (get-byte p)
       \n (get-int16 p)
       \q (get-uint16 p)
@@ -490,7 +490,7 @@
 
 (defn parse
   "A handle for `text` in GVariant text format (\"[1, 2]\", \"{'a': <1>}\",
-  \"int32 5\"), read as type string `t` when given. Throws :gi/gerror with
+  \"int32 5\"), read as type string `t` when given. Throws :tapi/gerror with
   GLib's message when the text does not parse."
   ([text] (parse nil text))
   ([t text]
@@ -499,6 +499,6 @@
        (let [p (if t
                  (do (type-node t) (with-type t #(v-parse % text 0 0 err)))
                  (v-parse 0 text 0 0 err))]
-         (gi/check-error! err)
+         (tapi/check-error! err)
          (take p))
        (finally (ffi/free err))))))

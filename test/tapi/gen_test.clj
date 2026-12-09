@@ -1,9 +1,9 @@
-(ns gi.gen-test
+(ns tapi.gen-test
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.string :as str]
-            [gi.gir :as gir]
-            [gi.gen :as gen]
-            [gi.types :as types]))
+            [tapi.gir :as gir]
+            [tapi.gen :as gen]
+            [tapi.types :as types]))
 
 (def sample
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
@@ -393,20 +393,20 @@
     (is (has? "(ffi/defcfn ^:private c-demo-thing-new \"demo_thing_new\" [] :pointer)")))
   (testing "command returns self; nullable string goes through call-with-cstring"
     (is (has? "(defn set-title!"))
-    (is (has? "(gi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title self-ptr title-p)))"))
+    (is (has? "(tapi/call-with-cstring title (fn [title-p] (c-demo-thing-set-title self-ptr title-p)))"))
     (is (has? "[:pointer :pointer] :void)")))
   (testing "predicate converts the gboolean"
     (is (has? "(defn is-ok?"))
-    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
+    (is (has? "(tapi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
   (testing "out-params become a returned vector"
     (is (has? "(defn get-size"))
     (is (has? "[(ffi/read w-out :int) (ffi/read h-out :int)]"))
     (is (has? "(ffi/free w-out)")))
   (testing "GError is checked and its slot freed"
-    (is (has? "(gi/check-error! err)"))
+    (is (has? "(tapi/check-error! err)"))
     (is (has? "(ffi/free err)")))
   (testing "owned strings are read then freed"
-    (is (has? "(gi/take-string (c-demo-thing-dup-name self-ptr))")))
+    (is (has? "(tapi/take-string (c-demo-thing-dup-name self-ptr))")))
   (testing "signals"
     (is (has? "(defn connect-changed!"))
     (is (has? "(signal/connect! self \"changed\""))
@@ -415,28 +415,28 @@
     (is (has? "(defn connect-poked!"))
     (is (has? "([self f] (connect-poked! self nil f))"))
     (is (has? "With `detail`, connects to `poked::detail` only."))
-    (is (has? "(signal/connect! self (cond-> \"poked\" detail (str \"::\" (gi/->name detail)))"))))
+    (is (has? "(signal/connect! self (cond-> \"poked\" detail (str \"::\" (tapi/->name detail)))"))))
 
 (deftest object-handles
   (testing "requires the ownership namespaces"
-    (is (has? "[gi.object :as obj]"))
-    (is (has? "[gi.ownership :as own]")))
+    (is (has? "[tapi.object :as obj]"))
+    (is (has? "[tapi.ownership :as own]")))
   (testing "constructors (transfer=none, maybe floating) go through acquire"
     (is (has? "(own/acquire (c-demo-thing-new))")))
   (testing "transfer=full returns are adopted"
     (is (has? "(own/adopt (c-demo-thing-dup-parent self-ptr))")))
   (testing "the instance is unwrapped"
-    (is (has? "(gi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
+    (is (has? "(tapi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
   (testing "nullable object arguments are unwrapped, nil becomes NULL"
-    (is (has? "(c-demo-thing-set-parent self-ptr (gi/->ptr parent-ptr))")))
+    (is (has? "(c-demo-thing-set-parent self-ptr (tapi/->ptr parent-ptr))")))
   (testing "transfer=full arguments get a reference of their own"
     (is (has? "(c-demo-thing-take-child self-ptr (own/ref! child-ptr))")))
   (testing "non-GObject classes stay raw pointers"
-    (is (has? "(gi/ptr->obj (c-demo-thing-get-node self-ptr))"))))
+    (is (has? "(tapi/ptr->obj (c-demo-thing-get-node self-ptr))"))))
 
 (deftest boxed-records
-  (testing "a record with a GType comes back as a gi.boxed handle"
-    (is (has? "[gi.boxed :as boxed]"))
+  (testing "a record with a GType comes back as a tapi.boxed handle"
+    (is (has? "[tapi.boxed :as boxed]"))
     (is (has? "(boxed/copy (c-demo-color-get-type) (c-demo-thing-get-color self-ptr))")
         "transfer=none: a copy of our own")
     (is (has? "(boxed/adopt (c-demo-color-get-type) (c-demo-thing-dup-color self-ptr))")
@@ -444,7 +444,7 @@
   (testing "the file declares the get_type functions it calls, once"
     (is (= 1 (count (re-seq #"\(ffi/defcfn \^:private c-demo-color-get-type \"demo_color_get_type\" \[\] :size_t\)" src)))))
   (testing "record arguments take a handle or a raw pointer; plain structs too"
-    (is (has? "(c-demo-thing-paint self-ptr (boxed/ptr color) (gi/->ptr (boxed/ptr spare)) (boxed/ptr area))")))
+    (is (has? "(c-demo-thing-paint self-ptr (boxed/ptr color) (tapi/->ptr (boxed/ptr spare)) (boxed/ptr area))")))
   (testing "a transfer=full argument passes a copy for C to consume"
     (is (has? "(c-demo-thing-take-color self-ptr (boxed/dup (c-demo-color-get-type) color))")))
   (testing "signal descriptors carry the GType, so arguments arrive as handles"
@@ -453,20 +453,20 @@
     (testing "a record's own namespace takes handles as the instance"
       (is (seq (read-all color)))
       (is (str/includes? color "(boxed/adopt (c-demo-color-get-type) (c-demo-color-copy (boxed/ptr self)))"))
-      (is (str/includes? color "(gi/gboolean->bool (c-demo-color-equal (boxed/ptr self) (boxed/ptr other)))")
+      (is (str/includes? color "(tapi/gboolean->bool (c-demo-color-equal (boxed/ptr self) (boxed/ptr other)))")
           "gconstpointer is a pointer, not a struct by value"))
     (testing "its free function is withheld: the handle frees the value"
-      (is (str/includes? color ";;   demo_color_free -- the gi.boxed handle frees its value when collected"))
+      (is (str/includes? color ";;   demo_color_free -- the tapi.boxed handle frees its value when collected"))
       (is (not (str/includes? color "(defn free"))))))
 
 (deftest variants
   (testing "GVariant is its own kind, not a boxed record"
-    (is (has? "[gi.variant :as variant]")))
+    (is (has? "[tapi.variant :as variant]")))
   (testing "returns are handles, owning a reference by transfer"
     (is (has? "(variant/take (c-demo-thing-get-state self-ptr))"))
     (is (has? "(variant/borrow (c-demo-thing-peek-state self-ptr))")))
   (testing "borrowed arguments are lent for the call; nil is checked unless nullable"
-    (is (has? "(gi/bad-argument! \"demo.thing/set-state!\" \"state\" :not-nil \"GLib.Variant\" state)"))
+    (is (has? "(tapi/bad-argument! \"demo.thing/set-state!\" \"state\" :not-nil \"GLib.Variant\" state)"))
     (is (not (has? "\"hint\" :not-nil")))
     (is (has? "(variant/call-with state (fn [state-p] (variant/call-with hint (fn [hint-p] (c-demo-thing-set-state self-ptr state-p hint-p)))))")))
   (testing "a transfer=full argument gets a reference of its own"
@@ -476,21 +476,21 @@
 
 (deftest argument-checks
   (testing "integers are checked against their C type's range; the error is built only on failure"
-    (is (has? "    (when-not (and (integer? level) (<= 0 level 255))\n      (gi/bad-argument! \"demo.thing/resize!\" \"level\" :integer \"guint8\" level 0 255))")))
+    (is (has? "    (when-not (and (integer? level) (<= 0 level 255))\n      (tapi/bad-argument! \"demo.thing/resize!\" \"level\" :integer \"guint8\" level 0 255))")))
   (testing "floats and doubles take any number, converted for the FFI"
-    (is (has? "(when-not (number? scale)\n      (gi/bad-argument! \"demo.thing/resize!\" \"scale\" :number \"gdouble\" scale))"))
+    (is (has? "(when-not (number? scale)\n      (tapi/bad-argument! \"demo.thing/resize!\" \"scale\" :number \"gdouble\" scale))"))
     (is (has? "(c-demo-thing-resize self-ptr level (double scale) (double ratio))")))
   (testing "self is a Demo.Thing: checked once, then passed as the checked pointer"
-    (is (has? "  (let [self-ptr (obj/checked-ptr self tc-demo-thing)]\n    (when (nil? self-ptr)\n      (gi/bad-argument! \"demo.thing/resize!\" \"self\" :type \"DemoThing\" self))")))
-  (testing "strings: nil only where GIR allows NULL; property names are left to gi/->name"
+    (is (has? "  (let [self-ptr (obj/checked-ptr self tc-demo-thing)]\n    (when (nil? self-ptr)\n      (tapi/bad-argument! \"demo.thing/resize!\" \"self\" :type \"DemoThing\" self))")))
+  (testing "strings: nil only where GIR allows NULL; property names are left to tapi/->name"
     (is (has? "(when-not (string? note)"))
     (is (has? "(when-not (or (nil? title) (string? title))"))
     (is (not (has? "(when-not (string? property-name)")))
     (is (not (has? "(when-not (or (nil? source-property)"))))
   (testing "objects are checked by type; nil fails the check unless GIR allows NULL"
     (is (has? "child-ptr (obj/checked-ptr child tc-demo-thing)"))
-    (is (has? "(when (nil? child-ptr)\n      (gi/bad-argument! \"demo.thing/take-child!\" \"child\" :type \"DemoThing\" child))"))
-    (is (has? "(when (and (some? parent) (nil? parent-ptr))\n      (gi/bad-argument! \"demo.thing/set-parent!\" \"parent\" :type \"DemoThing\" parent))")))
+    (is (has? "(when (nil? child-ptr)\n      (tapi/bad-argument! \"demo.thing/take-child!\" \"child\" :type \"DemoThing\" child))"))
+    (is (has? "(when (and (some? parent) (nil? parent-ptr))\n      (tapi/bad-argument! \"demo.thing/set-parent!\" \"parent\" :type \"DemoThing\" parent))")))
   (testing "the file declares one type check per checked type"
     (is (= 1 (count (re-seq #"\(def \^:private tc-demo-thing \(obj/type-check :DemoThing \"Demo.Thing\"\)\)" src)))))
   (testing "records are not nil; nullable ones are not checked"
@@ -505,20 +505,20 @@
   (testing "argv: a collection of strings or nil; argc is hidden and passed as its count"
     (is (has? "(defn run\n"))
     (is (has? "  [self argv]"))
-    (is (has? "(when-not (or (nil? argv) (gi/strings? argv))\n      (gi/bad-argument! \"demo.thing/run\" \"argv\" :strings-or-nil \"filename[]\" argv))"))
-    (is (has? "(gi/call-with-strv argv (fn [argv-p] (c-demo-thing-run self-ptr (count argv) argv-p)))"))
+    (is (has? "(when-not (or (nil? argv) (tapi/strings? argv))\n      (tapi/bad-argument! \"demo.thing/run\" \"argv\" :strings-or-nil \"filename[]\" argv))"))
+    (is (has? "(tapi/call-with-strv argv (fn [argv-p] (c-demo-thing-run self-ptr (count argv) argv-p)))"))
     (is (has? "\"demo_thing_run\" [:pointer :int :pointer] :int)")))
   (testing "a NULL-terminated array argument; nil is refused where GIR does not allow NULL"
-    (is (has? "(when-not (gi/strings? tags)\n      (gi/bad-argument! \"demo.thing/set-tags!\" \"tags\" :strings \"utf8[]\" tags))"))
-    (is (has? "(gi/call-with-strv tags (fn [tags-p] (c-demo-thing-set-tags self-ptr tags-p)))")))
+    (is (has? "(when-not (tapi/strings? tags)\n      (tapi/bad-argument! \"demo.thing/set-tags!\" \"tags\" :strings \"utf8[]\" tags))"))
+    (is (has? "(tapi/call-with-strv tags (fn [tags-p] (c-demo-thing-set-tags self-ptr tags-p)))")))
   (testing "returned arrays become vectors, freed according to their transfer"
-    (is (has? "(gi/take-strv (c-demo-thing-dup-tags self-ptr))"))
-    (is (has? "(gi/read-strv (c-demo-thing-peek-tags self-ptr))")))
+    (is (has? "(tapi/take-strv (c-demo-thing-dup-tags self-ptr))"))
+    (is (has? "(tapi/read-strv (c-demo-thing-peek-tags self-ptr))")))
   (testing "an array returned with its length: the length is read, not returned"
     (is (has? "(defn args\n"))
     (is (has? "(let [argc-out (ffi/alloc :int)]"))
-    (is (has? "(gi/take-string-array ret (ffi/read argc-out :int) :full))"))
-    (is (not (has? "[(gi/take-string-array"))))
+    (is (has? "(tapi/take-string-array ret (ffi/read argc-out :int) :full))"))
+    (is (not (has? "[(tapi/take-string-array"))))
   (testing "other arrays, and arrays C would keep, are still skipped"
     (is (has? ";;   demo_thing_set_children -- marshalling not implemented: array"))
     (is (has? ";;   demo_thing_give_tags -- marshalling not implemented: array passed with transfer"))
@@ -596,7 +596,7 @@
   (let [g   (gir/parse-string gobject-sample)
         src (gen/type-source g (types/registry [g]) "Object" {})]
     (testing "reference counting and raw data are listed as skipped, with the reason"
-      (is (str/includes? src ";;   g_object_ref -- reference counting belongs to gi.ownership; use handles"))
+      (is (str/includes? src ";;   g_object_ref -- reference counting belongs to tapi.ownership; use handles"))
       (is (str/includes? src ";;   g_object_get_data -- raw gpointer data"))
       (is (not (str/includes? src "(defn ref")))
       (is (not (str/includes? src "(defn get-data"))))
@@ -612,16 +612,16 @@
 
 (deftest enums-and-flags
   (testing "arguments go through the tables in the namespace's enums file"
-    (is (has? "(c-demo-thing-set-mode self-ptr (gi/->enum demo.enums/mode mode) (gi/->flags demo.enums/opts opts))"))
+    (is (has? "(c-demo-thing-set-mode self-ptr (tapi/->enum demo.enums/mode mode) (tapi/->flags demo.enums/opts opts))"))
     (is (has? "            [demo.enums]")))
   (testing "returns and out-params come back as keywords and sets"
-    (is (has? "(gi/flags-> demo.enums/opts (c-demo-thing-get-opts self-ptr))"))
-    (is (has? "(gi/enum-> demo.enums/mode (ffi/read mode-out :int))")))
+    (is (has? "(tapi/flags-> demo.enums/opts (c-demo-thing-get-opts self-ptr))"))
+    (is (has? "(tapi/enum-> demo.enums/mode (ffi/read mode-out :int))")))
   (testing "signal descriptors carry their table"
     (is (has? "{:args [{:ffi :int :marshal :enum :table demo.enums/mode}]"))
     (is (has? ":ret {:ffi :uint :marshal :flags :table demo.enums/opts}}")))
   (testing "property-name strings take keywords; other strings do not"
-    (is (has? "(gi/call-with-cstring (gi/->name source-property) (fn [source-property-p] (c-demo-thing-watch self-ptr (gi/->name property-name) source-property-p note)))")))
+    (is (has? "(tapi/call-with-cstring (tapi/->name source-property) (fn [source-property-p] (c-demo-thing-watch self-ptr (tapi/->name property-name) source-property-p note)))")))
   (let [esrc  (gen/enums-source g {})
         forms (read-all esrc)]
     (testing "the enums namespace is valid Clojure, one def per type"
@@ -629,8 +629,8 @@
       (is (str/includes? esrc "(ns demo.enums"))
       (is (str/includes? esrc "(:refer-clojure :exclude [type])")))
     (testing "members in GIR order, kebab-cased; values as numbers"
-      (is (str/includes? esrc "(gi/enum-table \"DemoMode\"\n    [[:off 0]\n     [:on-hold 1]\n     [:3d -1]]))"))
-      (is (str/includes? esrc "(gi/flags-table \"DemoOpts\""))
+      (is (str/includes? esrc "(tapi/enum-table \"DemoMode\"\n    [[:off 0]\n     [:on-hold 1]\n     [:3d -1]]))"))
+      (is (str/includes? esrc "(tapi/flags-table \"DemoOpts\""))
       (is (str/includes? esrc "[:big 2147483648]")))
     (testing "the docstring lists the keywords"
       (is (str/includes? esrc "\"DemoOpts flags:\n  :none, :fast, :big\"")))))
@@ -643,7 +643,7 @@
                        {:ffi :int :marshal :enum :table demo.enums/mode}
                        {:ffi :pointer :marshal :user-data}]
                 :ret {:ffi :pointer :marshal :object :transfer :full}}))"))
-    (is (has? "[gi.callback :as callback]")))
+    (is (has? "[tapi.callback :as callback]")))
   (testing "the callback is a Clojure function; user_data and destroy are filled in"
     (is (has? "(defn watch!\n"))
     (is (has? "  [self cb]"))
@@ -688,7 +688,7 @@
         (testing "a listed parameter leaves the positional ones for a trailing options map"
           (is (str/includes? main "  opts, a map, optional:\n    :delay  default DEMO_NOW (0)\""))
           (is (str/includes? main "  ([func]\n   (run-later func nil))\n  ([func opts]\n"))
-          (is (str/includes? main "   (when-not (or (nil? opts) (and (map? opts) (every? #{:delay} (keys opts))))\n     (gi/bad-argument! \"demo.functions.main/run-later\" \"opts\" :options \":delay\" opts))\n   (let [delay (get opts :delay 0)]\n"))
+          (is (str/includes? main "   (when-not (or (nil? opts) (and (map? opts) (every? #{:delay} (keys opts))))\n     (tapi/bad-argument! \"demo.functions.main/run-later\" \"opts\" :options \":delay\" opts))\n   (let [delay (get opts :delay 0)]\n"))
           (is (str/includes? main "(c-demo-run-later delay "))
           (is (seq (read-all main))))))))
 
@@ -696,7 +696,7 @@
   (testing "a pointer-sized slot, read as a char*; a transfer=full string is freed, a none one only copied"
     (is (has? "(let [line-out (ffi/alloc :pointer)\n"))
     (is (has? "label-out (ffi/alloc :pointer)\n"))
-    (is (has? "[(gi/gboolean->bool ret) (gi/take-string (ffi/read line-out :pointer)) (gi/peek-string (ffi/read label-out :pointer))]"))
+    (is (has? "[(tapi/gboolean->bool ret) (tapi/take-string (ffi/read line-out :pointer)) (tapi/peek-string (ffi/read label-out :pointer))]"))
     (is (has? "(ffi/defcfn ^:private c-demo-thing-read-line \"demo_thing_read_line\" [:pointer :pointer :pointer :pointer] :int)"))))
 
 (deftest optional-by-rule
@@ -705,4 +705,4 @@
     (is (has? "(every? #{:io-priority :cancellable} (keys opts))"))
     (is (has? "   (let [io-priority (get opts :io-priority 0)\n         cancellable (get opts :cancellable nil)]\n"))
     (is (has? "    :io-priority  default G_PRIORITY_DEFAULT (0)\n    :cancellable  default nil\""))
-    (is (has? "(c-demo-thing-fetch self-ptr io-priority key (gi/->ptr cancellable-ptr) err)"))))
+    (is (has? "(c-demo-thing-fetch self-ptr io-priority key (tapi/->ptr cancellable-ptr) err)"))))

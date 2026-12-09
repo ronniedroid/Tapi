@@ -1,13 +1,13 @@
 (ns it.gtk-classes
-  "GObject classes defined in Clojure (gi.class) with real GTK. Needs a
+  "GObject classes defined in Clojure (tapi.class) with real GTK. Needs a
   display:
 
       xvfb-run -a jolt run -m it.gtk-classes"
   (:require [jolt.ffi :as ffi]
-            [gi.class :as class]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.property :as prop]
+            [tapi.class :as class]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.property :as prop]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
             [gobject.object :as gobject]
@@ -53,7 +53,7 @@
          (do (swap! (class/state t) assoc :owner shown) (identical? shown (prop/get t :owner))))
   (check "an object of another type is refused"
          (try (swap! (class/state t) assoc :owner t) false
-              (catch Exception e (= :gi/bad-property-value (:type (ex-data e))))))
+              (catch Exception e (= :tapi/bad-property-value (:type (ex-data e))))))
   (check "the GType answers to its name and is a GObject"
          (= "ItGtkClassesTodo" (obj/type-name t))))
 

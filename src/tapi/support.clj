@@ -1,20 +1,20 @@
-(ns gi.support
-  "The support matrix: what clj-gi does with every callable, signal and
+(ns tapi.support
+  "The support matrix: what Ṭapi does with every callable, signal and
   property of a GIR namespace, and which GIR constructs keep the rest out.
 
   Each item gets one status:
 
-      :implemented  the generator emits it (gi.property reads and writes it)
-      :understood   clj-gi parses it and can express its C types, but the
+      :implemented  the generator emits it (tapi.property reads and writes it)
+      :understood   Ṭapi parses it and can express its C types, but the
                     marshalling it needs is not written yet
       :unsupported  a type in it can't be expressed yet (unknown to the
                     registry, a struct by value, ...)
       :withheld     marshals fine, deliberately not bound
 
   Callables and signals get theirs from the generator itself
-  (`gi.gen/callable-status`, `signal-status`), so the matrix can't disagree
+  (`tapi.gen/callable-status`, `signal-status`), so the matrix can't disagree
   with what `generated/` contains. Properties are judged by their GIR type;
-  gi.property decides at run time by GType, so treat their row as a close
+  tapi.property decides at run time by GType, so treat their row as a close
   estimate.
 
   \"Expressible\" (what dev/typestats reports) is everything but
@@ -23,9 +23,9 @@
   Only introspectable, non-deprecated items count, as the generator skips
   the others."
   (:require [clojure.string :as str]
-            [gi.gen :as gen]
-            [gi.gir :as gir]
-            [gi.types :as types]))
+            [tapi.gen :as gen]
+            [tapi.gir :as gir]
+            [tapi.types :as types]))
 
 (def statuses [:implemented :understood :unsupported :withheld])
 
@@ -77,7 +77,7 @@
         #"^no user_data"                 "callback without user_data"
         #"has no user_data argument"     "callback type without user_data"
         #"has (unknown type|struct by value)" :>> (fn [[_ k]] (str "callback type: " (if (= k "unknown type")
-                                                                                       "type unknown to clj-gi"
+                                                                                       "type unknown to Ṭapi"
                                                                                        k)))
         #"argument kind (\S+)"           :>> (fn [[_ k]] (str "callback type: argument " k))
         #"result kind (\S+)"             :>> (fn [[_ k]] (str "callback type: result " k))
@@ -101,7 +101,7 @@
 
 (defn- unsupported-label [r]
   (cond
-    (str/starts-with? r "unknown type ")    "type unknown to clj-gi"
+    (str/starts-with? r "unknown type ")    "type unknown to Ṭapi"
     (str/starts-with? r "struct by value:") "struct by value"
     :else r))
 
@@ -112,7 +112,7 @@
 
 (defn construct
   "The label of the construct that keeps an item out: `status` and `reason`
-  as callable-status gives them, `sig` its gi.types signature."
+  as callable-status gives them, `sig` its tapi.types signature."
   [status reason sig]
   (case status
     :understood  (understood-label reason sig)
@@ -277,15 +277,15 @@
      "Generated; do not edit. Each callable, signal and property of these GIR"
      "namespaces has one status:"
      ""
-     "- **implemented**: the generator emits it; for a property, `gi.property` reads and writes it."
-     "- **understood**: clj-gi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file."
+     "- **implemented**: the generator emits it; for a property, `tapi.property` reads and writes it."
+     "- **understood**: Ṭapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file."
      "- **unsupported**: a type in it can't be expressed yet."
      "- **withheld**: it marshals fine but is deliberately not bound."
      ""
      "Only introspectable, non-deprecated items count. *Expressible* is"
      "everything but unsupported: it includes understood items, which do not"
      "work yet, so it is not coverage. Properties are judged by their GIR type"
-     "(`gi.property` decides at run time by GType), so their column is a close"
+     "(`tapi.property` decides at run time by GType), so their column is a close"
      "estimate. *Types generated* counts classes, interfaces and boxed records"
      "with a namespace under `generated/`; the rest can be generated on demand."
      ""

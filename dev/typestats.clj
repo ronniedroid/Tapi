@@ -2,8 +2,8 @@
   "How much of a namespace can we express as FFI signatures, and why not the rest?
 
       jolt run -m typestats Gtk Adw Gio"
-  (:require [gi.gir :as gir]
-            [gi.types :as types]
+  (:require [tapi.gir :as gir]
+            [tapi.types :as types]
             [clojure.string :as str]))
 
 (def dirs ["/usr/share/gir-1.0/" "/usr/lib/x86_64-linux-gnu/gir-1.0/"])

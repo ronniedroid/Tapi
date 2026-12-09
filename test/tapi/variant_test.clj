@@ -1,8 +1,8 @@
-(ns gi.variant-test
-  "gi.variant: Clojure values to GVariants and back, against libglib."
+(ns tapi.variant-test
+  "tapi.variant: Clojure values to GVariants and back, against libglib."
   (:require [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
-            [gi.variant :as v]))
+            [tapi.variant :as v]))
 
 (ffi/defcfn ^:private is-floating "g_variant_is_floating" [:pointer] :int)
 
@@ -59,7 +59,7 @@
     (is (= "ax" (v/type-string (v/make "a*" [1 2]))))
     (is (= "(sx)" (v/type-string (v/make "(s*)" ["a" 1]))))
     (is (= "i" (v/type-string (v/make "*" (v/make "i" 1)))))
-    (is (= :gi/bad-variant-value (:type (thrown-data #(v/make "?" [1])))) "? is basic only")))
+    (is (= :tapi/bad-variant-value (:type (thrown-data #(v/make "?" [1])))) "? is basic only")))
 
 (deftest handles
   (testing "= is g_variant_equal: type and value"
@@ -75,7 +75,7 @@
   (testing "parse reads GVariant text"
     (is (= (v/make "a{sv}" {"a" (v/make "i" 1)}) (v/parse "{'a': <1>}")))
     (is (= "u" (v/type-string (v/parse "u" "7"))))
-    (is (= :gi/gerror (:type (thrown-data #(v/parse "[1,"))))))
+    (is (= :tapi/gerror (:type (thrown-data #(v/parse "[1,"))))))
   (testing "NULL is nil"
     (is (nil? (v/take 0)))
     (is (nil? (v/borrow 0)))
@@ -99,20 +99,20 @@
                    ["o" "not/a/path"] ["g" "zz"] ["as" "ab"] ["as" [1]]
                    ["(ii)" [1]] ["(ii)" {1 2}] ["a{si}" [1]] ["{si}" [1]]
                    ["i" (v/make "x" 1)] ["a*" [1 "x"]]]]
-      (is (= :gi/bad-variant-value (:type (thrown-data #(v/make t x)))) (pr-str [t x]))))
-  (is (= {:type :gi/bad-variant-value :variant-type "y" :value 300
+      (is (= :tapi/bad-variant-value (:type (thrown-data #(v/make t x)))) (pr-str [t x]))))
+  (is (= {:type :tapi/bad-variant-value :variant-type "y" :value 300
           :expected "an integer from 0 to 255"}
          (thrown-data #(v/make "y" 300))))
   (testing "values with no type to infer"
     (doseq [x [nil [] {} {"a" 1 2 3} (Object.)]]
-      (is (= :gi/bad-variant-value (:type (thrown-data #(v/make x)))) (pr-str x)))
+      (is (= :tapi/bad-variant-value (:type (thrown-data #(v/make x)))) (pr-str x)))
     (is (re-find #"maybe type" (ex-message (try (v/make nil) (catch Exception e e)))))
-    (is (= :gi/bad-variant-value (:type (thrown-data #(v/make "a*" [])))) "an empty indefinite array")
-    (is (= :gi/bad-variant-value (:type (thrown-data #(v/make "m*" nil))))))
+    (is (= :tapi/bad-variant-value (:type (thrown-data #(v/make "a*" [])))) "an empty indefinite array")
+    (is (= :tapi/bad-variant-value (:type (thrown-data #(v/make "m*" nil))))))
   (testing "type strings"
-    (is (= {:type :gi/bad-variant-type :variant-type "zz"} (thrown-data #(v/make "zz" 1))))
+    (is (= {:type :tapi/bad-variant-type :variant-type "zz"} (thrown-data #(v/make "zz" 1))))
     (is (re-find #"\"\(ii\)\"" (ex-message (try (v/make "ii" 1) (catch Exception e e))))
         "several types: suggests a tuple")
-    (is (= :gi/bad-variant-type (:type (thrown-data #(v/make "" 1)))))
-    (is (= :gi/bad-variant-type (:type (thrown-data #(v/make 5 1))))))
-  (is (= :gi/not-a-variant (:type (thrown-data #(v/ptr 5))))))
+    (is (= :tapi/bad-variant-type (:type (thrown-data #(v/make "" 1)))))
+    (is (= :tapi/bad-variant-type (:type (thrown-data #(v/make 5 1))))))
+  (is (= :tapi/not-a-variant (:type (thrown-data #(v/ptr 5))))))

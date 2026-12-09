@@ -1,5 +1,5 @@
 (ns support
-  "Writes SUPPORT.md, the support matrix (see gi.support), from the system's
+  "Writes SUPPORT.md, the support matrix (see tapi.support), from the system's
   GIR files and the namespaces under generated/.
 
       jolt run -m support                  # Gtk Gdk Gsk Gio GObject GLib Adw Pango
@@ -7,9 +7,9 @@
       jolt run -m support --stdout         # print instead of writing SUPPORT.md
 
   Rerun it after generating new namespaces or implementing a construct."
-  (:require [gi.gir :as gir]
-            [gi.support :as support]
-            [gi.types :as types]
+  (:require [tapi.gir :as gir]
+            [tapi.support :as support]
+            [tapi.types :as types]
             [clojure.java.io :as io]
             [clojure.java.shell :as sh]
             [clojure.string :as str]))

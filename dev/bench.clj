@@ -1,9 +1,9 @@
 (ns bench
-  "The five operations of dev/bench_c.c through clj-gi, plus connecting a
+  "The five operations of dev/bench_c.c through Ṭapi, plus connecting a
   handler. Best of 3. Run: jolt run -m bench"
   (:require [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
             [gtk.widget :as widget]
             [gtk.button :as button]
             [gtk.box :as box]))

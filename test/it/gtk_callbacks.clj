@@ -8,9 +8,9 @@
   can hand back, errors, nil callbacks, and that the callback registry and
   the widgets are freed afterwards."
   (:require [jolt.ffi :as ffi]
-            [gi.callback :as callback]
-            [gi.object :as obj]
-            [gi.ownership :as own]
+            [tapi.callback :as callback]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
             [glib.functions.main :as main]
             [gio.application :as gio-app]
             [gio.file :as file]
@@ -73,7 +73,7 @@
   (let [e (try (list-store/sort! (strings-store "a") "not a function") nil
                (catch Exception e (ex-data e)))]
     (check "a non-function is refused before C sees it"
-           (and (= :gi/bad-argument (:type e)) (= :compare-func (:param e))) e)))
+           (and (= :tapi/bad-argument (:type e)) (= :compare-func (:param e))) e)))
 
 (defn notified! [w baseline]
   ;; gtk_list_box_bind_model: the factory hands back a new widget
@@ -139,7 +139,7 @@
         bad-opt  (try (main/timeout-add 10 (fn [] false) {:prio 1}) nil
                       (catch Exception e (ex-data e)))]
     (check "timeout: an unknown option is refused before C sees it"
-           (and (= :gi/bad-argument (:type bad-opt)) (= {:prio 1} (:value bad-opt))) bad-opt)
+           (and (= :tapi/bad-argument (:type bad-opt)) (= {:prio 1} (:value bad-opt))) bad-opt)
     (check "timeout: registered while pending" (= (+ 1 baseline) (callback/callback-count)))
     (check "timeout: source-remove removes it" (true? (main/source-remove removed)))
     (check "timeout: and its destroy notify unregisters it" (= baseline (callback/callback-count)))

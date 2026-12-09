@@ -13,7 +13,7 @@
   again while a window is open, and the open instance handles it
   (`is-remote?` is true), printing in the first terminal, and the second
   process exits with the status the handler returned."
-  (:require [gi.ownership :as own]
+  (:require [tapi.ownership :as own]
             [gio.application :as gio-app]
             [gio.application-command-line :as cmdline]
             [gtk.application :as gtk-app]

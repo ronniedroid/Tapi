@@ -1,18 +1,18 @@
 (ns runner
   "jolt run -m runner"
   (:require [clojure.test :as t]
-            gi.names-test
-            gi.gir-test
-            gi.types-test
-            gi.gen-test
-            gi.core-test
-            gi.ownership-test
-            gi.signal-leak-test
-            gi.property-test
-            gi.abi-test
-            gi.support-test gi.class-test gi.variant-test))
+            tapi.names-test
+            tapi.gir-test
+            tapi.types-test
+            tapi.gen-test
+            tapi.core-test
+            tapi.ownership-test
+            tapi.signal-leak-test
+            tapi.property-test
+            tapi.abi-test
+            tapi.support-test tapi.class-test tapi.variant-test))
 
 (defn -main [& _]
-  (let [r (t/run-tests 'gi.names-test 'gi.gir-test 'gi.types-test 'gi.gen-test 'gi.core-test 'gi.ownership-test 'gi.signal-leak-test 'gi.property-test 'gi.abi-test 'gi.support-test 'gi.class-test 'gi.variant-test)]
+  (let [r (t/run-tests 'tapi.names-test 'tapi.gir-test 'tapi.types-test 'tapi.gen-test 'tapi.core-test 'tapi.ownership-test 'tapi.signal-leak-test 'tapi.property-test 'tapi.abi-test 'tapi.support-test 'tapi.class-test 'tapi.variant-test)]
     (when (pos? (+ (:fail r) (:error r)))
       (System/exit 1))))

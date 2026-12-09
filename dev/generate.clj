@@ -8,10 +8,10 @@
   header: `functions.main` for one group, `functions` for all of them.
 
       jolt run -m generate GLib functions.main   ; -> glib.functions.main"
-  (:require [gi.gir :as gir]
-            [gi.gen :as gen]
-            [gi.names :as names]
-            [gi.types :as types]
+  (:require [tapi.gir :as gir]
+            [tapi.gen :as gen]
+            [tapi.names :as names]
+            [tapi.types :as types]
             [clojure.java.shell :as sh]
             [clojure.string :as str]
             [jolt.ffi :as ffi]))

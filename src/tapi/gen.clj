@@ -1,4 +1,4 @@
-(ns gi.gen
+(ns tapi.gen
   "Turns parsed GIR into Clojure source: one namespace per GObject type.
 
   For each callable we emit
@@ -10,7 +10,7 @@
         self)
 
   The raw `defcfn` is private; the public `defn` does the marshalling decided
-  by gi.types (booleans, nullable pointers, owned strings, out-params,
+  by tapi.types (booleans, nullable pointers, owned strings, out-params,
   GError, object handles). Callables whose signature needs marshalling we don't have yet
   (callbacks, arrays, GLib containers) are skipped and listed in a comment at
   the end of the file, so nothing disappears silently.
@@ -20,12 +20,12 @@
       and `->` both work (the README recommends `doto` for building widgets)
     * out-parameters become return values: one is returned bare, several as a
       vector, after the function's own return value if it has one
-    * GError** becomes an exception: ex-data {:type :gi/gerror :domain .. :code ..}
+    * GError** becomes an exception: ex-data {:type :tapi/gerror :domain .. :code ..}
     * enums are keywords and flags sets of keywords, through the tables in
-      `<lib>.enums` (see `enums-source` and gi.core/enum-table); parameters
+      `<lib>.enums` (see `enums-source` and tapi.core/enum-table); parameters
       that name a property take a keyword, and the property names that
       `get_source_property`/`get_target_property` return come back as one
-    * GObjects come back as canonical handles (gi.object): `own/adopt` when
+    * GObjects come back as canonical handles (tapi.object): `own/adopt` when
       the return is transfer=full, `own/acquire` when it is transfer=none,
       which also sinks a floating constructor result. Object arguments and
       `self` go through `obj/checked-ptr` with the file's `type-check` for
@@ -41,10 +41,10 @@
       to C: integers against their C type's range, floats and doubles are
       numbers (an integer is converted), strings are strings, objects are
       of their type (above), and non-nullable record arguments are not nil. Only a
-      failed test calls `gi/bad-argument!`, which builds the message, so a
+      failed test calls `tapi/bad-argument!`, which builds the message, so a
       good call pays for the test alone (a few ns per argument)
     * records with a GType (boxed: GdkRGBA, PangoFontDescription, ...) come
-      back as gi.boxed handles that own their value: `boxed/adopt` when the
+      back as tapi.boxed handles that own their value: `boxed/adopt` when the
       return is transfer=full, `boxed/copy` when it is transfer=none (and for
       signal arguments). Record arguments go through `boxed/ptr`, so a handle
       or a raw pointer both work; a transfer=full argument passes
@@ -52,9 +52,9 @@
       `*_get_type` function it needs. Records without a GType stay raw
       pointers."
   (:require [clojure.set]
-            [gi.gir :as gir]
-            [gi.names :as names]
-            [gi.types :as types]
+            [tapi.gir :as gir]
+            [tapi.names :as names]
+            [tapi.types :as types]
             [clojure.string :as str]))
 
 (def ^:private supported-marshals
@@ -62,11 +62,11 @@
     :out :gerror :array :callback :variant})
 
 (def ^:private callback-arg-marshals
-  "What a callback can receive from C: what gi.signal/arg-converter takes."
+  "What a callback can receive from C: what tapi.signal/arg-converter takes."
   #{:none :boolean :string :object :fundamental :record :enum :flags :user-data :variant})
 
 (def ^:private callback-ret-marshals
-  "What a callback can hand back: gi.signal/result-converter. A string only
+  "What a callback can hand back: tapi.signal/result-converter. A string only
   with transfer=full (C frees it), an object either way."
   #{:none :boolean :enum :flags :object :string-owned})
 
@@ -120,12 +120,12 @@
 (defn- checked-object?
   "An object argument whose GType generated code checks: a GObject class or
   interface with a known type name. It is passed as `<name>-ptr`, the
-  pointer gi.object/checked-ptr answers."
+  pointer tapi.object/checked-ptr answers."
   [a]
   (and (= :object (:marshal a)) (:type-name a)))
 
 (defn- check-sym
-  "The namespace-level gi.object/type-check for an object descriptor's type."
+  "The namespace-level tapi.object/type-check for an object descriptor's type."
   [a]
   (str "tc-" (names/camel->kebab (:type-name a))))
 
@@ -140,7 +140,7 @@
 
 (defn- variant-arg?
   "A GVariant argument C borrows: a handle or a Clojure value, held for the
-  call by gi.variant/call-with."
+  call by tapi.variant/call-with."
   [a]
   (and (= :variant (:marshal a)) (not= :full (:transfer a))))
 
@@ -166,9 +166,9 @@
 (def ^:private withheld
   "Callables that marshal fine but must not be bound as they stand, by C name,
   with the reason that goes into the file's skip list."
-  (let [own  "reference counting belongs to gi.ownership; use handles"
+  (let [own  "reference counting belongs to tapi.ownership; use handles"
         data "raw gpointer data with no lifetime management"
-        prop "takes a raw GValue; use gi.property (prop/get, prop/set!)"]
+        prop "takes a raw GValue; use tapi.property (prop/get, prop/set!)"]
     {"g_object_ref"            own
      "g_object_ref_sink"       own
      "g_object_unref"          own
@@ -298,10 +298,10 @@
   #{"get_source_property" "get_target_property"})
 
 (defn- string-sym
-  "`sym`, or `(gi/->name sym)` when parameter `a` is a property name."
+  "`sym`, or `(tapi/->name sym)` when parameter `a` is a property name."
   [a sym]
   (if (and (#{:string} (:marshal a)) (property-name-params (:name a)))
-    (str "(gi/->name " sym ")")
+    (str "(tapi/->name " sym ")")
     sym))
 
 (def ^:private int-ranges
@@ -319,12 +319,12 @@
 
 (defn- check-expr
   "An inline test of argument `sym` (descriptor `a`, GIR type `label`) for
-  function `f`, as two source lines: the test, and the gi/bad-argument! call
+  function `f`, as two source lines: the test, and the tapi/bad-argument! call
   that runs only when it fails. nil when the argument needs no test (enums,
   flags and handles check themselves, any value is a boolean)."
   [f a sym label]
   (let [call (fn [check label & [extra]]
-               (str "  (gi/bad-argument! \"" f "\" \"" sym "\" " check " \"" label "\" "
+               (str "  (tapi/bad-argument! \"" f "\" \"" sym "\" " check " \"" label "\" "
                     sym (when extra (str " " extra)) "))"))
         bad  (fn [test & call-args]
                [(str "(when-not " test) (apply call call-args)])]
@@ -339,9 +339,9 @@
                     (#{:float :double} t) (bad (str "(number? " sym ")") :number label)
                     (= :char t)           (bad (str "(char? " sym ")") :char label)))
         :array  (if (:nullable? a)
-                  (bad (str "(or (nil? " sym ") (gi/strings? " sym "))") :strings-or-nil label)
-                  (bad (str "(gi/strings? " sym ")") :strings label))
-        :string (when-not (property-name-params (:name a))   ; gi/->name checks those
+                  (bad (str "(or (nil? " sym ") (tapi/strings? " sym "))") :strings-or-nil label)
+                  (bad (str "(tapi/strings? " sym ")") :strings label))
+        :string (when-not (property-name-params (:name a))   ; tapi/->name checks those
                   (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
                     (bad (str "(string? " sym ")") :string label)))
@@ -368,35 +368,35 @@
   (case (:marshal a)
     ;; Jolt's :double and :float take only floating-point numbers
     :none    (if (#{:float :double} (:ffi a)) (str "(double " sym ")") sym)
-    :boolean (str "(gi/->gboolean " sym ")")
+    :boolean (str "(tapi/->gboolean " sym ")")
     :object  (cond
                ;; checked already: pass the pointer the check answered
                (checked-object? a)
                (let [p (str sym "-ptr")]
                  (cond
                    (= :full (:transfer a)) (if (:nullable? a)
-                                             (str "(gi/->ptr (some-> " p " own/ref!))")
+                                             (str "(tapi/->ptr (some-> " p " own/ref!))")
                                              (str "(own/ref! " p ")"))
-                   (:nullable? a)          (str "(gi/->ptr " p ")")
+                   (:nullable? a)          (str "(tapi/->ptr " p ")")
                    :else                   p))
                ;; C consumes a reference: give it one of its own
                (= :full (:transfer a))
                (if (:nullable? a)
-                 (str "(gi/->ptr (some-> " sym " own/ref!))")
+                 (str "(tapi/->ptr (some-> " sym " own/ref!))")
                  (str "(own/ref! " sym ")"))
-               (:nullable? a) (str "(gi/->ptr (obj/ptr " sym "))")
+               (:nullable? a) (str "(tapi/->ptr (obj/ptr " sym "))")
                :else          (str "(obj/ptr " sym ")"))
-    :fundamental (if (:nullable? a) (str "(gi/->ptr " sym ")") sym)
+    :fundamental (if (:nullable? a) (str "(tapi/->ptr " sym ")") sym)
     :record  (cond
                ;; C consumes the value: give it a copy of its own
                (and (= :full (:transfer a)) (:get-type a))
                (str "(boxed/dup " (gtype-call a) " " sym ")")
-               (:nullable? a) (str "(gi/->ptr (boxed/ptr " sym "))")
+               (:nullable? a) (str "(tapi/->ptr (boxed/ptr " sym "))")
                :else          (str "(boxed/ptr " sym ")"))
     ;; C consumes a reference (a borrowed one goes through variant-arg?)
     :variant (str "(variant/dup " sym ")")
-    :enum    (str "(gi/->enum " (table-sym (:type a)) " " sym ")")
-    :flags   (str "(gi/->flags " (table-sym (:type a)) " " sym ")")
+    :enum    (str "(tapi/->enum " (table-sym (:type a)) " " sym ")")
+    :flags   (str "(tapi/->flags " (table-sym (:type a)) " " sym ")")
     :string  (string-sym a sym)
     sym))
 
@@ -404,25 +404,25 @@
   "Expression converting a raw C value `expr` described by `d`."
   [d expr]
   (case (:marshal d)
-    :boolean      (str "(gi/gboolean->bool " expr ")")
-    :string-owned (str "(gi/take-string " expr ")")
+    :boolean      (str "(tapi/gboolean->bool " expr ")")
+    :string-owned (str "(tapi/take-string " expr ")")
     :object       (if (= :full (:transfer d))
                     (str "(own/adopt " expr ")")
                     (str "(own/acquire " expr ")"))
-    :fundamental  (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+    :fundamental  (if (:nullable? d) (str "(tapi/ptr->obj " expr ")") expr)
     :record       (cond
-                    (not (:get-type d))     (if (:nullable? d) (str "(gi/ptr->obj " expr ")") expr)
+                    (not (:get-type d))     (if (:nullable? d) (str "(tapi/ptr->obj " expr ")") expr)
                     (= :full (:transfer d)) (str "(boxed/adopt " (gtype-call d) " " expr ")")
                     :else                   (str "(boxed/copy " (gtype-call d) " " expr ")"))
     :variant      (if (= :full (:transfer d))
                     (str "(variant/take " expr ")")
                     (str "(variant/borrow " expr ")"))
-    :enum         (str "(gi/enum-> " (table-sym (:type d)) " " expr ")")
-    :flags        (str "(gi/flags-> " (table-sym (:type d)) " " expr ")")
+    :enum         (str "(tapi/enum-> " (table-sym (:type d)) " " expr ")")
+    :flags        (str "(tapi/flags-> " (table-sym (:type d)) " " expr ")")
     :array        (case (:transfer d)
-                    :full      (str "(gi/take-strv " expr ")")
-                    :container (str "(gi/take-strv-container " expr ")")
-                    (str "(gi/read-strv " expr ")"))
+                    :full      (str "(tapi/take-strv " expr ")")
+                    :container (str "(tapi/take-strv-container " expr ")")
+                    (str "(tapi/read-strv " expr ")"))
     expr))
 
 ;; ---------------------------------------------------------------------------
@@ -445,7 +445,7 @@
 
 (defn- descr-src
   "Source of the descriptor map of one argument or result C passes to a
-  handler (a signal's or a callback's): what gi.signal's converters need."
+  handler (a signal's or a callback's): what tapi.signal's converters need."
   [a]
   (str "{:ffi " (:ffi a) " :marshal " (if (param-spec? a) :param-name (:marshal a))
        (when (#{:enum :flags} (:marshal a))
@@ -475,7 +475,7 @@
   (let [c-name (:c-name callable)]
     (cond
       (boxed-release? callable sig)
-      {:status :withheld :reason "the gi.boxed handle frees its value when collected"}
+      {:status :withheld :reason "the tapi.boxed handle frees its value when collected"}
       (withheld c-name) {:status :withheld :reason (withheld c-name)}
       (:unsupported sig) {:status :unsupported :reason (:unsupported sig)}
       :else (if-let [r (unsupported-reason reg c-name sig)]
@@ -602,19 +602,19 @@
             cfn       (cfn-name (:c-name callable))
             call      (str "(" cfn (apply str (map #(str " " %) c-args)) ")")
             ;; wrap nullable string, string array and GVariant args, innermost last:
-            ;; (gi/call-with-cstring s (fn [s-p] ...)), (gi/call-with-strv xs (fn [xs-p] ...)),
+            ;; (tapi/call-with-cstring s (fn [s-p] ...)), (tapi/call-with-strv xs (fn [xs-p] ...)),
             ;; (variant/call-with v (fn [v-p] ...))
             wrap      (fn [expr]
                         (reduce (fn [e a]
                                   (cond
                                     (strv-arg? a)
-                                    (str "(gi/call-with-strv " (sym-of a)
+                                    (str "(tapi/call-with-strv " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
                                     (variant-arg? a)
                                     (str "(variant/call-with " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
                                     :else
-                                    (str "(gi/call-with-cstring " (string-sym a (sym-of a))
+                                    (str "(tapi/call-with-cstring " (string-sym a (sym-of a))
                                          " (fn [" (sym-of a) "-p] " e "))")))
                                 expr
                                 (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %) (variant-arg? %))
@@ -634,7 +634,7 @@
             ;; so a string C did not write (an error, a false result) is nil.
             read-out  (fn [a]
                         (if (= :string (get-in a [:inner :marshal]))
-                          (str (if (= :full (:transfer a)) "(gi/take-string " "(gi/peek-string ")
+                          (str (if (= :full (:transfer a)) "(tapi/take-string " "(tapi/peek-string ")
                                "(ffi/read " (out-sym a) " :pointer))")
                           (convert-expr (assoc (:inner a)
                                                :nullable? (:nullable? a)
@@ -645,7 +645,7 @@
             out-vals  (map read-out (remove #(= ret-len %) outs))
             ret-val   (when-not void?
                         (cond->> (if ret-len
-                                   (str "(gi/take-string-array %RET% (ffi/read " (out-sym ret-len)
+                                   (str "(tapi/take-string-array %RET% (ffi/read " (out-sym ret-len)
                                         " " (:ffi (:inner ret-len)) ") " (:transfer ret) ")")
                                    (convert-expr ret "%RET%"))
                           (and (= :string (:marshal ret))
@@ -689,7 +689,7 @@
                  bind-lines
                  ["  (try"
                   (str "    (let [" (if void? "_" "ret") " " call* "]")]
-                 (when err? ["      (gi/check-error! err)"])
+                 (when err? ["      (tapi/check-error! err)"])
                  [(str "      " (str/replace result "%RET%" "ret") ")")
                   "    (finally"]
                  free-lines)))
@@ -735,7 +735,7 @@
                  (str "   (" clj-name (apply str (map #(str " " %) req)) " nil))")
                  (str "  ([" (str/join " " (concat req ["opts"])) "]")
                  (str "   (when-not (or (nil? opts) (and (map? opts) (every? #{" okeys "} (keys opts))))")
-                 (str "     (gi/bad-argument! \"" fq "\" \"opts\" :options \"" okeys "\" opts))")
+                 (str "     (tapi/bad-argument! \"" fq "\" \"opts\" :options \"" okeys "\" opts))")
                  (str "   (let [" (str/join "\n         "
                                            (map #(str (:sym %) " (get opts " (:key %) " " (:val %) ")") opts))
                       "]")]
@@ -791,7 +791,7 @@
              doc
              (str "  ([self f] (" nm " self nil f))")
              "  ([self detail f]"
-             (str "   (signal/connect! self (cond-> \"" (:name signal) "\" detail (str \"::\" (gi/->name detail)))")
+             (str "   (signal/connect! self (cond-> \"" (:name signal) "\" detail (str \"::\" (tapi/->name detail)))")
              (str "                    " (str/replace shape "\n" "\n "))
              "                    f)))"]
             [(str "(defn " nm)
@@ -890,19 +890,19 @@
         all-src   (str bodies "\n" (str/join "\n" cb-defs))
         nothing?  (and (empty? ok) (empty? skipped))
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]"])
-                          (when (str/includes? all-src "(gi/") ["[gi.core :as gi]"])
-                          (when (str/includes? bodies "(boxed/") ["[gi.boxed :as boxed]"])
-                          (when (str/includes? bodies "(callback/") ["[gi.callback :as callback]"])
-                          (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[gi.object :as obj]"])
-                          (when (str/includes? bodies "(own/") ["[gi.ownership :as own]"])
-                          (when (str/includes? bodies "(signal/") ["[gi.signal :as signal]"])
-                          (when (str/includes? bodies "(variant/") ["[gi.variant :as variant]"])
+                          (when (str/includes? all-src "(tapi/") ["[tapi.core :as tapi]"])
+                          (when (str/includes? bodies "(boxed/") ["[tapi.boxed :as boxed]"])
+                          (when (str/includes? bodies "(callback/") ["[tapi.callback :as callback]"])
+                          (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[tapi.object :as obj]"])
+                          (when (str/includes? bodies "(own/") ["[tapi.ownership :as own]"])
+                          (when (str/includes? bodies "(signal/") ["[tapi.signal :as signal]"])
+                          (when (str/includes? bodies "(variant/") ["[tapi.variant :as variant]"])
                           (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" all-src))))]
                             (str "[" n "]")))]
     (str/join
      "\n"
      (concat
-      [(str ";; GENERATED by gi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
+      [(str ";; GENERATED by tapi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
        (str ";; Generated against " (or (first (:packages gir-ns)) current) " "
             (or library-version "(version unknown)") ".")
        (str ";; Needs " (str/join ", " libs) " declared under :jolt/native in deps.edn.")
@@ -930,7 +930,7 @@
 
 (defn type-source
   "Source text for the namespace of one GIR type. `gir-ns` is the parsed
-  namespace map, `reg` the type registry (see gi.types/registry).
+  namespace map, `reg` the type registry (see tapi.types/registry).
 
   `:library-version` is the release of the library the GIR file describes
   (e.g. \"4.24.2\"), recorded in the header; the caller looks it up, so
@@ -1009,7 +1009,7 @@
   (Long/parseLong (:value m)))
 
 (defn- table-source [t]
-  (let [ctor    (if (= :bitfield (:kind t)) "gi/flags-table" "gi/enum-table")
+  (let [ctor    (if (= :bitfield (:kind t)) "tapi/flags-table" "tapi/enum-table")
         members (map (fn [m] [(str ":" (names/snake->kebab (:name m))) (member-value m)])
                      (:members t))]
     (join-lines
@@ -1021,7 +1021,7 @@
       ""])))
 
 (defn enums-source
-  "Source text for the enum and flags tables of a GIR namespace (see gi.core:
+  "Source text for the enum and flags tables of a GIR namespace (see tapi.core:
   enum-table, flags-table). Generated code refers to these tables to turn
   keywords into integers and back."
   [gir-ns {:keys [library-version]}]
@@ -1031,7 +1031,7 @@
     (str/join
      "\n"
      (concat
-      [(str ";; GENERATED by gi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
+      [(str ";; GENERATED by tapi.gen from " current "-" (:version gir-ns) ".gir. Do not edit.")
        (str ";; Generated against " (or (first (:packages gir-ns)) current) " "
             (or library-version "(version unknown)") ".")
        ""
@@ -1039,6 +1039,6 @@
        (str "  \"Enum and flags tables of " current ". Generated functions take and"
             "\n  return keywords (an enum) and sets of keywords (flags) through these.\"")
        (str "  (:refer-clojure :exclude [" (str/join " " clashes) "])")
-       "  (:require [gi.core :as gi]))"
+       "  (:require [tapi.core :as tapi]))"
        ""]
       (map table-source types)))))

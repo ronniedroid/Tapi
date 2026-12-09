@@ -1,6 +1,6 @@
-(ns gi.names-test
+(ns tapi.names-test
   (:require [clojure.test :refer [deftest is testing]]
-            [gi.names :as n]))
+            [tapi.names :as n]))
 
 (deftest camel->kebab
   (is (= "window" (n/camel->kebab "Window")))

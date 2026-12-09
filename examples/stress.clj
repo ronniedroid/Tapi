@@ -34,7 +34,7 @@
              notified, owned by the list box); once a cycle, queries a
              file's info asynchronously (scope async). A sample waits until
              no async call is outstanding.
-    classes  makes four instances of a class defined in Clojure (gi.class)
+    classes  makes four instances of a class defined in Clojure (tapi.class)
              whose state refers back to them, appends them to a list store,
              changes them through swap! and prop/set!, and past 40 items
              removes the four oldest.
@@ -48,8 +48,8 @@
   label), and notify handlers count the changes.
 
   At the end of a cycle, every few seconds, it forces collections and takes
-  a sample: the ownership tables (`gi.ownership/stats`), the signal handler
-  registry, the live gi.variant handles, the GObjects it created that are
+  a sample: the ownership tables (`tapi.ownership/stats`), the signal handler
+  registry, the live tapi.variant handles, the GObjects it created that are
   not finalized yet (counted with
   g_object_weak_ref, independent of the handle bookkeeping) and the
   process's resident memory (judge it under Xvfb or a real display: GTK's
@@ -62,14 +62,14 @@
   adds its own section here."
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.property :as prop]
-            [gi.signal :as signal]
-            [gi.callback :as callback]
-            [gi.class :as class]
-            [gi.boxed :as boxed]
-            [gi.variant :as variant]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.property :as prop]
+            [tapi.signal :as signal]
+            [tapi.callback :as callback]
+            [tapi.class :as class]
+            [tapi.boxed :as boxed]
+            [tapi.variant :as variant]
             [glib.functions.main :as main]
             [gio.action :as action]
             [gio.simple-action :as simple-action]
@@ -281,7 +281,7 @@
                                         (tracked (label/make (string-object/string item)))))
       ;; unbind before dropping it: between the collection of its handle and
       ;; the release that runs later, GTK would still call the collected
-      ;; factory on store changes and get NULL (see gi.callback)
+      ;; factory on store changes and get NULL (see tapi.callback)
       (doseq [c (children bound)] (list-box/bind-model! c nil nil) (box/remove! bound c))
       (box/append! bound lst))
     ;; async: once a cycle, answered from the main loop later
@@ -423,7 +423,7 @@
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
-    (window/set-title! w "clj-gi stress")
+    (window/set-title! w "Ṭapi stress")
     (window/set-default-size! w 480 640)
     (window/set-child! w (doto (tracked (box/make :vertical 6))
                            (box/append! work)

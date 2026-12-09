@@ -1,4 +1,4 @@
-(ns gi.class
+(ns tapi.class
   "GObject classes defined in Clojure, whose state is an atom.
 
       (class/defobject Todo
@@ -38,12 +38,12 @@
   (:refer-clojure :exclude [instance?])
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [gi.abi :as abi]
-            [gi.callback :as callback]
-            [gi.core :as gi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.property :as prop]))
+            [tapi.abi :as abi]
+            [tapi.callback :as callback]
+            [tapi.core :as tapi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.property :as prop]))
 
 (ffi/defcfn ^:private type-register "g_type_register_static_simple"
   [:size_t :string :uint :pointer :uint :pointer :uint] :size_t)
@@ -94,7 +94,7 @@
 
 (defn- bad-declaration! [type-name msg & [data]]
   (throw (ex-info (str "defobject " type-name ": " msg)
-                  (merge {:type :gi/bad-class} data))))
+                  (merge {:type :tapi/bad-class} data))))
 
 (defn- gtype-of
   "A GType from a number or a class made here."
@@ -153,7 +153,7 @@
   (when-not (suits? p x)
     (throw (ex-info (str "Cannot set " type-name ":" (:name p) ": expected " (expected p)
                          ", got " (pr-str x))
-                    {:type :gi/bad-property-value :object type-name
+                    {:type :tapi/bad-property-value :object type-name
                      :property (:key p) :value x}))))
 
 ;; ---------------------------------------------------------------------------
@@ -208,7 +208,7 @@
   (let [c (when (obj/object? h) (class-of-type (obj/instance-gtype (obj/ptr h))))]
     (when-not c
       (throw (ex-info (str "Not an instance of a class defined with defobject: " (pr-str h))
-                      {:type :gi/not-a-clojure-object :value h})))
+                      {:type :tapi/not-a-clojure-object :value h})))
     (obj/state h #(new-state (obj/ptr h) c))))
 
 ;; ---------------------------------------------------------------------------
@@ -245,8 +245,8 @@
 
 (defn- param-spec [{:keys [name kind doc default min max of]}]
   (case kind
-    :string  (gi/call-with-cstring default #(spec-string name name doc % param-flags))
-    :boolean (spec-boolean name name doc (gi/->gboolean default) param-flags)
+    :string  (tapi/call-with-cstring default #(spec-string name name doc % param-flags))
+    :boolean (spec-boolean name name doc (tapi/->gboolean default) param-flags)
     :int     (spec-int name name doc min max default param-flags)
     :uint    (spec-uint name name doc min max default param-flags)
     :int64   (spec-int64 name name doc min max default param-flags)
@@ -345,10 +345,10 @@
   ([c init]
    (let [known (set (map :key (all-properties c)))]
      (doseq [k (keys init) :when (not (known k))]
-       (let [guess (when (or (keyword? k) (string? k)) (gi/did-you-mean known k))]
+       (let [guess (when (or (keyword? k) (string? k)) (tapi/did-you-mean known k))]
          (throw (ex-info (str (:type-name c) " has no property " (pr-str k)
                               (when guess (str "; did you mean " guess "?")))
-                         {:type :gi/unknown-property :object (:type-name c) :property k})))))
+                         {:type :tapi/unknown-property :object (:type-name c) :property k})))))
    (let [h (own/adopt (object-new (:gtype c) 0 0 0))]
      (when (seq init) (swap! (state h) merge init))
      h)))

@@ -1,4 +1,4 @@
-(ns gi.signal-leak-test
+(ns tapi.signal-leak-test
   "Signal handlers and object lifetime, with GSimpleAction (a plain GObject with
   an `activate` signal, so no display is needed).
 
@@ -10,9 +10,9 @@
   handle, mutual capture)."
   (:require [clojure.test :refer [deftest is testing use-fixtures]]
             [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.signal :as signal]))
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.signal :as signal]))
 
 (ffi/defcfn g-simple-action-new "g_simple_action_new" [:string :pointer] :pointer)
 (ffi/defcfn g-action-activate "g_action_activate" [:pointer :pointer] :void)
@@ -33,7 +33,7 @@
 (defn- settle! [] (own/collect!) (own/collect!))
 
 ;; No main loop runs here, so this thread is GTK's by declaration: releases
-;; and flush! run on it (see gi.ownership/main-thread?).
+;; and flush! run on it (see tapi.ownership/main-thread?).
 (own/claim-main-thread!)
 
 (defn- baseline [t]

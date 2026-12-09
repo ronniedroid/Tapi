@@ -1,7 +1,10 @@
-# clj-gi
+# Ṭapi
 
-GTK4 and libadwaita bindings for Clojure on [Jolt](https://jolt-lang.net/),
-generated from GObject Introspection (GIR) data.
+*GTK Development, Electrified.*
+
+Ṭapi (Chaldean for "attach, glue together") binds GTK4 and libadwaita to
+Clojure on [Jolt](https://jolt-lang.net/), generated from GObject
+Introspection (GIR) data.
 
 See [ROADMAP.md](ROADMAP.md) for status and next steps, and
 [SUPPORT.md](SUPPORT.md) for what is bound: per GIR namespace, how many
@@ -9,8 +12,8 @@ callables, signals and properties work, and what keeps the rest out.
 
 **Platform: Linux, tested on x86-64.** The GLib structures the runtime
 reads (GValue, GParamSpec, enum and flags classes, GError) are Jolt
-`layout`s in `gi.abi`, so their sizes and offsets follow the machine, and
-`test/gi/abi_test.clj` checks them against what libgirepository reports.
+`layout`s in `tapi.abi`, so their sizes and offsets follow the machine, and
+`test/tapi/abi_test.clj` checks them against what libgirepository reports.
 Other Linux architectures should work but are untested. Other systems also
 need their library names under `:jolt/native` in `deps.edn`, which lists
 Linux ones only.
@@ -19,25 +22,25 @@ Linux ones only.
 
 ```
 deps.edn
-src/gi/xml.clj        dependency-free XML reader (Jolt has no clojure.xml)
-src/gi/gir.clj        GIR XML -> plain Clojure data                             (done)
-src/gi/names.clj      gtk_window_set_title -> set-title!                        (done)
-src/gi/types.clj      GIR type -> FFI type + marshalling                        (done)
-src/gi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
-src/gi/abi.clj        GLib structures the runtime reads, as Jolt layouts        (done)
-src/gi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
-src/gi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
-src/gi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
-src/gi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
-src/gi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
-src/gi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
-src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
-src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
-src/gi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
-src/gi/action.clj     actions declared as data on an app, a window or a widget  (done)
-src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
-src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
-generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
+src/tapi/xml.clj        dependency-free XML reader (Jolt has no clojure.xml)
+src/tapi/gir.clj        GIR XML -> plain Clojure data                             (done)
+src/tapi/names.clj      gtk_window_set_title -> set-title!                        (done)
+src/tapi/types.clj      GIR type -> FFI type + marshalling                        (done)
+src/tapi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
+src/tapi/abi.clj        GLib structures the runtime reads, as Jolt layouts        (done)
+src/tapi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
+src/tapi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
+src/tapi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
+src/tapi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
+src/tapi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
+src/tapi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
+src/tapi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
+src/tapi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
+src/tapi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
+src/tapi/action.clj     actions declared as data on an app, a window or a widget  (done)
+src/tapi/support.clj    the support matrix: status of every callable, signal, property (done)
+src/tapi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
+generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk.widget,
                       gtk.box, gtk.label, gtk.list-box, gtk.list-box-row,
                       gtk.string-object, gtk.file-dialog, gio.file, gio.file-info,
                       gio.list-store, gio.list-model, gio.async-result,
@@ -106,7 +109,7 @@ stress application's memory figures.
 
 ```clojure
 (require '[gtk.button :as button] '[gtk.widget :as widget] '[gtk.window :as window]
-         '[gi.property :as prop])
+         '[tapi.property :as prop])
 
 (def btn (button/make-with-label "Hickey"))
 (prop/set! btn :halign :center :tooltip-text "Who made Clojure?")  ; any property, by name
@@ -180,7 +183,7 @@ and come back as keywords (a `notify` handler's second argument,
 Any property can be read and written by name, with the same conversions:
 
 ```clojure
-(require '[gi.property :as prop])
+(require '[tapi.property :as prop])
 
 (prop/get btn :label)                               ; => "Hickey"
 (prop/set! win :title "Hi" :default-width 640)     ; pairs; answers win
@@ -195,7 +198,7 @@ what would work: `GtkBox has no property :halin; did you mean :halign?`,
 40000`.
 
 Boxed values (C structs with a GType: `GdkRGBA`, `PangoFontDescription`, ...)
-are `gi.boxed` handles that own their value and free it when collected.
+are `tapi.boxed` handles that own their value and free it when collected.
 Properties, generated functions and signal arguments all answer them, and
 take them back; a record's own namespace works on them:
 
@@ -211,12 +214,12 @@ Their fields cannot be read yet, and a new struct cannot be allocated from
 Clojure (both need struct layouts).
 
 GVariants (action state and parameters, action targets, GSettings values)
-are `gi.variant` handles: `@v` is the Clojure value, `=` compares type and
+are `tapi.variant` handles: `@v` is the Clojure value, `=` compares type and
 value. Generated functions and properties take a handle or a plain Clojure
 value, and signal handlers get handles:
 
 ```clojure
-(require '[gi.variant :as variant])
+(require '[tapi.variant :as variant])
 
 (variant/make "i" 5)                      ; int32, as the type string says
 (variant/make {"id" 3 "tags" ["a"]})      ; type inferred: a{sv}
@@ -229,13 +232,13 @@ value, and signal handlers get handles:
 A plain value gets an inferred type, and every integer infers to int64
 (`x`). Where C wants one type (an action whose state is `i`), make the
 handle with its type string. A property passes its declared type along, so
-there a plain value is enough. See `gi.variant` for how each type converts.
+there a plain value is enough. See `tapi.variant` for how each type converts.
 
-Actions are declared as data with `gi.action`, on an application (`app.`),
+Actions are declared as data with `tapi.action`, on an application (`app.`),
 an application window (`win.`) or any widget under a prefix of your own:
 
 ```clojure
-(require '[gi.action :as action])
+(require '[tapi.action :as action])
 
 (def dark? (atom false))
 
@@ -254,7 +257,7 @@ an application window (`win.`) or any widget under a prefix of your own:
 ```
 
 A stateful action given an atom stays in step with it both ways, and the
-atom's validator can refuse a change GTK asks for. See `gi.action` for
+atom's validator can refuse a change GTK asks for. See `tapi.action` for
 every key.
 
 A callback parameter takes a Clojure function, or nil where the C function
@@ -295,14 +298,14 @@ leaves it out:
 (main/timeout-add 500 f {:priority 100})
 ```
 
-A callback that throws reports through `gi.callback/on-error` and C gets a
+A callback that throws reports through `tapi.callback/on-error` and C gets a
 zero result (false, NULL): an exception never unwinds into C.
 
 A GObject class can be defined in Clojure, with its state in an atom.
 GTK sees real properties it can bind, sort and show; Clojure sees a map:
 
 ```clojure
-(require '[gi.class :as class])
+(require '[tapi.class :as class])
 
 (class/defobject Todo
   {:properties {:text :string
@@ -352,10 +355,10 @@ generated file says which library it needs in its header comment, and
 
 ## Ownership
 
-Generated functions return GObjects as handles (`gi.object/GIObject`), one
+Generated functions return GObjects as handles (`tapi.object/GIObject`), one
 canonical handle per object, so `identical?` works. They accept a handle or a
 raw pointer; a raw pointer is borrowed. Boxed values are simpler: each
-`gi.boxed/GIBoxed` owns its own copy (or reference), freed when the handle is
+`tapi.boxed/GIBoxed` owns its own copy (or reference), freed when the handle is
 collected.
 
 Each object with a Clojure handle gets one GObject *toggle reference*, held by
@@ -381,12 +384,12 @@ removed. Nothing has to be disconnected or disposed by hand
 that some other C owner keeps alive after its whole tree is gone loses its
 signal handlers, unless your code still holds its handle.
 
-### What clj-gi guarantees
+### What Ṭapi guarantees
 
 - **One handle per object.** While a handle for an object exists, every
   function returns that same handle, so `identical?` and `=` work.
 - **No use-after-free through a handle.** An object stays alive while your
-  code can reach its handle, or while C holds it. clj-gi never drops a
+  code can reach its handle, or while C holds it. Ṭapi never drops a
   reference behind your back, for example when a signal handler returns.
 - **Handlers live as long as their object.** A handler keeps working while
   C holds the object, even after your code has dropped every handle. Two
@@ -400,7 +403,7 @@ signal handlers, unless your code still holds its handle.
   toast) is not freed while the container lives. Usually it lives exactly
   as long as it should.
 - **Exceptions in handlers never reach C.** They go to
-  `gi.signal/on-error`, and C gets a zero result.
+  `tapi.signal/on-error`, and C gets a zero result.
 - **Objects are finalized on GTK's thread**, when the collector reclaims
   their handles, not at a predictable moment. When finalization does
   something you can see, see the next section.
@@ -410,17 +413,17 @@ signal handlers, unless your code still holds its handle.
 
 ### Threads
 
-GTK objects must be finalized on GTK's thread. clj-gi records that thread
+GTK objects must be finalized on GTK's thread. Ṭapi records that thread
 the first time it sees one running the main loop: inside an application's
 `run`, or a main loop iteration. A program that calls `gtk_init` itself
 and works before any loop runs, such as a test or a script, calls
-`(gi.ownership/claim-main-thread!)` once on that thread. After that, only
+`(tapi.ownership/claim-main-thread!)` once on that thread. After that, only
 that thread counts, even if another thread acquires GLib's main context.
 
 A handle collected on another thread is not released there. The release is
 queued and the main loop runs it. With no loop running, queued releases
-wait. `gi.ownership/flush!`, `collect!` and `shutdown!` run them only on
-GTK's thread; elsewhere they throw `{:type :gi/wrong-thread}` and leave the
+wait. `tapi.ownership/flush!`, `collect!` and `shutdown!` run them only on
+GTK's thread; elsewhere they throw `{:type :tapi/wrong-thread}` and leave the
 queue alone.
 
 ### Objects that do something when finalized
@@ -443,7 +446,7 @@ collected languages". Closing a stream is the same as closing any Clojure
 resource. If the docs for a type say something happens when it is finalized
 or disposed, look for a method like these.
 
-clj-gi does not release handles passed to a signal handler when the handler
+Ṭapi does not release handles passed to a signal handler when the handler
 returns. A closure can capture a handle without anything noticing (say,
 `(swap! state assoc :win w)`), and dropping its reference behind its back
 would leave a handle to a freed object. See `examples/app_command_line.clj`.
@@ -452,7 +455,7 @@ would leave a handle to a freed object. See `examples/app_command_line.clj`.
 
 Copyright (C) 2026 ronniedroid
 
-clj-gi is free software: you can redistribute it and/or modify it under the
+Ṭapi is free software: you can redistribute it and/or modify it under the
 terms of the GNU Lesser General Public License as published by the Free
 Software Foundation, either version 2.1 of the License, or (at your option)
 any later version. See [LICENSE](LICENSE).

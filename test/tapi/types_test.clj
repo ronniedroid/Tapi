@@ -1,7 +1,7 @@
-(ns gi.types-test
+(ns tapi.types-test
   (:require [clojure.test :refer [deftest is testing]]
-            [gi.gir :as gir]
-            [gi.types :as t]))
+            [tapi.gir :as gir]
+            [tapi.types :as t]))
 
 (def sample
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">

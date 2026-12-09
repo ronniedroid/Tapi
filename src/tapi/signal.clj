@@ -1,10 +1,10 @@
-(ns gi.signal
+(ns tapi.signal
   "Signal connection with plain Clojure functions.
 
   A handler belongs to the handle it was connected through, not to a global
   table: the handle holds the handler, and the C side reaches it only through
   a weak reference. That is what lets a handle and a closure that captures it
-  be collected together (see gi.ownership). While C owns the object the handle
+  be collected together (see tapi.ownership). While C owns the object the handle
   is held strongly, so its handlers keep working.
 
   GLib's user_data is the handler's id: one foreign-callable per C signature
@@ -14,11 +14,11 @@
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
-            [gi.boxed :as boxed]
-            [gi.core :as gi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.variant :as variant]))
+            [tapi.boxed :as boxed]
+            [tapi.core :as tapi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.variant :as variant]))
 
 (ffi/defcfn ^:private g-signal-connect-data
   "g_signal_connect_data"
@@ -50,7 +50,7 @@
 (defonce on-error
   (atom (fn [signal e]
           (binding [*out* *err*]
-            (println (str "gi.signal: handler for \"" signal "\" threw: " (ex-message e)))))))
+            (println (str "tapi.signal: handler for \"" signal "\" threw: " (ex-message e)))))))
 
 (defonce ^:private destroy-notify
   ;; GClosureNotify: void (*)(gpointer data, GClosure *closure)
@@ -109,8 +109,8 @@
   (let [ffi-of  (fn [d]
                   (let [t (:ffi d)]
                     (when-not (keyword? t)
-                      (throw (ex-info (str "gi.signal/sig needs literal :ffi keywords, got " (pr-str t))
-                                      {:type :gi/bad-signal-descriptor :descriptor m})))
+                      (throw (ex-info (str "tapi.signal/sig needs literal :ffi keywords, got " (pr-str t))
+                                      {:type :tapi/bad-signal-descriptor :descriptor m})))
                     t))
         c-args  (-> [:pointer] (into (map ffi-of (:args m))) (conj :pointer))
         ret-ffi (ffi-of (:ret m))
@@ -131,18 +131,18 @@
 
 (defn arg-converter
   "The converter for one argument C passes to a handler (a signal's or a
-  gi.callback's), from its C representation."
+  tapi.callback's), from its C representation."
   [{:keys [marshal table gtype]}]
   (case marshal
-    :boolean     gi/gboolean->bool
-    :enum        #(gi/enum-> table %)
-    :flags       #(gi/flags-> table %)
+    :boolean     tapi/gboolean->bool
+    :enum        #(tapi/enum-> table %)
+    :flags       #(tapi/flags-> table %)
     :object      own/acquire
-    :fundamental gi/ptr->obj
+    :fundamental tapi/ptr->obj
     ;; notify's ParamSpec: the handler gets the property's name
     :param-name  #(keyword (param-spec-get-name %))
     ;; borrowed for the emission: a boxed value is copied into a handle
-    :record      (if gtype #(boxed/copy gtype %) gi/ptr->obj)
+    :record      (if gtype #(boxed/copy gtype %) tapi/ptr->obj)
     ;; a handle with a reference of its own (`@v` for the Clojure value)
     :variant     variant/borrow
     identity))
@@ -152,7 +152,7 @@
   try, so it is reported like any other handler error and C gets 0."
   [signal expected r]
   (throw (ex-info (str "the " signal " handler must return " expected ", got " (pr-str r))
-                  {:type :gi/bad-return :signal signal :expected expected :value r})))
+                  {:type :tapi/bad-return :signal signal :expected expected :value r})))
 
 (defn result-converter
   "The converter for a handler's result, as return descriptor `ret` says;
@@ -161,23 +161,23 @@
   copy of its own."
   [signal {:keys [marshal table ffi transfer]}]
   (case marshal
-    :boolean gi/->gboolean
-    :enum    #(gi/->enum table %)
-    :flags   #(gi/->flags table %)
+    :boolean tapi/->gboolean
+    :enum    #(tapi/->enum table %)
+    :flags   #(tapi/->flags table %)
     :object  (if (= :full transfer)
-               #(gi/->ptr (some-> % own/ref!))
-               #(gi/->ptr (obj/ptr %)))
-    :record  #(gi/->ptr (boxed/ptr %))
+               #(tapi/->ptr (some-> % own/ref!))
+               #(tapi/->ptr (obj/ptr %)))
+    :record  #(tapi/->ptr (boxed/ptr %))
     ;; a handle or a Clojure value; C only borrows a transfer=none result,
     ;; and nothing would free one made here
     :variant (if (= :full transfer)
                variant/dup
                #(if (or (nil? %) (variant/variant? %))
-                  (gi/->ptr (variant/ptr %))
+                  (tapi/->ptr (variant/ptr %))
                   (bad-return! signal "a GIVariant or nil: C borrows the result" %)))
     (:string :string-owned)
     (if (= :full transfer)
-      #(if (or (nil? %) (string? %)) (gi/->ptr (some-> % g-strdup)) (bad-return! signal "a string or nil" %))
+      #(if (or (nil? %) (string? %)) (tapi/->ptr (some-> % g-strdup)) (bad-return! signal "a string or nil" %))
       #(bad-return! signal "nothing: C would not free the string" %))
     ;; a plain number, or nothing for void: the handler's own value is ignored
     :none    (case ffi
@@ -192,7 +192,7 @@
   converts the result. Fixed arities up to four arguments, so an emission
   allocates no argument lists. `h` is the instance's canonical handle:
   capturing it is safe, since the handle owns this function (a cycle the
-  collector frees, see gi.ownership)."
+  collector frees, see tapi.ownership)."
   [h signal descrs ret f]
   (let [[c0 c1 c2 c3 :as cs] (mapv arg-converter descrs)
         out  (result-converter signal ret)
@@ -217,7 +217,7 @@
 
       (sig {:args [{:ffi :int :marshal :boolean}] :ret {:ffi :void :marshal :none}})
 
-  (enum and flags descriptors also carry `:table`, see gi.core/enum-table;
+  (enum and flags descriptors also carry `:table`, see tapi.core/enum-table;
   instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
   handles too (borrowed from C, so through `acquire`), and a `:param-name`
@@ -229,8 +229,8 @@
   id."
   [obj signal {:keys [args ret callable]} f]
   (when-not callable
-    (throw (ex-info (str "the descriptor for " signal " has no :callable: build it with gi.signal/sig")
-                    {:type :gi/bad-signal-descriptor :signal signal})))
+    (throw (ex-info (str "the descriptor for " signal " has no :callable: build it with tapi.signal/sig")
+                    {:type :tapi/bad-signal-descriptor :signal signal})))
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
         handler  {:id id :fn (handler-fn h signal (vec args) ret f)}]

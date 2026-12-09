@@ -4,13 +4,13 @@
       xvfb-run -a jolt run -m it.gtk-smoke"
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
-            [gi.boxed :as boxed]
-            [gi.core :as gi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.property :as prop]
-            [gi.signal :as signal]
-            [gi.variant :as variant]
+            [tapi.boxed :as boxed]
+            [tapi.core :as tapi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.property :as prop]
+            [tapi.signal :as signal]
+            [tapi.variant :as variant]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
             [adw.header-bar :as header-bar]
@@ -238,7 +238,7 @@
   (check "an integer is accepted as is" (= :start (widget/halign b)) (widget/halign b))
   (let [e (try (widget/set-halign! b :middle) nil (catch Exception e e))]
     (check "an unknown keyword throws with the enum's name"
-           (= {:type :gi/unknown-enum :enum "GtkAlign" :value :middle}
+           (= {:type :tapi/unknown-enum :enum "GtkAlign" :value :middle}
               (some-> e ex-data (select-keys [:type :enum :value]))) e))
   (let [e (try (widget/set-halign! b :centre) nil (catch Exception e e))]
     (check "a misspelt keyword suggests the member" (= :center (:did-you-mean (ex-data e))) e))
@@ -292,7 +292,7 @@
          (= [0.0 1.0] ((juxt :min :max)
                        (ex-data (try (prop/set! b :opacity 2) nil (catch Exception e e))))))
   (check "a GStrv wants a collection, not one string"
-         (= :gi/bad-property-value
+         (= :tapi/bad-property-value
             (:type (ex-data (try (prop/set! b :css-classes "flat") nil (catch Exception e e))))))
   (check "prop/names includes inherited and interface properties"
          (every? (set (prop/names b)) [:label :opacity :accessible-role :action-name]))
@@ -304,7 +304,7 @@
            (every? (set (prop/names w)) @seen) @seen)))
 
 ;; --- Boxed properties -------------------------------------------------------
-(defn- take-str [p] (gi/take-string p))
+(defn- take-str [p] (tapi/take-string p))
 
 (let [t1 (own/adopt (text-tag-new 0))
       t2 (own/adopt (text-tag-new 0))]
@@ -324,9 +324,9 @@
            (= "Sans Bold 12" (take-str (font-description-to-string (boxed/ptr (prop/get t1 :font-desc)))))))
   (let [e (try (prop/set! t2 :foreground-rgba (prop/get t1 :font-desc)) nil (catch Exception e (ex-data e)))]
     (check "a boxed value of the wrong type names both types"
-           (= [:gi/bad-property-value "GdkRGBA"] ((juxt :type :value-type) e)) e))
+           (= [:tapi/bad-property-value "GdkRGBA"] ((juxt :type :value-type) e)) e))
   (check "a boxed property wants a handle, not a string"
-         (= :gi/bad-property-value
+         (= :tapi/bad-property-value
             (:type (ex-data (try (prop/set! t2 :foreground-rgba "red") nil (catch Exception e e))))))
   (let [c (prop/get t1 :foreground-rgba)
         d (rgba/copy c)]
@@ -367,7 +367,7 @@
 (let [b (button/make-with-label "Args")]
   (let [e (arg-error #(widget/set-margin-top! b "10"))]
     (check "a string for a gint names the function, the parameter and what it got"
-           (and (= {:type :gi/bad-argument :function 'gtk.widget/set-margin-top! :param :margin
+           (and (= {:type :tapi/bad-argument :function 'gtk.widget/set-margin-top! :param :margin
                     :expected "an integer (gint)" :value "10"}
                    (ex-data e))
                 (= "gtk.widget/set-margin-top!: margin must be an integer (gint), got the string \"10\""
@@ -383,7 +383,7 @@
   (widget/set-opacity! b 1)
   (check "an integer is accepted for a gdouble" (== 1.0 (widget/opacity b)) (widget/opacity b))
   (check "nil for a non-nullable string is an error, not a NULL in C"
-         (= [:gi/bad-argument :css-class] ((juxt :type :param) (ex-data (arg-error #(widget/add-css-class! b nil))))))
+         (= [:tapi/bad-argument :css-class] ((juxt :type :param) (ex-data (arg-error #(widget/add-css-class! b nil))))))
   (check "nil self is named"
          (= "gtk.widget/set-visible!: self must be a GtkWidget, got nil"
             (ex-message (arg-error #(widget/set-visible! nil true)))))
@@ -397,7 +397,7 @@
   (let [e (arg-error #(box/append! w b))]
     (check "a window where a box is expected names the type it got"
            (and (= "gtk.box/append!: self must be a GtkBox, got a GtkWindow handle" (ex-message e))
-                (= {:type :gi/bad-argument :function 'gtk.box/append! :param :self
+                (= {:type :tapi/bad-argument :function 'gtk.box/append! :param :self
                     :expected "a GtkBox" :value w}
                    (ex-data e)))
            e))
@@ -433,13 +433,13 @@
 ;; --- GError ---------------------------------------------------------------
 (let [slot (ffi/alloc :pointer)]
   (ffi/write slot :pointer (g-error-new-literal (g-quark-from-string "demo-error") 7 "boom"))
-  (let [e (try (gi/check-error! slot) nil (catch Exception e e))]
+  (let [e (try (tapi/check-error! slot) nil (catch Exception e e))]
     (check "GError becomes ex-info with message" (= "boom" (ex-message e)) e)
     (check "ex-data has domain and code"
-           (= {:type :gi/gerror :domain "demo-error" :code 7} (ex-data e)) (some-> e ex-data)))
+           (= {:type :tapi/gerror :domain "demo-error" :code 7} (ex-data e)) (some-> e ex-data)))
   (ffi/free slot))
 (let [slot (ffi/alloc :pointer)]
-  (check "no error leaves check-error! quiet" (nil? (gi/check-error! slot)))
+  (check "no error leaves check-error! quiet" (nil? (tapi/check-error! slot)))
   (ffi/free slot))
 
 ;; --- String arrays ----------------------------------------------------------
@@ -449,7 +449,7 @@
          (= ["flat" "pill"] (widget/css-classes b)) (widget/css-classes b))
   (check "an empty vector clears them" (= [] (widget/css-classes (widget/set-css-classes! b []))))
   (check "one string is not a string array"
-         (= :gi/bad-argument
+         (= :tapi/bad-argument
             (:type (ex-data (try (widget/set-css-classes! b "flat") nil (catch Exception e e)))))))
 
 ;; --- Gtk.Application ----------------------------------------------------------
@@ -482,7 +482,7 @@
     (check "activate ran once, with the application's own handle"
            (= [{:same-app? true :window-app? true}] @activated) @activated))
   (check "argv must be strings"
-         (= :gi/bad-argument
+         (= :tapi/bad-argument
             (:type (ex-data (try (gio-app/run app ["smoke" :x]) nil (catch Exception e e)))))))
 
 (let [run-cl (fn [id f]
@@ -498,7 +498,7 @@
     (let [status (run-cl "org.cljgi.SmokeCl2" (fn [_ _] nil))]
       (reset! signal/on-error old)
       (check "nil from a gint handler is reported, and C gets 0 instead of a crash"
-             (and (= 0 status) (= [["command-line" :gi/bad-return]] @errors))
+             (and (= 0 status) (= [["command-line" :tapi/bad-return]] @errors))
              [status @errors]))))
 
 ;; --- Adw ----------------------------------------------------------------------
@@ -544,7 +544,7 @@
 
 ;; Out parameters holding strings: C writes a char* we read back, freeing
 ;; it when it is ours (transfer=full)
-(let [path (str "/tmp/clj-gi-smoke-" (System/currentTimeMillis) ".txt")]
+(let [path (str "/tmp/tapi-smoke-" (System/currentTimeMillis) ".txt")]
   (spit path "hello")
   (try
     (let [[bytes etag] (file/load-bytes (file/new-for-path path))]
@@ -562,7 +562,7 @@
   (check "without options the call succeeds" (some? plain)))
 (let [e (try (file/query-info (file/new-for-path "/") "standard::name" #{} {:cancelable nil}) nil
              (catch Exception e (ex-data e)))]
-  (check "a misspelled option is refused" (= :gi/bad-argument (:type e)) e))
+  (check "a misspelled option is refused" (= :tapi/bad-argument (:type e)) e))
 
 (let [[ok? nm] (action/parse-detailed-name "app.quit")]
   (check "parse-detailed-name answers the action name through an out parameter"
@@ -619,7 +619,7 @@
        (action/print-detailed-name "app.zoom" (variant/make "i" 150)))
 (let [e (try (action/change-state! (gio.simple-action/make "x" nil) nil) nil
              (catch Exception e (ex-data e)))]
-  (check "a non-nullable GVariant argument refuses nil" (= :gi/bad-argument (:type e)) e))
+  (check "a non-nullable GVariant argument refuses nil" (= :tapi/bad-argument (:type e)) e))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

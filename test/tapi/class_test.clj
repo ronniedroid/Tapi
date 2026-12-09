@@ -1,7 +1,7 @@
-(ns gi.class-test
+(ns tapi.class-test
   (:require [clojure.test :refer [deftest is testing]]
-            [gi.class :as class]
-            [gi.property :as prop]
+            [tapi.class :as class]
+            [tapi.property :as prop]
             [gobject.object :as gobject]))
 
 (class/defobject Item
@@ -14,25 +14,25 @@
 (defn- err [f] (try (f) nil (catch Exception e e)))
 
 (deftest registration
-  (is (= "GiClassTestItem" (:type-name Item)) "named after the namespace and the var")
+  (is (= "TapiClassTestItem" (:type-name Item)) "named after the namespace and the var")
   (is (pos? (class/gtype Item)))
   (testing "registering again with the same properties answers the same class (reloading)"
     (is (= (class/gtype Item)
-           (class/gtype (class/register! "GiClassTestItem"
+           (class/gtype (class/register! "TapiClassTestItem"
                                          {:properties {:text :string :done :boolean
                                                        :n {:type :int :min 0 :max 10 :default 3}
                                                        :ratio :double :big :int64}})))))
   (testing "with other properties it is refused: GLib cannot change a type"
     (is (re-find #"registered already with other properties"
-                 (ex-message (err #(class/register! "GiClassTestItem" {:properties {:text :string}}))))))
+                 (ex-message (err #(class/register! "TapiClassTestItem" {:properties {:text :string}}))))))
   (testing "property names are GObject's"
-    (is (= "defobject GiClassTestBad: property :done? is not a GObject property name (lowercase letters, digits and -, starting with a letter; :done would do)"
-           (ex-message (err #(class/register! "GiClassTestBad" {:properties {:done? :boolean}}))))))
+    (is (= "defobject TapiClassTestBad: property :done? is not a GObject property name (lowercase letters, digits and -, starting with a letter; :done would do)"
+           (ex-message (err #(class/register! "TapiClassTestBad" {:properties {:done? :boolean}}))))))
   (testing "types and options are checked"
     (is (re-find #"has type :text, expected one of"
-                 (ex-message (err #(class/register! "GiClassTestBad2" {:properties {:a :text}})))))
+                 (ex-message (err #(class/register! "TapiClassTestBad2" {:properties {:a :text}})))))
     (is (re-find #"unknown options :parent"
-                 (ex-message (err #(class/register! "GiClassTestBad3" {:parent 1})))))))
+                 (ex-message (err #(class/register! "TapiClassTestBad3" {:parent 1})))))))
 
 (deftest state-and-properties
   (let [t (class/make Item {:text "a"})]
@@ -56,13 +56,13 @@
         (is (= #{:done :text} (set (take 2 @seen))))
         (is (= [:n] (drop 2 @seen)))))
     (testing "values are checked at the swap!"
-      (is (= "Cannot set GiClassTestItem:done: expected true or false, got \"yes\""
+      (is (= "Cannot set TapiClassTestItem:done: expected true or false, got \"yes\""
              (ex-message (err #(swap! (class/state t) assoc :done "yes")))))
-      (is (= "Cannot set GiClassTestItem:n: expected an integer from 0 to 10, got 11"
+      (is (= "Cannot set TapiClassTestItem:n: expected an integer from 0 to 10, got 11"
              (ex-message (err #(swap! (class/state t) assoc :n 11)))))
       (is (= 8 (:n @(class/state t))) "a refused swap! changes nothing"))
     (testing "make takes properties only"
-      (is (= "GiClassTestItem has no property :txt; did you mean :text?"
+      (is (= "TapiClassTestItem has no property :txt; did you mean :text?"
              (ex-message (err #(class/make Item {:txt "x"}))))))
     (is (class/instance? Item t))
     (is (not (class/instance? Item 5)))))

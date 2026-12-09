@@ -1,5 +1,5 @@
-(ns gi.property-test
-  "gi.property against Gio types, which need no display: GSocketClient (enum,
+(ns tapi.property-test
+  "tapi.property against Gio types, which need no display: GSocketClient (enum,
   flags, uint, boolean and interface-typed object properties), GApplication
   (nullable string, flags, read-only), GSimpleAction (construct-only, and a
   boxed GVariantType) and GBytesIcon (a boxed GBytes). Writing a boxed
@@ -7,11 +7,11 @@
   construct-only."
   (:require [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
-            [gi.boxed :as boxed]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.property :as p]
-            [gi.variant :as variant]
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.property :as p]
+            [tapi.variant :as variant]
             [gobject.enums]))
 
 (ffi/defcfn ^:private socket-client-new "g_socket_client_new" [] :pointer)
@@ -35,7 +35,7 @@
 
 
 ;; No main loop runs here, so this thread is GTK's by declaration: releases
-;; and flush! run on it (see gi.ownership/main-thread?).
+;; and flush! run on it (see tapi.ownership/main-thread?).
 (own/claim-main-thread!)
 
 (deftest scalars
@@ -66,7 +66,7 @@
       (p/set! c :family 2)
       (is (= :ipv4 (p/get c :family))))
     (testing "an unknown keyword says what was expected"
-      (is (= {:type :gi/unknown-enum :enum "GSocketFamily" :value :ipv5
+      (is (= {:type :tapi/unknown-enum :enum "GSocketFamily" :value :ipv5
               :expected [:invalid :ipv4 :ipv6 :unix] :did-you-mean :ipv4
               :property :family :object "GSocketClient"}
              (thrown-data #(p/set! c :family :ipv5)))))
@@ -74,7 +74,7 @@
       (is (re-find #"^Cannot set GSocketClient:family: No GSocketFamily value :ipv5; did you mean :ipv4\?"
                    (try (p/set! c :timeout 1 :family :ipv5) "" (catch Exception e (ex-message e))))))
     (testing "a string is not an enum value, and the error has the same keys"
-      (is (= [:gi/unknown-enum [:invalid :ipv4 :ipv6 :unix]]
+      (is (= [:tapi/unknown-enum [:invalid :ipv4 :ipv6 :unix]]
              ((juxt :type :expected) (thrown-data #(p/set! c :family "ipv4")))))))
   (let [a (own/adopt (application-new 0 0))]
     (testing "flags are a set of keywords"
@@ -165,8 +165,8 @@
       (let [t (own/adopt (simple-action-new-stateful "say" 0 (variant/floating "s" "hi")))]
         (p/set! t :state "there")
         (is (= "there" @(p/get t :state)))))
-    (testing "a value that makes no GVariant: gi.variant's error, naming the property"
-      (is (= {:type :gi/bad-variant-value :property :state :object "GSimpleAction" :value []}
+    (testing "a value that makes no GVariant: tapi.variant's error, naming the property"
+      (is (= {:type :tapi/bad-variant-value :property :state :object "GSimpleAction" :value []}
              (select-keys (thrown-data #(p/set! s :state [])) [:type :property :object :value])))))
   (is (nil? (p/get (own/adopt (simple-action-new "go" 0)) :state)) "NULL is nil"))
 
@@ -175,50 +175,50 @@
         a (own/adopt (application-new 0 0))
         s (own/adopt (simple-action-new "go" 0))]
     (testing "an unknown name suggests a near miss"
-      (is (= {:type :gi/unknown-property :property :timeot :object "GSocketClient"
+      (is (= {:type :tapi/unknown-property :property :timeot :object "GSocketClient"
               :did-you-mean :timeout}
              (thrown-data #(p/get c :timeot))))
       (is (= "GSocketClient has no property :timeot; did you mean :timeout?"
              (try (p/set! c "timeot" 1) "" (catch Exception e (ex-message e)))))
-      (is (= {:type :gi/unknown-property :property :nope :object "GSocketClient"}
+      (is (= {:type :tapi/unknown-property :property :nope :object "GSocketClient"}
              (thrown-data #(p/get c :nope)))
           "no guess when half the name would change"))
-    (is (= :gi/property-not-writable
+    (is (= :tapi/property-not-writable
            (:type (thrown-data #(p/set! a :is-registered true))))
         "read-only")
     (is (re-find #"construction"
                  (try (p/set! s :name "stop") "" (catch Exception e (ex-message e))))
         "construct-only")
     (is (= "go" (p/get s :name)) "construct-only properties still read")
-    (is (= {:type :gi/odd-arguments :property :family}
+    (is (= {:type :tapi/odd-arguments :property :family}
            (thrown-data #(p/set! c :timeout 1 :family))))
     (is (re-find #":family has no value"
                  (try (p/set! c :timeout 1 :family) "" (catch Exception e (ex-message e)))))
-    (is (= {:type :gi/odd-arguments :property :family}
+    (is (= {:type :tapi/odd-arguments :property :family}
            (thrown-data #(p/set! c :timeout 1 "family")))
         "the dangling name is a keyword even when written as a string")
-    (is (= :gi/not-an-object (:type (thrown-data #(p/get nil :timeout)))))))
+    (is (= :tapi/not-an-object (:type (thrown-data #(p/get nil :timeout)))))))
 
 (deftest bad-values
   (let [c (own/adopt (socket-client-new))
         a (own/adopt (application-new 0 0))]
     (testing "the wrong type says what was expected"
-      (is (= {:type :gi/bad-property-value :value "soon" :value-type "guint"
+      (is (= {:type :tapi/bad-property-value :value "soon" :value-type "guint"
               :property :timeout :object "GSocketClient"}
              (thrown-data #(p/set! c :timeout "soon"))))
       (is (= "Cannot set GSocketClient:timeout: expected an integer (guint), got \"soon\""
              (try (p/set! c :timeout "soon") "" (catch Exception e (ex-message e))))))
     (testing "out of range, from the C type when the ParamSpec has the full range"
-      (is (= {:type :gi/bad-property-value :value -1 :value-type "guint" :min 0 :max 4294967295
+      (is (= {:type :tapi/bad-property-value :value -1 :value-type "guint" :min 0 :max 4294967295
               :property :timeout :object "GSocketClient"}
              (thrown-data #(p/set! c :timeout -1)))))
     (testing "strings and string arrays"
-      (is (= :gi/bad-property-value (:type (thrown-data #(p/set! a :application-id 42)))))
+      (is (= :tapi/bad-property-value (:type (thrown-data #(p/set! a :application-id 42)))))
       (is (nil? (p/get a :application-id)) "nothing was set"))
     (testing "an object of the wrong type names both types"
       (is (= "Cannot set GSocketClient:proxy-resolver: expected a GProxyResolver, got a GApplication"
              (try (p/set! c :proxy-resolver a) "" (catch Exception e (ex-message e)))))
-      (is (= :gi/bad-property-value (:type (thrown-data #(p/set! c :proxy-resolver :default))))))
+      (is (= :tapi/bad-property-value (:type (thrown-data #(p/set! c :proxy-resolver :default))))))
     (testing "the pairs before a bad one are set, the ones after are not"
       (p/set! c :timeout 1 :enable-proxy true)
       (is (thrown? Exception (p/set! c :timeout 7 :family :nope :enable-proxy false)))

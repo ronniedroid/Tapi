@@ -1,23 +1,23 @@
-(ns gi.property
+(ns tapi.property
   "GObject properties by name, on any handle:
 
       (prop/get w :title)                             ; => \"Hello\"
       (prop/set! w :title \"Hi\" :default-width 640)  ; => w, so it chains
       (prop/names w)                                  ; => [:accessible-role ... :width-request]
 
-  Meant to be used through an alias, `[gi.property :as prop]`: `get` and
+  Meant to be used through an alias, `[tapi.property :as prop]`: `get` and
   `set!` shadow clojure.core's.
 
   Values convert as they do in generated functions: booleans, numbers,
   strings (nil for NULL), enums as keywords, flags as sets of keywords,
   objects as handles, string arrays (GStrv) as vectors of strings, and other
-  boxed values (GdkRGBA, PangoFontDescription, ...) as gi.boxed handles that
+  boxed values (GdkRGBA, PangoFontDescription, ...) as tapi.boxed handles that
   own a copy. A boxed property takes a boxed handle of its type or a raw
   pointer, and GLib copies the value. A raw gpointer property is a raw
-  pointer. A GVariant property reads as a gi.variant handle (`@v` is its
+  pointer. A GVariant property reads as a tapi.variant handle (`@v` is its
   Clojure value) and takes a handle or a Clojure value, made into a GVariant
-  of the type the property declares (see gi.variant). ParamSpec values are
-  not converted yet and throw `{:type :gi/unsupported-property-type}`.
+  of the type the property declares (see tapi.variant). ParamSpec values are
+  not converted yet and throw `{:type :tapi/unsupported-property-type}`.
 
   Enum and flags keywords come from GObject's own type data at run time (the
   value nicks), so any enum works whether or not its `<lib>.enums` namespace
@@ -28,27 +28,27 @@
   warning and ignores the call. Each names the object type and the property
   (`:object`, and `:property` as a keyword):
 
-      GtkBox has no property :halin; did you mean :halign?     :gi/unknown-property
-      GtkBox:scale-factor is not writable                      :gi/property-not-writable
+      GtkBox has no property :halin; did you mean :halign?     :tapi/unknown-property
+      GtkBox:scale-factor is not writable                      :tapi/property-not-writable
       Cannot set GtkBox:margin-top: expected an integer from
-        0 to 32767, got 40000                                  :gi/bad-property-value
+        0 to 32767, got 40000                                  :tapi/bad-property-value
       Cannot set GtkBox:halign: No GtkAlign value :centre;
-        did you mean :center? ...                              :gi/unknown-enum
+        did you mean :center? ...                              :tapi/unknown-enum
 
   Values are checked against the property's type and, for numbers, the
   ParamSpec's own range (`:min`, `:max`). Any value is a boolean
   (truthiness), as in generated functions. Reading a write-only property
-  throws `:gi/property-not-readable`, and a construct-only one cannot be set.
+  throws `:tapi/property-not-readable`, and a construct-only one cannot be set.
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:refer-clojure :exclude [get set!])
   (:require [jolt.ffi :as ffi]
-            [gi.abi :as abi]
-            [gi.boxed :as boxed]
-            [gi.core :as gi]
-            [gi.object :as obj]
-            [gi.ownership :as own]
-            [gi.variant :as variant]))
+            [tapi.abi :as abi]
+            [tapi.boxed :as boxed]
+            [tapi.core :as tapi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [tapi.variant :as variant]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions
@@ -135,7 +135,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Enum and flags tables, built from the type's class
 
-(defonce ^:private tables (atom {}))   ; GType -> gi.core table
+(defonce ^:private tables (atom {}))   ; GType -> tapi.core table
 
 (defn- read-members
   "[[:nick value] ...] from a GEnumValue or GFlagsValue array, `layout`
@@ -151,12 +151,12 @@
   (let [cls (type-class-ref t)]
     (case k
       :enum  (let [{:keys [values n-values]} (ffi/read cls abi/enum-class)]
-               (gi/enum-table (type-name t) (read-members values n-values abi/enum-value)))
+               (tapi/enum-table (type-name t) (read-members values n-values abi/enum-value)))
       :flags (let [{:keys [values n-values]} (ffi/read cls abi/flags-class)]
-               (gi/flags-table (type-name t) (read-members values n-values abi/flags-value))))))
+               (tapi/flags-table (type-name t) (read-members values n-values abi/flags-value))))))
 
 (defn table
-  "The gi.core table for enum or flags GType `t`, built once from the type's
+  "The tapi.core table for enum or flags GType `t`, built once from the type's
   class. Public so tests can compare it with a generated table."
   [t]
   (or (clojure.core/get @tables t)
@@ -171,7 +171,7 @@
   "Reads GValue `v` of type `t`, marshalled as `k`."
   [v t k]
   (case k
-    :boolean (gi/gboolean->bool (get-boolean v))
+    :boolean (tapi/gboolean->bool (get-boolean v))
     :char    (get-schar v)
     :uchar   (get-uchar v)
     :int     (get-int v)
@@ -182,11 +182,11 @@
     :uint64  (get-uint64 v)
     :float   (get-float v)
     :double  (get-double v)
-    :enum    (gi/enum-> (table t) (get-enum v))
-    :flags   (gi/flags-> (table t) (get-flags v))
+    :enum    (tapi/enum-> (table t) (get-enum v))
+    :flags   (tapi/flags-> (table t) (get-flags v))
     :string  (let [p (get-string v)] (when-not (ffi/null? p) (ffi/ptr->string p)))
-    :pointer (gi/ptr->obj (get-pointer v))
-    :strv    (gi/read-strv (get-boxed v))
+    :pointer (tapi/ptr->obj (get-pointer v))
+    :strv    (tapi/read-strv (get-boxed v))
     :boxed   (boxed/adopt t (dup-boxed v))
     :variant (variant/borrow (get-variant v))
     ;; the GValue holds a reference until it is unset; acquire takes our own
@@ -196,7 +196,7 @@
   "Stores `x` in GValue `v` of type `t`, marshalled as `k`."
   [v t k x]
   (case k
-    :boolean (set-boolean v (gi/->gboolean x))
+    :boolean (set-boolean v (tapi/->gboolean x))
     :char    (set-schar v x)
     :uchar   (set-uchar v x)
     :int     (set-int v x)
@@ -207,15 +207,15 @@
     :uint64  (set-uint64 v x)
     :float   (set-float v (double x))
     :double  (set-double v (double x))
-    :enum    (set-enum v (gi/->enum (table t) x))
-    :flags   (set-flags v (gi/->flags (table t) x))
-    :string  (gi/call-with-cstring x #(set-string v %))
-    :pointer (set-pointer v (gi/->ptr x))
-    :strv    (gi/call-with-strv x #(set-boxed v %))
-    :boxed   (set-boxed v (gi/->ptr (boxed/ptr x)))
+    :enum    (set-enum v (tapi/->enum (table t) x))
+    :flags   (set-flags v (tapi/->flags (table t) x))
+    :string  (tapi/call-with-cstring x #(set-string v %))
+    :pointer (set-pointer v (tapi/->ptr x))
+    :strv    (tapi/call-with-strv x #(set-boxed v %))
+    :boxed   (set-boxed v (tapi/->ptr (boxed/ptr x)))
     ;; a GValue says only GVariant, not which type: the value says
     :variant (set-variant v (if (nil? x) 0 (variant/floating nil x)))
-    :object  (set-object v (gi/->ptr (obj/ptr x)))))
+    :object  (set-object v (tapi/->ptr (obj/ptr x)))))
 
 (defn read-value
   "The Clojure value of initialised GValue `v`, by the type it holds."
@@ -253,7 +253,7 @@
   "The type string a GVariant property declares (\"*\" for any)."
   [ps]
   (if (= "GParamVariant" (type-name-from-instance ps))
-    (gi/take-string (variant-type-dup-string (ffi/read ps :pointer abi/param-spec-variant-type)))
+    (tapi/take-string (variant-type-dup-string (ffi/read ps :pointer abi/param-spec-variant-type)))
     "*"))
 
 (defn- flag? [ps bit] (not (zero? (bit-and (pspec-flags ps) bit))))
@@ -310,10 +310,10 @@
   (let [ps (find-property (object-class p) n)]
     (when (ffi/null? ps)
       (let [o     (type-name-from-instance p)
-            guess (gi/did-you-mean (class-property-names (object-class p)) n)]
+            guess (tapi/did-you-mean (class-property-names (object-class p)) n)]
         (throw (ex-info (str o " has no property :" n
                              (when guess (str "; did you mean " guess "?")))
-                        (cond-> {:type :gi/unknown-property :property (keyword n) :object o}
+                        (cond-> {:type :tapi/unknown-property :property (keyword n) :object o}
                           guess (assoc :did-you-mean guess))))))
     ps))
 
@@ -324,7 +324,7 @@
   (let [t (pspec-value-type ps)
         k (kind t)]
     (when (#{:param :unknown} k)
-      (throw (error p n :gi/unsupported-property-type
+      (throw (error p n :tapi/unsupported-property-type
                     (str "has type " (type-name t) ", which is not converted yet")
                     {:value-type (type-name t)})))
     k))
@@ -332,7 +332,7 @@
 (defn- instance-type [q] (ffi/read (object-class q) :size_t abi/class-type))
 
 (defn- check-value
-  "Throws :gi/bad-property-value, naming what was expected, when `x` cannot
+  "Throws :tapi/bad-property-value, naming what was expected, when `x` cannot
   be a value of property `n` (ParamSpec `ps`, kind `k`). Enums and flags are
   checked by their tables, and any value is a boolean (truthiness, as in
   generated functions)."
@@ -343,7 +343,7 @@
                (let [o (type-name-from-instance p)]
                  (throw (ex-info (str "Cannot set " o ":" n ": expected " expected
                                       ", got " (or got (pr-str x)))
-                                 (merge {:type :gi/bad-property-value :value x :value-type tn}
+                                 (merge {:type :tapi/bad-property-value :value x :value-type tn}
                                         data
                                         {:property (keyword n) :object o})))))]
     (case k
@@ -359,7 +359,7 @@
 
       :string  (when-not (or (nil? x) (string? x)) (bad "a string or nil"))
       :pointer (when-not (or (nil? x) (integer? x)) (bad "a raw pointer or nil"))
-      :strv    (when-not (or (nil? x) (gi/strings? x))
+      :strv    (when-not (or (nil? x) (tapi/strings? x))
                  (bad "a collection of strings or nil (GStrv)"))
       :object  (when-not (nil? x)
                  (when-not (or (obj/object? x) (integer? x))
@@ -378,7 +378,7 @@
 (defn- pointer-of [x]
   (or (obj/ptr x)
       (throw (ex-info "Not a GObject handle or pointer: nil"
-                      {:type :gi/not-an-object :value nil}))))
+                      {:type :tapi/not-an-object :value nil}))))
 
 ;; ---------------------------------------------------------------------------
 ;; API
@@ -388,10 +388,10 @@
   raw pointer."
   [obj name]
   (let [p  (pointer-of obj)
-        n  (gi/->name name)
+        n  (tapi/->name name)
         ps (pspec p n)
         _  (when-not (flag? ps readable)
-             (throw (error p n :gi/property-not-readable "is not readable")))
+             (throw (error p n :tapi/property-not-readable "is not readable")))
         k  (marshal-kind p n ps)
         t  (pspec-value-type ps)]
     (with-gvalue t (fn [v]
@@ -399,13 +399,13 @@
                      (value->clj v t k)))))
 
 (defn- set-one! [p name x]
-  (let [n  (gi/->name name)
+  (let [n  (tapi/->name name)
         ps (pspec p n)
         _  (cond
              (flag? ps construct-only)
-             (throw (error p n :gi/property-not-writable "can only be set at construction"))
+             (throw (error p n :tapi/property-not-writable "can only be set at construction"))
              (not (flag? ps writable))
-             (throw (error p n :gi/property-not-writable "is not writable")))
+             (throw (error p n :tapi/property-not-writable "is not writable")))
         k  (marshal-kind p n ps)
         t  (pspec-value-type ps)]
     (check-value p n ps k x)
@@ -418,7 +418,7 @@
                          ;; an enum or flags table's error, given the property
                          (let [o (type-name-from-instance p)]
                            (throw (ex-info (str "Cannot set " o ":" n ": " (ex-message e))
-                                           (merge {:type :gi/bad-property-value :value x}
+                                           (merge {:type :tapi/bad-property-value :value x}
                                                   (ex-data e)
                                                   {:property (keyword n) :object o})
                                            e)))))
@@ -434,7 +434,7 @@
     (let [k (last more)
           k (if (string? k) (keyword k) k)]
       (throw (ex-info (str "prop/set! takes name/value pairs, but " (pr-str k) " has no value")
-                      {:type :gi/odd-arguments :property k}))))
+                      {:type :tapi/odd-arguments :property k}))))
   (let [p (pointer-of obj)]
     (doseq [[n x] (cons [name value] (partition 2 more))]
       (set-one! p n x)))

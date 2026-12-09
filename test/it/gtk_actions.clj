@@ -1,11 +1,11 @@
 (ns it.gtk-actions
-  "Actions declared with gi.action, against real GTK. Needs a display:
+  "Actions declared with tapi.action, against real GTK. Needs a display:
 
       xvfb-run -a jolt run -m it.gtk-actions"
   (:require [jolt.ffi :as ffi]
-            [gi.action :as action]
-            [gi.ownership :as own]
-            [gi.variant :as variant]
+            [tapi.action :as action]
+            [tapi.ownership :as own]
+            [tapi.variant :as variant]
             [gio.action-group :as action-group]
             [gio.application]
             [gtk.actionable :as actionable]
@@ -92,7 +92,7 @@
   (check "qualify names an application's action with app."
          (= "app.add-item" (action/qualify app :add-item)))
   (check "qualify refuses an action that does not exist"
-         (= :gi/bad-action (:type (thrown #(action/qualify app :add-iten))))))
+         (= :tapi/bad-action (:type (thrown #(action/qualify app :add-iten))))))
 
 ;; ---------------------------------------------------------------------------
 ;; A window's actions, and a button bound by name
@@ -109,7 +109,7 @@
   (check "set-action! answers the widget" (identical? btn (action/set-action! btn w :close)))
   (check "and names the action" (= "win.close" (actionable/action-name btn)))
   (check "a button named after the action is sensitive" (widget/is-sensitive? btn))
-  (emit-by-name (gi.object/ptr btn) "clicked")
+  (emit-by-name (tapi.object/ptr btn) "clicked")
   (check "clicking it runs the action" (= 1 @ran) @ran))
 
 ;; ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@
          (identical? outer (action/install! outer :todo {:delete {:parameter :string
                                                                   :on-activate #(swap! ran conj %)}})))
   (action/set-action! inner outer :todo :delete "milk")
-  (emit-by-name (gi.object/ptr inner) "clicked")
+  (emit-by-name (tapi.object/ptr inner) "clicked")
   (check "a button inside the widget reaches the group, with its target"
          (= ["milk"] @ran) @ran)
   (widget/activate-action outer "todo.delete" "bread")
@@ -153,7 +153,7 @@
   (check "a plain integer target is made with the action's type (i, not x)"
          (= "i" (variant/type-string (actionable/action-target-value b)))
          (actionable/action-target-value b))
-  (emit-by-name (gi.object/ptr b) "clicked")
+  (emit-by-name (tapi.object/ptr b) "clicked")
   (check "and clicking activates with it" (= 150 @zoom) @zoom)
   (do
     (action/set-action! c app :mode "b")
@@ -178,21 +178,21 @@
         [["an unknown key, with a guess"
           #(action/install! app {:x {:on-activat identity}})
           #(= :on-activate (:did-you-mean %))]
-         ["a bad action name" #(action/install! app {"app.x" identity}) #(= :gi/bad-action (:type %))]
+         ["a bad action name" #(action/install! app {"app.x" identity}) #(= :tapi/bad-action (:type %))]
          ["a bad parameter type" #(action/install! app {:x {:parameter :integer :on-activate identity}})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["a bad type string" #(action/install! app {:x {:parameter "ii" :on-activate identity}})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["a state with no type to infer" #(action/install! app {:x {:state []}})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["accels on a widget group" #(action/install! (box/make :vertical 0) :p {:x {:accels ["a"] :on-activate identity}})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["accels with a parameter" #(action/install! app {:x {:parameter :int :accels ["<Control>z"] :on-activate identity}})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["a widget without a prefix" #(action/install! (box/make :vertical 0) {:x identity})
           #(re-find #"give a prefix" (:message %))]
          ["a prefix with a dot" #(action/install! (box/make :vertical 0) "a.b" {:x identity})
-          #(= :gi/bad-action (:type %))]
+          #(= :tapi/bad-action (:type %))]
          ["set-action! to an action that does not exist"
           #(action/set-action! (button/make) app :nope) #(re-find #"no action :nope" (:message %))]
          ["set-action! without the value a parameter needs"
@@ -200,11 +200,11 @@
          ["set-action! with a value for an action that takes none"
           #(action/set-action! (button/make) app :quit 1) #(re-find #"takes no parameter" (:message %))]
          ["set-action! with a value that does not fit"
-          #(action/set-action! (button/make) app :zoom "big") #(= :gi/bad-action (:type %))]
+          #(action/set-action! (button/make) app :zoom "big") #(= :tapi/bad-action (:type %))]
          ["set-action! on a widget that is not actionable"
-          #(action/set-action! (box/make :vertical 0) app :quit) #(= :gi/bad-action (:type %))]
+          #(action/set-action! (box/make :vertical 0) app :quit) #(= :tapi/bad-action (:type %))]
          ["a widget's action without its prefix"
-          #(action/qualify (box/make :vertical 0) :x) #(= :gi/bad-action (:type %))]
+          #(action/qualify (box/make :vertical 0) :x) #(= :tapi/bad-action (:type %))]
          ["a prefix the widget has no actions under"
           #(action/qualify (box/make :vertical 0) :p :x) #(re-find #"no actions installed" (:message %))]]]
   (let [e (thrown f)]

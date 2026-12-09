@@ -1,12 +1,12 @@
-(ns gi.abi-test
-  "Checks every gi.abi layout against the sizes and field offsets that
+(ns tapi.abi-test
+  "Checks every tapi.abi layout against the sizes and field offsets that
   libgirepository reports from GLib's typelibs (GLib-2.0, GObject-2.0).
   The typelib compiler computed those for this machine, independently of
   Jolt, so the two agreeing is evidence both are right."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]
-            [gi.abi :as abi]))
+            [tapi.abi :as abi]))
 
 ;; libgirepository is only needed here, so it is loaded here rather than
 ;; declared under :jolt/native.

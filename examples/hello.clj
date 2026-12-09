@@ -7,10 +7,10 @@
 
   Runs as a Gtk.Application: GTK starts in `startup`, the window is built
   in `activate`, and the application quits when its last window closes."
-  (:require [gi.ownership :as own]
+  (:require [tapi.ownership :as own]
             [gio.application :as gio-app]
             [gobject.object :as gobject]
-            [gi.property :as prop]
+            [tapi.property :as prop]
             [gtk.application :as gtk-app]
             [gtk.box :as box]
             [gtk.button :as button]

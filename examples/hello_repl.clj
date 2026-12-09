@@ -12,7 +12,7 @@
 
   GTK's main loop runs on its own thread so the REPL stays free. GTK calls
   must happen on that thread, so `on-gtk` hands it a function to run
-  (g_idle_add). There is no gi.main or generated Gtk.Application yet, so
+  (g_idle_add). There is no tapi.main or generated Gtk.Application yet, so
   this calls gtk_init and runs the main loop by hand."
   (:require [jolt.ffi :as ffi]
             [gtk.button :as button]

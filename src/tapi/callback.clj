@@ -1,4 +1,4 @@
-(ns gi.callback
+(ns tapi.callback
   "Clojure functions passed to C as callbacks: a GAsyncReadyCallback, a
   GSourceFunc for a timeout, a sort function, a list box's widget factory.
 
@@ -18,7 +18,7 @@
   A :notified callback given to a method of a GObject is owned by that
   object's handle, as signal handlers are: the registry reaches it only
   through a weak reference, so a function that captures its own widget is
-  freed with the widget (see gi.ownership). Any other callback is held by
+  freed with the widget (see tapi.ownership). Any other callback is held by
   the registry until its scope ends. That includes a :notified callback of
   a function or constructor, such as g_timeout_add_full: it lives until C
   drops it (the source is removed), whatever it captures.
@@ -39,8 +39,8 @@
 
   Needs libglib-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
-            [gi.object :as obj]
-            [gi.signal :as signal]))
+            [tapi.object :as obj]
+            [tapi.signal :as signal]))
 
 ;; id -> {:fn f} (held here) or {:ref WeakReference<{:fn f}> :owner WeakReference<handle>}
 (defonce ^:private registry (atom {}))
@@ -49,7 +49,7 @@
 (defonce on-error
   (atom (fn [callback-type e]
           (binding [*out* *err*]
-            (println (str "gi.callback: " callback-type " callback threw: " (ex-message e)))))))
+            (println (str "tapi.callback: " callback-type " callback threw: " (ex-message e)))))))
 
 (defn callback-count
   "Number of callbacks currently registered, for diagnostics and tests."
@@ -106,14 +106,14 @@
   (let [ffi-of  (fn [d]
                   (let [t (:ffi d)]
                     (when-not (keyword? t)
-                      (throw (ex-info (str "gi.callback/cb needs literal :ffi keywords, got " (pr-str t))
-                                      {:type :gi/bad-callback-descriptor :descriptor m})))
+                      (throw (ex-info (str "tapi.callback/cb needs literal :ffi keywords, got " (pr-str t))
+                                      {:type :tapi/bad-callback-descriptor :descriptor m})))
                     t))
         args    (:args m)
         ud      (first (keep-indexed (fn [i a] (when (= :user-data (:marshal a)) i)) args))
         _       (when-not ud
-                  (throw (ex-info "gi.callback/cb: no argument is marked :user-data"
-                                  {:type :gi/bad-callback-descriptor :descriptor m})))
+                  (throw (ex-info "tapi.callback/cb: no argument is marked :user-data"
+                                  {:type :tapi/bad-callback-descriptor :descriptor m})))
         c-args  (mapv ffi-of args)
         ret-ffi (ffi-of (:ret m))
         params  (mapv #(symbol (str "p" %)) (range (count c-args)))

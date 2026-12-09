@@ -1,10 +1,10 @@
-(ns gi.boxed
+(ns tapi.boxed
   "The handle for a boxed value: a C struct registered with GLib's type system
   (GdkRGBA, PangoFontDescription, GBytes, GVariantType, ...) that GLib knows
   how to copy and free.
 
   A GIBoxed owns its pointer. When the handle is garbage collected the value
-  is freed with g_boxed_free, on the main thread (through gi.ownership's
+  is freed with g_boxed_free, on the main thread (through tapi.ownership's
   dispatcher, like GObject releases). How a handle is obtained depends on
   what C promised:
 
@@ -21,7 +21,7 @@
 
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
-            [gi.ownership :as own]))
+            [tapi.ownership :as own]))
 
 (ffi/defcfn ^:private g-boxed-copy "g_boxed_copy" [:size_t :pointer] :pointer)
 (ffi/defcfn ^:private g-boxed-free "g_boxed_free" [:size_t :pointer] :void)
@@ -45,7 +45,7 @@
     (boxed? x)   (.-ptr x)
     (integer? x) x
     :else (throw (ex-info (str "Not a boxed handle or pointer: " (pr-str x))
-                          {:type :gi/not-a-boxed :value x}))))
+                          {:type :tapi/not-a-boxed :value x}))))
 
 (defn gtype
   "The GType of a boxed handle."

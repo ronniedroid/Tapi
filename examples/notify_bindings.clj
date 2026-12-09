@@ -8,8 +8,8 @@
   to the Hickey button's label and sensitivity; the bindings are printed at
   start. \"Unbind title\" removes the binding that drives the title, found by
   its target property. Close the window to quit."
-  (:require [gi.ownership :as own]
-            [gi.property :as prop]
+  (:require [tapi.ownership :as own]
+            [tapi.property :as prop]
             [gio.application :as gio-app]
             [gobject.binding :as binding]
             [gobject.object :as gobject]

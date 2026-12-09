@@ -1,10 +1,10 @@
-(ns gi.support-test
+(ns tapi.support-test
   (:require [clojure.test :refer [deftest is testing]]
             [clojure.string :as str]
-            [gi.gen :as gen]
-            [gi.gir :as gir]
-            [gi.support :as support]
-            [gi.types :as types]))
+            [tapi.gen :as gen]
+            [tapi.gir :as gir]
+            [tapi.support :as support]
+            [tapi.types :as types]))
 
 (def demo
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
@@ -123,7 +123,7 @@
   (testing "properties, by GIR type; non-introspectable and deprecated ones are left out"
     (is (= :implemented (:status (item :property "Thing:visible"))))
     (is (= :implemented (:status (item :property "Thing:state"))))
-    (is (= [:unsupported "property: type unknown to clj-gi" "cairo.Surface"]
+    (is (= [:unsupported "property: type unknown to Ṭapi" "cairo.Surface"]
            ((juxt :status :construct :example) (item :property "Thing:surface"))))
     (is (nil? (item :property "Thing:hidden")))
     (is (nil? (item :property "Thing:legacy")))))

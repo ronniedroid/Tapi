@@ -8,7 +8,7 @@
   app.say-hello by name, so clicking it and pressing Ctrl+H run the same
   code. \"Disable hello\" turns the action off, which greys out its button
   and silences its shortcut too: the action owns that state, not the button."
-  (:require [gi.ownership :as own]
+  (:require [tapi.ownership :as own]
             [gio.action-map :as action-map]
             [gio.application :as gio-app]
             [gio.simple-action :as action]

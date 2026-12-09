@@ -1,4 +1,4 @@
-(ns gi.xml
+(ns tapi.xml
   "A small, dependency-free XML reader, just enough for GIR files.
 
   Jolt does not ship clojure.xml or clojure.data.xml, and GIR is a

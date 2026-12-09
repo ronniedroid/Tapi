@@ -4,7 +4,7 @@
       jolt run -m todo
 
   Each todo is an instance of Todo, a GObject class defined here with
-  gi.class: GTK sees its properties (text, done), and Clojure keeps them in
+  tapi.class: GTK sees its properties (text, done), and Clojure keeps them in
   an atom, `(class/state todo)`. The model is a Gio.ListStore of todos. The
   list view only creates as many rows as fit on screen and reuses them
   while scrolling, through a Gtk.SignalListItemFactory:
@@ -18,9 +18,9 @@
   through the app.add-item action); tick it to mark it done;
   the trash button deletes it, \"Clear done\" deletes every done todo."
   (:require [clojure.string :as str]
-            [gi.action :as action]
-            [gi.class :as class]
-            [gi.ownership :as own]
+            [tapi.action :as action]
+            [tapi.class :as class]
+            [tapi.ownership :as own]
             [adw.application :as adw-app]
             [adw.application-window :as adw-window]
             [adw.header-bar :as header-bar]
@@ -138,7 +138,7 @@
   ;; a list store is told the type of its items (a GType, the number GLib
   ;; gives each class at runtime) and refuses others
   (reset! store (list-store/make (class/gtype Todo)))
-  (doseq [t ["Try clj-gi" "Write a list view" "Tick this one off"]] (add-todo! t))
+  (doseq [t ["Try Ṭapi" "Write a list view" "Tick this one off"]] (add-todo! t))
   (let [input  (doto (entry/make)
                  (entry/set-placeholder-text! "What needs doing?")
                  (widget/set-hexpand! true))

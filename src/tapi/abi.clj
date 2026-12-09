@@ -1,9 +1,9 @@
-(ns gi.abi
+(ns tapi.abi
   "The GLib and GObject structures the runtime reads, as Jolt layouts.
 
   Jolt computes each size and offset from the field types for the machine it
   runs on, as the C compiler would, so nothing here assumes 8-byte pointers
-  or a particular padding. test/gi/abi_test.clj checks every layout against
+  or a particular padding. test/tapi/abi_test.clj checks every layout against
   the sizes and offsets libgirepository reports from GLib's own typelibs.
 
   Field names follow C, in kebab-case. GType is a gsize (`:size_t`), GQuark
@@ -55,7 +55,7 @@
 ;;   dispatch_properties_changed, notify, constructed (function pointers);
 ;;   gsize flags; gsize n_construct_properties; gpointer pspecs;
 ;;   gsize n_pspecs; gpointer pdummy[3]; }
-;; A class defined in Clojure (gi.class) writes set_property and
+;; A class defined in Clojure (tapi.class) writes set_property and
 ;; get_property.
 (def object-class
   (ffi/layout [:struct [[:g-type-class [:struct [[:g-type :size_t]]]]

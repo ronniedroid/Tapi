@@ -1,4 +1,4 @@
-(ns gi.ownership
+(ns tapi.ownership
   "Reference ownership for GObjects, using toggle references as PyGObject and
   gjs do.
 
@@ -19,7 +19,7 @@
   a GC root and the handle holds a reference to the object.
 
   Where a strongly held handle is held matters. A widget with a parent is
-  held by its parent's handle (`gi.object/kids`); anything else C owns is
+  held by its parent's handle (`tapi.object/kids`); anything else C owns is
   held globally (in `strong`). So the handles mirror the widget tree, rooted
   at objects C owns without a parent, such as windows in GTK's toplevel
   list. A widget's handle follows its parent through `notify::parent`.
@@ -74,7 +74,7 @@
 
   Needs libglib-2.0 and libgobject-2.0 declared under :jolt/native."
   (:require [jolt.ffi :as ffi]
-            [gi.object :as obj]))
+            [tapi.object :as obj]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions
@@ -194,21 +194,21 @@
   "Records the calling thread as GTK's thread. Needed only by a program that
   calls gtk_init and works with GTK before any main loop runs (tests, a
   script, a REPL setup); an application's `run` records it on its own.
-  Throws `:gi/wrong-thread` if another thread was recorded already.
+  Throws `:tapi/wrong-thread` if another thread was recorded already.
   Answers true."
   []
   (let [self (g-thread-self)]
     (compare-and-set! gtk-thread nil self)
     (when-not (= self @gtk-thread)
       (throw (ex-info "claim-main-thread!: GTK's thread is already another thread"
-                      {:type :gi/wrong-thread})))
+                      {:type :tapi/wrong-thread})))
     true))
 
 (defn- wrong-thread! [f]
   (throw (ex-info (str f ": releases must run on GTK's thread, and this is not it"
                        (when-not @gtk-thread
                          " (no thread is known as GTK's yet: run the main loop, or call claim-main-thread! on GTK's thread)"))
-                  {:type :gi/wrong-thread :function f :pending (count @pending)})))
+                  {:type :tapi/wrong-thread :function f :pending (count @pending)})))
 
 (defn pending-count
   "Number of releases queued for the main thread."
@@ -239,14 +239,14 @@
 (defn flush!
   "Runs every queued release now. Must be called on GTK's thread (see
   `main-thread?`): with releases pending, any other thread gets
-  `:gi/wrong-thread` and the queue is left as it is. Answers how many ran."
+  `:tapi/wrong-thread` and the queue is left as it is. Answers how many ran."
   []
   (cond
     (empty? @pending) 0
     (main-thread?)    (let [[old _] (swap-vals! pending (constantly []))]
                         (doseq [release old] (release))
                         (count old))
-    :else             (wrong-thread! "gi.ownership/flush!")))
+    :else             (wrong-thread! "tapi.ownership/flush!")))
 
 (defonce ^:private idle-callback
   ;; GSourceFunc: gboolean (*)(gpointer). Returning 0 removes the source.
@@ -275,14 +275,14 @@
 (defn set-dispatcher!
   "Replaces the function that performs a release. It is called with a no-argument
   function that drops an object's toggle reference or frees a boxed value
-  (gi.boxed), once per released handle, and decides when and where to call it. Pass default-dispatch! to restore the
+  (tapi.boxed), once per released handle, and decides when and where to call it. Pass default-dispatch! to restore the
   default."
   [f]
   (reset! dispatcher f))
 
 (defn dispatch!
   "Hands `release`, a no-argument function, to the current dispatcher. For
-  other kinds of handle (gi.boxed) whose release must also run on the main
+  other kinds of handle (tapi.boxed) whose release must also run on the main
   thread."
   [release]
   (@dispatcher release))
@@ -408,7 +408,7 @@
     (obj/object? x) x
     (integer? x)    (pin! (acquire x))
     :else           (throw (ex-info (str "Not a GObject handle or pointer: " (pr-str x))
-                                    {:type :gi/not-an-object :value x}))))
+                                    {:type :tapi/not-an-object :value x}))))
 
 (defn ref!
   "Takes an additional reference to `x` (a handle or a raw pointer) and answers
@@ -424,7 +424,7 @@
   "Forces a full collection, runs the cleanups of reclaimed handles and flushes
   the queue. For tests and diagnostics; normal code never needs it. Call it on
   GTK's thread: elsewhere the releases are queued and `flush!` throws
-  `:gi/wrong-thread`. Answers the number of handles released."
+  `:tapi/wrong-thread`. Answers the number of handles released."
   []
   ((resolve 'jolt.host/gc-full!))
   (let [n (ffi/drain-auto-arenas!)]
@@ -433,7 +433,7 @@
 
 (defn shutdown!
   "Releases what is already reclaimed and flushes the queue, on GTK's thread
-  (typically after `run` returns; elsewhere it throws `:gi/wrong-thread` if
+  (typically after `run` returns; elsewhere it throws `:tapi/wrong-thread` if
   anything is pending). Handles still reachable keep their references, which
   is fine: the process is exiting."
   []

@@ -5,15 +5,15 @@ Made by `jolt run -m support` (dev/support.clj) from the GIR files of gtk4 4.24.
 Generated; do not edit. Each callable, signal and property of these GIR
 namespaces has one status:
 
-- **implemented**: the generator emits it; for a property, `gi.property` reads and writes it.
-- **understood**: clj-gi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file.
+- **implemented**: the generator emits it; for a property, `tapi.property` reads and writes it.
+- **understood**: Ṭapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file.
 - **unsupported**: a type in it can't be expressed yet.
 - **withheld**: it marshals fine but is deliberately not bound.
 
 Only introspectable, non-deprecated items count. *Expressible* is
 everything but unsupported: it includes understood items, which do not
 work yet, so it is not coverage. Properties are judged by their GIR type
-(`gi.property` decides at run time by GType), so their column is a close
+(`tapi.property` decides at run time by GType), so their column is a close
 estimate. *Types generated* counts classes, interfaces and boxed records
 with a namespace under `generated/`; the rest can be generated on demand.
 
@@ -70,19 +70,19 @@ columns count items (callables, signals and properties together).
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
-| callback type: type unknown to clj-gi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
+| callback type: type unknown to Ṭapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
 | out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  | Next: ParamSpec values |
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | struct by value | unsupported | 76 | 19 | 1 | 12 | 14 | 10 | 11 |  | 9 | Gsk.ColorStop, Gio.OutputVector, GObject.Value, Pango.LogAttr | Next: unions and generated structs |
-| type unknown to clj-gi | unsupported | 26 | 4 | 12 | 7 |  |  | 3 |  |  | cairo.Context, cairo.Region, GLib.Mutex, cairo.Surface | Next: unions and generated structs (for unions such as GLib.Mutex) |
-| property: type unknown to clj-gi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
-| the gi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
+| type unknown to Ṭapi | unsupported | 26 | 4 | 12 | 7 |  |  | 3 |  |  | cairo.Context, cairo.Region, GLib.Mutex, cairo.Surface | Next: unions and generated structs (for unions such as GLib.Mutex) |
+| property: type unknown to Ṭapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
+| the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |
-| reference counting belongs to gi.ownership; use handles | withheld | 4 |  |  |  |  | 4 |  |  |  |  |  |
-| takes a raw GValue; use gi.property (prop/get, prop/set!) | withheld | 2 |  |  |  |  | 2 |  |  |  |  |  |
+| reference counting belongs to tapi.ownership; use handles | withheld | 4 |  |  |  |  | 4 |  |  |  |  |  |
+| takes a raw GValue; use tapi.property (prop/get, prop/set!) | withheld | 2 |  |  |  |  | 2 |  |  |  |  |  |
 | GIR says transfer=full, but it returns its own argument | withheld | 1 |  | 1 |  |  |  |  |  |  |  |  |
 | GLib-internal compatibility hook | withheld | 1 |  |  |  |  | 1 |  |  |  |  |  |
 
