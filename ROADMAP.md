@@ -190,7 +190,8 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   for a :int action, where inference would give int64); `set-enabled!`;
   `qualify` gives the name as a string. All three check the action
   exists, a widget's through its groups, which tapi.action keeps by widget
-  pointer until the widget is destroyed (GTK cannot answer them). Every entry is checked and made before any is added.
+  pointer until the widget is destroyed (GTK cannot answer them). Every
+  entry is checked and made before any is added.
   Action names with dots are refused (they read as prefixes). Uses its
   own C bindings, no generated namespace. examples/todo.clj uses it.
   Tested: it.gtk-actions (app, window and widget targets, parameters,
@@ -451,22 +452,24 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 ## Next
 
 Stabilize before expanding: correctness of what exists comes before more
-generated namespaces. In this order:
+generated namespaces, in this order. Structs come before the rest of the
+callbacks because real applications need them early (text views, drawing,
+colours built in Clojure), while the callbacks left are rarely used:
 
-1. **Callbacks, the rest.** The common case, free functions, `gtype` and
-   out parameters holding strings are done (see Done). Left, in
-   SUPPORT.md's callback rows: several callbacks in one call (11;
-   `g_file_copy_async` and `g_bus_own_name` are covered by the versions
-   that shadow them, which take GClosures), callbacks a function passes no
-   user_data for (36), and callback types that take an out argument or
-   return a string.
-2. **Unions and generated structs:** parse `<union>`, compute record
+1. **Unions and generated structs:** parse `<union>`, compute record
    layouts from GIR field types (GIR gives no offsets), check them against
    libgirepository, then struct by value, caller-allocated out
    parameters, boxed field reads and records built from Clojure (below).
    GtkTextIter alone keeps 20 text buffer and view functions out. If the
    stress application or an example needs one struct earlier (drawing is
    the likely one), do that case early, not the whole item.
+2. **Callbacks, the rest.** The common case, free functions, `gtype` and
+   out parameters holding strings are done (see Done). Left, in
+   SUPPORT.md's callback rows: several callbacks in one call (11;
+   `g_file_copy_async` and `g_bus_own_name` are covered by the versions
+   that shadow them, which take GClosures), callbacks a function passes no
+   user_data for (36), and callback types that take an out argument or
+   return a string.
 3. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type` (GVariant is done, see Done).
 4. **GLib containers** (GList, GSList, GHashTable; 122 items):
