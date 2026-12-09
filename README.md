@@ -28,6 +28,7 @@ src/tapi/names.clj      gtk_window_set_title -> set-title!                      
 src/tapi/types.clj      GIR type -> FFI type + marshalling                        (done)
 src/tapi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
 src/tapi/abi.clj        GLib structures the runtime reads, as Jolt layouts        (done)
+src/tapi/layout.clj     C layouts of records and unions, computed from GIR fields (done)
 src/tapi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
 src/tapi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
 src/tapi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
@@ -35,7 +36,7 @@ src/tapi/signal.clj     connect!/disconnect!; handlers owned by the handle; exce
 src/tapi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
 src/tapi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
 src/tapi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
-src/tapi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
+src/tapi/boxed.clj      GIBoxed: owns a struct, reads its fields; built from maps   (done)
 src/tapi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
 src/tapi/action.clj     actions declared as data on an app, a window or a widget  (done)
 src/tapi/support.clj    the support matrix: status of every callable, signal, property (done)
@@ -55,12 +56,15 @@ generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk
                       gio.application-command-line, gtk.application-window,
                       adw.application, adw.application-window, adw.toolbar-view,
                       adw.header-bar, adw.status-page, adw.toast,
-                      adw.toast-overlay, and the enum and flags tables
+                      adw.toast-overlay, gtk.text-view, gtk.text-buffer,
+                      gtk.text-iter (a struct), gtk.text-tag, gtk.text-mark,
+                      gtk.text-tag-table, and the enum and flags tables
                       gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums,
                       pango.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 dev/support.clj       writes SUPPORT.md (jolt run -m support)
+dev/layout_check.clj  checks every computed struct layout against gcc (jolt run -m layout-check)
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -69,6 +73,7 @@ examples/app_windows.clj       several windows; quits when the last one closes
 examples/app_command_line.clj  handles its own command line, also from a second run
 examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
 examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
+examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
@@ -94,10 +99,12 @@ jolt run -m support                                     # rewrite SUPPORT.md, th
 jolt run -m hello                           # examples/hello.clj, the testing ground
 jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
 jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
-xvfb-run -a jolt run -m it.gtk-smoke        # 144 checks against real GTK
+xvfb-run -a jolt run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
+xvfb-run -a jolt run -m it.gtk-actions      # actions declared as data (49 checks)
+xvfb-run -a jolt run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -210,8 +217,25 @@ take them back; a record's own namespace works on them:
   (prop/set! other-tag :foreground-rgba c))
 ```
 
-Their fields cannot be read yet, and a new struct cannot be allocated from
-Clojure (both need struct layouts).
+Fields read like a map's, by keyword, and a struct whose members are all
+plain values is built from a map. A generated function that takes a struct
+takes a map too, and one that fills a struct C allocates for you returns it:
+
+```clojure
+(require '[gdk.rectangle :as rect] '[gtk.text-buffer :as buffer] '[gtk.text-iter :as iter])
+
+(:red (prop/get tag :foreground-rgba))        ; => 1.0
+(prop/set! tag :background-rgba (rgba/from-map {:red 1 :green 0.9 :blue 0 :alpha 1}))
+(rect/intersect {:x 0 :y 0 :width 10 :height 10}
+                {:x 5 :y 5 :width 10 :height 10})  ; => [true #GIBoxed[GdkRectangle ...]]
+(boxed/fields (second *1))                    ; => {:x 5, :y 5, :width 5, :height 5}
+(iter/line (buffer/get-iter-at-offset buf 42)) ; a GtkTextIter, allocated for the call
+(:rde c)                                      ; throws, naming the fields there are
+```
+
+Layouts are computed from the GIR (`tapi.layout`) and checked against gcc
+(`dev/layout_check.clj`). Graphene's SIMD types have none yet (see
+ROADMAP).
 
 GVariants (action state and parameters, action targets, GSettings values)
 are `tapi.variant` handles: `@v` is the Clojure value, `=` compares type and

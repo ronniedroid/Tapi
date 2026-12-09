@@ -8,7 +8,7 @@
       xvfb-run -a jolt run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  classes, variants, or none (the tick loop and the samples alone, a control). Default: all.
+  classes, variants, structs, or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -43,13 +43,21 @@
              action with a string parameter given as a Clojure value, sets
              a button's action target from a map and reads it back, through
              its function and its property.
+    structs  sets a text buffer's text (one no view shows), counts its words by moving one
+             GtkTextIter (examples/text_view.clj), uppercases and tags its
+             first two characters through iterators, sets the tag's colour
+             from a GdkRGBA built from a map, and reads
+             structs GTK fills in: a label's bounds (graphene_rect_t), its
+             preferred size (two GtkRequisitions), its colour, a
+             GdkRectangle intersection of two maps. Each result is checked.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
 
   At the end of a cycle, every few seconds, it forces collections and takes
   a sample: the ownership tables (`tapi.ownership/stats`), the signal handler
-  registry, the live tapi.variant handles, the GObjects it created that are
+  registry, the live tapi.variant and tapi.boxed handles, the GObjects it
+  created that are
   not finalized yet (counted with
   g_object_weak_ref, independent of the handle bookkeeping) and the
   process's resident memory (judge it under Xvfb or a real display: GTK's
@@ -86,8 +94,16 @@
             [gtk.label :as label]
             [gtk.list-box :as list-box]
             [gtk.list-box-row :as list-box-row]
+            [gtk.text-buffer :as buffer]
+            [gtk.text-iter :as iter]
+            [gtk.text-tag :as tag]
+            [gtk.text-tag-table :as tag-table]
+            [gtk.text-view :as view]
             [gtk.widget :as widget]
-            [gtk.window :as window]))
+            [gtk.window :as window]
+            [gdk.rectangle :as rect]
+            [gdk.rgba :as rgba]
+            [text-view :as text-view]))
 
 (ffi/defcfn ^:private g-object-weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private g-signal-emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
@@ -341,11 +357,57 @@
     [counter say]))
 
 ;; ---------------------------------------------------------------------------
+;; Section: structs
+
+(defn- structs-tick! [_]
+  (let [{:keys [text edits struct-label highlight window]} @ui
+        buf   edits
+        n     (swap! serial inc)
+        words (inc (mod n 7))]
+    (buffer/set-text! buf (str/join " " (repeat words (str "w" n))) -1)
+    ;; uppercase the first two characters and tag them, with iterators alone:
+    ;; GTK 4.24 never finalizes a buffer a range was ever selected in
+    (let [s    (buffer/get-iter-at-offset buf 0)
+          e    (buffer/get-iter-at-offset buf 2)
+          head (buffer/get-text buf s e false)]
+      (buffer/delete! buf s e)                         ; s and e now meet
+      (buffer/insert! buf s (str/upper-case head) -1)  ; s moves past the text
+      (buffer/apply-tag! buf highlight (buffer/get-iter-at-offset buf 0) s))
+    (prop/set! highlight :background-rgba (rgba/from-map {:red (/ (mod n 10) 10.0) :alpha 1}))
+    (label/set-label! struct-label (str "struct " n))
+    (let [all          (buffer/get-text buf (buffer/get-start-iter buf) (buffer/get-end-iter buf) false)
+          [sel? s e]   (buffer/get-selection-bounds buf)
+          [ok? bounds] (widget/compute-bounds struct-label window)
+          [mn nat]     (widget/get-preferred-size struct-label)
+          [hit? r]     (rect/intersect {:x 0 :y 0 :width (+ 10 (mod n 5)) :height 10}
+                                       {:x 5 :y 5 :width 10 :height 10})
+          [_ second]   (buffer/get-iter-at-line buf 0)
+          [_ line2]    (buffer/get-iter-at-line (view/buffer text) 1)
+          place        (view/get-iter-location text line2)]
+      (count! :expected-structs)
+      (let [results {:words   (= words (text-view/word-count buf))
+                     :upper   (str/starts-with? all (str/upper-case (subs (str "w" n) 0 2)))
+                     :cursor  (and (not sel?) (= (iter/offset s) (iter/offset e)))
+                     :tag     (and (iter/has-tag? (buffer/get-iter-at-offset buf 1) highlight)
+                                   (not (iter/has-tag? (buffer/get-iter-at-offset buf 3) highlight)))
+                     :colour  (< (Math/abs (- (/ (mod n 10) 10.0) (:red (prop/get highlight :background-rgba)))) 1e-6)
+                     :bounds  (or (not ok?) (zero? (widget/width struct-label))  ; not allocated yet
+                                  (pos? (get-in bounds [:size :width])))
+                     :place   (or (zero? (widget/width text)) (pos? (:y place)))
+                     :line    (iter/starts-line second)
+                     :size    (<= (:width mn) (:width nat))
+                     :color   (pos? (:alpha (widget/get-color struct-label)))
+                     :rect    (and hit? (= {:x 5 :y 5 :width (+ 5 (mod n 5)) :height 5} (boxed/fields r)))}]
+        (if (every? val results)
+          (count! :structs)
+          (println "structs: wrong at" n (vec (keep (fn [[k v]] (when-not v k)) results))))))))
+
+;; ---------------------------------------------------------------------------
 ;; Samples and checks
 
 (def ^:private flat-keys
   [:handles :toggles :held :global :in-parent :pinned :pending :handlers :callbacks :variants
-   :objects])
+   :boxed :objects])
 
 (defn- settle!
   "Collects until a collection releases nothing. Releases can chain: a
@@ -363,13 +425,14 @@
            {:handlers  (signal/handler-count)
             :callbacks (callback/callback-count)
             :variants  (variant/live-count)
+            :boxed     (boxed/live-count)
             :objects  (- created finalized)
             :rss      (rss-mb)})))
 
 (defn- print-sample [t ticks s]
-  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  callbacks %d  variants %d  objects %4d  pinned %d  pending %d  rss %d MB"
+  (println (format "%7.1fs %8d ticks  handles %4d  held %4d (global %d, in parent %d)  handlers %4d  callbacks %d  variants %d  boxed %d  objects %4d  pinned %d  pending %d  rss %d MB"
                    (double t) ticks (:handles s) (:held s) (:global s) (:in-parent s)
-                   (:handlers s) (:callbacks s) (:variants s) (:objects s) (:pinned s) (:pending s) (:rss s))))
+                   (:handlers s) (:callbacks s) (:variants s) (:boxed s) (:objects s) (:pinned s) (:pending s) (:rss s))))
 
 (def ^:private results (atom []))
 
@@ -420,6 +483,15 @@
         notes   (tracked (list-store/make (class/gtype Note)))
         [counter say] (map tracked (variant-actions))
         target  (tracked (button/make-with-label "target"))
+        hl      (tracked (tag/make "highlight"))
+        ;; the edits go to a buffer no view shows: a shown text view lays
+        ;; its text out in idle callbacks, which a tick timer that is always
+        ;; due never lets run, so replacing its text each tick grows memory
+        ;; (plain C does the same)
+        edits   (tracked (buffer/make (doto (tracked (tag-table/make)) (tag-table/add hl))))
+        text    (tracked (view/make-with-buffer
+                          (doto (tracked (buffer/make nil)) (buffer/set-text! "first line\nsecond line" -1))))
+        slabel  (tracked (label/make "struct"))
         w       (tracked (window/make))]
     (dotimes [i 5] (list-store/append! store (tracked (string-object/make (str "item " i)))))
     (gobject/connect-notify! shuttle "label" (fn [_ _] (count! :notifies)))
@@ -430,12 +502,15 @@
                            (box/append! parked)
                            (box/append! bound)
                            (box/append! target)
+                           (box/append! text)
+                           (box/append! slabel)
                            (box/append! lst)))
     (window/set-application! w app)
     (window/present! w)
     (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
                 :bound bound :store store :notes notes
-                :counter counter :say say :target target})))
+                :counter counter :say say :target target
+                :text text :edits edits :struct-label slabel :highlight hl})))
 
 (defn- finish!
   "Tears down, settles and runs the final checks, then quits `app`."
@@ -445,10 +520,11 @@
   (let [end (sample)
         {:keys [clicks expected-clicks notifies expected-notifies async expected-async
                 states expected-states activations expected-activations
-                targets expected-targets]
+                targets expected-targets structs expected-structs]
          :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0
               async 0 expected-async 0 states 0 expected-states 0
-              activations 0 expected-activations 0 targets 0 expected-targets 0}} @counts]
+              activations 0 expected-activations 0 targets 0 expected-targets 0
+              structs 0 expected-structs 0}} @counts]
     (println)
     (check-flat! samples)
     (doseq [k flat-keys]
@@ -468,7 +544,9 @@
     (check (format "every activation got its string parameter (%d)" expected-activations)
            (= activations expected-activations) [activations expected-activations])
     (check (format "every action target read back as set (%d)" expected-targets)
-           (= targets expected-targets) [targets expected-targets]))
+           (= targets expected-targets) [targets expected-targets])
+    (check (format "every struct result was right (%d)" expected-structs)
+           (= structs expected-structs) [structs expected-structs]))
   (gio-app/quit! app))
 
 (defn- run-ticks!
@@ -491,7 +569,8 @@
                         (when (sections :boxes) (boxes-tick! tick))
                         (when (sections :callbacks) (callbacks-tick! tick))
                         (when (sections :classes) (classes-tick! tick))
-                        (when (sections :variants) (variants-tick! tick)))
+                        (when (sections :variants) (variants-tick! tick))
+                        (when (sections :structs) (structs-tick! tick)))
                       (swap! state update :ticks inc)
                       (cond
                         ;; time is up: wait for outstanding async calls, then finish
@@ -525,14 +604,14 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :variants})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :variants :structs})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes callbacks classes none")
+                            "- choose from windows rows boxes callbacks classes variants structs none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!

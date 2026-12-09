@@ -174,6 +174,14 @@
   (toString [this]
     (str "#GIBoxed[" (or (:name t) (g-type-name gtype)) " 0x" (Long/toHexString ptr) "]")))
 
+(defonce ^:private live (atom 0))
+
+(defn live-count
+  "How many handles hold a value that is not released yet. For leak checks:
+  it falls back once collected handles are released."
+  []
+  @live)
+
 (defn boxed?
   "True for a GIBoxed handle (not a raw pointer)."
   [x]
@@ -224,8 +232,9 @@
     (let [ty    (type-of t)
           g     (:gtype ty)
           arena (ffi/auto-arena)]
+      (swap! live inc)
       ;; The cleanup captures the pointer and type, never the handle.
-      (ffi/reinterpret arena p 8 (fn [q] (own/dispatch! (fn [] (g-boxed-free g q)))))
+      (ffi/reinterpret arena p 8 (fn [q] (own/dispatch! (fn [] (g-boxed-free g q) (swap! live dec)))))
       (->GIBoxed p g arena (when (:layout ty) ty)))))
 
 (defn copy
@@ -239,8 +248,12 @@
   "A handle for a zeroed value of struct type `t` (from `record-type`), in
   memory of its own that is released with the handle: for C to fill in."
   [t]
-  (let [arena (ffi/auto-arena)]
-    (->GIBoxed (ffi/alloc arena (:layout t)) (:gtype t) arena t)))
+  (let [arena (ffi/auto-arena)
+        p     (ffi/alloc arena (:layout t))]
+    (swap! live inc)
+    ;; the arena frees the memory; this only counts it
+    (ffi/reinterpret arena p 8 (fn [_] (swap! live dec)))
+    (->GIBoxed p (:gtype t) arena t)))
 
 (defn from-map
   "A handle for a value of struct type `t` (from `record-type`) with the

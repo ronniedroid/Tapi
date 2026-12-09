@@ -1,10 +1,11 @@
 # Ṭapi roadmap
 
-Status as of actions declared as data. Everything under "Done"
-has tests; run them with `jolt run -m runner` (93 tests, 916 assertions) and,
+Status as of structs and unions. Everything under "Done"
+has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
-(41 checks), `it.gtk-callbacks` (26 checks), `it.gtk-classes` (11 checks) and
-`it.gtk-actions` (49 checks); prefix `xvfb-run -a` when there is no display.
+(41 checks), `it.gtk-callbacks` (26 checks), `it.gtk-classes` (11 checks),
+`it.gtk-actions` (49 checks) and `it.gtk-structs` (26 checks); prefix
+`xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -448,34 +449,54 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   checks: wrong self, non-widget child, interface, subclass, raw
   pointers right and wrong, small integers, strings, nullable, alternating
   types).
+- Unions and generated structs. `<union>` and record `<field>`s are parsed
+  (visibility, bitfields, callback fields, anonymous nested unions and
+  records). `tapi.layout` computes each record's and union's C layout from
+  its field types (GIR gives no offsets) as a Jolt `layout` descriptor,
+  bitfields packed into units of their declared type, low bits first.
+  Checked twice: against libgirepository's offsets (test/tapi/layout_test,
+  every record and union in the system typelibs) and against gcc itself
+  (`dev/layout_check.clj` compiles `offsetof`/`sizeof` for every field:
+  0 mismatches; the typelib is wrong for bitfields, anonymous unions and
+  GThread, gcc is the judge there). No layout, said so in SUPPORT.md:
+  Graphene's SIMD types (16-byte alignment, which Jolt layouts cannot
+  express), the GStatic* locks GIR misdescribes, opaque structs.
+  `tapi.boxed` handles read fields by keyword (`(:red c)`, ILookup; an
+  unknown key throws with a did-you-mean), `boxed/fields` gives them as a
+  map, and a value struct (every member visible, no bitfields) is built
+  from a map (`rgba/from-map`, or a map wherever one is taken). Generated
+  functions take struct arguments by value and by pointer (handle or map),
+  return structs by value, and allocate caller-allocated out parameters
+  (about 190 more callables: `gtk_widget_compute_bounds`,
+  `get_preferred_size`, `get_color`, all of GtkTextIter). Gtk is at 97.6%,
+  Gdk 91.6%, Pango 88.6%. A union passed by value is refused (none is, in
+  the GTK stack). `boxed/live-count` counts live handles; the stress
+  application prints it and checks that it stays flat. Proof:
+  `examples/text_view.clj` (a text view with a status line: line, column
+  and word count from iterators, uppercase and highlight a selection with
+  a tag coloured from a map), `it.gtk-structs` (26 checks) and the stress
+  section `structs` (text edits through iterators, tag colour from a map,
+  bounds, preferred size, colour, rectangle intersection, iterator
+  location in a shown view).
 
 ## Next
 
 Stabilize before expanding: correctness of what exists comes before more
-generated namespaces, in this order. Structs come before the rest of the
-callbacks because real applications need them early (text views, drawing,
-colours built in Clojure), while the callbacks left are rarely used:
+generated namespaces, in this order:
 
-1. **Unions and generated structs:** parse `<union>`, compute record
-   layouts from GIR field types (GIR gives no offsets), check them against
-   libgirepository, then struct by value, caller-allocated out
-   parameters, boxed field reads and records built from Clojure (below).
-   GtkTextIter alone keeps 20 text buffer and view functions out. If the
-   stress application or an example needs one struct earlier (drawing is
-   the likely one), do that case early, not the whole item.
-2. **Callbacks, the rest.** The common case, free functions, `gtype` and
+1. **Callbacks, the rest.** The common case, free functions, `gtype` and
    out parameters holding strings are done (see Done). Left, in
    SUPPORT.md's callback rows: several callbacks in one call (11;
    `g_file_copy_async` and `g_bus_own_name` are covered by the versions
    that shadow them, which take GClosures), callbacks a function passes no
    user_data for (36), and callback types that take an out argument or
    return a string.
-3. **ParamSpec values.** One property still throws
+2. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type` (GVariant is done, see Done).
-4. **GLib containers** (GList, GSList, GHashTable; 122 items):
+3. **GLib containers** (GList, GSList, GHashTable; 122 items):
    `gtk_application_get_windows`, `gtk_list_box_get_selected_rows`.
 
-5. **Performance: widget tree changes.** Box append + remove costs 6.4
+4. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
    rooting (`reroot!` in `tapi.ownership`) runs twice per pair; profile it
    and cut what it costs on top of the callback itself. Rerun
@@ -504,16 +525,13 @@ the end of this list, with every section.
   - Accels for an action with a parameter (one shortcut per target:
     `{"<Control>1" 100}`), and for a widget's group (a
     GtkShortcutController with named actions).
-- **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
-  so types that refer to them are reported as unknown.
-- **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has
-  `layout`, which may make them possible. The same layouts would let boxed
-  handles read fields (`(:red c)`) and allocate a new struct from Clojure:
-  today a GdkRGBA can only come from C (a property, `rgba/copy`), since
-  GdkRGBA has no constructor and `gdk_rgba_parse` fills caller storage.
-- **Caller-allocated out parameters** (`gtk_widget_compute_bounds`,
-  `get_color`, `get_preferred_size`, ...): skipped, because they need the
-  struct's size; same fix as struct by value.
+- **Structs, what is left** (the rest is Done): Graphene's SIMD types
+  (`graphene_simd4f_t` and what embeds it: matrices, points3d, boxes)
+  need 16-byte alignment, which Jolt layouts cannot express; 30
+  caller-allocated out parameters wait on them. Writing a field through a
+  handle (`boxed/assoc!`) is not offered: build a new value from a map.
+  Records are not type-checked like objects: `boxed/ptr` takes any
+  handle or pointer.
 - **`inout` parameters:** rejected for now.
 - **Non-GObject fundamental types** (`GParamSpec`, `GdkEvent`,
   `GskRenderNode`, `GtkExpression`): passed as raw pointers with no lifetime
@@ -536,6 +554,17 @@ the end of this list, with every section.
   functions are done (`generate GLib functions`).
 
 ## Open questions and known limitations
+
+- **GTK keeps a text buffer alive once a range was selected in it** (GTK
+  4.24; the same in plain C, with or without a view). Neither clearing
+  the selection nor setting the PRIMARY clipboard to something else
+  releases it; the cause is not found yet. The stress application
+  therefore edits through iterators, not selections. Worth reporting
+  upstream with the C reproduction.
+- **A main loop with a timer always due starves idle callbacks**, and
+  GtkTextView lays its text out in idles: replacing a shown buffer's text
+  on every 2 ms tick grows memory steadily (plain C does the same). The
+  stress application edits a buffer no view shows.
 
 - **Classes defined in Clojure, not yet:** a parent other than GObject
   (widget subclasses need virtual functions and generated class structs),

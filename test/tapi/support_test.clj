@@ -148,5 +148,5 @@
       (is (str/includes? md "| 1 / 2 (50.0%) | 2 / 3 (66.7%) | 1 / 1 |")))
     (testing "one row per construct, with where it is on the roadmap"
       (is (str/includes? md "| callback type without user_data | understood | 1 | 1 |  | Next: callbacks"))
-      (is (str/includes? md "| struct by value | unsupported | 1 | 1 | Demo.Rect | Next: unions and generated structs |")))
+      (is (str/includes? md "| struct by value | unsupported | 1 | 1 | Demo.Rect | Open: Graphene's SIMD types, opaque structs |")))
     (is (str/includes? md "header line"))))

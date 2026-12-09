@@ -21,7 +21,7 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2914 / 2986 (97.6%) | 58 | 4 | 10 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 29 / 316 |
+| Gtk-4.0 | 2914 / 2986 (97.6%) | 58 | 4 | 10 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 35 / 316 |
 | Gdk-4.0 | 513 / 560 (91.6%) | 26 | 11 | 10 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
 | Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
 | Gio-2.0 | 1585 / 1727 (91.8%) | 128 | 0 | 14 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 12 / 157 |
@@ -43,7 +43,7 @@ columns count items (callables, signals and properties together).
 | GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: GLib containers |
 | GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: GLib containers |
 | callback without user_data | understood | 36 | 3 | 4 |  | 9 | 1 | 17 |  | 2 |  | Next: callbacks with user_data and destroy notify |
-| caller-allocated out parameter | understood | 30 | 1 | 1 | 6 | 10 |  | 5 |  | 7 |  | Next: unions and generated structs |
+| caller-allocated out parameter | understood | 30 | 1 | 1 | 6 | 10 |  | 5 |  | 7 |  | Open: Graphene's SIMD types, opaque structs |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
 | GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: GLib containers |
 | out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
@@ -76,7 +76,7 @@ columns count items (callables, signals and properties together).
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
-| type unknown to Ṭapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Next: unions and generated structs (for unions such as GLib.Mutex) |
+| type unknown to Ṭapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
 | property: type unknown to Ṭapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |

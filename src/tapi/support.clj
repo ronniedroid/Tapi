@@ -202,8 +202,8 @@
    ["GLib container"                 "Next: GLib containers"]
    ["out parameter holding GLib container" "Next: GLib containers"]
    ["signal argument: GLib container" "Next: GLib containers"]
-   ["caller-allocated"               "Next: unions and generated structs"]
-   ["struct by value"                "Next: unions and generated structs"]
+   ["caller-allocated"               "Open: Graphene's SIMD types, opaque structs"]
+   ["struct by value"                "Open: Graphene's SIMD types, opaque structs"]
    ["property: ParamSpec"            "Next: ParamSpec values"]
    ["inout"                          "After that: inout parameters"]
    ["array"                          "After that: arrays"]
@@ -212,7 +212,7 @@
    ["out parameter holding array"    "After that: arrays"]
    ["signal argument: array"         "After that: arrays"]
    ["property: array"                "After that: arrays"]
-   ["type unknown"                   "Next: unions and generated structs (for unions such as GLib.Mutex)"]])
+   ["type unknown"                   "Open: cairo types"]])
 
 (defn- roadmap-of [label]
   (or (some (fn [[prefix where]] (when (str/starts-with? label prefix) where))
