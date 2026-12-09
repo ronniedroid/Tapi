@@ -18,6 +18,7 @@
   through the app.add-item action); tick it to mark it done;
   the trash button deletes it, \"Clear done\" deletes every done todo."
   (:require [clojure.string :as str]
+            [gi.action :as action]
             [gi.class :as class]
             [gi.ownership :as own]
             [adw.application :as adw-app]
@@ -27,9 +28,6 @@
             [gio.application :as gio-app]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
-            [gio.action-map :as action-map]
-            [gio.simple-action :as action]
-            [gtk.application :as gtk-app]
             [gtk.actionable :as actionable]
             [gtk.box :as box]
             [gtk.button :as button]
@@ -44,16 +42,6 @@
             [gtk.signal-list-item-factory :as factory]
             [gtk.widget :as widget]
             [gtk.window :as window]))
-
-(defn- add-action!
-  "Adds a parameterless action `name` to `app`, running (f) when activated,
-  with `accels` as its shortcuts. Returns the action."
-  [app name accels f]
-  (let [a (doto (action/make name nil)                     ; nil: no parameter
-            (action/connect-activate! (fn [_ _param] (f))))]
-    (action-map/add-action! app a)                          ; Gtk.Application is a GActionMap
-    (gtk-app/set-accels-for-action! app (str "app." name) accels)
-    a))
 
 ;; ---------------------------------------------------------------------------
 ;; Model: todos, in a store that orders them for the list view
@@ -157,8 +145,7 @@
                  (widget/set-hexpand! true))
         add    (doto (button/make-from-icon-name "list-add-symbolic")
                  (widget/add-css-class! "suggested-action")
-                 (widget/set-tooltip-text! "Add")
-                 (actionable/set-action-name! "app.add-item"))
+                 (widget/set-tooltip-text! "Add"))
         submit (fn [& _]
                  (add-todo! (editable/text input))
                  (editable/set-text! input ""))
@@ -174,7 +161,8 @@
                  (widget/add-css-class! "flat")
                  (button/connect-clicked! (fn [_] (clear-done!))))]
     (entry/connect-activate! input submit)
-    (add-action! app "add-item" ["<Control>n"] submit)
+    (action/install! app {:add-item {:accels ["<Control>n"] :on-activate submit}})
+    (actionable/set-action-name! add (action/qualify app :add-item))
     (reset! on-change
             (fn []
               (let [states (map (comp deref class/state) (todos))

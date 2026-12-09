@@ -34,6 +34,7 @@ src/gi/class.clj      GObject classes defined in Clojure, state in an atom      
 src/gi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
 src/gi/boxed.clj      GIBoxed: owns a boxed value, g_boxed_free when collected  (done)
 src/gi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
+src/gi/action.clj     actions declared as data on an app, a window or a widget  (done)
 src/gi/support.clj    the support matrix: status of every callable, signal, property (done)
 src/gi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
 generated/            output of gi.gen, committed: gtk.button, gtk.window, gtk.widget,
@@ -229,6 +230,28 @@ A plain value gets an inferred type, and every integer infers to int64
 (`x`). Where C wants one type (an action whose state is `i`), make the
 handle with its type string. A property passes its declared type along, so
 there a plain value is enough. See `gi.variant` for how each type converts.
+
+Actions are declared as data with `gi.action`, on an application (`app.`),
+an application window (`win.`) or any widget under a prefix of your own:
+
+```clojure
+(require '[gi.action :as action])
+
+(def dark? (atom false))
+
+(action/install! app
+  {:add-item {:accels ["<Control>n"] :on-activate #(add-todo!)}
+   :zoom     {:parameter :int :on-activate (fn [pct] (zoom! pct))}
+   :dark     {:state dark?}               ; toggles; the atom follows, and drives it
+   :quit     #(gio-app/quit! app)})
+
+(actionable/set-action-name! btn (action/qualify app :add-item))   ; "app.add-item", checked
+(action/install! row :todo {:delete #(delete! todo)})               ; todo.delete inside row
+```
+
+A stateful action given an atom stays in step with it both ways, and the
+atom's validator can refuse a change GTK asks for. See `gi.action` for
+every key.
 
 A callback parameter takes a Clojure function, or nil where the C function
 allows NULL. user_data and the destroy notify are filled in, and the

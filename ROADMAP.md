@@ -1,9 +1,10 @@
 # clj-gi roadmap
 
-Status as of GVariant values. Everything under "Done"
+Status as of actions declared as data. Everything under "Done"
 has tests; run them with `jolt run -m runner` (93 tests, 916 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
-(41 checks), `it.gtk-callbacks` (26 checks) and `it.gtk-classes` (11 checks); prefix `xvfb-run -a` when there is no display.
+(41 checks), `it.gtk-callbacks` (26 checks), `it.gtk-classes` (11 checks) and
+`it.gtk-actions` (29 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -174,6 +175,23 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   property, an out parameter), and a `variants` stress section: 27,500
   state changes, activations and target round trips in 60 s, live
   handles (`variant/live-count`, now a stress flat key) and RSS flat.
+- Actions declared as data (`gi.action`). `install!` adds one GSimpleAction
+  per entry of a map (name -> function, or a spec: :on-activate,
+  :parameter, :state, :state-type, :on-change, :enabled, :accels) to an
+  application (app.), an application window (win.) or, with a prefix,
+  any widget, through a GSimpleActionGroup of its own
+  (gtk_widget_insert_action_group). A handler gets the parameter's Clojure
+  value. A state given as an atom stays in step both ways: a watch sets
+  the action's state, and GTK's change requests are reset! into the atom
+  unless its validator refuses (the watch holds the action weakly).
+  Stateful actions keep GLib's defaults (a boolean toggles, a radio takes
+  its parameter). `qualify` gives the name buttons use and checks the
+  action exists. Every entry is checked and made before any is added.
+  Action names with dots are refused (they read as prefixes). Uses its
+  own C bindings, no generated namespace. examples/todo.clj uses it.
+  Tested: it.gtk-actions (app, window and widget targets, parameters,
+  boolean and radio state through an atom, a validator refusing, accels,
+  a button bound by name, ten refused mistakes).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -470,35 +488,15 @@ the end of this list, with every section.
 - **Sugar layer:** conveniences over the generated layer, which stays a
   plain mirror of C. First candidate: a `run` that adds the program name to
   `-main`'s args itself (the generated `run` takes argv as C does).
-- **Actions (`gi.action`), in the spirit of `gi.class`:** adding one action
-  today takes `gio.simple-action`, `gio.action-map` and `gtk.application`,
-  even from an `adw.application` (generated namespaces do not re-export
-  what a type inherits), and a button's action name must repeat the
-  `app.` prefix by hand. One declarative form instead:
-
-      (action/install! target
-        {:add-item {:accels ["<Control>n"] :on-activate f}
-         :dark     {:state false :on-change (fn [on?] ...)}})
-
-  - Keyword names; the prefixed name (`app.add-item`) comes from the
-    target, so a button cannot drift from its action.
-  - Targets: anything that is a GActionMap (the application, an
-    application window: `app.` / `win.`) gets the actions directly. Any
-    other widget gets a GSimpleActionGroup inserted under a prefix of
-    your choosing (`gtk_widget_insert_action_group`), so a view can own
-    `todo.delete` without the window knowing.
-  - Classes: a `:actions` key in `class/defobject` for widget subclasses,
-    through `gtk_widget_class_install_action`. Every instance has the
-    actions, and the handler gets the instance (and so its
-    `class/state`). This is the case for templates and composite widgets.
-  - Stateful actions backed by an atom, like `class/state`: swapping the
-    atom updates GTK, and GTK changing the state (a toggle, a radio
-    choice) updates the atom.
-  - Parameters from a keyword (`:parameter :string`), with GVariant
-    conversion hidden.
-  - GVariant (Done) gives state and parameters their values. Left to
-    add: parameter and state types from a type string (GSimpleAction
-    takes a GVariantType, which has no Clojure constructor yet).
+- **Actions, what is left** (the rest is Done):
+  - Classes: an `:actions` key in `class/defobject` for widget
+    subclasses, through `gtk_widget_class_install_action`, the handler
+    getting the instance (and so its `class/state`). Waits for gi.class
+    to derive from a parent other than GObject.
+  - Accels for an action with a parameter (one shortcut per target:
+    `{"<Control>1" 100}`), and for a widget's group (a
+    GtkShortcutController with named actions).
+  - Looking up a widget's groups, so `qualify` can check a prefixed name.
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has

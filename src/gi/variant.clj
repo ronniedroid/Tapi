@@ -235,6 +235,12 @@
                       {:type :gi/bad-variant-type :variant-type t}))))
   (first (parse-type t 0)))
 
+(defn check-type!
+  "`t` when it is a GVariant type string, else throws :gi/bad-variant-type."
+  [t]
+  (type-node t)
+  t)
+
 (defn- definite?
   "Whether a type string names one type, not a family (\"*\", \"?\", \"r\")."
   [t]
