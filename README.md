@@ -1,10 +1,10 @@
-# Ṭapi
+# Tapi
 
 *GTK Development, Electrified.*
 
-Ṭapi (Chaldean for "attach, glue together") binds GTK4 and libadwaita to
-Clojure on [Jolt](https://jolt-lang.net/), generated from GObject
-Introspection (GIR) data.
+Tapi binds GTK4 and libadwaita to Clojure on [Jolt](https://jolt-lang.net/),
+generated from GObject Introspection (GIR) data. The name is Ṭapi,
+Chaldean for "attach, glue together".
 
 See [ROADMAP.md](ROADMAP.md) for status and next steps, and
 [SUPPORT.md](SUPPORT.md) for what is bound: per GIR namespace, how many
@@ -58,7 +58,9 @@ generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk
                       adw.header-bar, adw.status-page, adw.toast,
                       adw.toast-overlay, gtk.text-view, gtk.text-buffer,
                       gtk.text-iter (a struct), gtk.text-tag, gtk.text-mark,
-                      gtk.text-tag-table, and the enum and flags tables
+                      gtk.text-tag-table, gtk.scale, gtk.range, gtk.color-dialog,
+                      gtk.color-dialog-button, gtk.functions.colorutils, and the
+                      enum and flags tables
                       gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums,
                       pango.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
@@ -74,6 +76,7 @@ examples/app_command_line.clj  handles its own command line, also from a second 
 examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
 examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
+examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
@@ -408,12 +411,12 @@ removed. Nothing has to be disconnected or disposed by hand
 that some other C owner keeps alive after its whole tree is gone loses its
 signal handlers, unless your code still holds its handle.
 
-### What Ṭapi guarantees
+### What Tapi guarantees
 
 - **One handle per object.** While a handle for an object exists, every
   function returns that same handle, so `identical?` and `=` work.
 - **No use-after-free through a handle.** An object stays alive while your
-  code can reach its handle, or while C holds it. Ṭapi never drops a
+  code can reach its handle, or while C holds it. Tapi never drops a
   reference behind your back, for example when a signal handler returns.
 - **Handlers live as long as their object.** A handler keeps working while
   C holds the object, even after your code has dropped every handle. Two
@@ -437,7 +440,7 @@ signal handlers, unless your code still holds its handle.
 
 ### Threads
 
-GTK objects must be finalized on GTK's thread. Ṭapi records that thread
+GTK objects must be finalized on GTK's thread. Tapi records that thread
 the first time it sees one running the main loop: inside an application's
 `run`, or a main loop iteration. A program that calls `gtk_init` itself
 and works before any loop runs, such as a test or a script, calls
@@ -470,7 +473,7 @@ collected languages". Closing a stream is the same as closing any Clojure
 resource. If the docs for a type say something happens when it is finalized
 or disposed, look for a method like these.
 
-Ṭapi does not release handles passed to a signal handler when the handler
+Tapi does not release handles passed to a signal handler when the handler
 returns. A closure can capture a handle without anything noticing (say,
 `(swap! state assoc :win w)`), and dropping its reference behind its back
 would leave a handle to a freed object. See `examples/app_command_line.clj`.
@@ -479,7 +482,7 @@ would leave a handle to a freed object. See `examples/app_command_line.clj`.
 
 Copyright (C) 2026 ronniedroid
 
-Ṭapi is free software: you can redistribute it and/or modify it under the
+Tapi is free software: you can redistribute it and/or modify it under the
 terms of the GNU Lesser General Public License as published by the Free
 Software Foundation, either version 2.1 of the License, or (at your option)
 any later version. See [LICENSE](LICENSE).

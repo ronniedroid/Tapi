@@ -6,7 +6,7 @@ Generated; do not edit. Each callable, signal and property of these GIR
 namespaces has one status:
 
 - **implemented**: the generator emits it; for a property, `tapi.property` reads and writes it.
-- **understood**: Ṭapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file.
+- **understood**: Tapi parses it and can express its C types, but the marshalling it needs is not written yet. The generator skips it and lists it at the end of the generated file.
 - **unsupported**: a type in it can't be expressed yet.
 - **withheld**: it marshals fine but is deliberately not bound.
 
@@ -21,7 +21,7 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2914 / 2986 (97.6%) | 58 | 4 | 10 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 35 / 316 |
+| Gtk-4.0 | 2914 / 2986 (97.6%) | 58 | 4 | 10 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
 | Gdk-4.0 | 513 / 560 (91.6%) | 26 | 11 | 10 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
 | Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
 | Gio-2.0 | 1585 / 1727 (91.8%) | 128 | 0 | 14 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 12 / 157 |
@@ -70,14 +70,14 @@ columns count items (callables, signals and properties together).
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
-| callback type: type unknown to Ṭapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
+| callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
 | out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  | Next: ParamSpec values |
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
-| type unknown to Ṭapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
-| property: type unknown to Ṭapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
+| type unknown to Tapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
+| property: type unknown to Tapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |
 | reference counting belongs to tapi.ownership; use handles | withheld | 4 |  |  |  |  | 4 |  |  |  |  |  |
