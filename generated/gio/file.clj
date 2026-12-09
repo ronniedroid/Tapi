@@ -14,6 +14,7 @@
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-closure-get-type "g_closure_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-attribute-info-list-get-type "g_file_attribute_info_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-get-type "g_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-append-to "g_file_append_to" [:pointer :uint :pointer :pointer] :pointer)
@@ -151,6 +152,17 @@
 (def ^:private tc-g-file (obj/type-check :GFile "Gio.File"))
 (def ^:private tc-g-file-info (obj/type-check :GFileInfo "Gio.FileInfo"))
 (def ^:private tc-g-mount-operation (obj/type-check :GMountOperation "Gio.MountOperation"))
+
+(def ^:private rec-g-object-closure
+  (boxed/record-type "GClosure" (c-g-closure-get-type)
+                     (ffi/layout [:struct [[:bits-ref-count :uint] [:marshal :pointer] [:data :pointer] [:notifiers :pointer]]])
+                     {:in-marshal {:kind :bits :ffi :uint :path :bits-ref-count :shift 30 :width 1 :writable? true}
+                      :is-invalid {:kind :bits :ffi :uint :path :bits-ref-count :shift 31 :width 1 :writable? true}}))
+
+(def ^:private rec-gio-file-attribute-info-list
+  (boxed/record-type "GFileAttributeInfoList" (c-g-file-attribute-info-list-get-type)
+                     (ffi/layout [:struct [[:infos :pointer] [:n-infos :int]]])
+                     {:n-infos {:kind :number :ffi :int :path :n-infos :writable? true}}))
 
 (def ^:private cb-gio-async-ready-callback
   (callback/cb {:type "Gio.AsyncReadyCallback"
@@ -2012,7 +2024,7 @@
          (try
            (let [ret (c-g-file-query-settable-attributes self-ptr (tapi/->ptr cancellable-ptr) err)]
              (tapi/check-error! err)
-             (boxed/adopt (c-g-file-attribute-info-list-get-type) ret))
+             (boxed/adopt rec-gio-file-attribute-info-list ret))
            (finally
              (ffi/free err))))))))
 
@@ -2039,7 +2051,7 @@
          (try
            (let [ret (c-g-file-query-writable-namespaces self-ptr (tapi/->ptr cancellable-ptr) err)]
              (tapi/check-error! err)
-             (boxed/adopt (c-g-file-attribute-info-list-get-type) ret))
+             (boxed/adopt rec-gio-file-attribute-info-list ret))
            (finally
              (ffi/free err))))))))
 

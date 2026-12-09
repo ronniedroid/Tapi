@@ -17,6 +17,8 @@
       {:ffi :pointer, :marshal :fundamental, :type \"Gdk.Event\"} ; not a GObject
       {:ffi :pointer, :marshal :record, :type \"Gdk.RGBA\",
        :get-type \"gdk_rgba_get_type\"}                       ; boxed: has a GType
+      {:ffi :pointer, :marshal :record, :type \"Gdk.RGBA\", :by-value? true ...}
+                                                ; passed by value (see tapi.gen)
       {:ffi :pointer, :marshal :string-owned}     ; transfer full: read, then g_free
       {:marshal :unsupported, :reason \"...\"}
 
@@ -185,7 +187,12 @@
 
           :else
           (case (:kind entry)
-            :alias     (describe-type reg (:ns entry) (:type entry) (inc depth))
+            ;; the C type written where the alias is used says whether it
+            ;; is passed by pointer (const GtkAllocation*), not the alias's
+            :alias     (describe-type reg (:ns entry)
+                                      (cond-> (:type entry)
+                                        (:c-type t) (assoc :c-type (:c-type t)))
+                                      (inc depth))
             :enum      {:ffi :int  :marshal :enum  :type qn}
             :bitfield  {:ffi :uint :marshal :flags :type qn}
             :callback  {:ffi :pointer :marshal :callback :type qn}
@@ -195,11 +202,12 @@
               {:ffi :pointer :marshal :fundamental :type qn})
             :interface
             {:ffi :pointer :marshal :object :type qn :type-name (:type-name entry)}
+            ;; by value, the struct's bytes: tapi.gen gives the FFI its
+            ;; layout, when tapi.layout can compute one
             :record
-            (if (by-value? t)
-              {:marshal :unsupported :reason (str "struct by value: " qn)}
-              (cond-> {:ffi :pointer :marshal :record :type qn}
-                (:get-type entry) (assoc :get-type (:get-type entry))))
+            (cond-> {:ffi :pointer :marshal :record :type qn}
+              (by-value? t)     (assoc :by-value? true)
+              (:get-type entry) (assoc :get-type (:get-type entry)))
             ;; by pointer, a union is handled as a record is; Jolt passes no
             ;; union by value (which member is live decides the registers)
             :union

@@ -216,6 +216,6 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   gtk_accessible_update_property_value -- struct by value: GObject.Value
-;;   gtk_accessible_update_relation_value -- struct by value: GObject.Value
-;;   gtk_accessible_update_state_value -- struct by value: GObject.Value
+;;   gtk_accessible_update_property_value -- marshalling not implemented: array
+;;   gtk_accessible_update_relation_value -- marshalling not implemented: array
+;;   gtk_accessible_update_state_value -- marshalling not implemented: array

@@ -13,6 +13,7 @@
             [tapi.signal :as signal]))
 
 (ffi/defcfn ^:private c-g-cancellable-get-type "g_cancellable_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-pollfd-get-type "g_pollfd_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-cancellable-new "g_cancellable_new" [] :pointer)
 (ffi/defcfn ^:private c-g-cancellable-cancel "g_cancellable_cancel" [:pointer] :void)
@@ -29,6 +30,13 @@
 (ffi/defcfn ^:private c-g-cancellable-get-current "g_cancellable_get_current" [] :pointer)
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
+
+(def ^:private rec-g-lib-poll-fd
+  (boxed/record-type "GPollFD" (c-g-pollfd-get-type)
+                     (ffi/layout [:struct [[:fd :int] [:events :ushort] [:revents :ushort]]])
+                     {:fd {:kind :number :ffi :int :path :fd :writable? true}
+                      :events {:kind :number :ffi :ushort :path :events :writable? true}
+                      :revents {:kind :number :ffi :ushort :path :revents :writable? true}}))
 
 (defn gtype
   "The GType of GCancellable (g_cancellable_get_type),
@@ -97,7 +105,7 @@
       (tapi/bad-argument! "gio.cancellable/make-pollfd" "self" :type "GCancellable" self))
     (when (nil? pollfd)
       (tapi/bad-argument! "gio.cancellable/make-pollfd" "pollfd" :not-nil "GLib.PollFD" pollfd))
-    (tapi/gboolean->bool (c-g-cancellable-make-pollfd self-ptr (boxed/ptr pollfd)))))
+    (tapi/gboolean->bool (boxed/call-with rec-g-lib-poll-fd pollfd (fn [pollfd-p] (c-g-cancellable-make-pollfd self-ptr pollfd-p))))))
 
 (defn pop-current!
   "g_cancellable_pop_current

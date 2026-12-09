@@ -7,6 +7,7 @@
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
   <namespace name=\"Demo\" version=\"1.0\">
     <alias name=\"Id\" c:type=\"DemoId\"><type name=\"guint32\"/></alias>
+    <alias name=\"Area\" c:type=\"DemoArea\"><type name=\"Rect\" c:type=\"DemoRect\"/></alias>
     <enumeration name=\"Mode\" c:type=\"DemoMode\"><member name=\"a\" value=\"0\"/></enumeration>
     <bitfield name=\"Flags\" c:type=\"DemoFlags\"><member name=\"a\" value=\"1\"/></bitfield>
     <record name=\"Rect\" c:type=\"DemoRect\"/>
@@ -115,8 +116,12 @@
     (is (not (t/gobject-class? reg "Demo.Node")))
     (is (not (t/gobject-class? reg "Demo.TextNode")))
     (is (= :fundamental (:marshal (t/describe-type reg "Demo" {:name "TextNode"})))))
-  (testing "struct by value is unsupported"
-    (is (= :unsupported (:marshal (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect"})))))
+  (testing "a struct by value is a record marked :by-value? (tapi.gen needs its layout)"
+    (let [d (t/describe-type reg "Demo" {:name "Rect" :c-type "DemoRect"})]
+      (is (= [:record true] [(:marshal d) (:by-value? d)]))))
+  (testing "an alias keeps the C type it is used with: a pointer stays a pointer"
+    (is (not (:by-value? (t/describe-type reg "Demo" {:name "Area" :c-type "const DemoArea*"}))))
+    (is (:by-value? (t/describe-type reg "Demo" {:name "Area" :c-type "DemoArea"}))))
   (testing "unknown types say so"
     (is (re-find #"unknown type Other.Widget"
                  (:reason (t/describe-type reg "Demo" {:name "Other.Widget"}))))))
@@ -158,5 +163,5 @@
                                           {:kind :function :params [{:name "w" :direction :in
                                                                      :type {:name "Other.Widget"}}]
                                            :return {:type {:name "none"}}}))))
-  (is (re-find #"struct by value" (:unsupported (sig "bounds"))))
+  (is (nil? (:unsupported (sig "bounds"))) "a struct by value: see tapi.gen")
   (is (= "varargs" (:unsupported (sig "log")))))

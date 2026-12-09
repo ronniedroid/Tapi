@@ -18,7 +18,12 @@
             [tapi.variant :as variant]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gdk-rgba-get-type "gdk_rgba_get_type" [] :size_t)
+(ffi/defcfn ^:private c-graphene-point-get-type "graphene_point_get_type" [] :size_t)
+(ffi/defcfn ^:private c-graphene-rect-get-type "graphene_rect_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gsk-transform-get-type "gsk_transform_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gtk-requisition-get-type "gtk_requisition_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-widget-get-type "gtk_widget_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-widget-action-set-enabled "gtk_widget_action_set_enabled" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-activate "gtk_widget_activate" [:pointer] :int)
@@ -30,7 +35,9 @@
 (ffi/defcfn ^:private c-gtk-widget-add-tick-callback "gtk_widget_add_tick_callback" [:pointer :pointer :pointer :pointer] :uint)
 (ffi/defcfn ^:private c-gtk-widget-allocate "gtk_widget_allocate" [:pointer :int :int :int :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-child-focus "gtk_widget_child_focus" [:pointer :int] :int)
+(ffi/defcfn ^:private c-gtk-widget-compute-bounds "gtk_widget_compute_bounds" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-compute-expand "gtk_widget_compute_expand" [:pointer :int] :int)
+(ffi/defcfn ^:private c-gtk-widget-compute-point "gtk_widget_compute_point" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-contains "gtk_widget_contains" [:pointer :double :double] :int)
 (ffi/defcfn ^:private c-gtk-widget-create-pango-context "gtk_widget_create_pango_context" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-create-pango-layout "gtk_widget_create_pango_layout" [:pointer :pointer] :pointer)
@@ -43,6 +50,7 @@
 (ffi/defcfn ^:private c-gtk-widget-get-can-target "gtk_widget_get_can_target" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-get-child-visible "gtk_widget_get_child_visible" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-get-clipboard "gtk_widget_get_clipboard" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-widget-get-color "gtk_widget_get_color" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-get-css-classes "gtk_widget_get_css_classes" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-css-name "gtk_widget_get_css_name" [:pointer] :string)
 (ffi/defcfn ^:private c-gtk-widget-get-cursor "gtk_widget_get_cursor" [:pointer] :pointer)
@@ -74,6 +82,7 @@
 (ffi/defcfn ^:private c-gtk-widget-get-overflow "gtk_widget_get_overflow" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-get-pango-context "gtk_widget_get_pango_context" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-parent "gtk_widget_get_parent" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-widget-get-preferred-size "gtk_widget_get_preferred_size" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-get-prev-sibling "gtk_widget_get_prev_sibling" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-primary-clipboard "gtk_widget_get_primary_clipboard" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-get-realized "gtk_widget_get_realized" [:pointer] :int)
@@ -160,6 +169,7 @@
 (ffi/defcfn ^:private c-gtk-widget-set-vexpand-set "gtk_widget_set_vexpand_set" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-set-visible "gtk_widget_set_visible" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-should-layout "gtk_widget_should_layout" [:pointer] :int)
+(ffi/defcfn ^:private c-gtk-widget-size-allocate "gtk_widget_size_allocate" [:pointer :pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-widget-snapshot-child "gtk_widget_snapshot_child" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-trigger-tooltip-query "gtk_widget_trigger_tooltip_query" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-unmap "gtk_widget_unmap" [:pointer] :void)
@@ -176,6 +186,40 @@
 (def ^:private tc-gtk-snapshot (obj/type-check :GtkSnapshot "Gtk.Snapshot"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
 (def ^:private tc-pango-font-map (obj/type-check :PangoFontMap "Pango.FontMap"))
+
+(def ^:private rec-gdk-rectangle
+  (boxed/record-type "GdkRectangle" (c-gdk-rectangle-get-type)
+                     (ffi/layout [:struct [[:x :int] [:y :int] [:width :int] [:height :int]]])
+                     {:x {:kind :number :ffi :int :path :x :writable? true}
+                      :y {:kind :number :ffi :int :path :y :writable? true}
+                      :width {:kind :number :ffi :int :path :width :writable? true}
+                      :height {:kind :number :ffi :int :path :height :writable? true}}))
+
+(def ^:private rec-gdk-rgba
+  (boxed/record-type "GdkRGBA" (c-gdk-rgba-get-type)
+                     (ffi/layout [:struct [[:red :float] [:green :float] [:blue :float] [:alpha :float]]])
+                     {:red {:kind :number :ffi :float :path :red :writable? true}
+                      :green {:kind :number :ffi :float :path :green :writable? true}
+                      :blue {:kind :number :ffi :float :path :blue :writable? true}
+                      :alpha {:kind :number :ffi :float :path :alpha :writable? true}}))
+
+(def ^:private rec-graphene-point
+  (boxed/record-type "graphene_point_t" (c-graphene-point-get-type)
+                     (ffi/layout [:struct [[:x :float] [:y :float]]])
+                     {:x {:kind :number :ffi :float :path :x :writable? true}
+                      :y {:kind :number :ffi :float :path :y :writable? true}}))
+
+(def ^:private rec-graphene-rect
+  (boxed/record-type "graphene_rect_t" (c-graphene-rect-get-type)
+                     (ffi/layout [:struct [[:origin [:struct [[:x :float] [:y :float]]]] [:size [:struct [[:width :float] [:height :float]]]]]])
+                     {:origin {:kind :struct :path :origin :writable? true :fields {:x {:kind :number :ffi :float :path [:origin :x] :writable? true} :y {:kind :number :ffi :float :path [:origin :y] :writable? true}}}
+                      :size {:kind :struct :path :size :writable? true :fields {:width {:kind :number :ffi :float :path [:size :width] :writable? true} :height {:kind :number :ffi :float :path [:size :height] :writable? true}}}}))
+
+(def ^:private rec-gtk-requisition
+  (boxed/record-type "GtkRequisition" (c-gtk-requisition-get-type)
+                     (ffi/layout [:struct [[:width :int] [:height :int]]])
+                     {:width {:kind :number :ffi :int :path :width :writable? true}
+                      :height {:kind :number :ffi :int :path :height :writable? true}}))
 
 (def ^:private cb-gtk-tick-callback
   (callback/cb {:type "Gtk.TickCallback"
@@ -316,6 +360,21 @@
       (tapi/bad-argument! "gtk.widget/child-focus" "self" :type "GtkWidget" self))
     (tapi/gboolean->bool (c-gtk-widget-child-focus self-ptr (tapi/->enum gtk.enums/direction-type direction)))))
 
+(defn compute-bounds
+  "gtk_widget_compute_bounds
+
+  (self, target: Widget, out_bounds: Graphene.Rect) -> gboolean"
+  [self target]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)
+        target-ptr (obj/checked-ptr target tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/compute-bounds" "self" :type "GtkWidget" self))
+    (when (nil? target-ptr)
+      (tapi/bad-argument! "gtk.widget/compute-bounds" "target" :type "GtkWidget" target))
+    (let [out-bounds-out (boxed/alloc rec-graphene-rect)]
+      (let [ret (c-gtk-widget-compute-bounds self-ptr target-ptr (boxed/ptr out-bounds-out))]
+        [(tapi/gboolean->bool ret) out-bounds-out]))))
+
 (defn compute-expand
   "gtk_widget_compute_expand
 
@@ -325,6 +384,23 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/compute-expand" "self" :type "GtkWidget" self))
     (tapi/gboolean->bool (c-gtk-widget-compute-expand self-ptr (tapi/->enum gtk.enums/orientation orientation)))))
+
+(defn compute-point
+  "gtk_widget_compute_point
+
+  (self, target: Widget, point: Graphene.Point, out_point: Graphene.Point) -> gboolean"
+  [self target point]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)
+        target-ptr (obj/checked-ptr target tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/compute-point" "self" :type "GtkWidget" self))
+    (when (nil? target-ptr)
+      (tapi/bad-argument! "gtk.widget/compute-point" "target" :type "GtkWidget" target))
+    (when (nil? point)
+      (tapi/bad-argument! "gtk.widget/compute-point" "point" :not-nil "Graphene.Point" point))
+    (let [out-point-out (boxed/alloc rec-graphene-point)]
+      (let [ret (boxed/call-with rec-graphene-point point (fn [point-p] (c-gtk-widget-compute-point self-ptr target-ptr point-p (boxed/ptr out-point-out))))]
+        [(tapi/gboolean->bool ret) out-point-out]))))
 
 (defn contains
   "gtk_widget_contains
@@ -465,6 +541,18 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/clipboard" "self" :type "GtkWidget" self))
     (own/acquire (c-gtk-widget-get-clipboard self-ptr))))
+
+(defn get-color
+  "gtk_widget_get_color
+
+  (self, color: Gdk.RGBA) -> none"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/get-color" "self" :type "GtkWidget" self))
+    (let [color-out (boxed/alloc rec-gdk-rgba)]
+      (c-gtk-widget-get-color self-ptr (boxed/ptr color-out))
+      color-out)))
 
 (defn css-classes
   "gtk_widget_get_css_classes
@@ -775,6 +863,19 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/parent" "self" :type "GtkWidget" self))
     (own/acquire (c-gtk-widget-get-parent self-ptr))))
+
+(defn get-preferred-size
+  "gtk_widget_get_preferred_size
+
+  (self, minimum_size: Requisition, natural_size: Requisition) -> none"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/get-preferred-size" "self" :type "GtkWidget" self))
+    (let [minimum-size-out (boxed/alloc rec-gtk-requisition)
+          natural-size-out (boxed/alloc rec-gtk-requisition)]
+      (c-gtk-widget-get-preferred-size self-ptr (boxed/ptr minimum-size-out) (boxed/ptr natural-size-out))
+      [minimum-size-out natural-size-out])))
 
 (defn prev-sibling
   "gtk_widget_get_prev_sibling
@@ -1783,6 +1884,21 @@
       (tapi/bad-argument! "gtk.widget/should-layout" "self" :type "GtkWidget" self))
     (tapi/gboolean->bool (c-gtk-widget-should-layout self-ptr))))
 
+(defn size-allocate!
+  "gtk_widget_size_allocate
+
+  (self, allocation: Allocation, baseline: gint) -> none"
+  [self allocation baseline]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/size-allocate!" "self" :type "GtkWidget" self))
+    (when (nil? allocation)
+      (tapi/bad-argument! "gtk.widget/size-allocate!" "allocation" :not-nil "Gdk.Rectangle" allocation))
+    (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
+      (tapi/bad-argument! "gtk.widget/size-allocate!" "baseline" :integer "gint" baseline -2147483648 2147483647))
+    (boxed/call-with rec-gdk-rectangle allocation (fn [allocation-p] (c-gtk-widget-size-allocate self-ptr allocation-p baseline)))
+    self))
+
 (defn snapshot-child!
   "gtk_widget_snapshot_child
 
@@ -1988,10 +2104,5 @@
                    f))
 
 ;; Skipped (not generated yet):
-;;   gtk_widget_compute_bounds -- caller-allocated out parameter not supported: out_bounds
-;;   gtk_widget_compute_point -- caller-allocated out parameter not supported: out_point
-;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform
-;;   gtk_widget_get_color -- caller-allocated out parameter not supported: color
-;;   gtk_widget_get_preferred_size -- caller-allocated out parameter not supported: minimum_size
+;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   gtk_widget_list_mnemonic_labels -- marshalling not implemented: container
-;;   gtk_widget_size_allocate -- struct by value: Gdk.Rectangle

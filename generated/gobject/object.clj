@@ -13,6 +13,7 @@
             [tapi.signal :as signal]
             [gobject.enums]))
 
+(ffi/defcfn ^:private c-g-closure-get-type "g_closure_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-object-get-type "g_object_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-object-bind-property "g_object_bind_property" [:pointer :string :pointer :string :uint] :pointer)
 (ffi/defcfn ^:private c-g-object-bind-property-with-closures "g_object_bind_property_with_closures" [:pointer :string :pointer :string :uint :pointer :pointer] :pointer)
@@ -27,6 +28,12 @@
 (ffi/defcfn ^:private c-g-object-interface-install-property "g_object_interface_install_property" [:pointer :pointer] :void)
 
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+
+(def ^:private rec-g-object-closure
+  (boxed/record-type "GClosure" (c-g-closure-get-type)
+                     (ffi/layout [:struct [[:bits-ref-count :uint] [:marshal :pointer] [:data :pointer] [:notifiers :pointer]]])
+                     {:in-marshal {:kind :bits :ffi :uint :path :bits-ref-count :shift 30 :width 1 :writable? true}
+                      :is-invalid {:kind :bits :ffi :uint :path :bits-ref-count :shift 31 :width 1 :writable? true}}))
 
 (defn gtype
   "The GType of GObject (g_object_get_type),
@@ -183,7 +190,7 @@
 ;;   g_object_get_data -- raw gpointer data with no lifetime management
 ;;   g_object_get_property -- takes a raw GValue; use tapi.property (prop/get, prop/set!)
 ;;   g_object_get_qdata -- raw gpointer data with no lifetime management
-;;   g_object_getv -- struct by value: GObject.Value
+;;   g_object_getv -- marshalling not implemented: array
 ;;   g_object_ref -- reference counting belongs to tapi.ownership; use handles
 ;;   g_object_ref_sink -- reference counting belongs to tapi.ownership; use handles
 ;;   g_object_set_data -- raw gpointer data with no lifetime management

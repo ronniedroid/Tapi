@@ -18,11 +18,28 @@
 (ffi/defcfn ^:private c-gdk-rgba-parse "gdk_rgba_parse" [:pointer :string] :int)
 (ffi/defcfn ^:private c-gdk-rgba-to-string "gdk_rgba_to_string" [:pointer] :pointer)
 
+(def ^:private rec-gdk-rgba
+  (boxed/record-type "GdkRGBA" (c-gdk-rgba-get-type)
+                     (ffi/layout [:struct [[:red :float] [:green :float] [:blue :float] [:alpha :float]]])
+                     {:red {:kind :number :ffi :float :path :red :writable? true}
+                      :green {:kind :number :ffi :float :path :green :writable? true}
+                      :blue {:kind :number :ffi :float :path :blue :writable? true}
+                      :alpha {:kind :number :ffi :float :path :alpha :writable? true}}))
+
 (defn gtype
   "The GType of GdkRGBA (gdk_rgba_get_type),
   for functions that take one, e.g. gio.list-store/make."
   []
   (c-gdk-rgba-get-type))
+
+(defn from-map
+  "A new GdkRGBA with the fields in map `m` set, the others
+  zero. Its fields: :red :green :blue :alpha.
+
+  A map of fields also works wherever a function takes this type,
+  and a handle reads them: (:red x), tapi.boxed/fields."
+  [m]
+  (boxed/from-map rec-gdk-rgba m))
 
 (defn copy
   "gdk_rgba_copy
@@ -31,7 +48,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/copy" "self" :not-nil "Gdk.RGBA" self))
-  (boxed/adopt (c-gdk-rgba-get-type) (c-gdk-rgba-copy (boxed/ptr self))))
+  (boxed/adopt rec-gdk-rgba (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-copy self-p)))))
 
 (defn equal
   "gdk_rgba_equal
@@ -42,7 +59,7 @@
     (tapi/bad-argument! "gdk.rgba/equal" "self" :not-nil "Gdk.RGBA" self))
   (when (nil? p2)
     (tapi/bad-argument! "gdk.rgba/equal" "p2" :not-nil "Gdk.RGBA" p2))
-  (tapi/gboolean->bool (c-gdk-rgba-equal (boxed/ptr self) (boxed/ptr p2))))
+  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (boxed/call-with rec-gdk-rgba p2 (fn [p2-p] (c-gdk-rgba-equal self-p p2-p)))))))
 
 (defn hash
   "gdk_rgba_hash
@@ -51,7 +68,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/hash" "self" :not-nil "Gdk.RGBA" self))
-  (c-gdk-rgba-hash (boxed/ptr self)))
+  (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-hash self-p))))
 
 (defn is-clear?
   "gdk_rgba_is_clear
@@ -60,7 +77,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/is-clear?" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/gboolean->bool (c-gdk-rgba-is-clear (boxed/ptr self))))
+  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-clear self-p)))))
 
 (defn is-opaque?
   "gdk_rgba_is_opaque
@@ -69,7 +86,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/is-opaque?" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/gboolean->bool (c-gdk-rgba-is-opaque (boxed/ptr self))))
+  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-opaque self-p)))))
 
 (defn parse
   "gdk_rgba_parse
@@ -80,7 +97,7 @@
     (tapi/bad-argument! "gdk.rgba/parse" "self" :not-nil "Gdk.RGBA" self))
   (when-not (string? spec)
     (tapi/bad-argument! "gdk.rgba/parse" "spec" :string "utf8" spec))
-  (tapi/gboolean->bool (c-gdk-rgba-parse (boxed/ptr self) spec)))
+  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-parse self-p spec)))))
 
 (defn to-string
   "gdk_rgba_to_string
@@ -89,7 +106,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/to-string" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/take-string (c-gdk-rgba-to-string (boxed/ptr self))))
+  (tapi/take-string (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-to-string self-p)))))
 
 ;; Skipped (not generated yet):
 ;;   gdk_rgba_free -- the tapi.boxed handle frees its value when collected

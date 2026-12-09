@@ -18,6 +18,7 @@
             [gdk.enums]
             [gtk.enums]))
 
+(ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-entry-get-type "gtk_entry_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-attr-list-get-type "pango_attr_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-tab-array-get-type "pango_tab_array_get_type" [] :size_t)
@@ -31,6 +32,7 @@
 (ffi/defcfn ^:private c-gtk-entry-get-extra-menu "gtk_entry_get_extra_menu" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-entry-get-has-frame "gtk_entry_get_has_frame" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-entry-get-icon-activatable "gtk_entry_get_icon_activatable" [:pointer :int] :int)
+(ffi/defcfn ^:private c-gtk-entry-get-icon-area "gtk_entry_get_icon_area" [:pointer :int :pointer] :void)
 (ffi/defcfn ^:private c-gtk-entry-get-icon-at-pos "gtk_entry_get_icon_at_pos" [:pointer :int :int] :int)
 (ffi/defcfn ^:private c-gtk-entry-get-icon-gicon "gtk_entry_get_icon_gicon" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-gtk-entry-get-icon-name "gtk_entry_get_icon_name" [:pointer :int] :string)
@@ -87,6 +89,14 @@
 (def ^:private tc-gdk-paintable (obj/type-check :GdkPaintable "Gdk.Paintable"))
 (def ^:private tc-gtk-entry (obj/type-check :GtkEntry "Gtk.Entry"))
 (def ^:private tc-gtk-entry-buffer (obj/type-check :GtkEntryBuffer "Gtk.EntryBuffer"))
+
+(def ^:private rec-gdk-rectangle
+  (boxed/record-type "GdkRectangle" (c-gdk-rectangle-get-type)
+                     (ffi/layout [:struct [[:x :int] [:y :int] [:width :int] [:height :int]]])
+                     {:x {:kind :number :ffi :int :path :x :writable? true}
+                      :y {:kind :number :ffi :int :path :y :writable? true}
+                      :width {:kind :number :ffi :int :path :width :writable? true}
+                      :height {:kind :number :ffi :int :path :height :writable? true}}))
 
 (defn gtype
   "The GType of GtkEntry (gtk_entry_get_type),
@@ -190,6 +200,18 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-activatable" "self" :type "GtkEntry" self))
     (tapi/gboolean->bool (c-gtk-entry-get-icon-activatable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+
+(defn get-icon-area
+  "gtk_entry_get_icon_area
+
+  (self, icon_pos: EntryIconPosition, icon_area: Gdk.Rectangle) -> none"
+  [self icon-pos]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry/get-icon-area" "self" :type "GtkEntry" self))
+    (let [icon-area-out (boxed/alloc rec-gdk-rectangle)]
+      (c-gtk-entry-get-icon-area self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (boxed/ptr icon-area-out))
+      icon-area-out)))
 
 (defn get-icon-at-pos
   "gtk_entry_get_icon_at_pos
@@ -777,5 +799,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_entry_get_icon_area -- caller-allocated out parameter not supported: icon_area

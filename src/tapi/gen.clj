@@ -50,9 +50,22 @@
       or a raw pointer both work; a transfer=full argument passes
       `(boxed/dup t x)`, a copy for C to consume. The file declares each
       `*_get_type` function it needs. Records without a GType stay raw
-      pointers."
+      pointers.
+    * a struct with a layout (tapi.layout) that is passed by value, filled
+      in by C, or has fields to read is described once per file
+      (`rec-gdk-rgba`, a tapi.boxed/record-type), and handles of it read
+      their fields: `(:red c)`. C fills a caller-allocated out parameter
+      into a handle of our own (`boxed/alloc`), which is the result; a
+      struct returned by value is written into one too (`boxed/returning`);
+      one passed by value is its bytes for the FFI ([:by-value ...]). A
+      plain value struct (every member a field, none private: GdkRGBA,
+      GdkRectangle, graphene_rect_t) also takes a map of fields wherever an
+      argument or self is one (`boxed/call-with`), and its own namespace
+      gets `from-map`. Unions are passed by pointer only: Jolt passes none
+      by value."
   (:require [clojure.set]
             [tapi.gir :as gir]
+            [tapi.layout :as layout]
             [tapi.names :as names]
             [tapi.types :as types]
             [clojure.string :as str]))
@@ -161,6 +174,146 @@
         :else (:name t)))
 
 ;; ---------------------------------------------------------------------------
+;; Structs with a layout
+
+(defn- rec-sym
+  "The var holding struct type `qn`'s description in a generated file:
+  \"Gdk.RGBA\" -> rec-gdk-rgba."
+  [qn]
+  (let [[q t] (str/split qn #"\." 2)]
+    (str "rec-" (names/camel->kebab q) "-" (names/camel->kebab t))))
+
+(defn- record-d
+  "The record descriptor in `d`: d itself, or an out-parameter's inner one."
+  [d]
+  (if (= :out (:marshal d)) (:inner d) d))
+
+(defn- struct-layout
+  "tapi.layout's description of record descriptor `d`'s type, or nil when it
+  has no layout (opaque, or one tapi.layout cannot compute)."
+  [reg d]
+  (when (= :record (:marshal d))
+    (let [l (layout/describe reg (:type d))]
+      (when-not (:unsupported l) l))))
+
+(declare field-specs)
+
+(defn- value-struct?
+  "Whether struct layout `l` is a plain value, which a map of fields can
+  stand for: every member a field handles read and write (no private
+  member, pointer, or bitfield). GdkRGBA, GdkRectangle, graphene_rect_t."
+  [l specs]
+  (and (= (count specs) (count (second (:descriptor l))))
+       (every? :writable? (:fields l))
+       (not-any? :bits (:fields l))))
+
+(defn- annotate
+  "Marks each record descriptor of `sig` whose type has a layout, and that
+  needs it (passed by value, filled in by C, or with fields to read), with
+  :rec, the var of its description, and :value?, whether a map of fields
+  can stand for it (see value-struct?). One passed by value gets its FFI
+  type, the struct's bytes."
+  [reg sig]
+  (let [mark (fn [d filled?]
+               (if-let [l (struct-layout reg d)]
+                 (let [specs (field-specs reg (:ns (get reg (:type d))) (:fields l) [])]
+                   (if (or (:by-value? d) filled? (seq specs))
+                     (cond-> (assoc d :rec (rec-sym (:type d)) :value? (value-struct? l specs))
+                       (:by-value? d) (assoc :ffi [:by-value (:descriptor l)]))
+                     d))
+                 d))
+        mark* (fn [d] (if (= :out (:marshal d))
+                        (update d :inner mark (:caller-allocates? d))
+                        (mark d false)))]
+    (-> sig
+        (update :ret mark false)
+        (update :args #(mapv mark* %)))))
+
+(defn- struct-arg?
+  "A record argument C borrows whose type can be built from a map of fields:
+  passed through tapi.boxed/call-with, which takes a handle, a pointer or a
+  map."
+  [a]
+  (and (= :record (:marshal a)) (:rec a) (:value? a)
+       (not (:hidden a))
+       (not= :full (:transfer a))))
+
+(defn- caller-allocated? [a]
+  (and (= :out (:marshal a)) (:caller-allocates? a)))
+
+(defn- number-ffi
+  "The FFI type a numeric field is read as: a gchar as a small integer."
+  [e]
+  (if (= :char e) :int8 e))
+
+(declare table-sym)
+
+(defn- field-spec
+  "Source of the tapi.boxed spec of a field from tapi.layout's :fields, at
+  `path` in the struct, or nil for one handles do not read (a pointer to
+  something other than a string)."
+  [reg ns f path]
+  (let [d    (types/describe-type reg ns (:type f))
+        e    (:element f)
+        spec (fn [kind ffi & more]
+               (str "{:kind " kind " :ffi " ffi " :path " (pr-str path)
+                    (apply str more) " :writable? " (boolean (:writable? f)) "}"))]
+    (cond
+      (:bits f)
+      (let [{:keys [unit shift width]} (:bits f)]
+        (str "{:kind :bits :ffi " e " :path " (pr-str (if (vector? path) (conj (pop path) unit) unit))
+             " :shift " shift " :width " width
+             (when (= :boolean (:marshal d)) " :boolean? true")
+             " :writable? " (boolean (:writable? f)) "}"))
+      (= :boolean (:marshal d))        (spec :boolean e)
+      (#{:enum :flags} (:marshal d))   (spec (:marshal d) e " :table " (table-sym (:type d)))
+      (= :string (:marshal d))         (str "{:kind :string :ffi :pointer :path " (pr-str path) " :writable? false}")
+      (and (= :none (:marshal d)) (keyword? e) (not= :pointer e))
+      (spec :number (number-ffi e))
+      (and (vector? e) (= :array (first e)) (keyword? (second e)) (not= :pointer (second e)))
+      (spec :array (number-ffi (second e)) " :n " (nth e 2))
+      (and (= :record (:marshal d)) (:by-value? d))
+      (when-let [l (struct-layout reg d)]
+        (let [inner (field-specs reg (:ns (get reg (:type d))) (:fields l)
+                                 (if (vector? path) path [path]))]
+          (when (seq inner)
+            (str "{:kind :struct :path " (pr-str path)
+                 " :writable? " (boolean (:writable? f))
+                 " :fields {" (str/join " " (map (fn [[k v]] (str k " " v)) inner)) "}}"))))
+      :else nil)))
+
+(defn- field-specs
+  "[key spec-source] of the fields handles read, `prefix` the path of the
+  struct they are in ([] at the top)."
+  [reg ns fields prefix]
+  (for [f fields
+        :let [path (if (seq prefix) (conj prefix (:key f)) (:key f))
+              src  (field-spec reg ns f path)]
+        :when src]
+    [(:key f) src]))
+
+(defn- rec-def
+  "Source of the def of struct type `qn`'s description (tapi.boxed/record-type)."
+  [reg qn]
+  (let [entry (get reg qn)
+        l     (layout/describe reg qn)
+        specs (field-specs reg (:ns entry) (:fields l) [])]
+    (str "(def ^:private " (rec-sym qn) "
+"
+         "  (boxed/record-type \"" (:c-type entry) "\" "
+         (if (:get-type entry) (str "(" (cfn-name (:get-type entry)) ")") "0") "\n"
+         "                     (ffi/layout " (pr-str (:descriptor l)) ")\n"
+         "                     {" (str/join "\n                      "
+                                           (map (fn [[k v]] (str k " " v)) specs))
+         "}))")))
+
+(defn- rec-types
+  "The struct types (qualified names) with a layout that annotated
+  descriptors `ds` use."
+  [ds]
+  (set (keep #(when (:rec %) (:type %)) (map record-d ds))))
+
+;; ---------------------------------------------------------------------------
 ;; Skip decisions
 
 (def ^:private withheld
@@ -225,7 +378,7 @@
     (when (seq cbs)
       (let [a    (first cbs)
             csig (types/callback-signature reg (:type a))
-            bad  (fn [d] (not (callback-arg-marshals (:marshal d))))]
+            bad  (fn [d] (or (not (callback-arg-marshals (:marshal d))) (:by-value? d)))]
         (cond
           (next cbs)              (no "several callbacks in one call")
           (nil? (:closure a))     (no "no user_data")
@@ -234,7 +387,7 @@
           (nil? (:user-data csig)) (no (str (:type a) " has no user_data argument"))
           (some bad (:args csig)) (no (str (:type a) " argument kind "
                                            (name (:marshal (first (filter bad (:args csig)))))))
-          (not (callback-ret-marshals (:marshal (:ret csig))))
+          (or (not (callback-ret-marshals (:marshal (:ret csig)))) (:by-value? (:ret csig)))
           (no (str (:type a) " result kind " (name (:marshal (:ret csig))))))))))
 
 (defn- unsupported-reason
@@ -266,11 +419,15 @@
                                                   (get-in % [:inner :marshal])))))
                                   (:args sig)))]
         (str "out parameter not supported: " (:name a)))
-      ;; C writes a whole struct into storage we provide, and we don't know
-      ;; struct sizes yet: a pointer-sized slot would overflow.
-      (when-let [a (first (filter #(and (= :out (:marshal %)) (:caller-allocates? %))
+      ;; C writes a whole struct into storage we provide: a handle of its
+      ;; size, which needs its layout
+      (when-let [a (first (filter #(and (caller-allocated? %)
+                                        (not (struct-layout reg (:inner %))))
                                   (:args sig)))]
-        (str "caller-allocated out parameter not supported: " (:name a)))))
+        (str "caller-allocated out parameter not supported: " (:name a)
+             (when (= :record (get-in a [:inner :marshal]))
+               (let [qn (get-in a [:inner :type])]
+                 (str " (" qn ": " (:unsupported (layout/describe reg qn)) ")")))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Expressions
@@ -390,7 +547,7 @@
     :record  (cond
                ;; C consumes the value: give it a copy of its own
                (and (= :full (:transfer a)) (:get-type a))
-               (str "(boxed/dup " (gtype-call a) " " sym ")")
+               (str "(boxed/dup " (or (:rec a) (gtype-call a)) " " sym ")")
                (:nullable? a) (str "(tapi/->ptr (boxed/ptr " sym "))")
                :else          (str "(boxed/ptr " sym ")"))
     ;; C consumes a reference (a borrowed one goes through variant-arg?)
@@ -411,9 +568,11 @@
                     (str "(own/acquire " expr ")"))
     :fundamental  (if (:nullable? d) (str "(tapi/ptr->obj " expr ")") expr)
     :record       (cond
+                    ;; already a handle: see boxed/returning
+                    (:by-value? d)          expr
                     (not (:get-type d))     (if (:nullable? d) (str "(tapi/ptr->obj " expr ")") expr)
-                    (= :full (:transfer d)) (str "(boxed/adopt " (gtype-call d) " " expr ")")
-                    :else                   (str "(boxed/copy " (gtype-call d) " " expr ")"))
+                    (= :full (:transfer d)) (str "(boxed/adopt " (or (:rec d) (gtype-call d)) " " expr ")")
+                    :else                   (str "(boxed/copy " (or (:rec d) (gtype-call d)) " " expr ")"))
     :variant      (if (= :full (:transfer d))
                     (str "(variant/take " expr ")")
                     (str "(variant/borrow " expr ")"))
@@ -471,6 +630,14 @@
        "                :args [" (str/join "\n                       " (map descr-src (:args csig))) "]\n"
        "                :ret " (descr-src (:ret csig)) "}))"))
 
+(defn- by-value-reason
+  "Why a struct `sig` passes by value can't be: it needs a layout, for the
+  FFI and for the memory C returns it into. nil when every one has one."
+  [reg sig]
+  (when-let [d (first (filter #(and (:by-value? %) (not (struct-layout reg %)))
+                              (cons (:ret sig) (:args sig))))]
+    (str "struct by value: " (:type d) " (" (:unsupported (layout/describe reg (:type d))) ")")))
+
 (defn- status-of [reg callable sig]
   (let [c-name (:c-name callable)]
     (cond
@@ -478,6 +645,7 @@
       {:status :withheld :reason "the tapi.boxed handle frees its value when collected"}
       (withheld c-name) {:status :withheld :reason (withheld c-name)}
       (:unsupported sig) {:status :unsupported :reason (:unsupported sig)}
+      (by-value-reason reg sig) {:status :unsupported :reason (by-value-reason reg sig)}
       :else (if-let [r (unsupported-reason reg c-name sig)]
               {:status :understood :reason r}
               {:status :implemented}))))
@@ -502,7 +670,9 @@
     (if-let [a (first (filter #(not (supported-signal-marshals (:marshal %)))
                               (cons (:ret sig) (:args sig))))]
       {:status :understood :reason (str "signal marshalling not implemented: " (name (:marshal a)))}
-      {:status :implemented})))
+      (if (some :by-value? (cons (:ret sig) (:args sig)))
+        {:status :understood :reason "signal marshalling not implemented: struct by value"}
+        {:status :implemented}))))
 
 (defn signal-status
   "What the generator does with parsed `signal`: as `callable-status`, never
@@ -550,7 +720,8 @@
         reason (:reason (status-of reg callable sig))]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}
-      (let [args      (:args sig)
+      (let [sig       (annotate reg sig)
+            args      (:args sig)
             ;; classify C arguments in order
             instance  (first (filter :instance? args))
             ;; hidden arguments (an array's length) are not Clojure parameters
@@ -583,6 +754,7 @@
             c-args    (map (fn [a]
                              (cond
                                (:instance? a) (cond
+                                                (struct-arg? a)          "self-p"
                                                 (= :record (:marshal a)) "(boxed/ptr self)"
                                                 (checked-object? a)      "self-ptr"
                                                 :else                    "(obj/ptr self)")
@@ -591,7 +763,13 @@
                                (= :destroy-notify (:hidden a)) (str "(callback/destroy " cb-fn ")")
                                (= :callback (:marshal a))
                                (str "(callback/pointer " (callback-sym (:type a)) " " cb-fn ")")
+                               (caller-allocated? a) (str "(boxed/ptr " (out-sym a) ")")
                                (= :out (:marshal a)) (out-sym a)
+                               ;; a map of fields was written for the call
+                               (struct-arg? a)
+                               (if (and (:nullable? a) (not (:by-value? a)))
+                                 (str "(tapi/->ptr " (sym-of a) "-p)")
+                                 (str (sym-of a) "-p"))
                                ;; an array's length is the count of the array argument
                                (= :array-length (:hidden a))
                                (str "(count " (local-name (:name (nth (:params callable) (:for a)))) ")")
@@ -600,10 +778,16 @@
                                :else (arg-expr a (sym-of a))))
                            args)
             cfn       (cfn-name (:c-name callable))
-            call      (str "(" cfn (apply str (map #(str " " %) c-args)) ")")
+            call      (if (:by-value? ret)
+                        ;; Jolt writes a struct returned by value to the
+                        ;; pointer given first: a new handle's memory
+                        (str "(boxed/returning " (:rec ret) " (fn [ret-p] (" cfn " ret-p"
+                             (apply str (map #(str " " %) c-args)) ")))")
+                        (str "(" cfn (apply str (map #(str " " %) c-args)) ")"))
             ;; wrap nullable string, string array and GVariant args, innermost last:
             ;; (tapi/call-with-cstring s (fn [s-p] ...)), (tapi/call-with-strv xs (fn [xs-p] ...)),
             ;; (variant/call-with v (fn [v-p] ...))
+            sym-of*   (fn [a] (if (:instance? a) "self" (sym-of a)))
             wrap      (fn [expr]
                         (reduce (fn [e a]
                                   (cond
@@ -613,12 +797,17 @@
                                     (variant-arg? a)
                                     (str "(variant/call-with " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
+                                    (struct-arg? a)
+                                    (str "(boxed/call-with " (:rec a) " " (sym-of* a)
+                                         " (fn [" (sym-of* a) "-p] " e "))")
                                     :else
                                     (str "(tapi/call-with-cstring " (string-sym a (sym-of a))
                                          " (fn [" (sym-of a) "-p] " e "))")))
                                 expr
-                                (reverse (filter #(or (nullable-string-arg? %) (strv-arg? %) (variant-arg? %))
-                                                 ins))))
+                                (reverse (concat (when (and instance (struct-arg? instance)) [instance])
+                                                 (filter #(or (nullable-string-arg? %) (strv-arg? %)
+                                                              (variant-arg? %) (struct-arg? %))
+                                                         ins)))))
             call*     (wrap call)
             ;; register the callback around the call; a :notified one given
             ;; to a GObject method is owned by that object's handle
@@ -633,9 +822,13 @@
             ;; string, freeing it when it is ours. The slot starts zeroed,
             ;; so a string C did not write (an error, a false result) is nil.
             read-out  (fn [a]
-                        (if (= :string (get-in a [:inner :marshal]))
+                        (cond
+                          ;; C filled the handle's own memory in
+                          (caller-allocated? a) (out-sym a)
+                          (= :string (get-in a [:inner :marshal]))
                           (str (if (= :full (:transfer a)) "(tapi/take-string " "(tapi/peek-string ")
                                "(ffi/read " (out-sym a) " :pointer))")
+                          :else
                           (convert-expr (assoc (:inner a)
                                                :nullable? (:nullable? a)
                                                :transfer (:transfer a))
@@ -657,13 +850,20 @@
                         command?          (if instance "self" "nil")
                         (= 1 (count vals)) (first vals)
                         :else              (str "[" (str/join " " vals) "]"))
-            slots     (concat (map (fn [a] [(out-sym a) (str "(ffi/alloc "
-                                                                    (if (= :string (get-in a [:inner :marshal]))
-                                                                      :pointer
-                                                                      (:ffi (:inner a)))
-                                                                    ")")])
+            ;; [local init freed?]: a caller-allocated struct is the
+            ;; result, a handle; the other slots are freed after the call
+            slots     (concat (map (fn [a]
+                                     (if (caller-allocated? a)
+                                       [(out-sym a) (str "(boxed/alloc " (get-in a [:inner :rec]) ")") false]
+                                       [(out-sym a) (str "(ffi/alloc "
+                                                         (if (= :string (get-in a [:inner :marshal]))
+                                                           :pointer
+                                                           (:ffi (:inner a)))
+                                                         ")")
+                                        true]))
                                    outs)
-                              (when err? [["err" "(ffi/alloc :pointer)"]]))
+                              (when err? [["err" "(ffi/alloc :pointer)" true]]))
+            freed     (filter #(nth % 2) slots)
             body
             (cond
               ;; common case: just call, convert (or return self)
@@ -676,7 +876,7 @@
 
               :else
               (let [slot-lines (map (fn [[s e]] (str s " " e)) slots)
-                    free-lines (map (fn [[s _]] (str "(ffi/free " s ")")) slots)
+                    free-lines (map (fn [[s _]] (str "(ffi/free " s ")")) freed)
                     bind-lines (concat [(str "(let [" (first slot-lines))]
                                        (map #(str "      " %) (rest slot-lines)))
                     bind-lines (concat (butlast bind-lines)
@@ -685,14 +885,23 @@
                                        (map #(str "      " %) (rest free-lines)))
                     free-lines (concat (butlast free-lines)
                                        [(str (last free-lines) ")))")])]
-                (concat
-                 bind-lines
-                 ["  (try"
-                  (str "    (let [" (if void? "_" "ret") " " call* "]")]
-                 (when err? ["      (tapi/check-error! err)"])
-                 [(str "      " (str/replace result "%RET%" "ret") ")")
-                  "    (finally"]
-                 free-lines)))
+                (if (empty? freed)
+                  ;; only handles: nothing to free
+                  (concat
+                   bind-lines
+                   (if void?
+                     [(str "  " call*)
+                      (str "  " result ")")]
+                     [(str "  (let [ret " call* "]")
+                      (str "    " (str/replace result "%RET%" "ret") "))")]))
+                  (concat
+                   bind-lines
+                   ["  (try"
+                    (str "    (let [" (if void? "_" "ret") " " call* "]")]
+                   (when err? ["      (tapi/check-error! err)"])
+                   [(str "      " (str/replace result "%RET%" "ret") ")")
+                    "    (finally"]
+                   free-lines))))
             ;; checked object arguments, bound to their pointers first
             checked   (concat (when (and instance (checked-object? instance)) [["self" instance]])
                               (for [a ins :when (checked-object? a)] [(sym-of a) a]))
@@ -756,8 +965,10 @@
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
                            (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
-         :gtypes (into (gtype-fns ret args)
-                       (when cb-sig (keep #(when (= :record (:marshal %)) (:get-type %)) (:args cb-sig))))
+         :recs (rec-types (cons ret args))
+         :gtypes (-> (gtype-fns ret args)
+                     (into (when cb-sig (keep #(when (= :record (:marshal %)) (:get-type %)) (:args cb-sig))))
+                     (into (keep #(when (:rec %) (:get-type %)) (map record-d (cons ret args)))))
          :callbacks (when cb-sig {(callback-sym (:type cb-sig)) (callback-def cb-sig)})
          :checks (into {} (for [[_ a] checked] [(check-sym a) a]))}))))
 
@@ -873,7 +1084,7 @@
         signals   (map #(emit-signal reg current %) signals)
         emitted-ok (remove :skipped (concat emitted signals))
         extra     (extra (set (map :name emitted-ok)))
-        ok        (concat (some-> extra vector) emitted-ok)
+        ok        (concat (if (map? extra) [extra] extra) emitted-ok)
         skipped   (filter :skipped (concat emitted signals))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         libs      (:shared-libraries gir-ns)
@@ -887,11 +1098,12 @@
                      (str "(def ^:private " sym " (obj/type-check :" (:type-name a)
                           " \"" (:type a) "\"))"))
         cb-defs   (vals (into (sorted-map) (apply merge {} (map :callbacks ok))))
-        all-src   (str bodies "\n" (str/join "\n" cb-defs))
+        rec-defs  (map #(rec-def reg %) (sort-by rec-sym (apply clojure.set/union #{} (map :recs ok))))
+        all-src   (str bodies "\n" (str/join "\n" cb-defs) "\n" (str/join "\n" rec-defs))
         nothing?  (and (empty? ok) (empty? skipped))
         requires  (concat (when (seq ok) ["[jolt.ffi :as ffi]"])
                           (when (str/includes? all-src "(tapi/") ["[tapi.core :as tapi]"])
-                          (when (str/includes? bodies "(boxed/") ["[tapi.boxed :as boxed]"])
+                          (when (str/includes? all-src "(boxed/") ["[tapi.boxed :as boxed]"])
                           (when (str/includes? bodies "(callback/") ["[tapi.callback :as callback]"])
                           (when (or (str/includes? bodies "(obj/") (seq check-defs)) ["[tapi.object :as obj]"])
                           (when (str/includes? bodies "(own/") ["[tapi.ownership :as own]"])
@@ -921,12 +1133,34 @@
       [""]
       check-defs
       (when (seq check-defs) [""])
+      (interleave rec-defs (repeat ""))
       (interleave cb-defs (repeat ""))
       (for [e ok] (str (:defn e) "\n"))
       (when (seq skipped)
         (concat [";; Skipped (not generated yet):"]
                 (for [s skipped]
                   (str ";;   " (or (:c-name s) (:name s)) " -- " (:skipped s)))))))))
+
+(defn- from-map-fn
+  "The public `from-map` of a struct type's namespace, building a value from
+  a map of its writable fields. Nil for a type without a layout or writable
+  fields, or when a generated function is already called `from-map`."
+  [reg qn t taken]
+  (let [l (layout/describe reg qn)]
+    (when (and (not (:unsupported l)) (some :writable? (:fields l)) (not (taken "from-map")))
+      (let [ks (map :key (filter :writable? (:fields l)))]
+        {:name   "from-map"
+         :recs   #{qn}
+         :gtypes (set (keep identity [(:get-type (get reg qn))]))
+         :defn   (join-lines
+                  [(str "(defn from-map")
+                   (str "  \"A new " (:c-type t) " with the fields in map `m` set, the others")
+                   (str "  zero. Its fields: " (str/join " " ks) ".")
+                   ""
+                   "  A map of fields also works wherever a function takes this type,"
+                   (str "  and a handle reads them: (:" (name (first ks)) " x), tapi.boxed/fields.\"")
+                   "  [m]"
+                   (str "  (boxed/from-map " (rec-sym qn) " m))")])}))))
 
 (defn type-source
   "Source text for the namespace of one GIR type. `gir-ns` is the parsed
@@ -945,7 +1179,9 @@
                   :callables (remove #(skip-callable? % skip-deprecated?)
                                      (concat (:constructors t) (:methods t) (:functions t)))
                   :signals   (:signals t)
-                  :extra     #(gtype-fn t %)}
+                  :extra     #(keep identity [(gtype-fn t %)
+                                              (when (#{:record :union} (:kind t))
+                                                (from-map-fn reg (str current "." type-name) t %))])}
                  opts)))
 
 ;; Free functions (those of no type) are grouped by the C header that

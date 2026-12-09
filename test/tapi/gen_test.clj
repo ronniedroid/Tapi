@@ -706,3 +706,77 @@
     (is (has? "   (let [io-priority (get opts :io-priority 0)\n         cancellable (get opts :cancellable nil)]\n"))
     (is (has? "    :io-priority  default G_PRIORITY_DEFAULT (0)\n    :cancellable  default nil\""))
     (is (has? "(c-demo-thing-fetch self-ptr io-priority key (tapi/->ptr cancellable-ptr) err)"))))
+
+(def ^:private geo
+  "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+  <namespace name=\"Geo\" version=\"1.0\" shared-library=\"libgeo.so.1\">
+    <record name=\"Point\" c:type=\"GeoPoint\" glib:get-type=\"geo_point_get_type\">
+      <field name=\"x\" writable=\"1\"><type name=\"gint\" c:type=\"int\"/></field>
+      <field name=\"y\" writable=\"1\"><type name=\"gint\" c:type=\"int\"/></field>
+      <method name=\"add\" c:identifier=\"geo_point_add\">
+        <return-value transfer-ownership=\"none\"><type name=\"Point\" c:type=\"GeoPoint\"/></return-value>
+        <parameters>
+          <instance-parameter name=\"self\"><type name=\"Point\" c:type=\"const GeoPoint*\"/></instance-parameter>
+          <parameter name=\"other\"><type name=\"Point\" c:type=\"GeoPoint\"/></parameter>
+        </parameters>
+      </method>
+    </record>
+    <record name=\"Opaque\" c:type=\"GeoOpaque\"/>
+    <record name=\"Cursor\" c:type=\"GeoCursor\" glib:get-type=\"geo_cursor_get_type\">
+      <field name=\"pos\" readable=\"0\" private=\"1\"><type name=\"gint\" c:type=\"int\"/></field>
+    </record>
+    <function name=\"origin\" c:identifier=\"geo_origin\">
+      <return-value><type name=\"none\"/></return-value>
+      <parameters>
+        <parameter name=\"p\" direction=\"out\" caller-allocates=\"1\" transfer-ownership=\"none\"><type name=\"Point\" c:type=\"GeoPoint*\"/></parameter>
+      </parameters>
+    </function>
+    <function name=\"start\" c:identifier=\"geo_start\">
+      <return-value><type name=\"none\"/></return-value>
+      <parameters>
+        <parameter name=\"c\" direction=\"out\" caller-allocates=\"1\" transfer-ownership=\"none\"><type name=\"Cursor\" c:type=\"GeoCursor*\"/></parameter>
+      </parameters>
+    </function>
+    <function name=\"hide\" c:identifier=\"geo_hide\">
+      <return-value><type name=\"none\"/></return-value>
+      <parameters><parameter name=\"o\"><type name=\"Opaque\" c:type=\"GeoOpaque\"/></parameter></parameters>
+    </function>
+    <function name=\"fill\" c:identifier=\"geo_fill\">
+      <return-value><type name=\"none\"/></return-value>
+      <parameters>
+        <parameter name=\"o\" direction=\"out\" caller-allocates=\"1\" transfer-ownership=\"none\"><type name=\"Opaque\" c:type=\"GeoOpaque*\"/></parameter>
+      </parameters>
+    </function>
+  </namespace>
+</repository>")
+
+(deftest structs-with-a-layout
+  (let [geo-ns (gir/parse-string geo)
+        reg    (types/registry [geo-ns])
+        point  (gen/type-source geo-ns reg "Point" {})
+        fns    (gen/functions-source geo-ns reg "other" {})
+        has    (fn [s x] (str/includes? s x))]
+    (is (seq (read-all point)))
+    (is (seq (read-all fns)))
+    (testing "the type's description, with its layout and fields"
+      (is (has point "(boxed/record-type \"GeoPoint\" (c-geo-point-get-type)"))
+      (is (has point "(ffi/layout [:struct [[:x :int] [:y :int]]])"))
+      (is (has point ":x {:kind :number :ffi :int :path :x :writable? true}")))
+    (testing "a struct by value: its bytes for the FFI, a new handle for the result"
+      (is (has point "[:pointer [:by-value [:struct [[:x :int] [:y :int]]]]] [:by-value [:struct [[:x :int] [:y :int]]]])"))
+      (is (has point "(boxed/returning rec-geo-point (fn [ret-p] (c-geo-point-add ret-p self-p other-p)))")))
+    (testing "a value struct takes a map, also as self"
+      (is (has point "(boxed/call-with rec-geo-point self (fn [self-p] (boxed/call-with rec-geo-point other (fn [other-p]")))
+    (testing "from-map builds one"
+      (is (has point "(defn from-map"))
+      (is (has point "(boxed/from-map rec-geo-point m)")))
+    (testing "C fills in a handle of ours, which is the result and is not freed"
+      (is (has fns "(let [p-out (boxed/alloc rec-geo-point)]"))
+      (is (has fns "(c-geo-origin (boxed/ptr p-out))"))
+      (is (not (has fns "(ffi/free p-out)"))))
+    (testing "a struct with private fields is filled in too, but takes no map"
+      (is (has fns "(boxed/alloc rec-geo-cursor)"))
+      (is (not (has fns "(defn from-map"))))
+    (testing "without a layout, by value and caller-allocated stay out"
+      (is (has fns ";;   geo_hide -- struct by value: Geo.Opaque (no fields (opaque))"))
+      (is (has fns ";;   geo_fill -- caller-allocated out parameter not supported: o (Geo.Opaque: no fields (opaque))")))))
