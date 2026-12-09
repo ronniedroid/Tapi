@@ -450,6 +450,34 @@ the end of this list, with every section.
 - **Sugar layer:** conveniences over the generated layer, which stays a
   plain mirror of C. First candidate: a `run` that adds the program name to
   `-main`'s args itself (the generated `run` takes argv as C does).
+- **Actions (`gi.action`), in the spirit of `gi.class`:** adding one action
+  today takes `gio.simple-action`, `gio.action-map` and `gtk.application`,
+  even from an `adw.application` (generated namespaces do not re-export
+  what a type inherits), and a button's action name must repeat the
+  `app.` prefix by hand. One declarative form instead:
+
+      (action/install! target
+        {:add-item {:accels ["<Control>n"] :on-activate f}
+         :dark     {:state false :on-change (fn [on?] ...)}})
+
+  - Keyword names; the prefixed name (`app.add-item`) comes from the
+    target, so a button cannot drift from its action.
+  - Targets: anything that is a GActionMap (the application, an
+    application window: `app.` / `win.`) gets the actions directly. Any
+    other widget gets a GSimpleActionGroup inserted under a prefix of
+    your choosing (`gtk_widget_insert_action_group`), so a view can own
+    `todo.delete` without the window knowing.
+  - Classes: a `:actions` key in `class/defobject` for widget subclasses,
+    through `gtk_widget_class_install_action`. Every instance has the
+    actions, and the handler gets the instance (and so its
+    `class/state`). This is the case for templates and composite widgets.
+  - Stateful actions backed by an atom, like `class/state`: swapping the
+    atom updates GTK, and GTK changing the state (a toggle, a radio
+    choice) updates the atom.
+  - Parameters from a keyword (`:parameter :string`), with GVariant
+    conversion hidden.
+  - Depends on GVariant (Next, item 3) for state and parameters; the
+    parameterless part can come first.
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has
