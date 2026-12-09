@@ -7,7 +7,9 @@
          :dark     {:state dark? :on-change (fn [on?] (restyle! on?))}
          :quit     #(gio-app/quit! app)})                ; a function alone: :on-activate
 
-      (actionable/set-action-name! btn (action/qualify app :add-item))   ; \"app.add-item\"
+      (action/set-action! btn app :add-item)            ; the button activates it
+      (action/set-action! zoom-btn app :zoom 150)       ; with this parameter
+      (action/set-enabled! app :add-item false)         ; insensitive everywhere
 
   `install!` adds one GSimpleAction per entry and answers its target. The
   target says the prefix that buttons and menus use:
@@ -36,6 +38,12 @@
       :enabled      false makes the action insensitive (default true)
       :accels       shortcuts, [\"<Control>n\"], for an application or a
                     window that belongs to one; actions without a parameter
+
+  An installed action is named again by its target and name, and a
+  widget's by the widget, its prefix and the name: `(set-action! btn row
+  :todo :delete)`. `set-action!`, `set-enabled!` and `qualify` (the name as
+  a string, \"app.add-item\", for a menu) all throw for an action that is
+  not there, so a name cannot drift from its action.
 
   Stateful actions keep GLib's defaults when they have no :on-activate:
   activating a boolean one toggles it, and one whose parameter type is its
@@ -73,6 +81,11 @@
   [:pointer :string :pointer] :void)
 (ffi/defcfn ^:private variant-type-new "g_variant_type_new" [:string] :pointer)
 (ffi/defcfn ^:private variant-type-free "g_variant_type_free" [:pointer] :void)
+(ffi/defcfn ^:private variant-type-dup-string "g_variant_type_dup_string" [:pointer] :pointer)
+(ffi/defcfn ^:private action-get-parameter-type "g_action_get_parameter_type" [:pointer] :pointer)
+(ffi/defcfn ^:private actionable-set-action-name "gtk_actionable_set_action_name" [:pointer :pointer] :void)
+(ffi/defcfn ^:private actionable-set-target-value "gtk_actionable_set_action_target_value"
+  [:pointer :pointer] :void)
 
 (def ^:private tc-action-map (obj/type-check :GActionMap "Gio.ActionMap"))
 (def ^:private tc-application (obj/type-check :GApplication "Gio.Application"))
@@ -80,6 +93,8 @@
 (def ^:private tc-app-window (obj/type-check :GtkApplicationWindow "Gtk.ApplicationWindow"))
 (def ^:private tc-window (obj/type-check :GtkWindow "Gtk.Window"))
 (def ^:private tc-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+(def ^:private tc-actionable (obj/type-check :GtkActionable "Gtk.Actionable"))
+(def ^:private tc-simple-action (obj/type-check :GSimpleAction "Gio.SimpleAction"))
 
 (def ^:private activate-sig
   (signal/sig {:args [{:ffi :pointer :marshal :variant}] :ret {:ffi :void :marshal :none}}))
@@ -234,7 +249,28 @@
     action))
 
 ;; ---------------------------------------------------------------------------
-;; API
+;; Widget groups. GTK keeps a widget's groups but cannot answer them, so
+;; they are kept here too, by widget pointer, until the widget is destroyed.
+
+(defonce ^:private groups (atom {}))   ; widget pointer -> {prefix group handle}
+
+(def ^:private destroy-sig (signal/sig {:args [] :ret {:ffi :void :marshal :none}}))
+
+(defn- group-of!
+  "The group of `widget` (pointer `w`) under `prefix`, made and inserted the
+  first time."
+  [widget w prefix]
+  (or (get-in @groups [w prefix])
+      (let [group (own/adopt (simple-action-group-new))]
+        (when-not (contains? @groups w)
+          (signal/connect! widget "destroy" destroy-sig (fn [_] (swap! groups dissoc w))))
+        (swap! groups assoc-in [w prefix] group)
+        ;; the widget keeps the group too
+        (widget-insert-action-group w prefix (obj/ptr group))
+        group)))
+
+;; ---------------------------------------------------------------------------
+;; API: installing
 
 (defn- install-into!
   "Adds the actions of `actions` to action map pointer `map-ptr`; `prefix`
@@ -274,7 +310,7 @@
   With two arguments `target` is an action map: an application or an
   application window. With three it is any widget, and the actions form a
   group of their own under `prefix` (a keyword or string): installing again
-  under the same prefix replaces that group."
+  under the same prefix adds to that group."
   ([target actions]
    (let [p (obj/checked-ptr target tc-action-map)]
      (when-not p
@@ -299,45 +335,152 @@
        (bad! (str "install! with a prefix needs a widget, got "
                   (or (obj/type-name widget) (pr-str widget)))
              {:value widget}))
-     (when (str/includes? n ".")
-       (bad! (str "Not an action prefix: " (pr-str prefix) " (no dots)") {:prefix prefix}))
      (when-not (map? actions)
        (bad! (str "install!: actions must be a map of name -> spec, got " (pr-str actions))
              {:value actions}))
      (check-accels! actions nil nil
                     "an application: install the action on the application or its window instead")
-     (let [group (own/adopt (simple-action-group-new))]
-       (install-into! (obj/ptr group) actions nil nil)
-       ;; the widget keeps the group
-       (widget-insert-action-group w n (obj/ptr group)))
+     (install-into! (obj/ptr (group-of! widget w n)) actions nil nil)
      widget)))
 
+;; ---------------------------------------------------------------------------
+;; Finding an action again
+
+(defn- param-type-of
+  "The parameter type string of action pointer `a`, or nil for none."
+  [a]
+  (let [t (action-get-parameter-type a)]
+    (when-not (ffi/null? t) (gi/take-string (variant-type-dup-string t)))))
+
+(defn- found
+  "{:name \"prefix.name\" :action ptr} for action `nm` of an application,
+  an application window, or a widget's group under `prefix`; throws when
+  there is no such action."
+  ([target nm]
+   (let [p (obj/checked-ptr target tc-action-map)
+         n (action-name nm)]
+     (cond
+       (nil? p)
+       (bad! (str "expected an application or an application window, got "
+                  (or (obj/type-name target) (pr-str target))
+                  (when (obj/checked-ptr target tc-widget)
+                    "; for a widget's actions, give the prefix too"))
+             {:value target})
+       (nil? (prefix-of target))
+       (bad! (str (obj/type-name target) " is neither an application nor an application window,"
+                  " so its actions have no prefix")
+             {:action nm})
+       :else
+       (let [a (action-map-lookup p n)]
+         (when (ffi/null? a)
+           (bad! (str (obj/type-name target) " has no action " (pr-str nm)) {:action nm}))
+         {:name (str (prefix-of target) "." n) :action a}))))
+  ([widget prefix nm]
+   (let [w (obj/checked-ptr widget tc-widget)
+         g (when w (get-in @groups [w (action-name prefix)]))
+         n (action-name nm)
+         a (when g (action-map-lookup (obj/ptr g) n))]
+     (cond
+       (nil? w) (bad! (str "expected a widget, got " (or (obj/type-name widget) (pr-str widget)))
+                      {:value widget})
+       (nil? g) (bad! (str (obj/type-name widget) " has no actions installed under "
+                           (pr-str prefix))
+                      {:prefix prefix})
+       (ffi/null? a) (bad! (str (obj/type-name widget) " has no action "
+                                (pr-str prefix) " " (pr-str nm))
+                           {:prefix prefix :action nm})
+       :else {:name (str (action-name prefix) "." n) :action a}))))
+
+(defn- find-by
+  "`found` for the arguments of qualify, set-action! and set-enabled!:
+  [target name] or [widget prefix name], then at most `n-rest` more, which
+  come back with it: [found more]."
+  [target args n-rest]
+  (let [widget? (and (obj/checked-ptr target tc-widget)
+                     (not (obj/checked-ptr target tc-action-map)))
+        n-name  (if widget? 2 1)
+        [names more] (split-at n-name args)]
+    (when (or (< (count names) n-name) (> (count more) n-rest))
+      (bad! (if widget?
+              "a widget's action is named by the widget, its prefix and the name: (... row :todo :delete)"
+              "an application's or a window's action is named by it and the name: (... app :quit)")
+            {:value (vec args)}))
+    [(apply found target names) more]))
+
+;; ---------------------------------------------------------------------------
+;; API: naming, connecting, enabling
+
 (defn qualify
-  "The full name of action `nm` as a button or menu names it.
+  "The full name of an action, as a button or a menu names it. Throws if
+  there is no such action, so a name cannot drift from the action it
+  means.
 
-      (qualify app :add-item)   ; => \"app.add-item\"
-      (qualify win :close)      ; => \"win.close\"
-      (qualify :todo :delete)   ; => \"todo.delete\"
+      (qualify app :add-item)        ; => \"app.add-item\"
+      (qualify win :close)           ; => \"win.close\"
+      (qualify row :todo :delete)    ; => \"todo.delete\", installed on row"
+  [target & args]
+  (:name (first (find-by target args 0))))
 
-  Given an application or application window, throws if it has no such
-  action, so a name cannot drift from the action it means. Given a prefix
-  (a keyword or string, for actions installed on a widget), the name is
-  not checked: a widget's groups cannot be looked up."
-  [target nm]
-  (if (or (keyword? target) (string? target))
-    (str (action-name target) "." (action-name nm))
-    (let [p      (obj/checked-ptr target tc-action-map)
-          n      (action-name nm)
-          prefix (when p (prefix-of target))]
-      (cond
-        (nil? p)
-        (bad! (str "qualify needs an action map or a prefix, got "
-                   (or (obj/type-name target) (pr-str target)))
-              {:value target})
-        (ffi/null? (action-map-lookup p n))
-        (bad! (str (obj/type-name target) " has no action " (pr-str nm)) {:action nm})
-        (nil? prefix)
-        (bad! (str (obj/type-name target) " is neither an application nor an application window,"
-                   " so its actions have no prefix")
-              {:action nm})
-        :else (str prefix "." n)))))
+(defn set-action!
+  "Connects `widget` (a button, a check button, a switch: any GtkActionable)
+  to an action, and answers the widget:
+
+      (set-action! btn app :add-item)
+      (set-action! btn app :zoom 150)            ; the parameter it activates with
+      (set-action! check app :theme \"dark\")    ; radio: active while the state is \"dark\"
+      (set-action! btn row :todo :delete)        ; installed on row under :todo
+      (set-action! btn nil)                      ; no action
+
+  The action must exist, and a value is made with the action's parameter
+  type (an int 150 for a :int parameter), so it needs no gi.variant. An
+  action with a parameter needs a value; one without takes none."
+  [widget target & args]
+  (let [w (obj/checked-ptr widget tc-actionable)]
+    (when-not w
+      (bad! (str "set-action! needs a widget that can have an action (GtkActionable), got "
+                 (or (obj/type-name widget) (pr-str widget)))
+            {:value widget}))
+    (if (nil? target)
+      ;; the name first: a target alone does no harm, a name without its target warns
+      (do (actionable-set-action-name w 0)
+          (actionable-set-target-value w 0))
+      (let [[{:keys [name action]} more] (find-by target args 1)
+            pt     (param-type-of action)
+            value? (seq more)
+            value  (first more)]
+        (cond
+          (and pt (not value?))
+          (bad! (str "action " name " takes a parameter of type " pt "; give a value")
+                {:action name :parameter-type pt})
+          (and value? (nil? pt))
+          (bad! (str "action " name " takes no parameter, got " (pr-str value))
+                {:action name :value value}))
+        ;; the old name off, then the target, then the name: GTK warns about
+        ;; any moment where the name and the target do not fit
+        (actionable-set-action-name w 0)
+        (if pt
+          (variant/call-with (try (variant/make pt value)
+                                  (catch clojure.lang.ExceptionInfo e
+                                    (bad! (str "action " name ": " (ex-message e))
+                                          (merge (ex-data e) {:type :gi/bad-action :action name}))))
+                             #(actionable-set-target-value w %))
+          (actionable-set-target-value w 0))
+        (gi/call-with-cstring name #(actionable-set-action-name w %))))
+    widget))
+
+(defn set-enabled!
+  "Enables or disables an action, and answers `target`. A disabled action's
+  buttons and menu items are insensitive, and its shortcuts do nothing.
+
+      (set-enabled! app :add-item false)
+      (set-enabled! row :todo :delete true)"
+  [target & args]
+  (let [[{:keys [name action]} more] (find-by target args 1)
+        on? (first more)]
+    (when-not (seq more)
+      (bad! (str "set-enabled! " name ": give true or false") {:action name}))
+    (when-not (obj/checked-ptr action tc-simple-action)
+      (bad! (str "action " name " was not made by gi.action (not a GSimpleAction)")
+            {:action name}))
+    (simple-action-set-enabled action (gi/->gboolean on?))
+    target))

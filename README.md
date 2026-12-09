@@ -245,8 +245,12 @@ an application window (`win.`) or any widget under a prefix of your own:
    :dark     {:state dark?}               ; toggles; the atom follows, and drives it
    :quit     #(gio-app/quit! app)})
 
-(actionable/set-action-name! btn (action/qualify app :add-item))   ; "app.add-item", checked
-(action/install! row :todo {:delete #(delete! todo)})               ; todo.delete inside row
+(action/set-action! btn app :add-item)          ; checked: the action must exist
+(action/set-action! zoom-btn app :zoom 150)     ; 150 made with the action's type, i
+(action/set-enabled! app :add-item false)
+
+(action/install! row :todo {:delete #(delete! todo)})   ; todo.delete, inside row
+(action/set-action! trash row :todo :delete)
 ```
 
 A stateful action given an atom stays in step with it both ways, and the

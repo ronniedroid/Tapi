@@ -4,7 +4,7 @@ Status as of actions declared as data. Everything under "Done"
 has tests; run them with `jolt run -m runner` (93 tests, 916 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (26 checks), `it.gtk-classes` (11 checks) and
-`it.gtk-actions` (29 checks); prefix `xvfb-run -a` when there is no display.
+`it.gtk-actions` (49 checks); prefix `xvfb-run -a` when there is no display.
 
 ## Done
 
@@ -185,13 +185,18 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   the action's state, and GTK's change requests are reset! into the atom
   unless its validator refuses (the watch holds the action weakly).
   Stateful actions keep GLib's defaults (a boolean toggles, a radio takes
-  its parameter). `qualify` gives the name buttons use and checks the
-  action exists. Every entry is checked and made before any is added.
+  its parameter). `set-action!` connects a GtkActionable to an action,
+  making its target with the action's own parameter type (150 is an int32
+  for a :int action, where inference would give int64); `set-enabled!`;
+  `qualify` gives the name as a string. All three check the action
+  exists, a widget's through its groups, which gi.action keeps by widget
+  pointer until the widget is destroyed (GTK cannot answer them). Every entry is checked and made before any is added.
   Action names with dots are refused (they read as prefixes). Uses its
   own C bindings, no generated namespace. examples/todo.clj uses it.
   Tested: it.gtk-actions (app, window and widget targets, parameters,
   boolean and radio state through an atom, a validator refusing, accels,
-  a button bound by name, ten refused mistakes).
+  a button bound by name, radio check buttons, enabling, switching and
+  clearing a button's action, sixteen refused mistakes; 49 checks).
 - Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
   `gi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
@@ -496,7 +501,6 @@ the end of this list, with every section.
   - Accels for an action with a parameter (one shortcut per target:
     `{"<Control>1" 100}`), and for a widget's group (a
     GtkShortcutController with named actions).
-  - Looking up a widget's groups, so `qualify` can check a prefixed name.
 - **Unions:** `<union>` elements are not parsed (12 in the system GIR files),
   so types that refer to them are reported as unknown.
 - **Struct by value** (24 Gtk and 17 Gio callables): skipped. Jolt has

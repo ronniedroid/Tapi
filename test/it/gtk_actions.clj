@@ -13,6 +13,7 @@
             [gtk.application-window :as app-window]
             [gtk.box :as box]
             [gtk.button :as button]
+            [gtk.check-button]
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
@@ -105,7 +106,8 @@
               (= ["<Control>w"] (gtk-app/get-accels-for-action app "win.close")))
          (gtk-app/get-accels-for-action app "win.close"))
   (window/set-child! w btn)
-  (actionable/set-action-name! btn (action/qualify w :close))
+  (check "set-action! answers the widget" (identical? btn (action/set-action! btn w :close)))
+  (check "and names the action" (= "win.close" (actionable/action-name btn)))
   (check "a button named after the action is sensitive" (widget/is-sensitive? btn))
   (emit-by-name (gi.object/ptr btn) "clicked")
   (check "clicking it runs the action" (= 1 @ran) @ran))
@@ -120,14 +122,54 @@
   (check "install! with a prefix answers the widget"
          (identical? outer (action/install! outer :todo {:delete {:parameter :string
                                                                   :on-activate #(swap! ran conj %)}})))
-  ;; the target first: a name alone would not fit the parameter type
-  (actionable/set-action-target-value! inner "milk")
-  (actionable/set-action-name! inner (action/qualify :todo :delete))
+  (action/set-action! inner outer :todo :delete "milk")
   (emit-by-name (gi.object/ptr inner) "clicked")
   (check "a button inside the widget reaches the group, with its target"
          (= ["milk"] @ran) @ran)
   (widget/activate-action outer "todo.delete" "bread")
-  (check "and so does activate-action on the widget" (= ["milk" "bread"] @ran) @ran))
+  (check "and so does activate-action on the widget" (= ["milk" "bread"] @ran) @ran)
+  (check "qualify checks a widget's action" (= "todo.delete" (action/qualify outer :todo :delete)))
+  (action/install! outer :todo {:undo #(swap! ran conj :undo)})
+  (check "installing again under a prefix adds to its group"
+         (= "todo.delete" (action/qualify outer :todo :delete)))
+  (action/set-enabled! outer :todo :delete false)
+  (check "set-enabled! on a widget's action makes its button insensitive"
+         (false? (widget/is-sensitive? inner)))
+  (action/set-enabled! outer :todo :delete true)
+  (check "and enabling it again sensitive" (widget/is-sensitive? inner)))
+
+;; ---------------------------------------------------------------------------
+;; set-action!: the action's own parameter type, and clearing
+
+(let [zoom (atom nil)
+      b    (button/make-with-label "zoom")
+      c    (gtk.check-button/make-with-label "b")
+      w    (app-window/make app)]
+  ;; app. actions reach widgets inside one of the application's windows
+  (window/set-child! w (doto (box/make :vertical 0) (box/append! b) (box/append! c)))
+  (action/install! app {:zoom2 {:parameter :int :on-activate #(reset! zoom %)}
+                        :mode  {:parameter :string :state "a"}})
+  (action/set-action! b app :zoom2 150)
+  (check "a plain integer target is made with the action's type (i, not x)"
+         (= "i" (variant/type-string (actionable/action-target-value b)))
+         (actionable/action-target-value b))
+  (emit-by-name (gi.object/ptr b) "clicked")
+  (check "and clicking activates with it" (= 150 @zoom) @zoom)
+  (do
+    (action/set-action! c app :mode "b")
+    (check "a radio check button is inactive while the state differs"
+           (false? (gtk.check-button/active? c)))
+    (action-group/change-action-state! app "mode" "b")
+    (check "and active once the state is its target" (gtk.check-button/active? c)))
+  (action/set-action! b app :quit)
+  (check "switching to an action without a parameter drops the target"
+         (and (= "app.quit" (actionable/action-name b)) (nil? (actionable/action-target-value b))))
+  (action/set-action! b nil)
+  (check "nil clears the action and the target"
+         (and (nil? (actionable/action-name b)) (nil? (actionable/action-target-value b))))
+  (action/set-enabled! app :zoom2 false)
+  (check "set-enabled! on an application's action"
+         (false? (action-group/get-action-enabled app "zoom2"))))
 
 ;; ---------------------------------------------------------------------------
 ;; Mistakes
@@ -150,7 +192,21 @@
          ["a widget without a prefix" #(action/install! (box/make :vertical 0) {:x identity})
           #(re-find #"give a prefix" (:message %))]
          ["a prefix with a dot" #(action/install! (box/make :vertical 0) "a.b" {:x identity})
-          #(= :gi/bad-action (:type %))]]]
+          #(= :gi/bad-action (:type %))]
+         ["set-action! to an action that does not exist"
+          #(action/set-action! (button/make) app :nope) #(re-find #"no action :nope" (:message %))]
+         ["set-action! without the value a parameter needs"
+          #(action/set-action! (button/make) app :zoom) #(re-find #"type i; give a value" (:message %))]
+         ["set-action! with a value for an action that takes none"
+          #(action/set-action! (button/make) app :quit 1) #(re-find #"takes no parameter" (:message %))]
+         ["set-action! with a value that does not fit"
+          #(action/set-action! (button/make) app :zoom "big") #(= :gi/bad-action (:type %))]
+         ["set-action! on a widget that is not actionable"
+          #(action/set-action! (box/make :vertical 0) app :quit) #(= :gi/bad-action (:type %))]
+         ["a widget's action without its prefix"
+          #(action/qualify (box/make :vertical 0) :x) #(= :gi/bad-action (:type %))]
+         ["a prefix the widget has no actions under"
+          #(action/qualify (box/make :vertical 0) :p :x) #(re-find #"no actions installed" (:message %))]]]
   (let [e (thrown f)]
     (check (str "refused: " label) (and e (pred e)) e)))
 (check "a refused install! adds nothing, even the entries that were fine"

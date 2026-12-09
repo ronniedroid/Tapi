@@ -28,7 +28,6 @@
             [gio.application :as gio-app]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
-            [gtk.actionable :as actionable]
             [gtk.box :as box]
             [gtk.button :as button]
             [gtk.check-button :as check-button]
@@ -162,7 +161,7 @@
                  (button/connect-clicked! (fn [_] (clear-done!))))]
     (entry/connect-activate! input submit)
     (action/install! app {:add-item {:accels ["<Control>n"] :on-activate submit}})
-    (actionable/set-action-name! add (action/qualify app :add-item))
+    (action/set-action! add app :add-item)
     (reset! on-change
             (fn []
               (let [states (map (comp deref class/state) (todos))
