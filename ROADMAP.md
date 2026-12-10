@@ -655,10 +655,12 @@ the end of this list, with every section.
 
 ## Conventions worth keeping
 
-- When finalizing an object does work (answering a caller, removing a
-  closing a file descriptor), call its explicit method (`done!`, `close!`)
-  instead of relying on the collector. Handles never
-  lose their reference while they are reachable.
+- When finalizing an object does work (answering a remote caller, closing
+  a file descriptor), call its explicit method (`done!`, `close!`) instead
+  of relying on the collector. Handles are never released behind the
+  program's back (when a signal handler returns, say), because a closure
+  may still hold them. See the README, "Objects that do something when
+  finalized".
 
 - Commands return their first argument, so both `doto` and `->` work. The
   README builds widgets with `doto`: it does not depend on what each call
