@@ -178,5 +178,5 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   g_list_store_find_with_equal_func -- callback marshalling not implemented: no user_data
+;;   g_list_store_find_with_equal_func -- its callback gets no user_data; use g_list_store_find_with_equal_func_full
 ;;   g_list_store_splice -- marshalling not implemented: array

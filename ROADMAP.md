@@ -3,7 +3,7 @@
 Status as of structs and unions. Everything under "Done"
 has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
-(41 checks), `it.gtk-callbacks` (26 checks), `it.gtk-classes` (11 checks),
+(41 checks), `it.gtk-callbacks` (33 checks), `it.gtk-classes` (11 checks),
 `it.gtk-actions` (49 checks) and `it.gtk-structs` (26 checks); prefix
 `xvfb-run -a` when there is no display.
 
@@ -478,6 +478,21 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   section `structs` (text edits through iterators, tag colour from a map,
   bounds, preferred size, colour, rectangle intersection, iterator
   location in a shown view).
+- Callbacks without user_data, sorted out. Of the 36 items, most never
+  needed a new mechanism. 22 take raw C memory and the GDestroyNotify
+  that frees it (`g_variant_new_from_data`, `g_task_set_task_data`,
+  `g_queue_free_full`, ...): withheld, since a Clojure program has no C
+  memory to hand over; the skip list names the GBytes or GValue version
+  where there is one. 5 take a function C calls with no user_data at all
+  (`g_list_store_find_with_equal_func`, `g_byte_array_sort`): withheld,
+  pointing to the `_full` version where there is one. GIR types
+  `g_cancellable_connect`'s callback as the untyped GCallback; tapi.types
+  now names its real signature (`Gio.CancelledHandler`, void
+  (GCancellable*, gpointer)) in a small table of such fixes, and
+  `cancellable/connect` is generated (`it.gtk-callbacks`: called once
+  with the cancellable, unregistered by `disconnect!`, called at once on
+  a cancellable already cancelled). SUPPORT.md groups withheld rows by
+  reason, without the C function to use instead.
 
 ## Next
 
@@ -488,9 +503,17 @@ generated namespaces, in this order:
    out parameters holding strings are done (see Done). Left, in
    SUPPORT.md's callback rows: several callbacks in one call (11;
    `g_file_copy_async` and `g_bus_own_name` are covered by the versions
-   that shadow them, which take GClosures), callbacks a function passes no
-   user_data for (36), and callback types that take an out argument or
-   return a string.
+   that shadow them, which take GClosures), and callback types that take
+   an out argument or return a string. The 9 callbacks without user_data
+   still listed wait on other work (see Done for the rest): widget
+   subclasses (`gtk_widget_class_install_action`, template callbacks,
+   `gtk_builder_cscope_add_callback_symbol`,
+   `g_signal_override_class_handler`), a thread question
+   (`g_task_run_in_thread`), and the user data a function hands its
+   callback another way (`gdk_content_register_serializer` and
+   deserializer through `get_user_data`, the `g_test_add_*` functions).
+   `g_signal_group_connect_data` and `_swapped` are covered by
+   `connect_closure`.
 2. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type` (GVariant is done, see Done).
 3. **GLib containers** (GList, GSList, GHashTable; 122 items):
@@ -556,11 +579,14 @@ the end of this list, with every section.
 ## Open questions and known limitations
 
 - **GTK keeps a text buffer alive once a range was selected in it** (GTK
-  4.24; the same in plain C, with or without a view). Neither clearing
-  the selection nor setting the PRIMARY clipboard to something else
-  releases it; the cause is not found yet. The stress application
-  therefore edits through iterators, not selections. Worth reporting
-  upstream with the C reproduction.
+  4.24 and main; the same in plain C, with or without a view). A GTK bug,
+  not Tapi's: since GTK commit f53848c360 the buffer's selection content
+  holds a reference on the buffer that is never dropped, so each
+  select-and-clear leaks one, and every Ctrl+C/Ctrl+X in a text view
+  leaks the copied text and its source buffer. Reported upstream with a C
+  reproduction; a fix with a test is ready for a merge request. Until a
+  GTK release has it, the stress application edits through iterators,
+  not selections.
 - **A main loop with a timer always due starves idle callbacks**, and
   GtkTextView lays its text out in idles: replacing a shown buffer's text
   on every 2 ms tick grows memory steadily (plain C does the same). The

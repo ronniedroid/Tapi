@@ -8,6 +8,7 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
+            [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]))
@@ -17,6 +18,7 @@
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-cancellable-new "g_cancellable_new" [] :pointer)
 (ffi/defcfn ^:private c-g-cancellable-cancel "g_cancellable_cancel" [:pointer] :void)
+(ffi/defcfn ^:private c-g-cancellable-connect "g_cancellable_connect" [:pointer :pointer :pointer :pointer] :ulong)
 (ffi/defcfn ^:private c-g-cancellable-disconnect "g_cancellable_disconnect" [:pointer :ulong] :void)
 (ffi/defcfn ^:private c-g-cancellable-get-fd "g_cancellable_get_fd" [:pointer] :int)
 (ffi/defcfn ^:private c-g-cancellable-is-cancelled "g_cancellable_is_cancelled" [:pointer] :int)
@@ -37,6 +39,12 @@
                      {:fd {:kind :number :ffi :int :path :fd :writable? true}
                       :events {:kind :number :ffi :ushort :path :events :writable? true}
                       :revents {:kind :number :ffi :ushort :path :revents :writable? true}}))
+
+(def ^:private cb-gio-cancelled-handler
+  (callback/cb {:type "Gio.CancelledHandler"
+                :args [{:ffi :pointer :marshal :object}
+                       {:ffi :pointer :marshal :user-data}]
+                :ret {:ffi :void :marshal :none}}))
 
 (defn gtype
   "The GType of GCancellable (g_cancellable_get_type),
@@ -61,6 +69,18 @@
       (tapi/bad-argument! "gio.cancellable/cancel!" "self" :type "GCancellable" self))
     (c-g-cancellable-cancel self-ptr)
     self))
+
+(defn connect
+  "g_cancellable_connect
+
+  (self, callback: Gio.CancelledHandler, data: gpointer, data_destroy_func: GLib.DestroyNotify) -> gulong"
+  [self callback]
+  (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.cancellable/connect" "self" :type "GCancellable" self))
+    (when-not (fn? callback)
+      (tapi/bad-argument! "gio.cancellable/connect" "callback" :function "Gio.CancelledHandler" callback))
+    (callback/with-callback cb-gio-cancelled-handler :notified callback self (fn [callback-id] (c-g-cancellable-connect self-ptr (callback/pointer cb-gio-cancelled-handler callback) callback-id (callback/destroy callback))))))
 
 (defn disconnect!
   "g_cancellable_disconnect
@@ -193,5 +213,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   g_cancellable_connect -- callback marshalling not implemented: GObject.Callback has no user_data argument

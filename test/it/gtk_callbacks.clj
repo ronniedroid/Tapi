@@ -4,7 +4,8 @@
 
       xvfb-run -a jolt run -m it.gtk-callbacks
 
-  One scenario per GIR scope (call, async, notified), plus what a callback
+  One scenario per GIR scope (call, async, notified), a callback whose GIR
+  type is the untyped GCallback (g_cancellable_connect), plus what a callback
   can hand back, errors, nil callbacks, and that the callback registry and
   the widgets are freed afterwards."
   (:require [jolt.ffi :as ffi]
@@ -13,6 +14,7 @@
             [tapi.ownership :as own]
             [glib.functions.main :as main]
             [gio.application :as gio-app]
+            [gio.cancellable :as cancellable]
             [gio.file :as file]
             [gio.file-info :as file-info]
             [gio.list-model :as list-model]
@@ -104,6 +106,29 @@
     (check "notified: and its registry entry is gone (destroy notify)" (= baseline (callback/callback-count))
            [baseline (callback/callback-count)])))
 
+(defn cancelled! [baseline]
+  ;; g_cancellable_connect: GIR says GObject.Callback; Tapi gives it the
+  ;; real signature, void (*)(GCancellable*, gpointer)
+  (let [c    (cancellable/make)
+        seen (atom [])
+        id   (cancellable/connect c (fn [x] (swap! seen conj x)))]
+    (check "cancelled: connect answers a handler id" (pos? id) id)
+    (check "cancelled: registered while connected" (= (inc baseline) (callback/callback-count)))
+    (check "cancelled: not called before cancel" (empty? @seen))
+    (cancellable/cancel! c)
+    (check "cancelled: called once, with the cancellable"
+           (and (= 1 (count @seen)) (= (obj/ptr c) (obj/ptr (first @seen)))) @seen)
+    (cancellable/disconnect! c id)
+    (check "cancelled: unregistered by disconnect" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)]))
+  ;; on a cancellable already cancelled, C calls it at once and answers 0
+  (let [c    (doto (cancellable/make) (cancellable/cancel!))
+        seen (atom 0)
+        id   (cancellable/connect c (fn [_] (swap! seen inc)))]
+    (check "cancelled: already cancelled -> called at once, id 0" (and (= 1 @seen) (zero? id)) [@seen id])
+    (check "cancelled: and unregistered at once" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)])))
+
 (defn nil-callback! [baseline]
   (let [lst (list-box/make)]
     (list-box/bind-model! lst (strings-store "x") (fn [item] (label/make "x")))
@@ -189,6 +214,7 @@
               (call-scope! baseline)
               (errors! baseline)
               (notified! w baseline)
+              (cancelled! baseline)
               (nil-callback! baseline)
               (ticks! w (fn [base]
                           ;; the tick callback is removed after this frame;

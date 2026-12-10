@@ -117,7 +117,9 @@
   (case status
     :understood  (understood-label reason sig)
     :unsupported (unsupported-label reason)
-    :withheld    reason
+    ;; one row per reason; a C function to use instead is named in the
+    ;; generated file's skip list, not here
+    :withheld    (str/replace reason #"; use [a-z0-9]+_[a-z0-9_]+$" "")
     nil))
 
 ;; ---------------------------------------------------------------------------

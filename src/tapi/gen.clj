@@ -322,19 +322,50 @@
   (let [own  "reference counting belongs to tapi.ownership; use handles"
         data "raw gpointer data with no lifetime management"
         prop "takes a raw GValue; use tapi.property (prop/get, prop/set!)"]
-    {"g_object_ref"            own
-     "g_object_ref_sink"       own
-     "g_object_unref"          own
-     "g_object_force_floating" own
-     "g_object_get_data"       data
-     "g_object_set_data"       data
-     "g_object_steal_data"     data
-     "g_object_get_qdata"      data
-     "g_object_steal_qdata"    data
-     "g_object_get_property"   prop
-     "g_object_set_property"   prop
-     "g_object_compat_control" "GLib-internal compatibility hook"
-     "gdk_rgba_print"          "GIR says transfer=full, but it returns its own argument"}))
+    (merge
+     {"g_object_ref"            own
+      "g_object_ref_sink"       own
+      "g_object_unref"          own
+      "g_object_force_floating" own
+      "g_object_get_data"       data
+      "g_object_set_data"       data
+      "g_object_steal_data"     data
+      "g_object_get_qdata"      data
+      "g_object_steal_qdata"    data
+      "g_object_get_property"   prop
+      "g_object_set_property"   prop
+      "g_object_compat_control" "GLib-internal compatibility hook"
+      "gdk_rgba_print"          "GIR says transfer=full, but it returns its own argument"}
+    ;; They take raw C memory and the GDestroyNotify that frees it. A
+    ;; Clojure program has no C memory of its own to hand over, and memory
+    ;; Tapi allocated must not be freed by C.
+    (let [raw  "takes raw C memory and its GDestroyNotify"
+          instead #(str raw "; use " %)]
+      {"g_variant_new_from_data"                (instead "g_variant_new_from_bytes")
+       "g_memory_input_stream_new_from_data"    (instead "g_memory_input_stream_new_from_bytes")
+       "g_memory_input_stream_add_data"         (instead "g_memory_input_stream_add_bytes")
+       "g_task_return_pointer"                  (instead "g_task_return_value")
+       "g_task_set_task_data"                   raw
+       "g_tls_password_set_value_full"          raw
+       "gdk_content_serializer_set_task_data"   raw
+       "gdk_content_deserializer_set_task_data" raw
+       "gdk_gl_texture_builder_build"           raw
+       "gdk_dmabuf_texture_builder_build"       raw
+       "g_dbus_connection_register_subtree"     raw
+       "pango_attr_shape_new_with_data"         raw
+       "g_queue_free_full"                      raw
+       "g_queue_clear_full"                     raw
+       "g_async_queue_new_full"                 raw
+       "g_rc_box_release_full"                  raw
+       "g_atomic_rc_box_release_full"           raw
+       "g_markup_parse_context_new"             raw
+       "g_option_group_new"                     raw
+       "g_test_queue_destroy"                   raw})
+    ;; A function C calls with no user_data, so Tapi's callback pointer
+    ;; cannot find the Clojure function.
+    {"g_list_store_find_with_equal_func" "its callback gets no user_data; use g_list_store_find_with_equal_func_full"
+     "g_byte_array_sort"                 "its callback gets no user_data"
+     "g_hook_insert_sorted"              "its callback gets no user_data"})))
 
 (defn- boxed-release?
   "A boxed record's own free or unref: the handle releases its value, so
@@ -716,7 +747,8 @@
   "Returns {:cfn string :defn string :name string} or {:skipped reason}.
   `clj-ns` is the generated namespace, for error messages."
   [reg current-ns clj-ns callable clj-name]
-  (let [sig    (types/signature reg current-ns callable)
+  (let [callable (types/fix-callback-types callable)   ; for its labels
+        sig    (types/signature reg current-ns callable)
         reason (:reason (status-of reg callable sig))]
     (if reason
       {:skipped reason :name clj-name :c-name (:c-name callable)}

@@ -119,12 +119,49 @@
      (for [t (:aliases gir)]    [(q (:name t)) {:kind :alias     :type (:type t)
                                                 :ns ns-name}]))))
 
+;; GIR types a few callback parameters as GObject.Callback, C's untyped
+;; GCallback, so it does not say what C calls them with. For those Tapi
+;; names the real signature itself: a callback type of its own, added to
+;; the registry, and the parameter it replaces. The names are Tapi's, not
+;; GIR's.
+(def ^:private extra-callbacks
+  {"Gio.CancelledHandler"
+   ;; g_cancellable_connect connects to the cancelled signal:
+   ;; void (*)(GCancellable *cancellable, gpointer data)
+   {:kind :callback :c-type "GCallback" :ns "Gio"
+    :callable {:kind :callback :name "CancelledHandler" :c-name "GCallback"
+               :introspectable? true
+               :return {:type {:name "none" :c-type "void"} :transfer :none}
+               :params [{:name "cancellable" :direction :in :transfer :none
+                         :type {:name "Cancellable" :c-type "GCancellable*"}}
+                        {:name "data" :direction :in :transfer :none
+                         :type {:name "gpointer" :c-type "gpointer"}}]}}})
+
+(def ^:private callback-type-fixes
+  "[C name of the callable, parameter name] -> the callback type to use."
+  {["g_cancellable_connect" "callback"] "Gio.CancelledHandler"})
+
+(defn fix-callback-types
+  "`callable` with its GCallback parameters retyped from callback-type-fixes."
+  [callable]
+  (let [c (:c-name callable)]
+    (if (some #(= c (first %)) (keys callback-type-fixes))
+      (update callable :params
+              (fn [ps]
+                (mapv (fn [p]
+                        (if-let [t (callback-type-fixes [c (:name p)])]
+                          (assoc-in p [:type :name] t)
+                          p))
+                      ps)))
+      callable)))
+
 (defn registry
   "Builds a lookup of every named type in the given parsed GIR namespaces:
   \"Gtk.Button\" -> {:kind :class ...}. Pass every namespace the code you
-  generate can refer to (Gtk needs Gdk, Gsk, Gio, GObject, GLib, Pango, ...)."
+  generate can refer to (Gtk needs Gdk, Gsk, Gio, GObject, GLib, Pango, ...).
+  It also holds the callback types of extra-callbacks."
   [girs]
-  (into {} (mapcat register-ns) girs))
+  (into extra-callbacks (mapcat register-ns) girs))
 
 ;; ---------------------------------------------------------------------------
 ;; Describing one type
@@ -328,7 +365,8 @@
   and `:for`, the index in :params they belong to, or :return for the length
   of a returned array (an out-parameter)."
   [reg current-ns callable]
-  (let [instance (when-let [i (:instance callable)]
+  (let [callable (fix-callback-types callable)
+        instance (when-let [i (:instance callable)]
                    (let [qn    (some-> (:type i) :name (->> (qualify current-ns)))
                          entry (get reg qn)]
                      (cond-> {:name (:name i) :ffi :pointer :marshal :object :instance? true
