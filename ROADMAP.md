@@ -5,7 +5,7 @@ has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (40 checks), `it.gtk-classes` (11 checks),
 `it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks) and
-`it.gtk-containers` (14 checks); prefix
+`it.gtk-containers` (20 checks); prefix
 `xvfb-run -a` when there is no display.
 
 ## Done
@@ -523,10 +523,19 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   Tested: `it.gtk-containers` (both kinds, borrowed and container
   transfer, empty lists, the same handles back, rows reached only
   through a list still freed) and `gtk.application/windows` in
-  `it.gtk-callbacks`. Not yet tested against real C: elements with
-  transfer=full (no generated namespace returns one yet). SUPPORT.md:
+  `it.gtk-callbacks`. SUPPORT.md:
   Gtk 97.6% -> 98.2%, Gio 92.0% -> 93.7%, Gdk 91.6% -> 92.5%, Pango
   88.6% -> 90.1%.
+- GLib lists as arguments C borrows (transfer=none), of strings or of
+  objects: a collection becomes a GList or GSList for the call and is freed
+  after it (`tapi/call-with-string-list`, `call-with-object-list`); nil and
+  an empty collection are NULL, GLib's empty list. Each object is checked
+  against the element type as the list is built, so a wrong element is
+  refused before C sees it. New: `gio.app-info` (`launch-uris`, `launch`,
+  `all`, ...) and `gdk.file-list` (`make-from-list`, `files`, for
+  dragging files). Tested in `it.gtk-containers`: a file list there and
+  back, a wrong element refused, `touch %F` launched with two URIs makes
+  both files, and `app-info/all` (elements with transfer=full).
 
 ## Next
 
@@ -554,12 +563,11 @@ generated namespaces, in this order:
    `connect_closure`.
 2. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type` (GVariant is done, see Done).
-3. **GLib containers, the rest.** Returned lists are done (see Done).
-   Left: lists as arguments (`g_app_info_launch_uris`, `g_app_info_launch`,
-   `gdk_file_list_new_from_list`, `gdk_toplevel_set_icon_list`), a
-   returned GHashTable of strings (`g_uri_parse_params`), lists of
-   pointers or ParamSpecs, and out-parameters and properties holding a
-   list.
+3. **GLib containers, the rest.** Returned lists and lists of strings or
+   objects as arguments are done (see Done). Left, none of them common in
+   applications: a returned GHashTable of strings (`g_uri_parse_params`),
+   lists of raw pointers or ParamSpecs, a list of Pango items as an
+   argument, and out-parameters and properties holding a list.
 
 4. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`

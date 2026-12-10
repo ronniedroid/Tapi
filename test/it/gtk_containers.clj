@@ -1,11 +1,17 @@
 (ns it.gtk-containers
   "GLib lists returned by real GTK, as vectors: GList and GSList, borrowed
   (transfer=none) and with the list ours (transfer=container), objects
-  answered as the same handles Clojure already holds, NULL as []. Needs a
+  answered as the same handles Clojure already holds, NULL as []; GLib's
+  own list of installed applications (transfer=full); and lists passed to
+  C, of objects and of strings. Needs a
   display:
 
       xvfb-run -a jolt run -m it.gtk-containers"
   (:require [jolt.ffi :as ffi]
+            [clojure.java.io :as io]
+            [gdk.file-list :as file-list]
+            [gio.app-info :as app-info]
+            [gio.file :as file]
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [gtk.label :as label]
@@ -91,6 +97,40 @@
   (settle!)
   (check "the list box and its rows are freed afterwards" (not-any? alive? weak)
          (mapv alive? weak)))
+
+;; GList, transfer=full: every element is ours too
+(let [apps (app-info/all)]
+  (check "installed applications, as AppInfo handles (transfer=full)"
+         (and (vector? apps) (every? #(string? (app-info/name %)) apps)) (count apps)))
+
+;; A GSList of objects passed to C, and read back
+(let [a  (file/new-for-path "/tmp/a")
+      b  (file/new-for-path "/tmp/b")
+      fl (file-list/make-from-list [a b])]
+  (check "a list of objects goes to C and comes back"
+         (= ["/tmp/a" "/tmp/b"] (mapv file/path (file-list/files fl))) (mapv file/path (file-list/files fl)))
+  ;; GDK answers NULL for no files; the call itself must go through
+  (check "an empty collection passes as GLib's empty list (NULL)"
+         (do (file-list/make-from-list []) (file-list/make-from-list nil) true))
+  (check "an element of the wrong type is refused before C sees it"
+         (try (file-list/make-from-list [a "b"]) false
+              (catch Exception e (= :tapi/bad-argument (:type (ex-data e)))))))
+
+;; A GList of strings passed to C: `touch %F` makes one file per URI
+(let [dir   (str (System/getProperty "java.io.tmpdir") "/tapi-containers-" (System/nanoTime))
+      _     (.mkdirs (io/file dir))
+      paths [(str dir "/one") (str dir "/two")]
+      app   (app-info/create-from-commandline "touch %F" "touch" #{:supports-uris})]
+  (check "a list of strings goes to C"
+         (app-info/launch-uris app (mapv #(str "file://" %) paths) nil))
+  (check "and each string arrived"
+         (loop [n 0]
+           (cond (every? #(.exists (io/file %)) paths) true
+                 (> n 200) false
+                 :else (do (Thread/sleep 10) (recur (inc n)))))
+         paths)
+  (doseq [p paths] (io/delete-file p true))
+  (io/delete-file dir true))
 
 (own/shutdown!)
 

@@ -184,12 +184,14 @@ Enums are keywords and flags are sets of keywords, both ways:
 ```
 
 A GList or GSList comes back as a vector, of the same handles Clojure
-already holds for those objects, and an empty list as `[]`:
+already holds for those objects, and an empty list as `[]`. Going in, any
+collection of strings or handles will do:
 
 ```clojure
 (gtk.application/windows app)               ; => [win]
 (list-box/selected-rows lb)                 ; => [row1 row3]
 (text-iter/tags (buffer/get-iter-at-offset buf 3))   ; => [bold red]
+(gdk.file-list/make-from-list [file-a file-b])
 ```
 
 The keywords of each enum are in its table's docstring (`gtk.enums/align`).

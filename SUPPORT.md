@@ -21,10 +21,10 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2932 / 2986 (98.2%) | 39 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
-| Gdk-4.0 | 518 / 560 (92.5%) | 17 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
+| Gtk-4.0 | 2933 / 2986 (98.2%) | 38 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
+| Gdk-4.0 | 520 / 560 (92.9%) | 15 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 3 / 62 |
 | Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1619 / 1727 (93.7%) | 86 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 13 / 157 |
+| Gio-2.0 | 1624 / 1727 (94.0%) | 81 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 14 / 157 |
 | GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
 | GLib-2.0 | 1310 / 1528 (85.7%) | 123 | 0 | 95 | 100.0% | - | - | 1 / 35 |
 | Adw-1 | 1097 / 1105 (99.3%) | 6 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 7 / 94 |
@@ -42,11 +42,11 @@ columns count items (callables, signals and properties together).
 | array of structs | understood | 71 | 14 | 1 | 11 | 20 | 9 | 11 |  | 5 |  | After that: arrays |
 | caller-allocated out parameter | understood | 30 | 1 | 1 | 6 | 10 |  | 5 |  | 7 |  | Open: Graphene's SIMD types, opaque structs |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
-| GLib container (List) | understood | 13 | 2 | 1 |  | 8 | 1 |  |  | 1 |  | Next: GLib containers |
 | out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
 | array of objects | understood | 10 | 3 | 2 |  | 3 |  |  | 2 |  |  | After that: arrays |
 | callback without user_data | understood | 10 | 4 |  |  | 2 | 1 | 3 |  |  |  | Next: callbacks, the rest |
 | array of fundamental values | understood | 8 | 2 |  | 2 |  | 4 |  |  |  |  | After that: arrays |
+| GLib container (List) | understood | 6 | 1 |  |  | 3 | 1 |  |  | 1 |  | Next: GLib containers |
 | property: Gtk.Expression (fundamental type) | understood | 6 | 5 |  |  |  |  |  | 1 |  |  |  |
 | property: array of numbers or pointers | understood | 6 |  |  |  | 6 |  |  |  |  |  | After that: arrays |
 | array of enums or flags | understood | 5 | 4 |  |  |  |  |  |  | 1 |  | After that: arrays |
@@ -66,7 +66,6 @@ columns count items (callables, signals and properties together).
 | callback type: result string | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: callbacks, the rest |
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
-| GLib container (SList) | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: GLib containers |
 | callback type: argument out | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: callbacks, the rest |
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks, the rest |
 | callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks, the rest |

@@ -445,6 +445,19 @@
         (when (not= (count cbs) (count (distinct (map :closure cbs))))
           (no "several callbacks share one user_data")))))
 
+(defn- list-arg?
+  "A GList or GSList argument C borrows (transfer=none), of strings or of
+  objects whose GType generated code can check."
+  [a]
+  (and (= :container (:marshal a))
+       (#{"GLib.List" "GLib.SList"} (:type a))
+       (= :none (:transfer a))
+       (let [e (:elem a)]
+         (or (= :string (:marshal e))
+             (and (= :object (:marshal e)) (:type-name e))))))
+
+(defn- list-kind [d] (if (= "GLib.SList" (:type d)) ":slist" ":list"))
+
 (defn- unsupported-container
   "Why a GLib container in `sig` can't be marshalled yet, or nil. Only a
   returned GList or GSList is: of objects, strings, boxed records (with a
@@ -456,7 +469,7 @@
                      (:object :string :variant) true
                      :record (some? (:get-type e))
                      false))]
-    (or (when (some #(= :container (:marshal %)) (:args sig)) no)
+    (or (when (some #(and (= :container (:marshal %)) (not (list-arg? %))) (:args sig)) no)
         (let [r (:ret sig)]
           (when (and (= :container (:marshal r))
                      (or (not (#{"GLib.List" "GLib.SList"} (:type r)))
@@ -591,6 +604,9 @@
         :callback (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (fn? " sym "))") :function-or-nil label)
                     (bad (str "(fn? " sym ")") :function label))
+        ;; nil is GLib's empty list; object lists are checked as they are built
+        :container (when (= :string (get-in a [:elem :marshal]))
+                     (bad (str "(or (nil? " sym ") (tapi/strings? " sym "))") :strings-or-nil label))
         nil))))
 
 (defn- arg-expr
@@ -647,7 +663,7 @@
   "Expression converting a raw C value `expr` described by `d`."
   [d expr]
   (case (:marshal d)
-    :container    (str "(tapi/take-list " expr " " (if (= "GLib.SList" (:type d)) ":slist" ":list")
+    :container    (str "(tapi/take-list " expr " " (list-kind d)
                        " " (:transfer d) " (fn [e] " (list-elem-expr d "e") "))")
     :boolean      (str "(tapi/gboolean->bool " expr ")")
     :string-owned (str "(tapi/take-string " expr ")")
@@ -858,6 +874,7 @@
                                (= :callback (:marshal a))
                                (str "(callback/pointer " (callback-sym (:type a)) " " (sym-of a) ")")
                                (caller-allocated? a) (str "(boxed/ptr " (out-sym a) ")")
+                               (list-arg? a) (str (sym-of a) "-p")
                                (= :out (:marshal a)) (out-sym a)
                                ;; a map of fields was written for the call
                                (struct-arg? a)
@@ -891,6 +908,15 @@
                                     (variant-arg? a)
                                     (str "(variant/call-with " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
+                                    (list-arg? a)
+                                    (let [el (:elem a) x (sym-of a)]
+                                      (if (= :string (:marshal el))
+                                        (str "(tapi/call-with-string-list " (list-kind a) " " x
+                                             " (fn [" x "-p] " e "))")
+                                        (str "(tapi/call-with-object-list \"" fq "\" \"" x "\" \""
+                                             (:type-name el) "\" " (list-kind a) " " x
+                                             " (fn [x] (obj/checked-ptr x " (check-sym el) "))"
+                                             " (fn [" x "-p] " e "))")))
                                     (struct-arg? a)
                                     (str "(boxed/call-with " (:rec a) " " (sym-of* a)
                                          " (fn [" (sym-of* a) "-p] " e "))")
@@ -900,7 +926,8 @@
                                 expr
                                 (reverse (concat (when (and instance (struct-arg? instance)) [instance])
                                                  (filter #(or (nullable-string-arg? %) (strv-arg? %)
-                                                              (variant-arg? %) (struct-arg? %))
+                                                              (variant-arg? %) (struct-arg? %)
+                                                              (list-arg? %))
                                                          ins)))))
             call*     (wrap call)
             ;; register the callback around the call; a :notified one given
@@ -1067,7 +1094,10 @@
                      (into (keep #(when (:rec %) (:get-type %)) (map record-d (cons ret args)))))
          :callbacks (when (seq cb-sigs)
                       (into {} (map (fn [cs] [(callback-sym (:type cs)) (callback-def cs)])) cb-sigs))
-         :checks (into {} (for [[_ a] checked] [(check-sym a) a]))}))))
+         :checks (into {} (concat (for [[_ a] checked] [(check-sym a) a])
+                                  ;; the elements of an object list
+                                  (for [a ins :when (and (list-arg? a) (checked-object? (:elem a)))]
+                                    [(check-sym (:elem a)) (:elem a)])))}))))
 
 ;; ---------------------------------------------------------------------------
 ;; Signals

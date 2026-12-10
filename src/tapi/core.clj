@@ -126,6 +126,48 @@
           (when (#{:full :container} transfer)
             (if (= :slist kind) (g-slist-free p) (g-list-free p))))))))
 
+(ffi/defcfn ^:private g-list-prepend "g_list_prepend" [:pointer :pointer] :pointer)
+(ffi/defcfn ^:private g-slist-prepend "g_slist_prepend" [:pointer :pointer] :pointer)
+
+(defn call-with-list
+  "Calls (f list) with raw pointers `ptrs` as a GList or GSList (`kind`
+  :list or :slist) that C borrows (transfer=none): the list is freed when f
+  returns, the elements are not. No elements is NULL, GLib's empty list."
+  [kind ptrs f]
+  (let [slist? (= :slist kind)
+        l      (reduce (fn [l p] (if slist? (g-slist-prepend l p) (g-list-prepend l p)))
+                       0 (reverse ptrs))]
+    (try
+      (f l)
+      (finally
+        (when-not (ffi/null? l)
+          (if slist? (g-slist-free l) (g-list-free l)))))))
+
+(defn call-with-string-list
+  "Calls (f list) with strings `xs` as a GList or GSList C borrows; the
+  strings and the list are freed when f returns. nil is the empty list."
+  [kind xs f]
+  (let [ss (mapv #(ffi/string->ptr (str %)) xs)]
+    (try
+      (call-with-list kind ss f)
+      (finally (run! ffi/free ss)))))
+
+(declare bad-argument!)
+
+(defn call-with-object-list
+  "Calls (f list) with handles `xs` as a GList or GSList C borrows. Each
+  element goes through `ptr-of` (tapi.object/checked-ptr with the element
+  type's check), and the call is refused if one is not of that type: `fname`,
+  `param` and `label` (the GType name) are for the error. nil is the empty
+  list."
+  [fname param label kind xs ptr-of f]
+  (when-not (or (nil? xs) (and (coll? xs) (not (map? xs))))
+    (bad-argument! fname param :objects label xs))
+  (let [ps (mapv ptr-of xs)]
+    (when (some nil? ps)
+      (bad-argument! fname param :objects label xs))
+    (call-with-list kind ps f)))
+
 (defn take-string-array
   "Reads `n` strings from a char** returned with its length, and frees
   according to `transfer`: :full frees the strings and the array, :container
@@ -192,6 +234,7 @@
                       (also nil, a raw pointer of another type, a string ...)
       :strings        ... must be a collection of strings, got the string \"-v\"
       :strings-or-nil ... must be a collection of strings or nil, got 5
+      :objects        ... must be a collection of GFile handles, got [\"a.txt\"]
       :function       ... must be a function (Gio.AsyncReadyCallback), got nil
       :function-or-nil ... must be a function (...) or nil, got 5
       :options        glib.functions.main/idle-add: opts must be nil or a map
@@ -216,6 +259,7 @@
                     :function-or-nil (str "a function (" label ") or nil")
                     :options        (str "nil or a map with the keys " label)
                     :strings-or-nil "a collection of strings or nil"
+                    :objects        (str "a collection of " label " handles")
                     (:not-nil :type) (str "a " label))
          x*       (if (and (= :type check) (integer? x) (obj/type-name x))
                     (str "a pointer to a " (obj/type-name x))
