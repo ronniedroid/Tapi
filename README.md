@@ -59,10 +59,13 @@ generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk
                       adw.toast-overlay, gtk.text-view, gtk.text-buffer,
                       gtk.text-iter (a struct), gtk.text-tag, gtk.text-mark,
                       gtk.text-tag-table, gtk.scale, gtk.range, gtk.color-dialog,
-                      gtk.color-dialog-button, gtk.functions.colorutils, and the
-                      enum and flags tables
+                      gtk.color-dialog-button, gtk.functions.colorutils,
+                      gtk.drawing-area, gdk.functions.cairo, pango.layout,
+                      pango.font-description, pango.context,
+                      pangocairo.functions.pangocairo, pangocairo.font-map,
+                      pangocairo.font, and the enum and flags tables
                       gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums,
-                      pango.enums
+                      pango.enums, cairo.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
 dev/support.clj       writes SUPPORT.md (jolt run -m support)
@@ -77,7 +80,7 @@ examples/adw_toast.clj         libadwaita: header bar, status page, toasts with 
 examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
-examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, a slider that redraws
+examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
@@ -109,6 +112,7 @@ xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick
 xvfb-run -a jolt run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
 xvfb-run -a jolt run -m it.gtk-actions      # actions declared as data (49 checks)
 xvfb-run -a jolt run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
+xvfb-run -a jolt run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
 xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -273,8 +277,29 @@ them too:
 
 `examples/drawing.clj` draws a bar chart that a slider changes. An image
 surface (`cr/image-surface`, `cr/context`, `cr/write-png!`, `cr/pixel`)
-draws without a window. Text there is cairo's toy API; lay real text out
-with Pango.
+draws without a window.
+
+Text goes through Pango, as GTK's own text does. `tapi.cairo` also has
+cairo's toy text API (`show-text!`), which has no line breaks, markup or
+font fallback. A Pango layout lays text out, and PangoCairo draws it at
+the current point:
+
+```clojure
+(require '[pango.layout :as layout] '[pango.font-description :as font]
+         '[pangocairo.functions.pangocairo :as pc])
+
+(let [l (doto (widget/create-pango-layout area nil)         ; the widget's font
+          (layout/set-markup! "Total: <b>42</b>" -1)       ; -1: the whole string
+          (layout/set-font-description! (font/from-string "Sans 12")))]
+  (layout/get-pixel-size l)                                  ; => [width height]
+  (doto c (cr/move-to! 10 10))
+  (pc/show-layout! c l))
+```
+
+Without a widget, `pc/create-layout` makes a layout for a cairo context.
+cairo's GIR file is not needed: the two cairo enums that other GIR files
+name (`cairo.FontType`, `cairo.Content`) are built into `tapi.types`, and
+their tables are in `cairo.enums`.
 
 GVariants (action state and parameters, action targets, GSettings values)
 are `tapi.variant` handles: `@v` is the Clojure value, `=` compares type and

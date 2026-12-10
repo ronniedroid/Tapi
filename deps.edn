@@ -19,6 +19,12 @@
   {:name "cairo-gobject"
    :linux ["libcairo-gobject.so.2"]}
 
+  {:name "pango"
+   :linux ["libpango-1.0.so.0"]}
+
+  {:name "pangocairo"
+   :linux ["libpangocairo-1.0.so.0"]}
+
   {:name "graphene"
    :linux ["libgraphene-1.0.so.0"]}
 

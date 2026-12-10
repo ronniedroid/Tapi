@@ -20,7 +20,7 @@
 
 (def dependencies
   ["GLib-2.0" "GObject-2.0" "Gio-2.0" "GModule-2.0" "cairo-1.0" "Graphene-1.0"
-   "HarfBuzz-0.0" "Pango-1.0" "GdkPixbuf-2.0" "Gdk-4.0" "Gsk-4.0" "Gtk-4.0" "Adw-1"])
+   "HarfBuzz-0.0" "Pango-1.0" "GdkPixbuf-2.0" "PangoCairo-1.0" "Gdk-4.0" "Gsk-4.0" "Gtk-4.0" "Adw-1"])
 
 (defn- load-gir [n]
   (some (fn [d] (try (gir/parse-file (str d n ".gir")) (catch Exception _ nil))) dirs))
@@ -60,7 +60,7 @@
   "Writes the namespace of each type, then the enum tables (`<lib>.enums`) of
   every GIR namespace those files refer to."
   [ns-name & type-names]
-  (let [girs (keep load-gir dependencies)
+  (let [girs (types/with-cairo (keep load-gir dependencies))
         reg  (types/registry girs)
         g    (first (filter #(= ns-name (:name %)) girs))
         units (mapcat (fn [tn]

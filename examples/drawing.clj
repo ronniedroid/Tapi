@@ -1,14 +1,23 @@
 (ns drawing
   "Custom drawing: a GtkDrawingArea whose draw function paints with
-  tapi.cairo, and a slider that changes what it draws.
+  tapi.cairo and writes its labels with Pango, and a slider that changes
+  what it draws.
 
       jolt run -m drawing
 
   The draw function runs whenever GTK needs the area painted: when it is
   shown, resized, or after `queue-draw!`. It gets the area, a cairo context
   and the size to fill; everything it draws comes from `state`, so moving
-  the slider only changes the state and asks for a redraw."
+  the slider only changes the state and asks for a redraw.
+
+  Text goes through Pango, as GTK's own does: `widget/create-pango-layout`
+  makes a layout with the widget's font and the screen's resolution,
+  `pango.layout` measures it, and PangoCairo's `show-layout!` draws it at
+  the current point, its top-left corner there."
   (:require [tapi.cairo :as cr]
+            [pango.font-description :as font]
+            [pango.layout :as layout]
+            [pangocairo.functions.pangocairo :as pc]
             [gio.application :as gio-app]
             [gtk.application :as gtk-app]
             [gtk.box :as box]
@@ -25,7 +34,14 @@
   [i n]
   (+ 0.55 (* 0.4 (Math/sin (+ 0.6 (* 2 Math/PI (/ i n)))))))
 
-(defn- draw [_ c w h]
+(defn- show-text-at!
+  "Draws `layout` with the centre of its top edge at (x, y)."
+  [c layout x y]
+  (let [[lw] (layout/get-pixel-size layout)]
+    (cr/move-to! c (- x (/ lw 2)) y)
+    (pc/show-layout! c layout)))
+
+(defn- draw [area c w h]
   (let [n   (:bars @state)
         pad 16
         gap 8
@@ -52,14 +68,16 @@
           (cr/close-path!)
           (cr/set-source-rgb! 0.35 (+ 0.3 (* 0.5 frac)) 0.9)
           (cr/fill!))
-        (let [label (str (Math/round (* 100 frac)))
-              ext   (cr/text-extents (doto c (cr/select-font-face! "Sans" :normal :bold)
-                                       (cr/set-font-size! 11))
-                                     label)]
-          (doto c
-            (cr/set-source-rgba! 1 1 1 0.85)
-            (cr/move-to! (+ x (/ (- bw (:width ext)) 2)) (- y 5))
-            (cr/show-text! label)))))
+        (let [label (doto (widget/create-pango-layout area (str (Math/round (* 100 frac))))
+                      (layout/set-font-description! (font/from-string "Sans Bold 9")))
+              [_ lh] (layout/get-pixel-size label)]
+          (cr/set-source-rgba! c 1 1 1 0.85)
+          (show-text-at! c label (+ x (/ bw 2)) (- y lh 3)))))
+    ;; a title, in the widget's own font, with Pango markup
+    (cr/set-source-rgba! c 1 1 1 0.9)
+    (show-text-at! c (doto (widget/create-pango-layout area nil)
+                       (layout/set-markup! (str "<b>" n "</b> bars · <i>drag the slider</i>") -1))
+                   (/ w 2) 6)
     ;; a dashed baseline
     (doto c
       (cr/set-source-rgba! 1 1 1 0.4)

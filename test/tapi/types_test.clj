@@ -165,3 +165,16 @@
                                            :return {:type {:name "none"}}}))))
   (is (nil? (:unsupported (sig "bounds"))) "a struct by value: see tapi.gen")
   (is (= "varargs" (:unsupported (sig "log")))))
+
+(deftest cairo-without-its-gir
+  (let [reg (t/registry [])]
+    (testing "cairo's boxed types and its enums are known without cairo-1.0.gir"
+      (is (= :record (:kind (reg "cairo.Context"))))
+      (is (= {:kind :enum :c-type "cairo_font_type_t"} (reg "cairo.FontType")))
+      (is (= {:ffi :int :marshal :enum :type "cairo.FontType"}
+             (select-keys (t/describe-type reg "PangoCairo" {:name "cairo.FontType"}) [:ffi :marshal :type])))))
+  (testing "with-cairo adds the stand-in only when no cairo GIR is given"
+    (is (= ["cairo"] (map :name (t/with-cairo []))))
+    (let [real {:name "cairo" :enums []}]
+      (is (= [real] (t/with-cairo [real])))
+      (is (nil? ((t/registry [real]) "cairo.FontType"))))))

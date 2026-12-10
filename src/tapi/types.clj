@@ -139,6 +139,30 @@
           [(str "cairo." n) {:kind :record :c-type c :opaque? true :ns "cairo"
                              :get-type (str "cairo_gobject_" g "_get_type")}])))
 
+(def cairo-namespace
+  "Stands in for cairo-1.0.gir when it is not installed: the cairo enums
+  that other GIR files name (PangoCairo's font maps take a cairo.FontType,
+  GDK's similar surfaces a cairo.Content), with the values of cairo.h.
+  Shaped like a parsed GIR namespace, so its enum tables are generated into
+  cairo.enums like any other. See with-cairo."
+  (let [enum (fn [n c members]
+               {:kind :enum :name n :c-type c
+                :members (mapv (fn [[m v]] {:name m :value (str v)}) members)})]
+    {:name "cairo" :version "1.0" :packages ["cairo-gobject"]
+     :origin "tapi.types/cairo-namespace (no cairo-1.0.gir)"
+     :shared-libraries ["libcairo-gobject.so.2"]
+     :enums [(enum "FontType" "cairo_font_type_t"
+                   [["toy" 0] ["ft" 1] ["win32" 2] ["quartz" 3] ["user" 4] ["dwrite" 5]])
+             (enum "Content" "cairo_content_t"
+                   [["color" 0x1000] ["alpha" 0x2000] ["color_alpha" 0x3000]])]}))
+
+(defn with-cairo
+  "`girs` with cairo-namespace added when no cairo GIR is among them."
+  [girs]
+  (if (some #(= "cairo" (:name %)) girs)
+    (vec girs)
+    (conj (vec girs) cairo-namespace)))
+
 ;; GIR types a few callback parameters as GObject.Callback, C's untyped
 ;; GCallback, so it does not say what C calls them with. For those Tapi
 ;; names the real signature itself: a callback type of its own, added to
@@ -180,9 +204,9 @@
   \"Gtk.Button\" -> {:kind :class ...}. Pass every namespace the code you
   generate can refer to (Gtk needs Gdk, Gsk, Gio, GObject, GLib, Pango, ...).
   It also holds the callback types of extra-callbacks, and cairo's types
-  (cairo-records) when no cairo GIR is given."
+  (cairo-records, and cairo-namespace's enums) when no cairo GIR is given."
   [girs]
-  (into (merge cairo-records extra-callbacks) (mapcat register-ns) girs))
+  (into (merge cairo-records extra-callbacks) (mapcat register-ns) (with-cairo girs)))
 
 ;; ---------------------------------------------------------------------------
 ;; Describing one type

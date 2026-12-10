@@ -1,11 +1,11 @@
 # Tapi roadmap
 
 Status as of structs and unions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
+has tests; run them with `jolt run -m runner` (107 tests, 3934 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (40 checks), `it.gtk-classes` (11 checks),
 `it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks),
-`it.gtk-containers` (20 checks) and `it.gtk-cairo` (22 checks); prefix
+`it.gtk-containers` (20 checks) and `it.gtk-cairo` (43 checks); prefix
 `xvfb-run -a` when there is no display.
 
 ## Done
@@ -554,6 +554,22 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   area's draw function in a shown window with its allocated size, and
   `queue-draw!`). SUPPORT.md: Gtk and Gdk have no unsupported items left;
   Gdk 92.9% -> 94.8%, Gsk 85.9% -> 87.8%.
+- PangoCairo. Generated: `pangocairo.functions.pangocairo` (create-layout,
+  show-layout!, update-layout!, layout-path!, the context's resolution and
+  font options), `pangocairo.font-map`, `pangocairo.font`, and Pango's
+  `pango.layout`, `pango.font-description` and `pango.context`. cairo's
+  GIR file is still not needed: `tapi.types/cairo-namespace` stands in for
+  it with the cairo enums other GIR files name (FontType for PangoCairo's
+  font maps, Content), shaped like a parsed GIR namespace, so the
+  generator writes their tables to `cairo.enums` as usual
+  (`with-cairo`; a cairo GIR that is installed replaces it). deps.edn
+  declares libpango and libpangocairo. `examples/drawing.clj` labels its
+  bars with Pango and has a markup title. Tested: `it.gtk-cairo` (21 new
+  checks: a layout's font description, pixel size and extents, its ink on
+  an image surface and nowhere else, markup, a length in bytes, a
+  context's resolution, font
+  maps by cairo.FontType, three refusals, `widget/create-pango-layout` in
+  a draw function). SUPPORT.md: PangoCairo 30 / 30.
 
 ## Next
 
