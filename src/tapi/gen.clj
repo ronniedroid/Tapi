@@ -67,6 +67,7 @@
             [tapi.gir :as gir]
             [tapi.layout :as layout]
             [tapi.names :as names]
+            [tapi.optional :as optional]
             [tapi.types :as types]
             [clojure.string :as str]))
 
@@ -784,37 +785,12 @@
   [reg current-ns signal]
   (signal-status-of (types/signature reg current-ns signal)))
 
-;; Optional parameters, with the defaults GIR does not record. A listed
+;; Optional parameters: tapi.optional's table, and nothing else. A listed
 ;; parameter leaves the positional arguments and is given by name in a
-;; trailing options map instead, defaulting to the value here: the one the
-;; C convenience function it shadows passes (g_idle_add passes
-;; G_PRIORITY_DEFAULT_IDLE to g_idle_add_full).
+;; trailing options map, with the table's default:
 ;;
 ;;   (main/timeout-add 500 f)
 ;;   (main/timeout-add 500 f {:priority 100})
-;;
-;; Required arguments by position, optional ones by name. Entries are
-;; [gir-param default-expr what-it-is].
-(def ^:private param-defaults
-  {"g_timeout_add_full"         [["priority" "0" "G_PRIORITY_DEFAULT"]]
-   "g_timeout_add_seconds_full" [["priority" "0" "G_PRIORITY_DEFAULT"]]
-   "g_idle_add_full"            [["priority" "200" "G_PRIORITY_DEFAULT_IDLE"]]
-   "g_child_watch_add_full"     [["priority" "0" "G_PRIORITY_DEFAULT"]]
-   "g_main_context_invoke_full" [["priority" "0" "G_PRIORITY_DEFAULT"]]})
-
-(defn- optional-by-rule
-  "Parameters optional everywhere, by name and type: an `io_priority`
-  (G_PRIORITY_DEFAULT, as nearly every caller passes) and a nullable
-  `cancellable` (nil: most calls are not cancelled). Same entries as
-  param-defaults."
-  [ins]
-  (for [a ins
-        :let [n (:name a)]
-        :when (or (and (= "io_priority" n) (= :int (:ffi a)))
-                  (and (= "cancellable" n) (= "Gio.Cancellable" (:type a)) (:nullable? a)))]
-    (if (= "io_priority" n)
-      [n "0" "G_PRIORITY_DEFAULT"]
-      [n "nil" nil])))
 
 (defn- emit-callable
   "Returns {:cfn string :defn string :name string} or {:skipped reason}.
@@ -1035,20 +1011,17 @@
                         (concat [(str "(let [" (str/join (str "\n        ") bindings) "]")]
                                 (indent 2 (concat (butlast inner) [(str (last inner) ")")])))
                         inner)
-            ;; optional parameters: by name, in a trailing options map
-            listed    (get param-defaults (:c-name callable))
-            by-rule   (remove (fn [[p]] (some #(= p (first %)) listed)) (optional-by-rule ins))
-            ;; in parameter order; none when a parameter is already called opts
+            ;; optional parameters (tapi.optional): by name, in a trailing
+            ;; options map, in parameter order
             order     (into {} (map-indexed (fn [i p] [p i]) params))
-            opts      (when-not (and (empty? listed) (some #{"opts"} params))
-                        (sort-by #(order (:sym %))
-                                 (for [[p v what] (concat listed by-rule)]
-                                   {:sym (local-name p) :key (str ":" (local-name p)) :val v :what what})))
+            opts      (sort-by #(order (:sym %))
+                               (for [[p v what] (get optional/params (:c-name callable))]
+                                 {:sym (local-name p) :key (str ":" (local-name p)) :val v :what what}))
             osyms     (set (map :sym opts))
             _         (doseq [o opts :when (not (some #{(:sym o)} params))]
-                        (throw (ex-info (str "param-defaults: no parameter " (:sym o) " in " (:c-name callable)) {})))
+                        (throw (ex-info (str "tapi.optional: no parameter " (:sym o) " in " (:c-name callable)) {})))
             _         (when (and (seq opts) (some #{"opts"} params))
-                        (throw (ex-info (str "param-defaults: " (:c-name callable) " has a parameter named opts") {})))
+                        (throw (ex-info (str "tapi.optional: " (:c-name callable) " has a parameter named opts") {})))
             req       (remove osyms params)
             okeys     (str/join " " (map :key opts))
             doc       (cond-> (doc-string callable sig)

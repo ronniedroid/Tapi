@@ -70,6 +70,7 @@ gir/                  vendored .gir files (planned; empty, generate reads /usr/s
 dev/inspect.clj       print what the parser sees
 dev/support.clj       writes SUPPORT.md (jolt run -m support)
 dev/layout_check.clj  checks every computed struct layout against gcc (jolt run -m layout-check)
+dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt run -m optional-check)
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -377,7 +378,10 @@ Required arguments are positional; optional ones are given by name in a
 trailing map, and the docstring lists them with their defaults. Optional
 are every `io_priority` (G_PRIORITY_DEFAULT) and nullable `cancellable`
 (nil), and the priority of the main-loop functions whose shorter C form
-leaves it out:
+leaves it out. They are a hand-written table, `tapi.optional`: a
+parameter is optional only when it is listed there, so a new GIR file
+changes nothing by itself; `jolt run -m optional-check` lists what it
+would add:
 
 ```clojure
 (file/query-info f "standard::name" #{})                ; no cancellable

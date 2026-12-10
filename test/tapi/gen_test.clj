@@ -3,6 +3,8 @@
             [clojure.string :as str]
             [tapi.gir :as gir]
             [tapi.gen :as gen]
+            [tapi.optional :as optional]
+            [tapi.optional-rules :as rules]
             [tapi.types :as types]))
 
 (def sample
@@ -363,7 +365,13 @@
 </repository>")
 
 (def reg (types/registry [g (gir/parse-string gio-mini) (gir/parse-string glib-mini)]))
-(def src (gen/type-source g reg "Thing" {}))
+(def demo-optional
+  "tapi.optional's table for the sample: what the rules give for its
+  fetch (see optional-rules)."
+  {"demo_thing_fetch" [["io_priority" "0" "G_PRIORITY_DEFAULT"] ["cancellable" "nil" nil]]})
+
+(def src (with-redefs-fn {#'optional/params demo-optional}
+           #(gen/type-source g reg "Thing" {})))
 
 (defn- has? [s] (str/includes? src s))
 
@@ -682,7 +690,7 @@
   (is (thrown? Exception (gen/functions-source g reg "nope" {}))))
 
 (deftest parameter-defaults
-  (with-redefs-fn {#'gen/param-defaults {"demo_run_later" [["delay" "0" "DEMO_NOW"]]}}
+  (with-redefs-fn {#'optional/params {"demo_run_later" [["delay" "0" "DEMO_NOW"]]}}
     (fn []
       (let [main (gen/functions-source g reg "main" {})]
         (testing "a listed parameter leaves the positional ones for a trailing options map"
@@ -699,13 +707,32 @@
     (is (has? "[(tapi/gboolean->bool ret) (tapi/take-string (ffi/read line-out :pointer)) (tapi/peek-string (ffi/read label-out :pointer))]"))
     (is (has? "(ffi/defcfn ^:private c-demo-thing-read-line \"demo_thing_read_line\" [:pointer :pointer :pointer :pointer] :int)"))))
 
-(deftest optional-by-rule
+(deftest optional-from-the-table
+  (testing "only what the table lists is optional: none of the sample without it"
+    (let [plain (gen/type-source g reg "Thing" {})]
+      (is (str/includes? plain "  [self io-priority key cancellable]"))))
+  (testing "a table entry naming no parameter is an error, not ignored"
+    (is (thrown? Exception
+                 (with-redefs-fn {#'optional/params {"demo_thing_fetch" [["nope" "0" nil]]}}
+                   #(gen/type-source g reg "Thing" {}))))))
+
+(deftest optional-io
   (testing "an io_priority and a nullable cancellable go to the options map, in parameter order"
     (is (has? "  ([self key]\n   (fetch self key nil))\n  ([self key opts]\n"))
     (is (has? "(every? #{:io-priority :cancellable} (keys opts))"))
     (is (has? "   (let [io-priority (get opts :io-priority 0)\n         cancellable (get opts :cancellable nil)]\n"))
     (is (has? "    :io-priority  default G_PRIORITY_DEFAULT (0)\n    :cancellable  default nil\""))
     (is (has? "(c-demo-thing-fetch self-ptr io-priority key (tapi/->ptr cancellable-ptr) err)"))))
+
+(defn- sample-method [n]
+  (first (filter #(= n (:name %)) (:methods (first (:classes g))))))
+
+(deftest optional-rules
+  (let [found #(rules/candidates reg "Demo" (sample-method %))]
+    (testing "the rules give the sample's table (demo-optional)"
+      (is (= {:io (demo-optional "demo_thing_fetch")} (found "fetch"))))
+    (testing "and nothing for a method with neither parameter"
+      (is (= {:io []} (found "read_line"))))))
 
 (def ^:private geo
   "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">

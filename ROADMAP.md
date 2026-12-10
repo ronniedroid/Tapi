@@ -1,7 +1,7 @@
 # Tapi roadmap
 
 Status as of structs and unions. Everything under "Done"
-has tests; run them with `jolt run -m runner` (107 tests, 3934 assertions) and,
+has tests; run them with `jolt run -m runner` (112 tests, 6796 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (40 checks), `it.gtk-classes` (11 checks),
 `it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks),
@@ -570,6 +570,23 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   context's resolution, font
   maps by cairo.FontType, three refusals, `widget/create-pango-layout` in
   a draw function). SUPPORT.md: PangoCairo 30 / 30.
+- Optional parameters are a hand-written table, `tapi.optional`, and the
+  generator reads nothing else: a parameter becomes optional only when it
+  is written there, never because a GIR file changed. Two groups:
+  `by-hand` (the main-loop priorities, each with its reason) and `io`
+  (every io_priority and nullable cancellable, 350 functions). The rules
+  that found `io` moved to `tapi.optional-rules`, which the generator does
+  not load; `jolt run -m optional-check` (`dev/optional_check.clj`) runs
+  them over the system's GIR files and lists where they and the table
+  differ (none today; exit 1 if any), and `--print` writes their entries
+  in the table's syntax. Tested: the table's shape (`tapi.optional-test`:
+  a default that reads, no parameter twice, by-hand apart from io), the
+  generator leaving a parameter positional when the table does not list
+  it and refusing an entry that names no parameter, and the rules on the
+  sample GIR (`tapi.gen-test`). Regenerating every committed namespace
+  from the table changes no file. A string's length stays as C has it,
+  `-1` for the whole string: a rule for it was written and dropped, as
+  it needed the GIR docs parsed for two characters saved.
 
 ## Next
 
