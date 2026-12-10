@@ -240,6 +240,9 @@
             (settle!)
             (let [baseline (callback/callback-count)
                   w        (doto (window/make) (window/set-application! a) (window/present!))]
+              ;; a GList borrowed from GTK (transfer=none)
+              (check "the application's windows, as a vector of the handles we hold"
+                     (= [w] (gtk-app/windows a)) (gtk-app/windows a))
               (call-scope! baseline)
               (errors! baseline)
               (notified! w baseline)

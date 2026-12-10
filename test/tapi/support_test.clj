@@ -37,7 +37,7 @@
       </method>
       <method name=\"list_children\" c:identifier=\"demo_thing_list_children\">
         <return-value transfer-ownership=\"container\">
-          <type name=\"GLib.List\" c:type=\"GList*\"><type name=\"Thing\"/></type>
+          <type name=\"GLib.HashTable\" c:type=\"GHashTable*\"><type name=\"utf8\"/><type name=\"Thing\"/></type>
         </return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
@@ -106,7 +106,7 @@
         "a callback with user_data is generated")
     (is (= [:understood "callback type without user_data"]
            ((juxt :status :construct) (item :callable "demo_thing_each"))))
-    (is (= [:understood "GLib container (List)"]
+    (is (= [:understood "GLib container (HashTable)"]
            ((juxt :status :construct) (item :callable "demo_thing_list_children"))))
     (is (= [:understood "caller-allocated out parameter"]
            ((juxt :status :construct) (item :callable "demo_thing_get_bounds"))))

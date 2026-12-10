@@ -74,10 +74,13 @@
 (ffi/defcfn ^:private c-gtk-text-iter-get-line "gtk_text_iter_get_line" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-iter-get-line-index "gtk_text_iter_get_line_index" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-iter-get-line-offset "gtk_text_iter_get_line_offset" [:pointer] :int)
+(ffi/defcfn ^:private c-gtk-text-iter-get-marks "gtk_text_iter_get_marks" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-text-iter-get-offset "gtk_text_iter_get_offset" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-iter-get-paintable "gtk_text_iter_get_paintable" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-text-iter-get-slice "gtk_text_iter_get_slice" [:pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-text-iter-get-tags "gtk_text_iter_get_tags" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-text-iter-get-text "gtk_text_iter_get_text" [:pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-text-iter-get-toggled-tags "gtk_text_iter_get_toggled_tags" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-gtk-text-iter-get-visible-line-index "gtk_text_iter_get_visible_line_index" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-iter-get-visible-line-offset "gtk_text_iter_get_visible_line_offset" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-iter-get-visible-slice "gtk_text_iter_get_visible_slice" [:pointer :pointer] :pointer)
@@ -715,6 +718,15 @@
     (tapi/bad-argument! "gtk.text-iter/line-offset" "self" :not-nil "Gtk.TextIter" self))
   (c-gtk-text-iter-get-line-offset (boxed/ptr self)))
 
+(defn marks
+  "gtk_text_iter_get_marks
+
+  (self) -> GLib.SList<TextMark>"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "gtk.text-iter/marks" "self" :not-nil "Gtk.TextIter" self))
+  (tapi/take-list (c-gtk-text-iter-get-marks (boxed/ptr self)) :slist :container (fn [e] (own/acquire e))))
+
 (defn offset
   "gtk_text_iter_get_offset
 
@@ -744,6 +756,15 @@
     (tapi/bad-argument! "gtk.text-iter/get-slice" "end" :not-nil "Gtk.TextIter" end))
   (tapi/take-string (c-gtk-text-iter-get-slice (boxed/ptr self) (boxed/ptr end))))
 
+(defn tags
+  "gtk_text_iter_get_tags
+
+  (self) -> GLib.SList<TextTag>"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "gtk.text-iter/tags" "self" :not-nil "Gtk.TextIter" self))
+  (tapi/take-list (c-gtk-text-iter-get-tags (boxed/ptr self)) :slist :container (fn [e] (own/acquire e))))
+
 (defn get-text
   "gtk_text_iter_get_text
 
@@ -754,6 +775,15 @@
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/get-text" "end" :not-nil "Gtk.TextIter" end))
   (tapi/take-string (c-gtk-text-iter-get-text (boxed/ptr self) (boxed/ptr end))))
+
+(defn get-toggled-tags
+  "gtk_text_iter_get_toggled_tags
+
+  (self, toggled_on: gboolean) -> GLib.SList<TextTag>"
+  [self toggled-on]
+  (when (nil? self)
+    (tapi/bad-argument! "gtk.text-iter/get-toggled-tags" "self" :not-nil "Gtk.TextIter" self))
+  (tapi/take-list (c-gtk-text-iter-get-toggled-tags (boxed/ptr self) (tapi/->gboolean toggled-on)) :slist :container (fn [e] (own/acquire e))))
 
 (defn visible-line-index
   "gtk_text_iter_get_visible_line_index
@@ -1002,6 +1032,3 @@
 
 ;; Skipped (not generated yet):
 ;;   gtk_text_iter_free -- the tapi.boxed handle frees its value when collected
-;;   gtk_text_iter_get_marks -- marshalling not implemented: container
-;;   gtk_text_iter_get_tags -- marshalling not implemented: container
-;;   gtk_text_iter_get_toggled_tags -- marshalling not implemented: container

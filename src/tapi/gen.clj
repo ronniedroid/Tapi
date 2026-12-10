@@ -72,7 +72,7 @@
 
 (def ^:private supported-marshals
   #{:none :boolean :string :string-owned :object :fundamental :record :enum :flags
-    :out :gerror :array :callback :variant})
+    :out :gerror :array :callback :variant :container})
 
 (def ^:private callback-arg-marshals
   "What a callback can receive from C: what tapi.signal/arg-converter takes."
@@ -124,7 +124,8 @@
   Borrowed arguments go through `boxed/ptr` and need no GType."
   [ret args]
   (set (keep (fn [d]
-               (let [d (if (= :out (:marshal d)) (:inner d) d)]
+               (let [d (if (= :out (:marshal d)) (:inner d) d)
+                     d (if (= :container (:marshal d)) (:elem d) d)]   ; a list's elements
                  (when (= :record (:marshal d)) (:get-type d))))
              (concat [ret]
                      (filter #(= :out (:marshal %)) args)
@@ -171,6 +172,7 @@
   (cond (nil? t) "?"
         (:varargs? t) "..."
         (:array? t) (str (type-label (:elem t)) "[]")
+        (seq (:params t)) (str (:name t) "<" (str/join ", " (map type-label (:params t))) ">")
         :else (:name t)))
 
 ;; ---------------------------------------------------------------------------
@@ -376,6 +378,16 @@
        "g_tree_new_full"                "takes raw C memory and its GDestroyNotify"
        "g_settings_get_mapped"          "its mapping answers a raw pointer; use g_settings_get_value"}))))
 
+(def ^:private withheld-prefixes
+  "Whole C APIs that only C can use, by the prefix of their callables' names."
+  [["g_hash_table_" "GHashTable's own API, for raw C pointers"]])
+
+(defn- withheld-reason
+  "Why the callable named `c-name` is withheld, or nil."
+  [c-name]
+  (or (withheld c-name)
+      (some (fn [[prefix why]] (when (str/starts-with? c-name prefix) why)) withheld-prefixes)))
+
 (defn- boxed-release?
   "A boxed record's own free or unref: the handle releases its value, so
   calling one by hand would release it twice."
@@ -433,15 +445,34 @@
         (when (not= (count cbs) (count (distinct (map :closure cbs))))
           (no "several callbacks share one user_data")))))
 
+(defn- unsupported-container
+  "Why a GLib container in `sig` can't be marshalled yet, or nil. Only a
+  returned GList or GSList is: of objects, strings, boxed records (with a
+  GType) or variants. The reason keeps the wording SUPPORT.md labels by."
+  [sig]
+  (let [no "marshalling not implemented: container"
+        ok-elem? (fn [e]
+                   (case (:marshal e)
+                     (:object :string :variant) true
+                     :record (some? (:get-type e))
+                     false))]
+    (or (when (some #(= :container (:marshal %)) (:args sig)) no)
+        (let [r (:ret sig)]
+          (when (and (= :container (:marshal r))
+                     (or (not (#{"GLib.List" "GLib.SList"} (:type r)))
+                         (not (ok-elem? (:elem r)))))
+            no)))))
+
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
   [reg c-name sig]
-  (or (withheld c-name)
+  (or (withheld-reason c-name)
       (:unsupported sig)
       (when-let [a (first (filter #(not (supported-marshals (:marshal %)))
                                   (cons (:ret sig) (:args sig))))]
         (str "marshalling not implemented: " (name (:marshal a))))
       (callback-reason reg sig)
+      (unsupported-container sig)
       (when (= :array (:marshal (:ret sig))) (unsupported-array (:ret sig) true))
       (some #(when (= :array (:marshal %)) (unsupported-array % false)) (:args sig))
       ;; an argument's length must be a plain in-argument
@@ -600,10 +631,24 @@
     :string  (string-sym a sym)
     sym))
 
+(declare convert-expr)
+
+(defn- list-elem-expr
+  "Expression converting element pointer `e` of a returned GList or GSList
+  `d`: with transfer=full the element is ours, otherwise borrowed."
+  [d e]
+  (let [elem (:elem d)
+        t    (if (= :full (:transfer d)) :full :none)]
+    (case (:marshal elem)
+      :string (if (= :full t) (str "(tapi/take-string " e ")") (str "(tapi/peek-string " e ")"))
+      (convert-expr (assoc elem :transfer t :nullable? false) e))))
+
 (defn- convert-expr
   "Expression converting a raw C value `expr` described by `d`."
   [d expr]
   (case (:marshal d)
+    :container    (str "(tapi/take-list " expr " " (if (= "GLib.SList" (:type d)) ":slist" ":list")
+                       " " (:transfer d) " (fn [e] " (list-elem-expr d "e") "))")
     :boolean      (str "(tapi/gboolean->bool " expr ")")
     :string-owned (str "(tapi/take-string " expr ")")
     :object       (if (= :full (:transfer d))
@@ -686,7 +731,7 @@
     (cond
       (boxed-release? callable sig)
       {:status :withheld :reason "the tapi.boxed handle frees its value when collected"}
-      (withheld c-name) {:status :withheld :reason (withheld c-name)}
+      (withheld-reason c-name) {:status :withheld :reason (withheld-reason c-name)}
       (:unsupported sig) {:status :unsupported :reason (:unsupported sig)}
       (by-value-reason reg sig) {:status :unsupported :reason (by-value-reason reg sig)}
       :else (if-let [r (unsupported-reason reg c-name sig)]

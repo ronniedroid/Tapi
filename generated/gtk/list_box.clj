@@ -27,6 +27,7 @@
 (ffi/defcfn ^:private c-gtk-list-box-get-row-at-index "gtk_list_box_get_row_at_index" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-get-row-at-y "gtk_list_box_get_row_at_y" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-get-selected-row "gtk_list_box_get_selected_row" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-list-box-get-selected-rows "gtk_list_box_get_selected_rows" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-list-box-get-selection-mode "gtk_list_box_get_selection_mode" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-list-box-get-show-separators "gtk_list_box_get_show_separators" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-list-box-get-tab-behavior "gtk_list_box_get_tab_behavior" [:pointer] :int)
@@ -212,6 +213,16 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box/selected-row" "self" :type "GtkListBox" self))
     (own/acquire (c-gtk-list-box-get-selected-row self-ptr))))
+
+(defn selected-rows
+  "gtk_list_box_get_selected_rows
+
+  (self) -> GLib.List<ListBoxRow>"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.list-box/selected-rows" "self" :type "GtkListBox" self))
+    (tapi/take-list (c-gtk-list-box-get-selected-rows self-ptr) :list :container (fn [e] (own/acquire e)))))
 
 (defn selection-mode
   "gtk_list_box_get_selection_mode
@@ -577,5 +588,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_list_box_get_selected_rows -- marshalling not implemented: container

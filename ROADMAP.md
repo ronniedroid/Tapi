@@ -3,8 +3,9 @@
 Status as of structs and unions. Everything under "Done"
 has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
-(41 checks), `it.gtk-callbacks` (39 checks), `it.gtk-classes` (11 checks),
-`it.gtk-actions` (49 checks) and `it.gtk-structs` (26 checks); prefix
+(41 checks), `it.gtk-callbacks` (40 checks), `it.gtk-classes` (11 checks),
+`it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks) and
+`it.gtk-containers` (14 checks); prefix
 `xvfb-run -a` when there is no display.
 
 ## Done
@@ -507,6 +508,25 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   raw pointer). `gtk_custom_layout_new` passes its three callbacks no
   user_data and stays out. Regenerating every existing namespace with the
   change gave no diff.
+- GLib lists returned as vectors. A returned GList or GSList of objects,
+  strings, boxed records or variants becomes a vector (`tapi/take-list`:
+  one walk reads both, as each starts with `data` then `next`), freed by
+  its transfer: the list with `container`, the elements too with `full`.
+  NULL is `[]`. Objects come back as the handles Clojure already holds.
+  New: `gtk.application/windows`, `list-box/selected-rows`,
+  `text-iter/tags`, `marks`, `get-toggled-tags`,
+  `widget/list-mnemonic-labels`, `window/list-toplevels`, and across the
+  GIR files Gio's volume monitor, app infos, resolver and file enumerator
+  results, Gdk's seats and devices, Pango's attributes and lines.
+  Docstrings name the element type (`GLib.List<Window>`). GLib's own
+  GHashTable API (46 callables) is withheld as C-only, by name prefix.
+  Tested: `it.gtk-containers` (both kinds, borrowed and container
+  transfer, empty lists, the same handles back, rows reached only
+  through a list still freed) and `gtk.application/windows` in
+  `it.gtk-callbacks`. Not yet tested against real C: elements with
+  transfer=full (no generated namespace returns one yet). SUPPORT.md:
+  Gtk 97.6% -> 98.2%, Gio 92.0% -> 93.7%, Gdk 91.6% -> 92.5%, Pango
+  88.6% -> 90.1%.
 
 ## Next
 
@@ -534,8 +554,12 @@ generated namespaces, in this order:
    `connect_closure`.
 2. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type` (GVariant is done, see Done).
-3. **GLib containers** (GList, GSList, GHashTable; 122 items):
-   `gtk_application_get_windows`, `gtk_list_box_get_selected_rows`.
+3. **GLib containers, the rest.** Returned lists are done (see Done).
+   Left: lists as arguments (`g_app_info_launch_uris`, `g_app_info_launch`,
+   `gdk_file_list_new_from_list`, `gdk_toplevel_set_icon_list`), a
+   returned GHashTable of strings (`g_uri_parse_params`), lists of
+   pointers or ParamSpecs, and out-parameters and properties holding a
+   list.
 
 4. **Performance: widget tree changes.** Box append + remove costs 6.4
    µs, against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent`
@@ -552,9 +576,8 @@ the end of this list, with every section.
 - **Object data:** `g_object_set_data` is withheld. If Clojure values need
   to ride on an object, store them on the handle (like signal handlers),
   not in C.
-- **Arrays and GLib containers** (`GList`, `GSList`, `GHashTable`): recognised
-  by `tapi.types`. String arrays are marshalled; other arrays and the
-  containers are not (`gtk.application/get-windows` is a GList).
+- **Arrays:** recognised by `tapi.types`. String arrays are marshalled;
+  other arrays are not.
 - **Sugar layer:** conveniences over the generated layer, which stays a
   plain mirror of C. First candidate: a `run` that adds the program name to
   `-main`'s args itself (the generated `run` takes argv as C does).

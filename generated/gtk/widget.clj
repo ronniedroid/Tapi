@@ -119,6 +119,7 @@
 (ffi/defcfn ^:private c-gtk-widget-is-sensitive "gtk_widget_is_sensitive" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-is-visible "gtk_widget_is_visible" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-widget-keynav-failed "gtk_widget_keynav_failed" [:pointer :int] :int)
+(ffi/defcfn ^:private c-gtk-widget-list-mnemonic-labels "gtk_widget_list_mnemonic_labels" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-widget-map "gtk_widget_map" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-measure "gtk_widget_measure" [:pointer :int :int :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-widget-mnemonic-activate "gtk_widget_mnemonic_activate" [:pointer :int] :int)
@@ -1274,6 +1275,16 @@
       (tapi/bad-argument! "gtk.widget/keynav-failed" "self" :type "GtkWidget" self))
     (tapi/gboolean->bool (c-gtk-widget-keynav-failed self-ptr (tapi/->enum gtk.enums/direction-type direction)))))
 
+(defn list-mnemonic-labels
+  "gtk_widget_list_mnemonic_labels
+
+  (self) -> GLib.List<Widget>"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/list-mnemonic-labels" "self" :type "GtkWidget" self))
+    (tapi/take-list (c-gtk-widget-list-mnemonic-labels self-ptr) :list :container (fn [e] (own/acquire e)))))
+
 (defn map!
   "gtk_widget_map
 
@@ -2105,4 +2116,3 @@
 
 ;; Skipped (not generated yet):
 ;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))
-;;   gtk_widget_list_mnemonic_labels -- marshalling not implemented: container

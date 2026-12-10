@@ -183,6 +183,15 @@ Enums are keywords and flags are sets of keywords, both ways:
 (widget/state-flags btn)                              ; => #{:active :selected ...}
 ```
 
+A GList or GSList comes back as a vector, of the same handles Clojure
+already holds for those objects, and an empty list as `[]`:
+
+```clojure
+(gtk.application/windows app)               ; => [win]
+(list-box/selected-rows lb)                 ; => [row1 row3]
+(text-iter/tags (buffer/get-iter-at-offset buf 3))   ; => [bold red]
+```
+
 The keywords of each enum are in its table's docstring (`gtk.enums/align`).
 An integer is accepted going in, and a value the table does not know (a
 library newer than the bindings) comes back as an integer. Property names

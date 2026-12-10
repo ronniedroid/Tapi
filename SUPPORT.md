@@ -21,14 +21,14 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2914 / 2986 (97.6%) | 57 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
-| Gdk-4.0 | 513 / 560 (91.6%) | 22 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
+| Gtk-4.0 | 2932 / 2986 (98.2%) | 39 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
+| Gdk-4.0 | 518 / 560 (92.5%) | 17 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
 | Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1589 / 1727 (92.0%) | 116 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 13 / 157 |
+| Gio-2.0 | 1619 / 1727 (93.7%) | 86 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 13 / 157 |
 | GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1313 / 1528 (85.9%) | 166 | 0 | 49 | 100.0% | - | - | 1 / 35 |
+| GLib-2.0 | 1310 / 1528 (85.7%) | 123 | 0 | 95 | 100.0% | - | - | 1 / 35 |
 | Adw-1 | 1097 / 1105 (99.3%) | 6 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 7 / 94 |
-| Pango-1.0 | 395 / 446 (88.6%) | 36 | 0 | 15 | 100.0% | - | 7 / 7 (100.0%) | 0 / 26 |
+| Pango-1.0 | 402 / 446 (90.1%) | 29 | 0 | 15 | 100.0% | - | 7 / 7 (100.0%) | 0 / 26 |
 
 ## What keeps the rest out
 
@@ -38,13 +38,11 @@ columns count items (callables, signals and properties together).
 
 | Construct | Status | Items | Gtk | Gdk | Gsk | Gio | GObject | GLib | Adw | Pango | Examples | Roadmap |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| array of numbers or pointers | understood | 132 | 5 | 4 | 6 | 36 | 5 | 71 | 4 | 1 |  | After that: arrays |
+| array of numbers or pointers | understood | 133 | 5 | 4 | 6 | 37 | 5 | 71 | 4 | 1 |  | After that: arrays |
 | array of structs | understood | 71 | 14 | 1 | 11 | 20 | 9 | 11 |  | 5 |  | After that: arrays |
-| GLib container (List) | understood | 62 | 15 | 4 |  | 39 | 1 |  |  | 3 |  | Next: GLib containers |
-| GLib container (HashTable) | understood | 44 |  |  |  |  |  | 44 |  |  |  | Next: GLib containers |
 | caller-allocated out parameter | understood | 30 | 1 | 1 | 6 | 10 |  | 5 |  | 7 |  | Open: Graphene's SIMD types, opaque structs |
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
-| GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: GLib containers |
+| GLib container (List) | understood | 13 | 2 | 1 |  | 8 | 1 |  |  | 1 |  | Next: GLib containers |
 | out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
 | array of objects | understood | 10 | 3 | 2 |  | 3 |  |  | 2 |  |  | After that: arrays |
 | callback without user_data | understood | 10 | 4 |  |  | 2 | 1 | 3 |  |  |  | Next: callbacks, the rest |
@@ -61,12 +59,14 @@ columns count items (callables, signals and properties together).
 | signal argument: array of strings | understood | 3 |  |  |  | 3 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding number or pointer | understood | 3 | 2 |  |  |  |  |  | 1 |  |  |  |
 | string array passed with transfer | understood | 3 |  |  |  |  |  | 3 |  |  |  | After that: arrays |
+| GLib container (HashTable) | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: GLib containers |
 | GLib container (Tree) | understood | 2 |  |  |  | 2 |  |  |  |  |  | Next: GLib containers |
 | array of boolean values | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
 | array of variant values | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
 | callback type: result string | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: callbacks, the rest |
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
+| GLib container (SList) | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: GLib containers |
 | callback type: argument out | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: callbacks, the rest |
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks, the rest |
 | callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks, the rest |
@@ -78,6 +78,7 @@ columns count items (callables, signals and properties together).
 | type unknown to Tapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
 | property: type unknown to Tapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
+| GHashTable's own API, for raw C pointers | withheld | 46 |  |  |  |  |  | 46 |  |  |  |  |
 | takes raw C memory and its GDestroyNotify | withheld | 23 |  | 4 |  | 6 |  | 11 |  | 2 |  |  |
 | its callback gets no user_data | withheld | 5 |  |  |  | 1 |  | 4 |  |  |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |

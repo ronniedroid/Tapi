@@ -25,6 +25,7 @@
 (ffi/defcfn ^:private c-gtk-application-get-menu-by-id "gtk_application_get_menu_by_id" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-gtk-application-get-menubar "gtk_application_get_menubar" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-application-get-window-by-id "gtk_application_get_window_by_id" [:pointer :uint] :pointer)
+(ffi/defcfn ^:private c-gtk-application-get-windows "gtk_application_get_windows" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-application-inhibit "gtk_application_inhibit" [:pointer :pointer :uint :pointer] :uint)
 (ffi/defcfn ^:private c-gtk-application-list-action-descriptions "gtk_application_list_action_descriptions" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-application-remove-window "gtk_application_remove_window" [:pointer :pointer] :void)
@@ -132,6 +133,16 @@
     (when-not (and (integer? id) (<= 0 id 4294967295))
       (tapi/bad-argument! "gtk.application/get-window-by-id" "id" :integer "guint" id 0 4294967295))
     (own/acquire (c-gtk-application-get-window-by-id self-ptr id))))
+
+(defn windows
+  "gtk_application_get_windows
+
+  (self) -> GLib.List<Window>"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.application/windows" "self" :type "GtkApplication" self))
+    (tapi/take-list (c-gtk-application-get-windows self-ptr) :list :none (fn [e] (own/acquire e)))))
 
 (defn inhibit
   "gtk_application_inhibit
@@ -241,5 +252,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_application_get_windows -- marshalling not implemented: container

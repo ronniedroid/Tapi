@@ -102,6 +102,30 @@
       (read-strv p)
       (finally (g-free p)))))
 
+(ffi/defcfn ^:private g-list-free "g_list_free" [:pointer] :void)
+(ffi/defcfn ^:private g-slist-free "g_slist_free" [:pointer] :void)
+
+(defn take-list
+  "A GList or GSList (`kind` :list or :slist) as a vector, each element's
+  data pointer converted by `convert`. NULL is the empty list, so the answer
+  is never nil. With `transfer` :container or :full the list is ours and is
+  freed after reading; with :full the elements are ours too, and `convert`
+  must take them (adopt an object, free a string). Both kinds start with
+  `data` then `next`, so one walk reads either."
+  [p kind transfer convert]
+  (if (ffi/null? p)
+    []
+    (let [ptrs (loop [n p acc []]
+                 (if (ffi/null? n)
+                   acc
+                   (recur (ffi/read n :pointer abi/pointer-size)
+                          (conj acc (ffi/read n :pointer 0)))))]
+      (try
+        (mapv convert ptrs)
+        (finally
+          (when (#{:full :container} transfer)
+            (if (= :slist kind) (g-slist-free p) (g-list-free p))))))))
+
 (defn take-string-array
   "Reads `n` strings from a char** returned with its length, and frees
   according to `transfer`: :full frees the strings and the array, :container

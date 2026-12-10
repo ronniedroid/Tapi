@@ -76,6 +76,7 @@
 (ffi/defcfn ^:private c-gtk-window-unminimize "gtk_window_unminimize" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-window-get-default-icon-name "gtk_window_get_default_icon_name" [] :string)
 (ffi/defcfn ^:private c-gtk-window-get-toplevels "gtk_window_get_toplevels" [] :pointer)
+(ffi/defcfn ^:private c-gtk-window-list-toplevels "gtk_window_list_toplevels" [] :pointer)
 (ffi/defcfn ^:private c-gtk-window-set-auto-startup-notification "gtk_window_set_auto_startup_notification" [:int] :void)
 (ffi/defcfn ^:private c-gtk-window-set-default-icon-name "gtk_window_set_default_icon_name" [:string] :void)
 (ffi/defcfn ^:private c-gtk-window-set-interactive-debugging "gtk_window_set_interactive_debugging" [:int] :void)
@@ -745,6 +746,13 @@
   []
   (own/acquire (c-gtk-window-get-toplevels)))
 
+(defn list-toplevels
+  "gtk_window_list_toplevels
+
+  () -> GLib.List<Widget>"
+  []
+  (tapi/take-list (c-gtk-window-list-toplevels) :list :container (fn [e] (own/acquire e))))
+
 (defn set-auto-startup-notification!
   "gtk_window_set_auto_startup_notification
 
@@ -825,5 +833,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_window_list_toplevels -- marshalling not implemented: container

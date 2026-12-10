@@ -1,0 +1,99 @@
+(ns it.gtk-containers
+  "GLib lists returned by real GTK, as vectors: GList and GSList, borrowed
+  (transfer=none) and with the list ours (transfer=container), objects
+  answered as the same handles Clojure already holds, NULL as []. Needs a
+  display:
+
+      xvfb-run -a jolt run -m it.gtk-containers"
+  (:require [jolt.ffi :as ffi]
+            [tapi.object :as obj]
+            [tapi.ownership :as own]
+            [gtk.label :as label]
+            [gtk.list-box :as list-box]
+            [gtk.list-box-row :as list-box-row]
+            [gtk.text-buffer :as buffer]
+            [gtk.text-iter :as iter]
+            [gtk.text-tag :as tag]
+            [gtk.text-tag-table :as tag-table]
+            [gtk.widget :as widget]
+            [gtk.window :as window]))
+
+(ffi/defcfn gtk-init "gtk_init" [] :void)
+(ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
+
+(def results (atom []))
+(defn check [label ok? & [detail]]
+  (swap! results conj (boolean ok?))
+  (println (if ok? "PASS" "FAIL") label (if (and (not ok?) detail) (pr-str detail) "")))
+
+(defn track [p]
+  (let [s (ffi/alloc :pointer)] (ffi/write s :pointer p) (g-weak p s) s))
+(defn alive? [s] (not (ffi/null? (ffi/read s :pointer))))
+(defn settle! [] (dotimes [_ 4] (own/collect!)))
+
+(gtk-init)
+(own/claim-main-thread!)
+
+;; GList, transfer=container: the selected rows of a list box
+(let [lb   (doto (list-box/make) (list-box/set-selection-mode! :multiple))
+      rows (vec (for [s ["a" "b" "c"]]
+                  (doto (list-box-row/make) (list-box-row/set-child! (label/make s)))))]
+  (doseq [r rows] (list-box/append! lb r))
+  (check "nothing selected: an empty vector, not nil" (= [] (list-box/selected-rows lb))
+         (list-box/selected-rows lb))
+  (list-box/select-all! lb)
+  (let [sel (list-box/selected-rows lb)]
+    (check "a GList comes back as a vector" (vector? sel) (type sel))
+    (check "every selected row, as the handles we hold"
+           (= (set rows) (set sel)) sel)
+    (check "the same handles, not new ones" (every? (fn [r] (some #(identical? r %) sel)) rows)))
+  ;; many calls: the list is freed each time, the rows are not
+  (dotimes [_ 2000] (list-box/selected-rows lb))
+  (check "rows still there after 2000 calls" (= 3 (count (list-box/selected-rows lb)))))
+
+;; GSList, transfer=container: the tags and marks at an iterator
+(let [buf  (doto (buffer/make nil) (buffer/set-text! "hello world" -1))
+      bold (tag/make "bold")
+      red  (tag/make "red")]
+  (tag-table/add (buffer/tag-table buf) bold)
+  (tag-table/add (buffer/tag-table buf) red)
+  (buffer/apply-tag! buf bold (buffer/get-iter-at-offset buf 0) (buffer/get-iter-at-offset buf 5))
+  (buffer/apply-tag! buf red (buffer/get-iter-at-offset buf 2) (buffer/get-iter-at-offset buf 8))
+  (check "a GSList: the tags at offset 3"
+         (= #{bold red} (set (iter/tags (buffer/get-iter-at-offset buf 3))))
+         (iter/tags (buffer/get-iter-at-offset buf 3)))
+  (check "one tag at offset 6" (= [red] (iter/tags (buffer/get-iter-at-offset buf 6))))
+  (check "no tags at offset 9: []" (= [] (iter/tags (buffer/get-iter-at-offset buf 9))))
+  (check "tags toggled on at offset 2" (= [red] (iter/get-toggled-tags (buffer/get-iter-at-offset buf 2) true)))
+  (let [m (buffer/create-mark buf "here" (buffer/get-iter-at-offset buf 4) true)]
+    (check "the marks at an offset" (some #(identical? m %) (iter/marks (buffer/get-iter-at-offset buf 4))))))
+
+;; GList, transfer=container, of widgets: toplevels and mnemonic labels
+(let [w   (doto (window/make) (window/set-title! "containers"))
+      btn (label/make "x")
+      l1  (label/make "first")
+      l2  (label/make "second")]
+  (widget/add-mnemonic-label! btn l1)
+  (widget/add-mnemonic-label! btn l2)
+  (check "mnemonic labels" (= #{l1 l2} (set (widget/list-mnemonic-labels btn))))
+  (check "a new window is among the toplevels"
+         (some #(identical? w %) (window/list-toplevels)))
+  (window/destroy! w))
+
+;; Lifetime: widgets only a returned list ever reached are still freed
+(let [weak (let [lb (doto (list-box/make) (list-box/set-selection-mode! :multiple))]
+             (dotimes [_ 3] (list-box/append! lb (list-box-row/make)))
+             (list-box/select-all! lb)
+             ;; drop the rows' handles; get them back only through the list
+             (let [rows (list-box/selected-rows lb)]
+               (check "three rows read back" (= 3 (count rows)))
+               (mapv #(track (obj/ptr %)) (conj rows lb))))]
+  (settle!)
+  (check "the list box and its rows are freed afterwards" (not-any? alive? weak)
+         (mapv alive? weak)))
+
+(own/shutdown!)
+
+(let [n (count @results) bad (count (remove true? @results))]
+  (println (format "\n%d checks, %d failed" n bad))
+  (System/exit (if (zero? bad) 0 1)))
