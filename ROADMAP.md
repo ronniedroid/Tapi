@@ -676,6 +676,16 @@ the end of this list, with every section.
   handle; nothing is re-exported.
 - Generated namespaces exclude `clojure.core` names they shadow and are meant
   to be used through an alias (`gtk.widget/name`, not `:refer`).
+- Bind what a Clojure program can use, not everything C exports. Callables
+  that are not introspectable, varargs forms and callables another one
+  shadows are not generated (`tapi.gir/usable?`). Callables only C can
+  use (reference counting by hand, raw memory handed over with the
+  GDestroyNotify that frees it, a callback C calls with no user_data) are
+  listed in `tapi.gen`'s `withheld` table, with a reason that names what
+  to use instead when there is something. The table is kept by hand:
+  nothing detects such callables, so add to it when one is found.
+  Withheld callables are still counted in SUPPORT.md and listed in each
+  generated file's skip list, so it stays clear what is left out and why.
 - Generated files are committed and carry a header saying which library they
   need under `:jolt/native`.
 - Bindings target the latest GTK and libadwaita. There is no minimum-version
