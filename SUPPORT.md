@@ -21,12 +21,12 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2914 / 2986 (97.6%) | 58 | 4 | 10 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
+| Gtk-4.0 | 2914 / 2986 (97.6%) | 57 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
 | Gdk-4.0 | 513 / 560 (91.6%) | 22 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 2 / 62 |
 | Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1586 / 1727 (91.8%) | 120 | 0 | 21 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 12 / 157 |
-| GObject-2.0 | 295 / 333 (88.6%) | 25 | 0 | 13 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1313 / 1528 (85.9%) | 171 | 0 | 44 | 100.0% | - | - | 1 / 35 |
+| Gio-2.0 | 1589 / 1727 (92.0%) | 116 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 13 / 157 |
+| GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
+| GLib-2.0 | 1313 / 1528 (85.9%) | 166 | 0 | 49 | 100.0% | - | - | 1 / 35 |
 | Adw-1 | 1097 / 1105 (99.3%) | 6 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 7 / 94 |
 | Pango-1.0 | 395 / 446 (88.6%) | 36 | 0 | 15 | 100.0% | - | 7 / 7 (100.0%) | 0 / 26 |
 
@@ -46,18 +46,17 @@ columns count items (callables, signals and properties together).
 | inout parameter | understood | 21 | 1 | 1 | 2 |  |  | 11 |  | 6 |  | After that: inout parameters |
 | GLib container (SList) | understood | 14 | 5 | 3 |  |  |  | 1 |  | 5 |  | Next: GLib containers |
 | out parameter holding array of numbers or pointers | understood | 13 | 1 | 1 |  | 3 |  | 5 |  | 3 |  | After that: arrays |
-| several callbacks in one call | understood | 11 | 2 |  |  | 3 | 1 | 5 |  |  |  | Next: callbacks with user_data and destroy notify |
 | array of objects | understood | 10 | 3 | 2 |  | 3 |  |  | 2 |  |  | After that: arrays |
-| callback without user_data | understood | 9 | 3 |  |  | 2 | 1 | 3 |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback without user_data | understood | 10 | 4 |  |  | 2 | 1 | 3 |  |  |  | Next: callbacks, the rest |
 | array of fundamental values | understood | 8 | 2 |  | 2 |  | 4 |  |  |  |  | After that: arrays |
 | property: Gtk.Expression (fundamental type) | understood | 6 | 5 |  |  |  |  |  | 1 |  |  |  |
 | property: array of numbers or pointers | understood | 6 |  |  |  | 6 |  |  |  |  |  | After that: arrays |
 | array of enums or flags | understood | 5 | 4 |  |  |  |  |  |  | 1 |  | After that: arrays |
-| callback type without user_data | understood | 4 |  | 2 |  |  | 2 |  |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback type without user_data | understood | 4 |  | 2 |  |  | 2 |  |  |  |  | Next: callbacks, the rest |
 | out parameter holding array of strings | understood | 4 |  |  |  | 1 |  | 3 |  |  |  | After that: arrays |
 | out parameter holding array of structs | understood | 4 | 1 | 2 |  |  |  |  |  | 1 |  | After that: arrays |
 | array of strings | understood | 3 |  |  |  |  | 1 | 2 |  |  |  | After that: arrays |
-| callback type: argument array | understood | 3 |  |  | 1 |  | 1 | 1 |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback type: argument array | understood | 3 |  |  | 1 |  | 1 | 1 |  |  |  | Next: callbacks, the rest |
 | out parameter holding array of objects | understood | 3 |  |  |  |  |  |  |  | 3 |  | After that: arrays |
 | signal argument: array of strings | understood | 3 |  |  |  | 3 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding number or pointer | understood | 3 | 2 |  |  |  |  |  | 1 |  |  |  |
@@ -65,12 +64,12 @@ columns count items (callables, signals and properties together).
 | GLib container (Tree) | understood | 2 |  |  |  | 2 |  |  |  |  |  | Next: GLib containers |
 | array of boolean values | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
 | array of variant values | understood | 2 |  |  |  |  |  | 2 |  |  |  | After that: arrays |
-| callback type: argument out | understood | 2 |  | 1 |  | 1 |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
-| callback type: result string | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: callbacks with user_data and destroy notify |
+| callback type: result string | understood | 2 |  |  |  |  |  | 2 |  |  |  | Next: callbacks, the rest |
 | property: GLib container (List) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  |
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
-| callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks with user_data and destroy notify |
-| callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks with user_data and destroy notify |
+| callback type: argument out | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: callbacks, the rest |
+| callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks, the rest |
+| callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks, the rest |
 | out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  | Next: ParamSpec values |
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
@@ -79,12 +78,15 @@ columns count items (callables, signals and properties together).
 | type unknown to Tapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
 | property: type unknown to Tapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
-| takes raw C memory and its GDestroyNotify | withheld | 22 |  | 4 |  | 6 |  | 10 |  | 2 |  |  |
+| takes raw C memory and its GDestroyNotify | withheld | 23 |  | 4 |  | 6 |  | 11 |  | 2 |  |  |
 | its callback gets no user_data | withheld | 5 |  |  |  | 1 |  | 4 |  |  |  |  |
 | raw gpointer data with no lifetime management | withheld | 5 |  |  |  |  | 5 |  |  |  |  |  |
+| registers C functions for C data | withheld | 5 |  |  |  |  | 1 | 4 |  |  |  |  |
 | reference counting belongs to tapi.ownership; use handles | withheld | 4 |  |  |  |  | 4 |  |  |  |  |  |
 | takes a raw GValue; use tapi.property (prop/get, prop/set!) | withheld | 2 |  |  |  |  | 2 |  |  |  |  |  |
 | GIR says transfer=full, but it returns its own argument | withheld | 1 |  | 1 |  |  |  |  |  |  |  |  |
 | GLib-internal compatibility hook | withheld | 1 |  |  |  |  | 1 |  |  |  |  |  |
+| its mapping answers a raw pointer | withheld | 1 |  |  |  | 1 |  |  |  |  |  |  |
+| takes a C marshaller and a C function | withheld | 1 | 1 |  |  |  |  |  |  |  |  |  |
 
 A blank Roadmap cell means the construct is not on the roadmap yet.

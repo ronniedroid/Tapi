@@ -5,7 +5,8 @@
       xvfb-run -a jolt run -m it.gtk-callbacks
 
   One scenario per GIR scope (call, async, notified), a callback whose GIR
-  type is the untyped GCallback (g_cancellable_connect), plus what a callback
+  type is the untyped GCallback (g_cancellable_connect), several callbacks
+  in one call (g_vfs_register_uri_scheme), plus what a callback
   can hand back, errors, nil callbacks, and that the callback registry and
   the widgets are freed afterwards."
   (:require [jolt.ffi :as ffi]
@@ -19,6 +20,7 @@
             [gio.file-info :as file-info]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
+            [gio.vfs :as vfs]
             [gtk.application :as gtk-app]
             [gtk.label :as label]
             [gtk.list-box :as list-box]
@@ -129,6 +131,33 @@
     (check "cancelled: and unregistered at once" (= baseline (callback/callback-count))
            [baseline (callback/callback-count)])))
 
+(defn several! [baseline]
+  ;; g_vfs_register_uri_scheme: two callbacks, each with its own user_data
+  ;; and destroy notify
+  (let [v      (vfs/default)
+        seen   (atom [])
+        lookup (fn [tag] (fn [_ s] (swap! seen conj [tag s]) (file/new-for-path "/tmp")))]
+    (check "several: both registered"
+           (and (vfs/register-uri-scheme v "tapi" (lookup :uri) (lookup :parse))
+                (= (+ baseline 2) (callback/callback-count)))
+           [baseline (callback/callback-count)])
+    (let [a (file/new-for-uri "tapi://a")
+          b (file/parse-name "tapi://b")]
+      (check "several: each C call reaches its own function"
+             (= [[:uri "tapi://a"] [:parse "tapi://b"]] @seen) @seen)
+      (check "several: the files they answer arrive"
+             (= ["/tmp" "/tmp"] [(file/path a) (file/path b)]) [(file/path a) (file/path b)]))
+    (vfs/unregister-uri-scheme v "tapi")
+    (check "several: both unregistered by their destroy notifies"
+           (= baseline (callback/callback-count)) [baseline (callback/callback-count)])
+    ;; nil for one of them: only the other is registered
+    (vfs/register-uri-scheme v "tapi" (lookup :uri) nil)
+    (check "several: nil for one, one registered" (= (inc baseline) (callback/callback-count))
+           [baseline (callback/callback-count)])
+    (vfs/unregister-uri-scheme v "tapi")
+    (check "several: and unregistered" (= baseline (callback/callback-count))
+           [baseline (callback/callback-count)])))
+
 (defn nil-callback! [baseline]
   (let [lst (list-box/make)]
     (list-box/bind-model! lst (strings-store "x") (fn [item] (label/make "x")))
@@ -215,6 +244,7 @@
               (errors! baseline)
               (notified! w baseline)
               (cancelled! baseline)
+              (several! baseline)
               (nil-callback! baseline)
               (ticks! w (fn [base]
                           ;; the tick callback is removed after this frame;

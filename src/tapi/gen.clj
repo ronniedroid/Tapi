@@ -365,7 +365,16 @@
     ;; cannot find the Clojure function.
     {"g_list_store_find_with_equal_func" "its callback gets no user_data; use g_list_store_find_with_equal_func_full"
      "g_byte_array_sort"                 "its callback gets no user_data"
-     "g_hook_insert_sorted"              "its callback gets no user_data"})))
+     "g_hook_insert_sorted"              "its callback gets no user_data"}
+    ;; Their callbacks are C functions for C's type system or C data:
+    ;; marshallers, copy and free functions for raw pointers.
+    (let [c "registers C functions for C data"]
+      {"g_boxed_type_register_static"   c
+       "g_error_domain_register"        c
+       "g_error_domain_register_static" c
+       "gtk_cclosure_expression_new"    "takes a C marshaller and a C function"
+       "g_tree_new_full"                "takes raw C memory and its GDestroyNotify"
+       "g_settings_get_mapped"          "its mapping answers a raw pointer; use g_settings_get_value"}))))
 
 (defn- boxed-release?
   "A boxed record's own free or unref: the handle releases its value, so
@@ -402,24 +411,27 @@
   (filter #(and (= :callback (:marshal %)) (not (:hidden %))) (:args sig)))
 
 (defn- callback-reason
-  "Why the callback parameter of `sig` can't be marshalled yet, or nil."
+  "Why a callback parameter of `sig` can't be marshalled yet, or nil. Each
+  callback needs a user_data of its own: that is how its pointer finds the
+  Clojure function."
   [reg sig]
   (let [cbs (callback-args sig)
-        no  #(str "callback marshalling not implemented: " %)]
-    (when (seq cbs)
-      (let [a    (first cbs)
-            csig (types/callback-signature reg (:type a))
-            bad  (fn [d] (or (not (callback-arg-marshals (:marshal d))) (:by-value? d)))]
-        (cond
-          (next cbs)              (no "several callbacks in one call")
-          (nil? (:closure a))     (no "no user_data")
-          (nil? csig)             (no (str (:type a) " is not a callback type"))
-          (:unsupported csig)     (no (str (:type a) " has " (:unsupported csig)))
-          (nil? (:user-data csig)) (no (str (:type a) " has no user_data argument"))
-          (some bad (:args csig)) (no (str (:type a) " argument kind "
-                                           (name (:marshal (first (filter bad (:args csig)))))))
-          (or (not (callback-ret-marshals (:marshal (:ret csig)))) (:by-value? (:ret csig)))
-          (no (str (:type a) " result kind " (name (:marshal (:ret csig))))))))))
+        no  #(str "callback marshalling not implemented: " %)
+        one (fn [a]
+              (let [csig (types/callback-signature reg (:type a))
+                    bad  (fn [d] (or (not (callback-arg-marshals (:marshal d))) (:by-value? d)))]
+                (cond
+                  (nil? (:closure a))     (no "no user_data")
+                  (nil? csig)             (no (str (:type a) " is not a callback type"))
+                  (:unsupported csig)     (no (str (:type a) " has " (:unsupported csig)))
+                  (nil? (:user-data csig)) (no (str (:type a) " has no user_data argument"))
+                  (some bad (:args csig)) (no (str (:type a) " argument kind "
+                                                   (name (:marshal (first (filter bad (:args csig)))))))
+                  (or (not (callback-ret-marshals (:marshal (:ret csig)))) (:by-value? (:ret csig)))
+                  (no (str (:type a) " result kind " (name (:marshal (:ret csig))))))))]
+    (or (some one cbs)
+        (when (not= (count cbs) (count (distinct (map :closure cbs))))
+          (no "several callbacks share one user_data")))))
 
 (defn- unsupported-reason
   "Why this signature can't be emitted yet, or nil."
@@ -765,13 +777,17 @@
             void?     (= :void (:ffi ret))
             ;; Clojure-side parameter symbols
             sym-of    (into {} (map (fn [a] [a (local-name (:name a))]) ins))
-            ;; at most one callback parameter (see callback-reason)
-            cb-arg    (first (callback-args sig))
-            cb-sig    (when cb-arg (types/callback-signature reg (:type cb-arg)))
-            cb-fn     (when cb-arg (sym-of cb-arg))
-            cb-scope  (when cb-arg
-                        (or (:scope cb-arg)
-                            (if (some #(= :destroy-notify (:hidden %)) args) :notified :call)))
+            ;; callback parameters, each with a user_data of its own (see
+            ;; callback-reason); a hidden user_data or destroy notify names
+            ;; its callback by index in the parameters (:for)
+            cb-args   (vec (callback-args sig))
+            cb-at     (into {} (keep-indexed (fn [i a] (when (= :callback (:marshal a)) [i a]))
+                                             (remove :instance? args)))
+            cb-sigs   (mapv #(types/callback-signature reg (:type %)) cb-args)
+            cb-scope  (fn [a]
+                        (or (:scope a)
+                            (if (some #(and (= :destroy-notify (:hidden %)) (= a (cb-at (:for %)))) args)
+                              :notified :call)))
             params    (vec (concat (when instance ["self"]) (map sym-of ins)))
             out-sym   (fn [a] (str (local-name (:name a)) "-out"))
             ;; inline argument checks
@@ -791,10 +807,11 @@
                                                 (checked-object? a)      "self-ptr"
                                                 :else                    "(obj/ptr self)")
                                (= :gerror (:marshal a)) "err"
-                               (= :user-data (:hidden a)) (str cb-fn "-id")
-                               (= :destroy-notify (:hidden a)) (str "(callback/destroy " cb-fn ")")
+                               (= :user-data (:hidden a)) (str (sym-of (cb-at (:for a))) "-id")
+                               (= :destroy-notify (:hidden a))
+                               (str "(callback/destroy " (sym-of (cb-at (:for a))) ")")
                                (= :callback (:marshal a))
-                               (str "(callback/pointer " (callback-sym (:type a)) " " cb-fn ")")
+                               (str "(callback/pointer " (callback-sym (:type a)) " " (sym-of a) ")")
                                (caller-allocated? a) (str "(boxed/ptr " (out-sym a) ")")
                                (= :out (:marshal a)) (out-sym a)
                                ;; a map of fields was written for the call
@@ -843,12 +860,14 @@
             call*     (wrap call)
             ;; register the callback around the call; a :notified one given
             ;; to a GObject method is owned by that object's handle
-            owner     (if (and instance (= :object (:marshal instance)) (= :notified cb-scope))
-                        "self" "nil")
-            call*     (if cb-arg
-                        (str "(callback/with-callback " (callback-sym (:type cb-arg)) " " cb-scope
-                             " " cb-fn " " owner " (fn [" cb-fn "-id] " call* "))")
-                        call*)
+            owner     (fn [a] (if (and instance (= :object (:marshal instance)) (= :notified (cb-scope a)))
+                                    "self" "nil"))
+            ;; one registration per callback, the first outermost
+            call*     (reduce (fn [e a]
+                                (str "(callback/with-callback " (callback-sym (:type a)) " " (cb-scope a)
+                                     " " (sym-of a) " " (owner a) " (fn [" (sym-of a) "-id] " e "))"))
+                              call*
+                              (rseq cb-args))
             ;; results
             ;; C writes a char* into the slot: read the pointer, then the
             ;; string, freeing it when it is ours. The slot starts zeroed,
@@ -999,9 +1018,10 @@
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
          :recs (rec-types (cons ret args))
          :gtypes (-> (gtype-fns ret args)
-                     (into (when cb-sig (keep #(when (= :record (:marshal %)) (:get-type %)) (:args cb-sig))))
+                     (into (mapcat (fn [cs] (keep #(when (= :record (:marshal %)) (:get-type %)) (:args cs))) cb-sigs))
                      (into (keep #(when (:rec %) (:get-type %)) (map record-d (cons ret args)))))
-         :callbacks (when cb-sig {(callback-sym (:type cb-sig)) (callback-def cb-sig)})
+         :callbacks (when (seq cb-sigs)
+                      (into {} (map (fn [cs] [(callback-sym (:type cs)) (callback-def cs)])) cb-sigs))
          :checks (into {} (for [[_ a] checked] [(check-sym a) a]))}))))
 
 ;; ---------------------------------------------------------------------------

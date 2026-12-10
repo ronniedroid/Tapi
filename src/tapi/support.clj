@@ -73,7 +73,7 @@
     (cond
       cb
       (condp re-find cb
-        #"^several callbacks"            "several callbacks in one call"
+        #"several callbacks share"         "several callbacks sharing one user_data"
         #"^no user_data"                 "callback without user_data"
         #"has no user_data argument"     "callback type without user_data"
         #"has (unknown type|struct by value)" :>> (fn [[_ k]] (str "callback type: " (if (= k "unknown type")
@@ -199,8 +199,8 @@
 
 (def ^:private roadmap
   "Where each construct is on the roadmap, by the start of its label."
-  [["callback"                       "Next: callbacks with user_data and destroy notify"]
-   ["several callbacks"              "Next: callbacks with user_data and destroy notify"]
+  [["callback"                       "Next: callbacks, the rest"]
+   ["several callbacks"              "Next: callbacks, the rest"]
    ["GLib container"                 "Next: GLib containers"]
    ["out parameter holding GLib container" "Next: GLib containers"]
    ["signal argument: GLib container" "Next: GLib containers"]

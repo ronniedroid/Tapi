@@ -3,7 +3,7 @@
 Status as of structs and unions. Everything under "Done"
 has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
-(41 checks), `it.gtk-callbacks` (33 checks), `it.gtk-classes` (11 checks),
+(41 checks), `it.gtk-callbacks` (39 checks), `it.gtk-classes` (11 checks),
 `it.gtk-actions` (49 checks) and `it.gtk-structs` (26 checks); prefix
 `xvfb-run -a` when there is no display.
 
@@ -493,24 +493,42 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   with the cancellable, unregistered by `disconnect!`, called at once on
   a cancellable already cancelled). SUPPORT.md groups withheld rows by
   reason, without the C function to use instead.
+- Several callbacks in one call, each with its own user_data and destroy
+  notify: one registration per callback, nested around the C call; a
+  hidden user_data or destroy notify finds its callback through GIR's
+  index. `vfs/register-uri-scheme` is generated (`it.gtk-callbacks`: each
+  C call reaches its own function, both destroy notifies unregister, nil
+  for one registers only the other); `g_dbus_object_manager_client_new`
+  and `_for_bus` generate too, untested until a namespace needs them.
+  Callbacks sharing one user_data are refused. Of the 11 items, 6 more
+  were C-only and are withheld (`g_boxed_type_register_static`,
+  `g_error_domain_register` and `_static`, `gtk_cclosure_expression_new`,
+  `g_tree_new_full`, and `g_settings_get_mapped`, whose mapping answers a
+  raw pointer). `gtk_custom_layout_new` passes its three callbacks no
+  user_data and stays out. Regenerating every existing namespace with the
+  change gave no diff.
 
 ## Next
 
 Stabilize before expanding: correctness of what exists comes before more
 generated namespaces, in this order:
 
-1. **Callbacks, the rest.** The common case, free functions, `gtype` and
-   out parameters holding strings are done (see Done). Left, in
-   SUPPORT.md's callback rows: several callbacks in one call (11;
-   `g_file_copy_async` and `g_bus_own_name` are covered by the versions
-   that shadow them, which take GClosures), and callback types that take
-   an out argument or return a string. The 9 callbacks without user_data
-   still listed wait on other work (see Done for the rest): widget
-   subclasses (`gtk_widget_class_install_action`, template callbacks,
+1. **Callbacks, the rest.** The common case, free functions, `gtype`,
+   out parameters holding strings and several callbacks in one call are
+   done (see Done). Left, in SUPPORT.md's callback rows, callback types
+   whose arguments or result Tapi cannot convert yet: an out argument
+   (`gdk_cursor_new_from_callback`'s size and hotspot), a string result
+   (`g_option_*_set_translate_func`, which C does not free), an array
+   argument (`g_log_set_writer_func`'s fields, `gsk_path_foreach`'s
+   points, `g_signal_add_emission_hook`'s values), a fundamental-type
+   result (`gsk_render_replay_set_node_filter`). `gtk_drawing_area_set_draw_func`
+   waits on cairo types (Open). The 10 callbacks without user_data still
+   listed wait on other work (see Done for the rest): widget subclasses
+   (`gtk_widget_class_install_action`, template callbacks,
    `gtk_builder_cscope_add_callback_symbol`,
-   `g_signal_override_class_handler`), a thread question
-   (`g_task_run_in_thread`), and the user data a function hands its
-   callback another way (`gdk_content_register_serializer` and
+   `g_signal_override_class_handler`, `gtk_custom_layout_new`), a thread
+   question (`g_task_run_in_thread`), and the user data a function hands
+   its callback another way (`gdk_content_register_serializer` and
    deserializer through `get_user_data`, the `g_test_add_*` functions).
    `g_signal_group_connect_data` and `_swapped` are covered by
    `connect_closure`.
