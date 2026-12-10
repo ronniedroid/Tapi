@@ -213,8 +213,7 @@
    ["fixed-size array"               "After that: arrays"]
    ["out parameter holding array"    "After that: arrays"]
    ["signal argument: array"         "After that: arrays"]
-   ["property: array"                "After that: arrays"]
-   ["type unknown"                   "Open: cairo types"]])
+   ["property: array"                "After that: arrays"]])
 
 (defn- roadmap-of [label]
   (or (some (fn [[prefix where]] (when (str/starts-with? label prefix) where))

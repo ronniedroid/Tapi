@@ -13,6 +13,12 @@
   {:name "gio"
    :linux ["libgio-2.0.so.0"]}
 
+  {:name "cairo"
+   :linux ["libcairo.so.2"]}
+
+  {:name "cairo-gobject"
+   :linux ["libcairo-gobject.so.2"]}
+
   {:name "graphene"
    :linux ["libgraphene-1.0.so.0"]}
 

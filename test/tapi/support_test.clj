@@ -64,7 +64,7 @@
       </method>
       <property name=\"visible\" writable=\"1\"><type name=\"gboolean\"/></property>
       <property name=\"state\" writable=\"1\"><type name=\"GLib.Variant\"/></property>
-      <property name=\"surface\"><type name=\"cairo.Surface\"/></property>
+      <property name=\"surface\"><type name=\"Elsewhere.Surface\"/></property>
       <property name=\"hidden\" introspectable=\"0\"/>
       <property name=\"legacy\" deprecated=\"1\"><type name=\"gboolean\"/></property>
       <glib:signal name=\"changed\"><return-value><type name=\"none\"/></return-value></glib:signal>
@@ -123,7 +123,7 @@
   (testing "properties, by GIR type; non-introspectable and deprecated ones are left out"
     (is (= :implemented (:status (item :property "Thing:visible"))))
     (is (= :implemented (:status (item :property "Thing:state"))))
-    (is (= [:unsupported "property: type unknown to Tapi" "cairo.Surface"]
+    (is (= [:unsupported "property: type unknown to Tapi" "Elsewhere.Surface"]
            ((juxt :status :construct :example) (item :property "Thing:surface"))))
     (is (nil? (item :property "Thing:hidden")))
     (is (nil? (item :property "Thing:legacy")))))

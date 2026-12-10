@@ -77,6 +77,7 @@ examples/adw_toast.clj         libadwaita: header bar, status page, toasts with 
 examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
+examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, a slider that redraws
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt run -m and its namespace, e.g. app-actions)
@@ -250,6 +251,30 @@ takes a map too, and one that fills a struct C allocates for you returns it:
 Layouts are computed from the GIR (`tapi.layout`) and checked against gcc
 (`dev/layout_check.clj`). Graphene's SIMD types have none yet (see
 ROADMAP).
+
+Custom drawing goes through cairo. A drawing area's draw function gets a
+cairo context, and `tapi.cairo` draws on it. cairo's functions are in no
+GIR file, so that namespace is written by hand, with the same conventions:
+commands answer the context, enums are keywords, arguments are checked.
+Contexts, surfaces and patterns are boxed handles, so generated functions
+that take cairo types (`gdk.functions.cairo`, Pango's cairo functions) take
+them too:
+
+```clojure
+(require '[tapi.cairo :as cr] '[gtk.drawing-area :as area])
+
+(area/set-draw-func! a (fn [_ c w h]
+                         (doto c
+                           (cr/set-source-rgb! 0.2 0.4 0.8)
+                           (cr/rectangle! 10 10 (- w 20) (- h 20))
+                           (cr/fill!))))
+(widget/queue-draw! a)                    ; draw again when the state changes
+```
+
+`examples/drawing.clj` draws a bar chart that a slider changes. An image
+surface (`cr/image-surface`, `cr/context`, `cr/write-png!`, `cr/pixel`)
+draws without a window. Text there is cairo's toy API; lay real text out
+with Pango.
 
 GVariants (action state and parameters, action targets, GSettings values)
 are `tapi.variant` handles: `@v` is the Clojure value, `=` compares type and

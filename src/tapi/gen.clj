@@ -1214,10 +1214,15 @@
         ok        (concat (if (map? extra) [extra] extra) emitted-ok)
         skipped   (filter :skipped (concat emitted signals))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
-        libs      (:shared-libraries gir-ns)
         bodies    (str/join "\n" (map :defn ok))
         defined   (set (keep :c-name ok))
-        gtype-cfns (for [g (sort (apply clojure.set/union #{} (map :gtypes ok)))
+        gtypes    (apply clojure.set/union #{} (map :gtypes ok))
+        ;; cairo's types are known without a GIR (tapi.types); their GTypes
+        ;; are libcairo-gobject's
+        libs      (cond-> (vec (:shared-libraries gir-ns))
+                    (some #(str/starts-with? % "cairo_gobject_") gtypes)
+                    (conj "libcairo-gobject.so.2"))
+        gtype-cfns (for [g (sort gtypes)
                          :when (not (defined g))]
                      (str "(ffi/defcfn ^:private " (cfn-name g) " \"" g "\" [] :size_t)"))
         checks    (apply merge {} (map :checks ok))

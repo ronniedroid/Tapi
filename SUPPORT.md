@@ -21,9 +21,9 @@ with a namespace under `generated/`; the rest can be generated on demand.
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2933 / 2986 (98.2%) | 38 | 4 | 11 | 99.9% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 39 / 316 |
-| Gdk-4.0 | 520 / 560 (92.9%) | 15 | 11 | 14 | 98.0% | 34 / 35 (97.1%) | 125 / 128 (97.7%) | 3 / 62 |
-| Gsk-4.0 | 267 / 311 (85.9%) | 29 | 7 | 8 | 97.7% | - | 4 / 4 (100.0%) | 0 / 52 |
+| Gtk-4.0 | 2938 / 2986 (98.4%) | 37 | 0 | 11 | 100.0% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 40 / 316 |
+| Gdk-4.0 | 531 / 560 (94.8%) | 15 | 0 | 14 | 100.0% | 35 / 35 (100.0%) | 128 / 128 (100.0%) | 3 / 62 |
+| Gsk-4.0 | 273 / 311 (87.8%) | 29 | 1 | 8 | 99.7% | - | 4 / 4 (100.0%) | 0 / 52 |
 | Gio-2.0 | 1624 / 1727 (94.0%) | 81 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 14 / 157 |
 | GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
 | GLib-2.0 | 1310 / 1528 (85.7%) | 123 | 0 | 95 | 100.0% | - | - | 1 / 35 |
@@ -68,14 +68,12 @@ columns count items (callables, signals and properties together).
 | signal argument: array of numbers or pointers | understood | 2 |  |  |  | 2 |  |  |  |  |  | After that: arrays |
 | callback type: argument out | understood | 1 |  | 1 |  |  |  |  |  |  |  | Next: callbacks, the rest |
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  | Next: callbacks, the rest |
-| callback type: type unknown to Tapi | understood | 1 | 1 |  |  |  |  |  |  |  | cairo.Context | Next: callbacks, the rest |
 | out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  | Next: ParamSpec values |
 | signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |
-| type unknown to Tapi | unsupported | 23 | 4 | 12 | 7 |  |  |  |  |  | cairo.Context, cairo.Region, cairo.Surface, cairo.Path | Open: cairo types |
-| property: type unknown to Tapi | unsupported | 3 |  | 3 |  |  |  |  |  |  | cairo.Region |  |
+| type unknown to Tapi | unsupported | 1 |  |  | 1 |  |  |  |  |  | cairo.Path |  |
 | the tapi.boxed handle frees its value when collected | withheld | 87 | 10 | 9 | 8 | 14 | 1 | 30 | 2 | 13 |  |  |
 | GHashTable's own API, for raw C pointers | withheld | 46 |  |  |  |  |  | 46 |  |  |  |  |
 | takes raw C memory and its GDestroyNotify | withheld | 23 |  | 4 |  | 6 |  | 11 |  | 2 |  |  |

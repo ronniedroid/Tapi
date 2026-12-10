@@ -119,6 +119,26 @@
      (for [t (:aliases gir)]    [(q (:name t)) {:kind :alias     :type (:type t)
                                                 :ns ns-name}]))))
 
+;; cairo's GIR (cairo-1.0.gir) declares only its types, and many systems
+;; do not install it. GTK's GIR files name cairo types anyway (a drawing
+;; area's draw function gets a cairo.Context), so Tapi knows them without
+;; it: each is a boxed type that libcairo-gobject registers, whose copy and
+;; free are cairo's own reference counting. Drawing is tapi.cairo's, by
+;; hand: cairo's functions are in no GIR. A GIR that is installed takes
+;; precedence.
+(def ^:private cairo-records
+  (into {}
+        (for [[n c g] [["Context"     "cairo_t"              "context"]
+                       ["Surface"     "cairo_surface_t"      "surface"]
+                       ["Pattern"     "cairo_pattern_t"      "pattern"]
+                       ["Region"      "cairo_region_t"       "region"]
+                       ["Device"      "cairo_device_t"       "device"]
+                       ["FontOptions" "cairo_font_options_t" "font_options"]
+                       ["FontFace"    "cairo_font_face_t"    "font_face"]
+                       ["ScaledFont"  "cairo_scaled_font_t"  "scaled_font"]]]
+          [(str "cairo." n) {:kind :record :c-type c :opaque? true :ns "cairo"
+                             :get-type (str "cairo_gobject_" g "_get_type")}])))
+
 ;; GIR types a few callback parameters as GObject.Callback, C's untyped
 ;; GCallback, so it does not say what C calls them with. For those Tapi
 ;; names the real signature itself: a callback type of its own, added to
@@ -159,9 +179,10 @@
   "Builds a lookup of every named type in the given parsed GIR namespaces:
   \"Gtk.Button\" -> {:kind :class ...}. Pass every namespace the code you
   generate can refer to (Gtk needs Gdk, Gsk, Gio, GObject, GLib, Pango, ...).
-  It also holds the callback types of extra-callbacks."
+  It also holds the callback types of extra-callbacks, and cairo's types
+  (cairo-records) when no cairo GIR is given."
   [girs]
-  (into extra-callbacks (mapcat register-ns) girs))
+  (into (merge cairo-records extra-callbacks) (mapcat register-ns) girs))
 
 ;; ---------------------------------------------------------------------------
 ;; Describing one type

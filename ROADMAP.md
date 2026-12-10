@@ -4,8 +4,8 @@ Status as of structs and unions. Everything under "Done"
 has tests; run them with `jolt run -m runner` (106 tests, 3928 assertions) and,
 with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
 (41 checks), `it.gtk-callbacks` (40 checks), `it.gtk-classes` (11 checks),
-`it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks) and
-`it.gtk-containers` (20 checks); prefix
+`it.gtk-actions` (49 checks), `it.gtk-structs` (26 checks),
+`it.gtk-containers` (20 checks) and `it.gtk-cairo` (22 checks); prefix
 `xvfb-run -a` when there is no display.
 
 ## Done
@@ -536,6 +536,24 @@ with a display, `jolt run -m it.gtk-smoke` (158 checks), `it.gtk-leaks`
   dragging files). Tested in `it.gtk-containers`: a file list there and
   back, a wrong element refused, `touch %F` launched with two URIs makes
   both files, and `app-info/all` (elements with transfer=full).
+- Cairo. tapi.types knows cairo's types without cairo's GIR file (often
+  not installed, and it declares types only): Context, Surface, Pattern,
+  Region, Device, FontOptions, FontFace and ScaledFont are boxed types of
+  libcairo-gobject, whose copy and free are cairo's reference counting.
+  A generated file that uses one names libcairo-gobject.so.2 in its
+  header. `tapi.cairo` is written by hand, as pycairo is for PyGObject:
+  paths, fills and strokes, source colours and gradients, transforms,
+  save and restore, clipping, dashes, line caps and joins, operators,
+  cairo's toy text, image surfaces (`pixel`, `write-png!`) and `status`.
+  It follows the generated conventions (commands answer the context,
+  keyword enums, checked arguments). New: `gtk.drawing-area` with
+  `set-draw-func!`, `gdk.functions.cairo`, and `examples/drawing.clj`, a
+  bar chart a slider redraws. Tested: `it.gtk-cairo` (fills, translucency,
+  gradient, save/restore, dashes, text extents, a PNG, cairo's sticky
+  error, four refusals, a GDK function on the same context, a drawing
+  area's draw function in a shown window with its allocated size, and
+  `queue-draw!`). SUPPORT.md: Gtk and Gdk have no unsupported items left;
+  Gdk 92.9% -> 94.8%, Gsk 85.9% -> 87.8%.
 
 ## Next
 
@@ -550,8 +568,7 @@ generated namespaces, in this order:
    (`g_option_*_set_translate_func`, which C does not free), an array
    argument (`g_log_set_writer_func`'s fields, `gsk_path_foreach`'s
    points, `g_signal_add_emission_hook`'s values), a fundamental-type
-   result (`gsk_render_replay_set_node_filter`). `gtk_drawing_area_set_draw_func`
-   waits on cairo types (Open). The 10 callbacks without user_data still
+   result (`gsk_render_replay_set_node_filter`). The 10 callbacks without user_data still
    listed wait on other work (see Done for the rest): widget subclasses
    (`gtk_widget_class_install_action`, template callbacks,
    `gtk_builder_cscope_add_callback_symbol`,
