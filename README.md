@@ -326,7 +326,8 @@ handle with its type string. A property passes its declared type along, so
 there a plain value is enough. See `tapi.variant` for how each type converts.
 
 Actions are declared as data with `tapi.action`, on an application (`app.`),
-an application window (`win.`) or any widget under a prefix of your own:
+an application window (`win.`), any widget under a prefix of your own, or
+a group that some other object owns:
 
 ```clojure
 (require '[tapi.action :as action])
@@ -345,6 +346,10 @@ an application window (`win.`) or any widget under a prefix of your own:
 
 (action/install! row :todo {:delete #(delete! todo)})   ; todo.delete, inside row
 (action/set-action! trash row :todo :delete)
+
+(def group (action/install! (simple-action-group/make) {:save #(save! doc)}))
+(widget/insert-action-group! win "doc" group)           ; doc.save, inside win
+(action/set-action! save-btn group :doc :save)
 ```
 
 A stateful action given an atom stays in step with it both ways, and the
@@ -512,11 +517,14 @@ signal handlers, unless your code still holds its handle.
   owner after its whole tree is freed, and the collected-handle race (see
   ROADMAP).
 - **Cycles through handlers are freed** when they run through the handle
-  itself (a handler capturing its own widget) or through the widget tree (a
-  handler capturing an ancestor). A cycle through some other C container
-  (a `GListStore` whose item's handler captures the store, a ToastOverlay's
-  toast) is not freed while the container lives. Usually it lives exactly
-  as long as it should.
+  itself (a handler capturing its own widget), through the widget tree (a
+  handler capturing an ancestor), or through actions `tapi.action`
+  installed (an action capturing its window, or the widget whose group
+  holds it). A cycle through any other object C holds is not freed: an
+  event controller added with `widget/add-controller!`, or a group added
+  with `widget/insert-action-group!`, whose handler captures the widget
+  keeps that widget alive for good, and a `GListStore` whose item's
+  handler captures the store keeps the store (see ROADMAP).
 - **Exceptions in handlers never reach C.** They go to
   `tapi.signal/on-error`, and C gets a zero result.
 - **Objects are finalized on GTK's thread**, when the collector reclaims

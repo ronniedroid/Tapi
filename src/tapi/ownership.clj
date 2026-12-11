@@ -37,6 +37,12 @@
   are freed loses its handlers, unless Clojure still holds its handle. Its
   handle was rooted only through the freed tree.
 
+  Objects that are not widgets can be rooted the same way, by saying who
+  holds them in C (`hold-by!`): tapi.action roots each action in its action
+  map's handle and a widget's own group in the widget's, so a handler that
+  captures the widget (or the object owning the group) does not keep it
+  alive.
+
   GTK is found at run time (`gtk_widget_get_type`); without it every handle
   C owns is held globally.
 
@@ -110,6 +116,7 @@
 (defonce ^:private held (atom {}))      ; ptr -> handle id, while C holds other references
 (defonce ^:private strong (atom {}))    ; ptr -> GIObject: held, and rooted here (no parent)
 (defonce ^:private holders (atom {}))   ; ptr -> parent ptr whose handle's kids root it
+(defonce ^:private hosts (atom {}))     ; ptr -> [ptr id] of the handle hold-by! named
 (defonce ^:private pinned (atom #{}))   ; handles that are never collected
 (defonce ^:private toggles (atom {}))   ; ptr -> id of the handle whose toggle reference is installed
 (defonce ^:private next-id (atom 0))
@@ -141,7 +148,25 @@
                      (dissoc m p)
                      m))))
   (swap! held (fn [m] (if (= id (get m p)) (dissoc m p) m)))
+  (swap! hosts dissoc p)
   (unroot! p id))
+
+(defn- host
+  "The live handle hold-by! named for `p`, or nil. Checked by id: another
+  object may have the address of a host that was freed."
+  [p]
+  (when-let [[q id] (get @hosts p)]
+    (let [hq (live q)]
+      (when (and hq (= id (obj/id hq))) hq))))
+
+(defn- root!
+  "Roots handle `h` of `p`, which C holds: in `hq`'s kids when given (its
+  parent's handle, or its host's), otherwise globally."
+  [p h hq]
+  (if hq
+    (do (swap! (obj/kids hq) assoc (obj/id h) h)
+        (swap! holders assoc p (obj/ptr hq)))
+    (swap! strong assoc p h)))
 
 ;; ---------------------------------------------------------------------------
 ;; Toggle notifications
@@ -153,12 +178,12 @@
   (ffi/foreign-callable
    (fn [id p last?]
      (if (zero? last?)
-       ;; Root globally for now; a widget's notify::parent moves it under
-       ;; its parent's handle (see reroot!).
+       ;; In its host's handle (hold-by!), else globally for now; a widget's
+       ;; notify::parent moves it under its parent's handle (see reroot!).
        (when-let [h (live p)]
          (when (= id (obj/id h))
            (swap! held assoc p id)
-           (swap! strong assoc p h)))
+           (root! p h (host p))))
        (do (swap! held (fn [m] (if (= id (get m p)) (dissoc m p) m)))
            (unroot! p id)))
      nil)
@@ -224,7 +249,9 @@
       :toggles   toggle references installed (one per handle)
       :held      handles C holds other references to
       :global    held handles rooted globally (no parent: windows, the app)
-      :in-parent held handles rooted through their parent's handle
+      :in-parent held handles rooted through their parent's handle, or
+                 their host's (hold-by!)
+      :hosts     handles hold-by! has named a host for
       :pinned    immortal handles (raw pointers given to connect!)
       :pending   releases queued for the main thread"
   []
@@ -233,6 +260,7 @@
    :held      (count @held)
    :global    (count @strong)
    :in-parent (count @holders)
+   :hosts     (count @hosts)
    :pinned    (count @pinned)
    :pending   (count @pending)})
 
@@ -310,17 +338,15 @@
 
 (defn- reroot!
   "Roots `p`'s handle where it belongs, if C holds `p`: in its parent's
-  handle when `p` is a widget with a parent, otherwise globally."
+  handle when `p` is a widget with a parent, else in its host's (hold-by!),
+  otherwise globally."
   [p]
   (when-let [h (live p)]
     (let [id (obj/id h)]
       (when (= id (get @held p))
         ;; `h` is a local here, so it stays reachable between the two steps
         (unroot! p id)
-        (if-let [hq (some-> (widget-parent p) acquire)]
-          (do (swap! (obj/kids hq) assoc id h)
-              (swap! holders assoc p (obj/ptr hq)))
-          (swap! strong assoc p h))))))
+        (root! p h (or (some-> (widget-parent p) acquire) (host p)))))))
 
 (defonce ^:private parent-notify
   ;; notify::parent: void (*)(GObject *object, GParamSpec *pspec, gpointer data)
@@ -390,6 +416,34 @@
     (or (live p)
         (do (g-object-ref-sink p)
             (install-handle! p)))))
+
+(defn hold-by!
+  "Roots `child`'s handle, while C holds the object, in `holder`'s handle
+  instead of globally, and answers `child`. For an object that `holder`
+  holds in C and nothing else does: an action in its group, a group
+  inserted into a widget. A widget is rooted in its parent's handle
+  without this.
+
+  Then a handler that captures `holder` does not keep it alive through
+  `child`: once C lets `holder` go, both are garbage together. As with a
+  widget, if some other C owner kept `child` after `holder` is freed, and
+  Clojure held no handle to it, its handlers would be lost. Lasts as long
+  as `child`'s handle.
+
+  Call it after the C call that gives `holder` its reference, with the
+  handle, not a pointer: until C holds `child`, only the use of its handle
+  keeps it from being collected, and a handle collected in between leaves
+  the object to a new handle with no host."
+  [child holder]
+  (let [p (obj/ptr child)
+        q (obj/ptr holder)
+        hq (live q)]
+    (when-not (and (live p) hq)
+      (throw (ex-info "hold-by! needs two handles" {:type :tapi/bad-argument
+                                                    :child child :holder holder})))
+    (swap! hosts assoc p [q (obj/id hq)])
+    (reroot! p)
+    child))
 
 (defn pin!
   "Makes `h` immortal: it is never collected, so its object and handlers live

@@ -17,7 +17,7 @@ need a display when there is none.
 | `jolt run -m it.gtk-leaks` | 41 | yes |
 | `jolt run -m it.gtk-callbacks` | 40 | yes |
 | `jolt run -m it.gtk-classes` | 26 | yes |
-| `jolt run -m it.gtk-actions` | 72 | yes |
+| `jolt run -m it.gtk-actions` | 87 | yes |
 | `jolt run -m it.gtk-structs` | 26 | yes |
 | `jolt run -m it.gtk-containers` | 20 | yes |
 | `jolt run -m it.gtk-cairo` | 43 | yes |
@@ -131,10 +131,21 @@ to calls, handles or signals.
 - **Collected-handle race.** If a handle is collected and C takes a new
   reference to the object before anything acquires a new handle, the old
   handlers are lost. PyGObject has the same edge case.
-- **Cycles through non-widget C containers** (a GListStore whose item's
-  handler captures the store, a ToastOverlay's toast, held globally today)
-  are not freed while the container lives. Tree rooting could extend to
-  them case by case.
+- **Cycles through objects a widget holds in C are never freed.** A
+  handle C holds is rooted globally unless Tapi knows who holds it: a
+  widget's parent, or, through `own/hold-by!`, the actions and groups
+  `tapi.action` installs. An event controller added with
+  `widget/add-controller!`, or a group added with
+  `widget/insert-action-group!`, whose handler captures the widget keeps
+  that widget alive for good (200 of 200 rows leaked in a test with a
+  click gesture). Common in applications. A fix: a hand-written table of
+  the C functions that make one argument hold another
+  (`gtk_widget_add_controller`, `gtk_widget_insert_action_group`,
+  `g_action_map_add_action`, ...), from which generated code calls
+  `own/hold-by!`, as `tapi.optional` feeds optional parameters.
+- **Cycles through other C containers** (a GListStore whose item's
+  handler captures the store, a ToastOverlay's toast) are not freed while
+  the container lives.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
 - **Class state off GTK's thread.** A class's state should change on
@@ -321,7 +332,9 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Class actions (`tapi.action/install-class!`, `:actions` in
   `defclass`).
 - Actions declared as data (`tapi.action/install!`) on an application, a
-  window or a widget.
+  window, a widget, or a group another object owns; actions rooted in
+  their map's handle and a widget's group in the widget's
+  (`own/hold-by!`).
 
 ### Applications and libraries
 

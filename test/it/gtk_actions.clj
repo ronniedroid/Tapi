@@ -9,6 +9,7 @@
             [tapi.variant :as variant]
             [gio.action-group :as action-group]
             [gio.application]
+            [gio.simple-action-group :as simple-action-group]
             [gtk.actionable :as actionable]
             [gtk.application :as gtk-app]
             [gtk.application-window :as app-window]
@@ -20,6 +21,12 @@
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
 (ffi/defcfn emit-by-name "g_signal_emit_by_name" [:pointer :string] :void)
+(ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
+
+(defn track [p]
+  (let [s (ffi/alloc :pointer)] (ffi/write s :pointer p) (g-weak p s) s))
+(defn alive? [s] (not (ffi/null? (ffi/read s :pointer))))
+(defn settle! [] (dotimes [_ 4] (own/collect!)))
 
 (def results (atom []))
 (defn check [label ok? & [detail]]
@@ -44,6 +51,9 @@
    :class-init (fn [klass] (reset! class-init-saw klass))})
 
 (class/defclass BigRow {:parent Row})
+
+;; Not a widget: a document that owns its actions through a group.
+(class/defclass Doc {:properties {:title :string}})
 
 (class/defclass NotAWidget
   {:class-init (fn [klass] (action/install-class! klass :x {:y identity}))})
@@ -164,6 +174,20 @@
   (action/set-enabled! outer :todo :delete true)
   (check "and enabling it again sensitive" (widget/is-sensitive? inner)))
 
+(let [slot  (atom nil)
+      outer (box/make :vertical 0)]
+  ((fn []
+     (let [row (box/make :vertical 0)]
+       (reset! slot (track (tapi.object/ptr row)))
+       (action/install! row :todo {:delete #(box/remove! outer row)})
+       (box/append! outer row))))
+  (settle!)
+  (check "a widget whose own group's handler captures it lives in its parent"
+         (alive? @slot))
+  (widget/activate-action (widget/first-child outer) "todo.delete" nil)
+  (settle!)
+  (check "and is freed once removed through that handler" (not (alive? @slot))))
+
 (let [stale (atom 0)]
   (dotimes [_ 50]
     (action/install! (box/make :vertical 0) :gone {:x identity}))
@@ -173,6 +197,63 @@
       (swap! stale inc)))
   (check "a freed widget's group is forgotten: a new widget at its address has no actions"
          (zero? @stale) @stale))
+
+;; ---------------------------------------------------------------------------
+;; A group owned by an object that is not a widget
+
+(defn- make-doc
+  "A Doc whose group (in its state) has save, a stateful dirty and rename."
+  [ran]
+  (let [doc   (class/make Doc {:title "notes"})
+        dirty (atom false)
+        group (action/install! (simple-action-group/make)
+                {:save   #(do (swap! ran conj [:save doc]) (reset! dirty false))
+                 :dirty  {:state dirty}
+                 :rename {:parameter :string
+                          :on-activate #(swap! (class/state doc) assoc :title %)}})]
+    (swap! (class/state doc) assoc :group group :dirty dirty)
+    doc))
+
+(let [ran   (atom [])
+      doc   (make-doc ran)
+      group (:group @(class/state doc))
+      outer (box/make :vertical 0)
+      btn   (button/make-with-label "save")]
+  (check "install! on a group answers the group"
+         (action-group/has-action? group "save"))
+  (box/append! outer btn)
+  (widget/insert-action-group! outer "doc" group)
+  (check "set-action! names a group's action by the group, a prefix and the name"
+         (and (identical? btn (action/set-action! btn group :doc :save))
+              (= "doc.save" (actionable/action-name btn))))
+  (emit-by-name (tapi.object/ptr btn) "clicked")
+  (check "a button inside the widget the group is inserted into runs it, on the doc"
+         (= [[:save doc]] @ran) @ran)
+  (check "qualify checks a group's action" (= "doc.save" (action/qualify group :doc :save)))
+  (widget/activate-action outer "doc.rename" "plans")
+  (check "an action with a parameter reaches the doc's state"
+         (= "plans" (:title @(class/state doc))) @(class/state doc))
+  (widget/activate-action outer "doc.dirty" nil)
+  (check "a stateful action keeps its atom in step" (true? @(:dirty @(class/state doc))))
+  (action/set-enabled! group :doc :save false)
+  (check "set-enabled! on a group's action makes its button insensitive"
+         (false? (widget/is-sensitive? btn)))
+  (action/set-enabled! group :doc :save true)
+  (check "and enabling it again sensitive" (widget/is-sensitive? btn)))
+
+(let [slot  (atom nil)
+      outer (box/make :vertical 0)]
+  ((fn []
+     (let [doc (make-doc (atom []))]
+       (reset! slot (track (tapi.object/ptr doc)))
+       (widget/insert-action-group! outer "doc" (:group @(class/state doc))))))
+  (settle!)
+  (check "a doc whose group is inserted into a widget lives while the widget does"
+         (alive? @slot))
+  (widget/insert-action-group! outer "doc" nil)
+  (settle!)
+  (check "once the widget lets the group go, the doc and its group are freed"
+         (not (alive? @slot))))
 
 ;; ---------------------------------------------------------------------------
 ;; Class actions: every instance of a widget class has them
@@ -321,6 +402,15 @@
           #(action/set-action! (box/make :vertical 0) app :quit) #(= :tapi/bad-action (:type %))]
          ["a widget's action without its prefix"
           #(action/qualify (box/make :vertical 0) :x) #(= :tapi/bad-action (:type %))]
+         ["a group's action without a prefix"
+          #(action/qualify (action/install! (simple-action-group/make) {:x identity}) :x)
+          #(re-find #"named by it, its prefix and the name" (:message %))]
+         ["a group's action that is not there"
+          #(action/qualify (action/install! (simple-action-group/make) {:x identity}) :doc :y)
+          #(re-find #"has no action :y" (:message %))]
+         ["accels on a group, which has no application"
+          #(action/install! (simple-action-group/make) {:x {:accels ["<Control>x"] :on-activate identity}})
+          #(re-find #":accels need" (:message %))]
          ["a prefix the widget has no actions under"
           #(action/qualify (box/make :vertical 0) :p :x) #(re-find #"no actions installed" (:message %))]]]
   (let [e (thrown f)]

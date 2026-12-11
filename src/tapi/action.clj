@@ -16,10 +16,11 @@
 
       a GApplication              app.
       a GtkApplicationWindow      win.   (an Adw.ApplicationWindow is one)
-      any other GActionMap        (no prefix of its own; give names in full)
       any widget, with a prefix   (install! widget :todo {...}): a group of
                                   its own, which the widget and everything
                                   inside it can activate as todo.<name>
+      any other GActionMap        no prefix of its own: the one it is
+                                  inserted under (see below)
 
   An entry is a function (what activation runs) or a map:
 
@@ -39,9 +40,19 @@
       :accels       shortcuts, [\"<Control>n\"], for an application or a
                     window that belongs to one; actions without a parameter
 
+  An object that is not a widget can own actions too, through a group of
+  its own (a GSimpleActionGroup, which is a GActionMap). Its actions reach
+  buttons once the group is inserted into a widget under a prefix:
+
+      (def group (action/install! (simple-action-group/make)
+                   {:save #(save! doc) :close #(close! doc)}))
+      (widget/insert-action-group! win \"doc\" group)  ; doc.save, doc.close
+      (action/set-action! btn group :doc :save)
+
   An installed action is named again by its target and name, and a
-  widget's by the widget, its prefix and the name: `(set-action! btn row
-  :todo :delete)`. `set-action!`, `set-enabled!` and `qualify` (the name as
+  widget's or a group's by it, its prefix and the name: `(set-action! btn
+  row :todo :delete)`. A group does not know the prefix it was inserted
+  under, so the prefix given is not checked against it. `set-action!`, `set-enabled!` and `qualify` (the name as
   a string, \"app.add-item\", for a menu) all throw for an action that is
   not there, so a name cannot drift from its action.
 
@@ -287,7 +298,9 @@
 ;; widget is freed, so an entry that outlived its widget would give a new
 ;; one its actions.
 
-(defonce ^:private groups (atom {}))   ; widget pointer -> {prefix group handle}
+;; The table keeps pointers: the group's handle is rooted in the widget's
+;; (own/hold-by!), so a handler that captures the widget does not keep it.
+(defonce ^:private groups (atom {}))   ; widget pointer -> {prefix group pointer}
 
 (ffi/defcfn ^:private weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
 
@@ -297,17 +310,21 @@
    [:pointer :pointer] :void :collect-safe))
 
 (defn- group-of!
-  "The group of `widget` (pointer `w`) under `prefix`, made and inserted the
-  first time."
-  [widget w prefix]
+  "The group of widget pointer `w` under `prefix`, a pointer, made and
+  inserted the first time."
+  [w prefix]
   (or (get-in @groups [w prefix])
-      (let [group (own/adopt (simple-action-group-new))]
+      (let [group (own/adopt (simple-action-group-new))
+            gp    (obj/ptr group)]
         (when-not (contains? @groups w)
           (weak-ref w forget-groups w))
-        (swap! groups assoc-in [w prefix] group)
-        ;; the widget keeps the group too
-        (widget-insert-action-group w prefix (obj/ptr group))
-        group)))
+        (swap! groups assoc-in [w prefix] gp)
+        ;; the widget keeps the group in C; then, not before, root the
+        ;; handle in the widget's: until here the use of `group` keeps it
+        ;; reachable, and from the insert on, C's reference does
+        (widget-insert-action-group w prefix gp)
+        (own/hold-by! group (own/acquire w))
+        gp)))
 
 ;; ---------------------------------------------------------------------------
 ;; Class actions: gtk_widget_class_install_action. GTK's activate function
@@ -471,9 +488,13 @@
   and `app` are for accels (nil when there are none to set)."
   [map-ptr actions prefix app]
   ;; everything is checked and made before anything is added
-  (let [made (doall (for [[nm spec] actions] [nm spec (make-action nm spec)]))]
+  (let [made  (doall (for [[nm spec] actions] [nm spec (make-action nm spec)]))
+        map-h (own/acquire map-ptr)]
     (doseq [[nm spec action] made]
       (action-map-add map-ptr (obj/ptr action))
+      ;; rooted in the map's handle, not globally, once the map holds it: a
+      ;; handler that captures the map (or what owns it) does not keep it
+      (own/hold-by! action map-h)
       (when-let [accels (when (map? spec) (:accels spec))]
         (tapi/call-with-strv accels
                            #(set-accels-for-action (obj/ptr app) (str prefix "." (action-name nm)) %))))))
@@ -508,7 +529,7 @@
   ([target actions]
    (let [p (obj/checked-ptr target tc-action-map)]
      (when-not p
-       (bad! (str "install! needs an action map (an application or an application window), got "
+       (bad! (str "install! needs an action map (an application, an application window or a group), got "
                   (or (obj/type-name target) (pr-str target))
                   (when (obj/checked-ptr target tc-widget)
                     "; for another widget, give a prefix: (install! widget :prefix actions)"))
@@ -540,7 +561,7 @@
              :when (class-action (obj/instance-gtype w) full)]
        (bad! (str (obj/type-name widget) " has a class action " full " already")
              {:prefix prefix :action nm}))
-     (install-into! (obj/ptr (group-of! widget w n)) actions nil nil)
+     (install-into! (group-of! w n) actions nil nil)
      widget)))
 
 ;; ---------------------------------------------------------------------------
@@ -552,10 +573,20 @@
   (let [t (action-get-parameter-type a)]
     (when-not (ffi/null? t) (tapi/take-string (variant-type-dup-string t)))))
 
+(declare found-in-group found-in-widget)
+
+(defn- plain-map?
+  "Whether `target` is an action map with no prefix of its own: a group
+  (not an application, an application window or another widget)."
+  [target]
+  (and (obj/checked-ptr target tc-action-map)
+       (not (obj/checked-ptr target tc-widget))
+       (nil? (prefix-of target))))
+
 (defn- found
   "{:name \"prefix.name\" :action ptr} for action `nm` of an application,
-  an application window, or a widget's group under `prefix`; throws when
-  there is no such action."
+  an application window, a group named with `prefix`, or a widget's group
+  under `prefix`; throws when there is no such action."
   ([target nm]
    (let [p (obj/checked-ptr target tc-action-map)
          n (action-name nm)]
@@ -568,7 +599,8 @@
              {:value target})
        (nil? (prefix-of target))
        (bad! (str (obj/type-name target) " is neither an application nor an application window,"
-                  " so its actions have no prefix")
+                  " so its actions have no prefix: give the one it is inserted under,"
+                  " (... group :doc " (pr-str nm) ")")
              {:action nm})
        :else
        (let [a (action-map-lookup p n)]
@@ -576,37 +608,50 @@
            (bad! (str (obj/type-name target) " has no action " (pr-str nm)) {:action nm}))
          {:name (str (prefix-of target) "." n) :action a}))))
   ([widget prefix nm]
-   (let [w    (obj/checked-ptr widget tc-widget)
-         pre  (action-name prefix)
-         n    (action-name nm)
-         full (str pre "." n)
-         g    (when w (get-in @groups [w pre]))
-         a    (when g (action-map-lookup (obj/ptr g) n))
-         ca   (when w (class-action (obj/instance-gtype w) full))]
-     (cond
-       (nil? w) (bad! (str "expected a widget, got " (or (obj/type-name widget) (pr-str widget)))
-                      {:value widget})
-       (and a (not (ffi/null? a))) {:name full :action a}
-       ca       {:name full :class ca :widget w}
-       (nil? g) (bad! (str (obj/type-name widget) " has no actions installed under "
-                           (pr-str prefix))
-                      {:prefix prefix})
-       :else    (bad! (str (obj/type-name widget) " has no action "
-                           (pr-str prefix) " " (pr-str nm))
-                      {:prefix prefix :action nm})))))
+   (if (plain-map? widget)
+     (found-in-group widget prefix nm)
+     (found-in-widget widget prefix nm))))
+
+(defn- found-in-group [group prefix nm]
+  (let [n (action-name nm)
+        a (action-map-lookup (obj/checked-ptr group tc-action-map) n)]
+    (when (ffi/null? a)
+      (bad! (str (obj/type-name group) " has no action " (pr-str nm)) {:action nm}))
+    {:name (str (action-name prefix) "." n) :action a}))
+
+(defn- found-in-widget [widget prefix nm]
+  (let [w    (obj/checked-ptr widget tc-widget)
+        pre  (action-name prefix)
+        n    (action-name nm)
+        full (str pre "." n)
+        g    (when w (get-in @groups [w pre]))
+        a    (when g (action-map-lookup g n))
+        ca   (when w (class-action (obj/instance-gtype w) full))]
+    (cond
+      (nil? w) (bad! (str "expected a widget, got " (or (obj/type-name widget) (pr-str widget)))
+                     {:value widget})
+      (and a (not (ffi/null? a))) {:name full :action a}
+      ca       {:name full :class ca :widget w}
+      (nil? g) (bad! (str (obj/type-name widget) " has no actions installed under "
+                          (pr-str prefix))
+                     {:prefix prefix})
+      :else    (bad! (str (obj/type-name widget) " has no action "
+                          (pr-str prefix) " " (pr-str nm))
+                     {:prefix prefix :action nm}))))
 
 (defn- find-by
   "`found` for the arguments of qualify, set-action! and set-enabled!:
   [target name] or [widget prefix name], then at most `n-rest` more, which
   come back with it: [found more]."
   [target args n-rest]
-  (let [widget? (and (obj/checked-ptr target tc-widget)
-                     (not (obj/checked-ptr target tc-action-map)))
+  (let [widget? (or (and (obj/checked-ptr target tc-widget)
+                         (not (obj/checked-ptr target tc-action-map)))
+                    (plain-map? target))
         n-name  (if widget? 2 1)
         [names more] (split-at n-name args)]
     (when (or (< (count names) n-name) (> (count more) n-rest))
       (bad! (if widget?
-              "a widget's action is named by the widget, its prefix and the name: (... row :todo :delete)"
+              "a widget's or a group's action is named by it, its prefix and the name: (... row :todo :delete)"
               "an application's or a window's action is named by it and the name: (... app :quit)")
             {:value (vec args)}))
     [(apply found target names) more]))

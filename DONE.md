@@ -582,6 +582,36 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   boolean and radio state through an atom, a validator refusing, accels,
   a button bound by name, radio check buttons, enabling, switching and
   clearing a button's action, sixteen refused mistakes; 49 checks).
+- Groups another object owns, and actions rooted where C holds them
+  (`tapi.action`, `tapi.ownership/hold-by!`). `gio.simple-action-group`
+  is generated; `install!` fills a GSimpleActionGroup like any action map,
+  and its actions are named by the group, the prefix it is inserted under
+  and the name, as a widget's are: `(set-action! btn group :doc :save)`
+  (the prefix cannot be checked: a group does not know where it is
+  inserted). A plain GObject class can keep the group in its state and
+  insert it into whichever widget shows it. Found on the way: every
+  action `install!` made was rooted globally, since C held it, so a
+  handler capturing a window (`win.` actions) or the widget whose own group
+  held it (`install! row :todo {...}`) kept that widget alive for good.
+  `own/hold-by!` roots a handle C holds in another's handle instead of
+  globally, as a widget is rooted in its parent's (`hosts`, a new stats
+  key); tapi.action roots each action in its map's handle and a widget's
+  group in the widget's, so the cycle is garbage once C lets the widget
+  go. hold-by! must come after the C call that makes the holder hold the
+  object: a first version called it before, and about one card in 200
+  leaked in the stress application, because the group's handle could be
+  collected before the insert, and the handle made for the group after
+  had no host. Tested: it.gtk-actions (a doc's group inserted into a
+  widget: a button, qualify, a parameter, a state atom, enabling; the doc
+  freed once the widget lets the group go; a row whose own group's
+  handler captures it freed once removed through that handler; three
+  refused mistakes; 87 checks), and the `widgets` stress section (each
+  card's own group captures the card, and each card owns a group
+  inserted into it). Not covered: a group inserted with
+  `widget/insert-action-group!`, or an event controller added with
+  `add-controller!`, is held by the widget without Tapi knowing, so a
+  handler of it that captures the widget keeps the widget (Open
+  questions).
 
 ## Applications and libraries
 

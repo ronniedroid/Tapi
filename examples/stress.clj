@@ -44,6 +44,10 @@
              button inside it; toggles each one's property through its
              action, disables Remove on one; past 40 cards clicks the
              four oldest's Remove buttons, so the class action removes them.
+             The card's own group (install! with a prefix) has a handler
+             that captures the card: rooted in the card, it goes with it.
+             Each card also owns a GSimpleActionGroup (in its state,
+             inserted into it as doc.), freed with the card.
     variants changes a stateful action's state (a tuple, whose change-state
              handler gets the request as a handle and sets it), activates an
              action with a string parameter given as a Clojure value, sets
@@ -85,6 +89,7 @@
             [tapi.action :as tapi-action]
             [tapi.boxed :as boxed]
             [tapi.variant :as variant]
+            [gio.simple-action-group :as simple-action-group]
             [glib.functions.main :as main]
             [gio.action :as action]
             [gio.simple-action :as simple-action]
@@ -354,10 +359,16 @@
         (swap! (class/state c) assoc :self c :cards cards)   ; refers back
         (box/append! c b)
         (tapi-action/set-action! b c :card :remove)
-        (tapi-action/install! c :extra {:ping #(count! :class-actions)})
+        (tapi-action/install! c :extra {:ping #(when (class/state c) (count! :class-actions))})
+        (let [g (tracked (tapi-action/install! (simple-action-group/make)
+                           {:poke #(count! :class-actions)}))]
+          (swap! (class/state c) assoc :doc g)
+          (widget/insert-action-group! c "doc" g))
         (box/append! cards c)
         (widget/activate-action c "card.on" nil)
         (widget/activate-action c "extra.ping" nil)
+        (widget/activate-action c "doc.poke" nil)
+        (count! :expected-class-actions)
         (count! :expected-class-actions)
         (count! :expected-toggles)
         (when (true? (:on @(class/state c))) (count! :toggles))
@@ -451,7 +462,7 @@
 ;; Samples and checks
 
 (def ^:private flat-keys
-  [:handles :toggles :held :global :in-parent :pinned :pending :handlers :callbacks :variants
+  [:handles :toggles :held :global :in-parent :hosts :pinned :pending :handlers :callbacks :variants
    :boxed :objects])
 
 (defn- settle!
