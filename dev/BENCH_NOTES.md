@@ -14,7 +14,7 @@ The same operations in C, Tapi, PyGObject and gjs, GTK 4.24.2, best of 3:
 Run with:
 
 - C: `gcc -O2 dev/bench_c.c -o bench $(pkg-config --cflags --libs gtk4) && ./bench`
-- Tapi: `jolt run -m bench` (dev/bench.clj)
+- Tapi: `jolt -A:dev run -m bench` (dev/bench.clj)
 - PyGObject 3.58.1: `python3 dev/bench_py.py`
 - gjs 1.90.2: `gjs -m dev/bench_gjs.js`
 
@@ -46,7 +46,7 @@ converters chosen at connect time.
 
 ## Built binary and startup (2026-12-08)
 
-`jolt build -m bench` against `jolt run -m bench`: calls ~20% faster, emit and
+`jolt -A:dev build -m bench` against `jolt -A:dev run -m bench`: calls ~20% faster, emit and
 append/remove ~10% faster, creation and connect unchanged. `--opt` and
 `--direct-link` measured the same as the default build.
 

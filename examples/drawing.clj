@@ -3,7 +3,7 @@
   tapi.cairo and writes its labels with Pango, and a slider that changes
   what it draws.
 
-      jolt run -m drawing
+      jolt -A:dev run -m drawing
 
   The draw function runs whenever GTK needs the area painted: when it is
   shown, resized, or after `queue-draw!`. It gets the area, a cairo context

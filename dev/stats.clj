@@ -1,7 +1,7 @@
 (ns stats
   "Run the naming rules over whole GIR files and report what comes out.
 
-      jolt run -m stats /usr/share/gir-1.0/Gtk-4.0.gir ..."
+      jolt -A:dev run -m stats /usr/share/gir-1.0/Gtk-4.0.gir ..."
   (:require [tapi.gir :as gir]
             [tapi.names :as names]
             [clojure.string :as str]))

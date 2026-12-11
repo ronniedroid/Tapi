@@ -1,7 +1,7 @@
 (ns adw-toast
   "Example: a libadwaita application that shows toasts.
 
-      jolt run -m adw-toast
+      jolt -A:dev run -m adw-toast
 
   An Adw.ApplicationWindow holds a ToolbarView: a HeaderBar on top, and a
   StatusPage inside a ToastOverlay as content. \"Send\" shows a toast with an

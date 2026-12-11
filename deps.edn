@@ -1,8 +1,15 @@
-{:paths ["src" "generated" "dev" "test" "examples"]
+{:paths ["src" "generated"]
 
- ;; Jolt loads these at startup, before any namespace is required, so the
- ;; bindings resolve their C symbols. Add the library of any namespace you
- ;; generate (see the header comment of each generated file).
+ ;; Tapi's own tools, tests and examples, kept off the classpath of a
+ ;; project that depends on Tapi: jolt -A:dev run -m runner
+ :aliases {:dev {:extra-paths ["dev" "test" "examples"]}}
+
+ ;; Jolt loads these before the bindings resolve their C symbols: at
+ ;; startup when Tapi is the project, and on the first require of a Tapi
+ ;; namespace when a project depends on Tapi, which then needs no list of
+ ;; its own for them. Every library here must be installed. Add the library
+ ;; of any namespace you generate (see the header comment of each generated
+ ;; file).
  :jolt/native
  [{:name "glib"
    :linux ["libglib-2.0.so.0"]}

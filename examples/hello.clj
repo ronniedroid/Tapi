@@ -3,7 +3,7 @@
   What it shows changes with each experiment; the README is the
   documentation. Close the window to quit.
 
-      jolt run -m hello
+      jolt -A:dev run -m hello
 
   Runs as a Gtk.Application: GTK starts in `startup`, the window is built
   in `activate`, and the application quits when its last window closes."
@@ -31,7 +31,7 @@
            (prop/set! self :label (str "Clicked " n (if (= 1 n) " time" " times")))))))))
 
 (defn- activate
-  "Builds the window. Runs on each activation: a second `jolt run -m hello`
+  "Builds the window. Runs on each activation: a second `jolt -A:dev run -m hello`
   activates this instance instead of starting another."
   [app]
   (let [b         (make-button)

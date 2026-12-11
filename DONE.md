@@ -23,7 +23,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   time. `jolt build --closed-world` can tree-shake a Tapi app, and a
   minimal one (`dev/size_probe.clj`) builds to 8.7 MB with `--opt
   --closed-world --boot small`, down from 17.1 MB.
-- Support matrix (`SUPPORT.md`, written by `jolt run -m support` through
+- Support matrix (`SUPPORT.md`, written by `jolt -A:dev run -m support` through
   `tapi.support`): for Gtk, Gdk, Gsk, Gio, GObject, GLib, Adw and Pango, every
   introspectable, non-deprecated callable, signal and property is
   implemented, understood (types expressible, marshalling not written),
@@ -95,7 +95,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   known holder is gone, Tapi takes the object for unreachable, so a model
   or an adjustment, shared with holders Tapi cannot see (a sort model, a
   scrollbar), stays a global root, leaky but never broken.
-  `jolt run -m holds-check` lists callables taking a listed kind (or a
+  `jolt -A:dev run -m holds-check` lists callables taking a listed kind (or a
   subclass) that are in neither the table nor its not-holding set (35
   callables today, all accounted for). New: gtk.event-controller,
   gtk.gesture-click. Tested: it.gtk-holds (a controller, a factory given
@@ -178,7 +178,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   GObjects (counted with `g_object_weak_ref`); after teardown all return to
   the baseline. Every click must reach its handler. RSS is reported, not
   checked. 10 minutes: 112,720 ticks, 1.25 million clicks, every
-  check passes. Sections can run alone (`jolt run -m stress 120 rows`).
+  check passes. Sections can run alone (`jolt -A:dev run -m stress 120 rows`).
   RSS is flat under Xvfb (all sections, 3 minutes: 222 -> 222 MB). Under
   GTK's Broadway backend it grows about 6 KB per window opened, plain C
   included (30,000 windows: 77 -> 243 MB), so judge memory under Xvfb or a
@@ -260,7 +260,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   arguments, returns, out-parameters and signal arguments
   (`(widget/set-halign! b :center)`, `#{:sync-create}`). Tables are generated
   per GIR namespace (`gtk.enums`, `gobject.enums`) with the keywords in each
-  docstring; `jolt run -m generate` writes the ones the generated files use.
+  docstring; `jolt -A:dev run -m generate` writes the ones the generated files use.
   Integers are accepted going in; values a table does not know come back as
   integers (an enum) or as one integer inside the set (flags). Members with
   one bit name the bits coming out; zero and mask members (`:default`,
@@ -286,7 +286,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   for all of GLib's ~480 would cost about 100 ms of loading for a program
   that wants a timeout; `glib.functions.main` loads in under 30 ms. Their
   `notified` callbacks have no owner and are held until GLib's destroy
-  notify. `jolt run -m generate GLib functions` writes every group,
+  notify. `jolt -A:dev run -m generate GLib functions` writes every group,
   `functions.main` one. Every type namespace gets a public `gtype` (from
   GIR's `glib:get-type`), e.g. `(list-store/make (string-object/gtype))`.
   The stress application's timer is now `main/timeout-add`, with no
@@ -314,7 +314,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   `by-hand` (the main-loop priorities, each with its reason) and `io`
   (every io_priority and nullable cancellable, 350 functions). The rules
   that found `io` moved to `tapi.optional-rules`, which the generator does
-  not load; `jolt run -m optional-check` (`dev/optional_check.clj`) runs
+  not load; `jolt -A:dev run -m optional-check` (`dev/optional_check.clj`) runs
   them over the system's GIR files and lists where they and the table
   differ (none today; exit 1 if any), and `--print` writes their entries
   in the table's syntax. Tested: the table's shape (`tapi.optional-test`:

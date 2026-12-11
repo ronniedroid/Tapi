@@ -1,13 +1,13 @@
 (ns generate
   "Generate binding namespaces into ./generated.
 
-      jolt run -m generate Gtk Button Window
+      jolt -A:dev run -m generate Gtk Button Window
 
   First argument is the GIR namespace, the rest are type names, or groups
   of the namespace's free functions (those of no type), grouped by C
   header: `functions.main` for one group, `functions` for all of them.
 
-      jolt run -m generate GLib functions.main   ; -> glib.functions.main"
+      jolt -A:dev run -m generate GLib functions.main   ; -> glib.functions.main"
   (:require [tapi.gir :as gir]
             [tapi.gen :as gen]
             [tapi.names :as names]

@@ -1,5 +1,5 @@
 (ns runner
-  "jolt run -m runner"
+  "jolt -A:dev run -m runner"
   (:require [clojure.test :as t]
             tapi.names-test
             tapi.gir-test

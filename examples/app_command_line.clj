@@ -1,9 +1,9 @@
 (ns app-command-line
   "Example: an application that handles its own command line.
 
-      jolt run -m app-command-line hello world     # prints its arguments, exits 0
-      jolt run -m app-command-line --window        # opens a window and stays
-      jolt run -m app-command-line fail            # exits with status 3
+      jolt -A:dev run -m app-command-line hello world     # prints its arguments, exits 0
+      jolt -A:dev run -m app-command-line --window        # opens a window and stays
+      jolt -A:dev run -m app-command-line fail            # exits with status 3
 
   With `:handles-command-line`, GApplication calls `command-line` instead of
   `activate`, with the arguments in a Gio.ApplicationCommandLine. The

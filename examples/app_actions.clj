@@ -1,7 +1,7 @@
 (ns app-actions
   "Example: application actions with keyboard shortcuts.
 
-      jolt run -m app-actions
+      jolt -A:dev run -m app-actions
 
   Two actions live on the application: `app.say-hello` and `app.quit`.
   Each has a shortcut (Ctrl+H, Ctrl+Q). The \"Say hello\" button is tied to

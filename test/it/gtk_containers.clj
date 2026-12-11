@@ -6,7 +6,7 @@
   C, of objects and of strings. Needs a
   display:
 
-      xvfb-run -a jolt run -m it.gtk-containers"
+      xvfb-run -a jolt -A:dev run -m it.gtk-containers"
   (:require [jolt.ffi :as ffi]
             [clojure.java.io :as io]
             [gdk.file-list :as file-list]

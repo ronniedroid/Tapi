@@ -1,7 +1,7 @@
 (ns todo
   "Example: a small todo list built on a Gtk.ListView.
 
-      jolt run -m todo
+      jolt -A:dev run -m todo
 
   Each todo is an instance of Todo, a GObject class defined here with
   tapi.class: GTK sees its properties (text, done), and Clojure keeps them in

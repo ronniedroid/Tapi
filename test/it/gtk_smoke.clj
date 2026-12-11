@@ -1,7 +1,7 @@
 (ns it.gtk-smoke
   "Integration test against real GTK. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-smoke"
+      xvfb-run -a jolt -A:dev run -m it.gtk-smoke"
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
             [tapi.boxed :as boxed]

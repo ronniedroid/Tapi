@@ -3,7 +3,7 @@
   button, using only the generated bindings (gtk.window, gtk.button,
   gtk.widget). Click the button to count clicks; close the window to quit.
 
-      jolt run -m hello-repl
+      jolt -A:dev run -m hello-repl
 
   From a REPL (`jolt nrepl-server`), load this file and the window opens.
   Edit `make-button` or `build!`, load the file again, and the open window

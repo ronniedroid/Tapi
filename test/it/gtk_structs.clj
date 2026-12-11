@@ -3,7 +3,7 @@
   GdkRectangle, GdkRGBA, graphene_rect_t and GtkRequisition results, maps
   for struct arguments, the text-view example's functions. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-structs"
+      xvfb-run -a jolt -A:dev run -m it.gtk-structs"
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
             [tapi.boxed :as boxed]

@@ -35,7 +35,7 @@
   that works breaks. See the README, \"Lifetimes\".
 
   GIR does not say which functions keep their arguments, so this table is
-  kept by hand. `jolt run -m holds-check` lists the callables of the
+  kept by hand. `jolt -A:dev run -m holds-check` lists the callables of the
   system's GIR files that take an object of a kind listed here and are not
   in the table: check it after the GIR files change."
   )

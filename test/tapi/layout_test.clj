@@ -7,7 +7,7 @@
   size 0 to a struct with an anonymous union, and GLib.Thread's is 8 bytes
   too large. Those structs are checked here against sizes gcc measured on
   x86-64 instead; dev/layout_check.clj compiles a C program that checks every
-  layout against the compiler (jolt run -m layout-check)."
+  layout against the compiler (jolt -A:dev run -m layout-check)."
   (:require [clojure.string :as str]
             [clojure.test :refer [deftest is testing]]
             [jolt.ffi :as ffi]

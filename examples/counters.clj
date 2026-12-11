@@ -1,7 +1,7 @@
 (ns counters
   "Example: tally counters, widgets subclassed in Clojure with class actions.
 
-      jolt run -m counters
+      jolt -A:dev run -m counters
 
   Counter is a GtkBox subclass (tapi.class/defclass with :parent). Its
   state, :title, :count and :starred, is an atom GTK sees as properties.

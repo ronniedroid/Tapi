@@ -1,7 +1,7 @@
 (ns typestats
   "How much of a namespace can we express as FFI signatures, and why not the rest?
 
-      jolt run -m typestats Gtk Adw Gio"
+      jolt -A:dev run -m typestats Gtk Adw Gio"
   (:require [tapi.gir :as gir]
             [tapi.types :as types]
             [clojure.string :as str]))

@@ -2,7 +2,7 @@
   "The rules that found the optional parameters of tapi.optional's io table.
   The generator does not run them: it reads only the table, so what is
   optional changes only when the table is edited. The rules are for
-  checking the table against GIR files (`jolt run -m optional-check`):
+  checking the table against GIR files (`jolt -A:dev run -m optional-check`):
   they name the parameters that look optional, and a difference from the
   table is a parameter to read through and add, or an entry to look at.
 

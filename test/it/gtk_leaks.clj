@@ -1,7 +1,7 @@
 (ns it.gtk-leaks
   "Object lifetime with real GTK widgets. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-leaks
+      xvfb-run -a jolt -A:dev run -m it.gtk-leaks
 
   Each scenario runs in its own frame, so every handle is unreachable
   afterwards, then forces a collection and checks with a weak pointer whether

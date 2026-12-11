@@ -1,7 +1,7 @@
 (ns holds-check
   "Checks tapi.holds against the system's GIR files.
 
-      jolt run -m holds-check
+      jolt -A:dev run -m holds-check
 
   Lists two things, and exits 1 if there are any:
 

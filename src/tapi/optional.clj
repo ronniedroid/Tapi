@@ -15,7 +15,7 @@
     io       every io_priority and nullable cancellable.
 
   io was found by the rules in tapi.optional-rules, every entry read
-  through. `jolt run -m optional-check` runs those rules
+  through. `jolt -A:dev run -m optional-check` runs those rules
   over the system's GIR files and lists where they and this table differ:
   check it after the GIR files change, and add what it finds by hand.")
 

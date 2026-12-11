@@ -2,7 +2,7 @@
   "Callbacks with real GTK and Gio, inside a running Gtk.Application. Needs a
   display:
 
-      xvfb-run -a jolt run -m it.gtk-callbacks
+      xvfb-run -a jolt -A:dev run -m it.gtk-callbacks
 
   One scenario per GIR scope (call, async, notified), a callback whose GIR
   type is the untyped GCallback (g_cancellable_connect), several callbacks

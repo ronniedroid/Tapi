@@ -12,18 +12,18 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt run -m runner` | 114 tests, 6815 assertions | no |
-| `jolt run -m it.gtk-smoke` | 158 | yes |
-| `jolt run -m it.gtk-leaks` | 42 | yes |
-| `jolt run -m it.gtk-callbacks` | 40 | yes |
-| `jolt run -m it.gtk-classes` | 26 | yes |
-| `jolt run -m it.gtk-actions` | 87 | yes |
-| `jolt run -m it.gtk-structs` | 26 | yes |
-| `jolt run -m it.gtk-containers` | 20 | yes |
-| `jolt run -m it.gtk-cairo` | 43 | yes |
-| `jolt run -m it.gtk-holds` | 14 | yes |
-| `jolt run -m holds-check` | tapi.holds against the GIR files | no |
-| `jolt run -m stress [seconds] [section]` | stress application | yes |
+| `jolt -A:dev run -m runner` | 114 tests, 6815 assertions | no |
+| `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
+| `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
+| `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
+| `jolt -A:dev run -m it.gtk-classes` | 26 | yes |
+| `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
+| `jolt -A:dev run -m it.gtk-structs` | 26 | yes |
+| `jolt -A:dev run -m it.gtk-containers` | 20 | yes |
+| `jolt -A:dev run -m it.gtk-cairo` | 43 | yes |
+| `jolt -A:dev run -m it.gtk-holds` | 14 | yes |
+| `jolt -A:dev run -m holds-check` | tapi.holds against the GIR files | no |
+| `jolt -A:dev run -m stress [seconds] [section]` | stress application | yes |
 
 ## Next
 
@@ -144,7 +144,7 @@ to calls, handles or signals.
   Freeing those would need every holder known, constructors that wrap a
   model included; not planned until an application needs it.
 - **tapi.holds is kept by hand.** GIR does not say which functions keep
-  their arguments. `jolt run -m holds-check` lists new callables taking a
+  their arguments. `jolt -A:dev run -m holds-check` lists new callables taking a
   listed kind; run it after the GIR files change.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
@@ -199,6 +199,14 @@ to calls, handles or signals.
   hand-write their own GTK bindings and add reactive UI on top. Tapi aims
   to be the broad, generated low-level layer underneath; not yet verified
   against their code.
+- **One dependency or one per library.** A project that depends on Tapi
+  loads every library in Tapi's `:jolt/native` on its first require of a
+  Tapi namespace (Jolt loads a dependency's libraries then), so an app
+  using only GTK needs libadwaita installed too, and adding WebKitGTK
+  here would make every app need it. Split into one dependency per
+  library (core, gtk, adw, webkit), each declaring its own libraries,
+  and an app loads what it depends on. Not decided; first,
+  tapi.action calls GTK functions directly, so the core is not GTK-free.
 - **Packaging.** Meson, Flatpak and gresource notes are in the
   conversation history, not here yet. The Flatpak build is the riskiest
   part (offline dependency resolution for `jolt build`).
@@ -270,7 +278,7 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Native libraries from `deps.edn` under `:jolt/native`.
 - No `eval` at run time; `jolt build --closed-world` tree-shakes an app
   (8.7 MB minimal).
-- The support matrix, SUPPORT.md (`jolt run -m support`).
+- The support matrix, SUPPORT.md (`jolt -A:dev run -m support`).
 - Benchmarks against C, PyGObject and gjs (`dev/bench*`,
   `dev/BENCH_NOTES.md`): calls 8-17x faster than both.
 

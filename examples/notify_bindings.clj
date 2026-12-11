@@ -1,7 +1,7 @@
 (ns notify-bindings
   "Example: notify handlers and binding names, both as keywords.
 
-      jolt run -m notify-bindings
+      jolt -A:dev run -m notify-bindings
 
   Resize or maximize the window: the notify handler records the new size
   and state, and prints them. The window's title and close button are bound

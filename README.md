@@ -68,9 +68,9 @@ generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk
                       pango.enums, cairo.enums
 gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
 dev/inspect.clj       print what the parser sees
-dev/support.clj       writes SUPPORT.md (jolt run -m support)
-dev/layout_check.clj  checks every computed struct layout against gcc (jolt run -m layout-check)
-dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt run -m optional-check)
+dev/support.clj       writes SUPPORT.md (jolt -A:dev run -m support)
+dev/layout_check.clj  checks every computed struct layout against gcc (jolt -A:dev run -m layout-check)
+dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt -A:dev run -m optional-check)
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -86,19 +86,19 @@ examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, 
 examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
-                               (each runs with jolt run -m and its namespace, e.g. app-actions)
+                               (each runs with jolt -A:dev run -m and its namespace, e.g. app-actions)
 test/                 clojure.test suites; test/it/ needs a display
 ```
 
 ## Try it
 
 ```
-jolt run -m runner                                   # tests
-jolt run -m inspect /usr/share/gir-1.0/Gtk-4.0.gir   # namespace summary
-jolt run -m inspect /usr/share/gir-1.0/Adw-1.gir ToolbarView
-jolt run -m stats /usr/share/gir-1.0/Gtk-4.0.gir        # naming rules over a whole namespace
-jolt run -m typestats Gtk Adw Gio                       # how much is expressible as FFI signatures
-jolt run -m support                                     # rewrite SUPPORT.md, the support matrix
+jolt -A:dev run -m runner                                   # tests
+jolt -A:dev run -m inspect /usr/share/gir-1.0/Gtk-4.0.gir   # namespace summary
+jolt -A:dev run -m inspect /usr/share/gir-1.0/Adw-1.gir ToolbarView
+jolt -A:dev run -m stats /usr/share/gir-1.0/Gtk-4.0.gir        # naming rules over a whole namespace
+jolt -A:dev run -m typestats Gtk Adw Gio                       # how much is expressible as FFI signatures
+jolt -A:dev run -m support                                     # rewrite SUPPORT.md, the support matrix
 ```
 
 (`gir1.2-gtk-4.0` and `gir1.2-adw-1` on Debian/Ubuntu.)
@@ -106,17 +106,17 @@ jolt run -m support                                     # rewrite SUPPORT.md, th
 ## Generate and use
 
 ```
-jolt run -m hello                           # examples/hello.clj, the testing ground
-jolt run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
-jolt run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
-xvfb-run -a jolt run -m it.gtk-smoke        # 158 checks against real GTK
-xvfb-run -a jolt run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
-xvfb-run -a jolt run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
-xvfb-run -a jolt run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
-xvfb-run -a jolt run -m it.gtk-actions      # actions declared as data (49 checks)
-xvfb-run -a jolt run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
-xvfb-run -a jolt run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
-xvfb-run -a jolt run -m stress 30           # the stress application, 30 s (default 10 minutes)
+jolt -A:dev run -m hello                           # examples/hello.clj, the testing ground
+jolt -A:dev run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
+jolt -A:dev run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
+xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
+xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (49 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
+xvfb-run -a jolt -A:dev run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
 Without Xvfb, GTK's Broadway backend works as a headless display too:
@@ -407,7 +407,7 @@ are every `io_priority` (G_PRIORITY_DEFAULT) and nullable `cancellable`
 (nil), and the priority of the main-loop functions whose shorter C form
 leaves it out. They are a hand-written table, `tapi.optional`: a
 parameter is optional only when it is listed there, so a new GIR file
-changes nothing by itself; `jolt run -m optional-check` lists what it
+changes nothing by itself; `jolt -A:dev run -m optional-check` lists what it
 would add:
 
 ```clojure
@@ -486,12 +486,30 @@ concrete type, and about 30 ns when it alternates between types (one map
 lookup). A raw pointer is read to find its type, so it must point at a live
 GObject; an integer below 64 KiB is never taken for one.
 
+## Using Tapi from a project
+
+Depend on it in the project's `deps.edn`:
+
+```clojure
+{:paths ["src"]
+ :deps  {tapi/tapi {:local/root "../clj-gi"}}}
+```
+
+The project needs no `:jolt/native` list for Tapi's libraries: Jolt loads
+the libraries a dependency declares on the first require of one of its
+namespaces. So all of Tapi's libraries (GLib, GObject, Gio, cairo, Pango,
+PangoCairo, graphene, GTK, libadwaita) load together, and all must be
+installed, even for an app that uses only GTK; a missing one fails that
+first require with an error naming it. Only Tapi's `src` and `generated`
+are on the project's classpath; its tools, tests and examples are under
+the `:dev` alias, for working on Tapi itself (`jolt -A:dev run -m runner`).
+
 ## Native libraries
 
 Libraries are declared in `deps.edn` under `:jolt/native`, and Jolt loads them
-before any namespace is required (no `load-library!` calls anywhere). Each
-generated file says which library it needs in its header comment, and
-`jolt run -m generate` prints the list.
+before the bindings resolve their C symbols (no `load-library!` calls
+anywhere). Each generated file says which library it needs in its header
+comment, and `jolt -A:dev run -m generate` prints the list.
 
 ## Ownership
 

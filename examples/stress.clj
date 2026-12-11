@@ -2,10 +2,10 @@
   "The stress application: churns widgets inside a running Gtk.Application
   and checks that what the ownership core keeps alive stays flat.
 
-      xvfb-run -a jolt run -m stress            # 10 minutes
-      xvfb-run -a jolt run -m stress 30         # 30 seconds
-      jolt run -m stress 3600                   # an hour, on a real display
-      xvfb-run -a jolt run -m stress 120 rows   # only some sections
+      xvfb-run -a jolt -A:dev run -m stress            # 10 minutes
+      xvfb-run -a jolt -A:dev run -m stress 30         # 30 seconds
+      jolt -A:dev run -m stress 3600                   # an hour, on a real display
+      xvfb-run -a jolt -A:dev run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
   classes, widgets, variants, structs, or none (the tick loop and the samples alone, a control). Default: all.

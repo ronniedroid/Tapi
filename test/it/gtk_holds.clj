@@ -2,7 +2,7 @@
   "Objects a widget holds in C (tapi.holds), with handlers that capture the
   widget, against real GTK. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-holds
+      xvfb-run -a jolt -A:dev run -m it.gtk-holds
 
   Each scenario builds the cycle in its own frame (widget -> held object
   in C -> handler -> widget), checks that the held object's handler still

@@ -1,7 +1,7 @@
 (ns text-view
   "Example: a text view with a status line, through GtkTextIter.
 
-      jolt run -m text-view
+      jolt -A:dev run -m text-view
 
   A GtkTextIter is a struct the caller allocates: gtk_text_buffer_get_iter_at_mark
   fills one in. Each generated function that fills one answers a handle of

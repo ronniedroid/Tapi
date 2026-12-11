@@ -2,7 +2,7 @@
   "GObject classes defined in Clojure (tapi.class) with real GTK. Needs a
   display:
 
-      xvfb-run -a jolt run -m it.gtk-classes"
+      xvfb-run -a jolt -A:dev run -m it.gtk-classes"
   (:require [jolt.ffi :as ffi]
             [tapi.class :as class]
             [tapi.object :as obj]

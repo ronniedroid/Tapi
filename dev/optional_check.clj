@@ -3,8 +3,8 @@
   rules of tapi.optional-rules over every callable and reports where they
   and the table differ.
 
-      jolt run -m optional-check            # differences; exit 1 if any
-      jolt run -m optional-check --print    # the rules' entries, in the table's syntax
+      jolt -A:dev run -m optional-check            # differences; exit 1 if any
+      jolt -A:dev run -m optional-check --print    # the rules' entries, in the table's syntax
 
   A rule's entry missing from the table is a parameter to read through
   (its doc, what C does with it) before adding it. A table entry no rule

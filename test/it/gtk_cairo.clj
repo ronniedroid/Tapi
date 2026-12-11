@@ -4,7 +4,7 @@
   Pango and drawn by PangoCairo; a GtkDrawingArea's draw function in a
   shown window. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-cairo"
+      xvfb-run -a jolt -A:dev run -m it.gtk-cairo"
   (:require [clojure.java.io :as io]
             [jolt.ffi :as ffi]
             [tapi.boxed :as boxed]

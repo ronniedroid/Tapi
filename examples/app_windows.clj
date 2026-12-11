@@ -1,7 +1,7 @@
 (ns app-windows
   "Example: several windows in one application.
 
-      jolt run -m app-windows
+      jolt -A:dev run -m app-windows
 
   Each window has \"New window\" and \"Close\". The application prints the
   number of open windows as they come and go (its `window-added` and

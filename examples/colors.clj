@@ -1,7 +1,7 @@
 (ns colors
   "Example: a colour picker and the colour scheme around it, with GdkRGBA.
 
-      jolt run -m colors
+      jolt -A:dev run -m colors
 
   A GdkRGBA is a struct of four floats. Tapi reads its fields like a map's
   (`(:red c)`) and builds one from a map (`rgba/from-map`), and generated

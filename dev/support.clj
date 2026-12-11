@@ -2,9 +2,9 @@
   "Writes SUPPORT.md, the support matrix (see tapi.support), from the system's
   GIR files and the namespaces under generated/.
 
-      jolt run -m support                  # Gtk Gdk Gsk Gio GObject GLib Adw Pango PangoCairo
-      jolt run -m support Gtk Adw          # only these
-      jolt run -m support --stdout         # print instead of writing SUPPORT.md
+      jolt -A:dev run -m support                  # Gtk Gdk Gsk Gio GObject GLib Adw Pango PangoCairo
+      jolt -A:dev run -m support Gtk Adw          # only these
+      jolt -A:dev run -m support --stdout         # print instead of writing SUPPORT.md
 
   Rerun it after generating new namespaces or implementing a construct."
   (:require [tapi.gir :as gir]
@@ -59,7 +59,7 @@
                    (str pkg " " v))
         text     (support/markdown
                   (vec reports)
-                  [(str "Made by `jolt run -m support` (dev/support.clj) from the GIR files of "
+                  [(str "Made by `jolt -A:dev run -m support` (dev/support.clj) from the GIR files of "
                         (str/join ", " (distinct versions)) ".")])]
     (if stdout?
       (println text)

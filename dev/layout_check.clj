@@ -1,7 +1,7 @@
 (ns layout-check
   "Checks every layout tapi.layout computes against the C compiler.
 
-      jolt run -m layout-check            ; needs gcc and the -dev headers
+      jolt -A:dev run -m layout-check            ; needs gcc and the -dev headers
 
   Writes a C program that prints sizeof and offsetof for each record and
   union with a layout (top-level named fields; bitfields have no offset),

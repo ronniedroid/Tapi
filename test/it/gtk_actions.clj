@@ -1,7 +1,7 @@
 (ns it.gtk-actions
   "Actions declared with tapi.action, against real GTK. Needs a display:
 
-      xvfb-run -a jolt run -m it.gtk-actions"
+      xvfb-run -a jolt -A:dev run -m it.gtk-actions"
   (:require [jolt.ffi :as ffi]
             [tapi.action :as action]
             [tapi.class :as class]
