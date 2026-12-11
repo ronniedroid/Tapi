@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-rectangle-contains-point "gdk_rectangle_contains_point" [:pointer :int :int] :int)
@@ -49,7 +50,7 @@
     (tapi/bad-argument! "gdk.rectangle/contains-point" "x" :integer "gint" x -2147483648 2147483647))
   (when-not (and (integer? y) (<= -2147483648 y 2147483647))
     (tapi/bad-argument! "gdk.rectangle/contains-point" "y" :integer "gint" y -2147483648 2147483647))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rectangle self (fn [self-p] (c-gdk-rectangle-contains-point self-p x y)))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rectangle self (fn [self-p] (c-gdk-rectangle-contains-point self-p x y))) self)))
 
 (defn equal
   "gdk_rectangle_equal
@@ -60,7 +61,7 @@
     (tapi/bad-argument! "gdk.rectangle/equal" "self" :not-nil "Gdk.Rectangle" self))
   (when (nil? rect2)
     (tapi/bad-argument! "gdk.rectangle/equal" "rect2" :not-nil "Gdk.Rectangle" rect2))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle rect2 (fn [rect2-p] (c-gdk-rectangle-equal self-p rect2-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle rect2 (fn [rect2-p] (c-gdk-rectangle-equal self-p rect2-p))))) self rect2)))
 
 (defn intersect
   "gdk_rectangle_intersect
@@ -72,7 +73,7 @@
   (when (nil? src2)
     (tapi/bad-argument! "gdk.rectangle/intersect" "src2" :not-nil "Gdk.Rectangle" src2))
   (let [dest-out (boxed/alloc rec-gdk-rectangle)]
-    (let [ret (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle src2 (fn [src2-p] (c-gdk-rectangle-intersect self-p src2-p (boxed/ptr dest-out))))))]
+    (let [ret (obj/keep-alive (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle src2 (fn [src2-p] (c-gdk-rectangle-intersect self-p src2-p (boxed/ptr dest-out)))))) self src2)]
       [(tapi/gboolean->bool ret) dest-out])))
 
 (defn union
@@ -85,6 +86,6 @@
   (when (nil? src2)
     (tapi/bad-argument! "gdk.rectangle/union" "src2" :not-nil "Gdk.Rectangle" src2))
   (let [dest-out (boxed/alloc rec-gdk-rectangle)]
-    (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle src2 (fn [src2-p] (c-gdk-rectangle-union self-p src2-p (boxed/ptr dest-out))))))
+    (obj/keep-alive (boxed/call-with rec-gdk-rectangle self (fn [self-p] (boxed/call-with rec-gdk-rectangle src2 (fn [src2-p] (c-gdk-rectangle-union self-p src2-p (boxed/ptr dest-out)))))) self src2)
     dest-out))
 

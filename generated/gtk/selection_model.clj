@@ -44,7 +44,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-selection-model)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.selection-model/selection" "self" :type "GtkSelectionModel" self))
-    (boxed/adopt (c-gtk-bitset-get-type) (c-gtk-selection-model-get-selection self-ptr))))
+    (boxed/adopt (c-gtk-bitset-get-type) (obj/keep-alive (c-gtk-selection-model-get-selection self-ptr) self))))
 
 (defn get-selection-in-range
   "gtk_selection_model_get_selection_in_range
@@ -58,7 +58,7 @@
       (tapi/bad-argument! "gtk.selection-model/get-selection-in-range" "position" :integer "guint" position 0 4294967295))
     (when-not (and (integer? n-items) (<= 0 n-items 4294967295))
       (tapi/bad-argument! "gtk.selection-model/get-selection-in-range" "n-items" :integer "guint" n-items 0 4294967295))
-    (boxed/adopt (c-gtk-bitset-get-type) (c-gtk-selection-model-get-selection-in-range self-ptr position n-items))))
+    (boxed/adopt (c-gtk-bitset-get-type) (obj/keep-alive (c-gtk-selection-model-get-selection-in-range self-ptr position n-items) self))))
 
 (defn is-selected?
   "gtk_selection_model_is_selected
@@ -70,7 +70,7 @@
       (tapi/bad-argument! "gtk.selection-model/is-selected?" "self" :type "GtkSelectionModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (tapi/bad-argument! "gtk.selection-model/is-selected?" "position" :integer "guint" position 0 4294967295))
-    (tapi/gboolean->bool (c-gtk-selection-model-is-selected self-ptr position))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-is-selected self-ptr position) self))))
 
 (defn select-all
   "gtk_selection_model_select_all
@@ -80,7 +80,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-selection-model)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.selection-model/select-all" "self" :type "GtkSelectionModel" self))
-    (tapi/gboolean->bool (c-gtk-selection-model-select-all self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-select-all self-ptr) self))))
 
 (defn select-item
   "gtk_selection_model_select_item
@@ -92,7 +92,7 @@
       (tapi/bad-argument! "gtk.selection-model/select-item" "self" :type "GtkSelectionModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (tapi/bad-argument! "gtk.selection-model/select-item" "position" :integer "guint" position 0 4294967295))
-    (tapi/gboolean->bool (c-gtk-selection-model-select-item self-ptr position (tapi/->gboolean unselect-rest)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-select-item self-ptr position (tapi/->gboolean unselect-rest)) self))))
 
 (defn select-range
   "gtk_selection_model_select_range
@@ -106,7 +106,7 @@
       (tapi/bad-argument! "gtk.selection-model/select-range" "position" :integer "guint" position 0 4294967295))
     (when-not (and (integer? n-items) (<= 0 n-items 4294967295))
       (tapi/bad-argument! "gtk.selection-model/select-range" "n-items" :integer "guint" n-items 0 4294967295))
-    (tapi/gboolean->bool (c-gtk-selection-model-select-range self-ptr position n-items (tapi/->gboolean unselect-rest)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-select-range self-ptr position n-items (tapi/->gboolean unselect-rest)) self))))
 
 (defn selection-changed!
   "gtk_selection_model_selection_changed
@@ -135,7 +135,7 @@
       (tapi/bad-argument! "gtk.selection-model/set-selection" "selected" :not-nil "Gtk.Bitset" selected))
     (when (nil? mask)
       (tapi/bad-argument! "gtk.selection-model/set-selection" "mask" :not-nil "Gtk.Bitset" mask))
-    (tapi/gboolean->bool (c-gtk-selection-model-set-selection self-ptr (boxed/ptr selected) (boxed/ptr mask)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-set-selection self-ptr (boxed/ptr selected) (boxed/ptr mask)) self selected mask))))
 
 (defn unselect-all
   "gtk_selection_model_unselect_all
@@ -145,7 +145,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-selection-model)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.selection-model/unselect-all" "self" :type "GtkSelectionModel" self))
-    (tapi/gboolean->bool (c-gtk-selection-model-unselect-all self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-unselect-all self-ptr) self))))
 
 (defn unselect-item
   "gtk_selection_model_unselect_item
@@ -157,7 +157,7 @@
       (tapi/bad-argument! "gtk.selection-model/unselect-item" "self" :type "GtkSelectionModel" self))
     (when-not (and (integer? position) (<= 0 position 4294967295))
       (tapi/bad-argument! "gtk.selection-model/unselect-item" "position" :integer "guint" position 0 4294967295))
-    (tapi/gboolean->bool (c-gtk-selection-model-unselect-item self-ptr position))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-unselect-item self-ptr position) self))))
 
 (defn unselect-range
   "gtk_selection_model_unselect_range
@@ -171,7 +171,7 @@
       (tapi/bad-argument! "gtk.selection-model/unselect-range" "position" :integer "guint" position 0 4294967295))
     (when-not (and (integer? n-items) (<= 0 n-items 4294967295))
       (tapi/bad-argument! "gtk.selection-model/unselect-range" "n-items" :integer "guint" n-items 0 4294967295))
-    (tapi/gboolean->bool (c-gtk-selection-model-unselect-range self-ptr position n-items))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-selection-model-unselect-range self-ptr position n-items) self))))
 
 (defn connect-selection-changed!
   "Connects f to the `selection-changed` signal. f is called with the

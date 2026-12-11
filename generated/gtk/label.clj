@@ -121,7 +121,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-label)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.label/current-uri" "self" :type "GtkLabel" self))
-    (c-gtk-label-get-current-uri self-ptr)))
+    (obj/keep-alive (c-gtk-label-get-current-uri self-ptr) self)))
 
 (defn ellipsize
   "gtk_label_get_ellipsize
@@ -171,7 +171,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-label)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.label/layout" "self" :type "GtkLabel" self))
-    (own/acquire (c-gtk-label-get-layout self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-label-get-layout self-ptr) self))))
 
 (defn get-layout-offsets
   "gtk_label_get_layout_offsets
@@ -184,7 +184,7 @@
     (let [x-out (ffi/alloc :int)
           y-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-label-get-layout-offsets self-ptr x-out y-out)]
+        (let [_ (obj/keep-alive (c-gtk-label-get-layout-offsets self-ptr x-out y-out) self)]
           [(ffi/read x-out :int) (ffi/read y-out :int)])
         (finally
           (ffi/free x-out)
@@ -261,7 +261,7 @@
     (let [start-out (ffi/alloc :int)
           end-out (ffi/alloc :int)]
       (try
-        (let [ret (c-gtk-label-get-selection-bounds self-ptr start-out end-out)]
+        (let [ret (obj/keep-alive (c-gtk-label-get-selection-bounds self-ptr start-out end-out) self)]
           [(tapi/gboolean->bool ret) (ffi/read start-out :int) (ffi/read end-out :int)])
         (finally
           (ffi/free start-out)
@@ -295,7 +295,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-label)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.label/text" "self" :type "GtkLabel" self))
-    (c-gtk-label-get-text self-ptr)))
+    (obj/keep-alive (c-gtk-label-get-text self-ptr) self)))
 
 (defn use-markup?
   "gtk_label_get_use_markup
@@ -390,7 +390,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-label)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.label/set-attributes!" "self" :type "GtkLabel" self))
-    (c-gtk-label-set-attributes self-ptr (tapi/->ptr (boxed/ptr attrs)))
+    (obj/keep-alive (c-gtk-label-set-attributes self-ptr (tapi/->ptr (boxed/ptr attrs))) attrs)
     self))
 
 (defn set-ellipsize!
@@ -415,7 +415,7 @@
       (tapi/bad-argument! "gtk.label/set-extra-menu!" "self" :type "GtkLabel" self))
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.label/set-extra-menu!" "model" :type "GMenuModel" model))
-    (c-gtk-label-set-extra-menu self-ptr (tapi/->ptr model-ptr))
+    (obj/keep-alive (c-gtk-label-set-extra-menu self-ptr (tapi/->ptr model-ptr)) model)
     self))
 
 (defn set-justify!
@@ -505,7 +505,7 @@
       (tapi/bad-argument! "gtk.label/set-mnemonic-widget!" "self" :type "GtkLabel" self))
     (when (and (some? widget) (nil? widget-ptr))
       (tapi/bad-argument! "gtk.label/set-mnemonic-widget!" "widget" :type "GtkWidget" widget))
-    (c-gtk-label-set-mnemonic-widget self-ptr (tapi/->ptr widget-ptr))
+    (obj/keep-alive (c-gtk-label-set-mnemonic-widget self-ptr (tapi/->ptr widget-ptr)) widget)
     self))
 
 (defn set-natural-wrap-mode!
@@ -549,7 +549,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-label)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.label/set-tabs!" "self" :type "GtkLabel" self))
-    (c-gtk-label-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs)))
+    (obj/keep-alive (c-gtk-label-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs))) tabs)
     self))
 
 (defn set-text!

@@ -136,7 +136,7 @@
       (tapi/bad-argument! "gtk.check-button/set-child!" "self" :type "GtkCheckButton" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.check-button/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-check-button-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-check-button-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-group!
@@ -150,7 +150,7 @@
       (tapi/bad-argument! "gtk.check-button/set-group!" "self" :type "GtkCheckButton" self))
     (when (and (some? group) (nil? group-ptr))
       (tapi/bad-argument! "gtk.check-button/set-group!" "group" :type "GtkCheckButton" group))
-    (c-gtk-check-button-set-group self-ptr (tapi/->ptr group-ptr))
+    (obj/keep-alive (c-gtk-check-button-set-group self-ptr (tapi/->ptr group-ptr)) group)
     self))
 
 (defn set-inconsistent!

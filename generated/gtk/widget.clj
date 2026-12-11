@@ -256,7 +256,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/activate" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-activate self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-activate self-ptr) self))))
 
 (defn activate-action
   "gtk_widget_activate_action_variant
@@ -268,7 +268,7 @@
       (tapi/bad-argument! "gtk.widget/activate-action" "self" :type "GtkWidget" self))
     (when-not (string? name)
       (tapi/bad-argument! "gtk.widget/activate-action" "name" :string "utf8" name))
-    (tapi/gboolean->bool (variant/call-with args (fn [args-p] (c-gtk-widget-activate-action-variant self-ptr name args-p))))))
+    (tapi/gboolean->bool (obj/keep-alive (variant/call-with args (fn [args-p] (c-gtk-widget-activate-action-variant self-ptr name args-p))) self))))
 
 (defn activate-default!
   "gtk_widget_activate_default
@@ -295,7 +295,7 @@
       (tapi/bad-argument! "gtk.widget/add-controller!" "self" :type "GtkWidget" self))
     (when (nil? controller-ptr)
       (tapi/bad-argument! "gtk.widget/add-controller!" "controller" :type "GtkEventController" controller))
-    (own/hold-after! (c-gtk-widget-add-controller self-ptr (own/ref! controller-ptr)) controller self)
+    (obj/keep-alive (own/hold-after! (c-gtk-widget-add-controller self-ptr (own/ref! controller-ptr)) controller self) controller)
     self))
 
 (defn add-css-class!
@@ -322,7 +322,7 @@
       (tapi/bad-argument! "gtk.widget/add-mnemonic-label!" "self" :type "GtkWidget" self))
     (when (nil? label-ptr)
       (tapi/bad-argument! "gtk.widget/add-mnemonic-label!" "label" :type "GtkWidget" label))
-    (c-gtk-widget-add-mnemonic-label self-ptr label-ptr)
+    (obj/keep-alive (c-gtk-widget-add-mnemonic-label self-ptr label-ptr) label)
     self))
 
 (defn add-tick-callback
@@ -335,7 +335,7 @@
       (tapi/bad-argument! "gtk.widget/add-tick-callback" "self" :type "GtkWidget" self))
     (when-not (fn? callback)
       (tapi/bad-argument! "gtk.widget/add-tick-callback" "callback" :function "TickCallback" callback))
-    (callback/with-callback cb-gtk-tick-callback :notified callback self (fn [callback-id] (c-gtk-widget-add-tick-callback self-ptr (callback/pointer cb-gtk-tick-callback callback) callback-id (callback/destroy callback))))))
+    (obj/keep-alive (callback/with-callback cb-gtk-tick-callback :notified callback self (fn [callback-id] (c-gtk-widget-add-tick-callback self-ptr (callback/pointer cb-gtk-tick-callback callback) callback-id (callback/destroy callback)))) self)))
 
 (defn allocate!
   "gtk_widget_allocate
@@ -351,7 +351,7 @@
       (tapi/bad-argument! "gtk.widget/allocate!" "height" :integer "gint" height -2147483648 2147483647))
     (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
       (tapi/bad-argument! "gtk.widget/allocate!" "baseline" :integer "gint" baseline -2147483648 2147483647))
-    (c-gtk-widget-allocate self-ptr width height baseline (boxed/dup (c-gsk-transform-get-type) transform))
+    (obj/keep-alive (c-gtk-widget-allocate self-ptr width height baseline (boxed/dup (c-gsk-transform-get-type) transform)) transform)
     self))
 
 (defn child-focus
@@ -362,7 +362,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/child-focus" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-child-focus self-ptr (tapi/->enum gtk.enums/direction-type direction)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-child-focus self-ptr (tapi/->enum gtk.enums/direction-type direction)) self))))
 
 (defn compute-bounds
   "gtk_widget_compute_bounds
@@ -376,7 +376,7 @@
     (when (nil? target-ptr)
       (tapi/bad-argument! "gtk.widget/compute-bounds" "target" :type "GtkWidget" target))
     (let [out-bounds-out (boxed/alloc rec-graphene-rect)]
-      (let [ret (c-gtk-widget-compute-bounds self-ptr target-ptr (boxed/ptr out-bounds-out))]
+      (let [ret (obj/keep-alive (c-gtk-widget-compute-bounds self-ptr target-ptr (boxed/ptr out-bounds-out)) self target)]
         [(tapi/gboolean->bool ret) out-bounds-out]))))
 
 (defn compute-expand
@@ -387,7 +387,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/compute-expand" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-compute-expand self-ptr (tapi/->enum gtk.enums/orientation orientation)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-compute-expand self-ptr (tapi/->enum gtk.enums/orientation orientation)) self))))
 
 (defn compute-point
   "gtk_widget_compute_point
@@ -403,7 +403,7 @@
     (when (nil? point)
       (tapi/bad-argument! "gtk.widget/compute-point" "point" :not-nil "Graphene.Point" point))
     (let [out-point-out (boxed/alloc rec-graphene-point)]
-      (let [ret (boxed/call-with rec-graphene-point point (fn [point-p] (c-gtk-widget-compute-point self-ptr target-ptr point-p (boxed/ptr out-point-out))))]
+      (let [ret (obj/keep-alive (boxed/call-with rec-graphene-point point (fn [point-p] (c-gtk-widget-compute-point self-ptr target-ptr point-p (boxed/ptr out-point-out)))) self target point)]
         [(tapi/gboolean->bool ret) out-point-out]))))
 
 (defn contains
@@ -418,7 +418,7 @@
       (tapi/bad-argument! "gtk.widget/contains" "x" :number "gdouble" x))
     (when-not (number? y)
       (tapi/bad-argument! "gtk.widget/contains" "y" :number "gdouble" y))
-    (tapi/gboolean->bool (c-gtk-widget-contains self-ptr (double x) (double y)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-contains self-ptr (double x) (double y)) self))))
 
 (defn create-pango-context
   "gtk_widget_create_pango_context
@@ -428,7 +428,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/create-pango-context" "self" :type "GtkWidget" self))
-    (own/adopt (c-gtk-widget-create-pango-context self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-widget-create-pango-context self-ptr) self))))
 
 (defn create-pango-layout
   "gtk_widget_create_pango_layout
@@ -440,7 +440,7 @@
       (tapi/bad-argument! "gtk.widget/create-pango-layout" "self" :type "GtkWidget" self))
     (when-not (or (nil? text) (string? text))
       (tapi/bad-argument! "gtk.widget/create-pango-layout" "text" :string-or-nil "utf8" text))
-    (own/adopt (tapi/call-with-cstring text (fn [text-p] (c-gtk-widget-create-pango-layout self-ptr text-p))))))
+    (own/adopt (obj/keep-alive (tapi/call-with-cstring text (fn [text-p] (c-gtk-widget-create-pango-layout self-ptr text-p))) self))))
 
 (defn dispose-template!
   "gtk_widget_dispose_template
@@ -471,7 +471,7 @@
       (tapi/bad-argument! "gtk.widget/drag-check-threshold" "current-x" :integer "gint" current-x -2147483648 2147483647))
     (when-not (and (integer? current-y) (<= -2147483648 current-y 2147483647))
       (tapi/bad-argument! "gtk.widget/drag-check-threshold" "current-y" :integer "gint" current-y -2147483648 2147483647))
-    (tapi/gboolean->bool (c-gtk-drag-check-threshold self-ptr start-x start-y current-x current-y))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-drag-check-threshold self-ptr start-x start-y current-x current-y) self))))
 
 (defn error-bell!
   "gtk_widget_error_bell
@@ -494,7 +494,7 @@
       (tapi/bad-argument! "gtk.widget/get-ancestor" "self" :type "GtkWidget" self))
     (when-not (and (integer? widget-type) (<= 0 widget-type 18446744073709551615))
       (tapi/bad-argument! "gtk.widget/get-ancestor" "widget-type" :integer "GType" widget-type 0 18446744073709551615))
-    (own/acquire (c-gtk-widget-get-ancestor self-ptr widget-type))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-ancestor self-ptr widget-type) self))))
 
 (defn baseline
   "gtk_widget_get_baseline
@@ -504,7 +504,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/baseline" "self" :type "GtkWidget" self))
-    (c-gtk-widget-get-baseline self-ptr)))
+    (obj/keep-alive (c-gtk-widget-get-baseline self-ptr) self)))
 
 (defn can-focus?
   "gtk_widget_get_can_focus
@@ -534,7 +534,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/child-visible?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-get-child-visible self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-get-child-visible self-ptr) self))))
 
 (defn clipboard
   "gtk_widget_get_clipboard
@@ -544,7 +544,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/clipboard" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-clipboard self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-clipboard self-ptr) self))))
 
 (defn get-color
   "gtk_widget_get_color
@@ -555,7 +555,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/get-color" "self" :type "GtkWidget" self))
     (let [color-out (boxed/alloc rec-gdk-rgba)]
-      (c-gtk-widget-get-color self-ptr (boxed/ptr color-out))
+      (obj/keep-alive (c-gtk-widget-get-color self-ptr (boxed/ptr color-out)) self)
       color-out)))
 
 (defn css-classes
@@ -596,7 +596,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/direction" "self" :type "GtkWidget" self))
-    (tapi/enum-> gtk.enums/text-direction (c-gtk-widget-get-direction self-ptr))))
+    (tapi/enum-> gtk.enums/text-direction (obj/keep-alive (c-gtk-widget-get-direction self-ptr) self))))
 
 (defn display
   "gtk_widget_get_display
@@ -606,7 +606,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/display" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-display self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-display self-ptr) self))))
 
 (defn first-child
   "gtk_widget_get_first_child
@@ -616,7 +616,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/first-child" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-first-child self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-first-child self-ptr) self))))
 
 (defn focus-child
   "gtk_widget_get_focus_child
@@ -626,7 +626,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/focus-child" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-focus-child self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-focus-child self-ptr) self))))
 
 (defn focus-on-click?
   "gtk_widget_get_focus_on_click
@@ -656,7 +656,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/font-map" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-font-map self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-font-map self-ptr) self))))
 
 (defn frame-clock
   "gtk_widget_get_frame_clock
@@ -666,7 +666,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/frame-clock" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-frame-clock self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-frame-clock self-ptr) self))))
 
 (defn halign
   "gtk_widget_get_halign
@@ -696,7 +696,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/height" "self" :type "GtkWidget" self))
-    (c-gtk-widget-get-height self-ptr)))
+    (obj/keep-alive (c-gtk-widget-get-height self-ptr) self)))
 
 (defn hexpand?
   "gtk_widget_get_hexpand
@@ -726,7 +726,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/last-child" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-last-child self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-last-child self-ptr) self))))
 
 (defn layout-manager
   "gtk_widget_get_layout_manager
@@ -756,7 +756,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/mapped?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-get-mapped self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-get-mapped self-ptr) self))))
 
 (defn margin-bottom
   "gtk_widget_get_margin_bottom
@@ -816,7 +816,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/native" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-native self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-native self-ptr) self))))
 
 (defn next-sibling
   "gtk_widget_get_next_sibling
@@ -826,7 +826,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/next-sibling" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-next-sibling self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-next-sibling self-ptr) self))))
 
 (defn opacity
   "gtk_widget_get_opacity
@@ -856,7 +856,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/pango-context" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-pango-context self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-pango-context self-ptr) self))))
 
 (defn parent
   "gtk_widget_get_parent
@@ -878,7 +878,7 @@
       (tapi/bad-argument! "gtk.widget/get-preferred-size" "self" :type "GtkWidget" self))
     (let [minimum-size-out (boxed/alloc rec-gtk-requisition)
           natural-size-out (boxed/alloc rec-gtk-requisition)]
-      (c-gtk-widget-get-preferred-size self-ptr (boxed/ptr minimum-size-out) (boxed/ptr natural-size-out))
+      (obj/keep-alive (c-gtk-widget-get-preferred-size self-ptr (boxed/ptr minimum-size-out) (boxed/ptr natural-size-out)) self)
       [minimum-size-out natural-size-out])))
 
 (defn prev-sibling
@@ -889,7 +889,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/prev-sibling" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-prev-sibling self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-prev-sibling self-ptr) self))))
 
 (defn primary-clipboard
   "gtk_widget_get_primary_clipboard
@@ -899,7 +899,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/primary-clipboard" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-primary-clipboard self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-primary-clipboard self-ptr) self))))
 
 (defn realized?
   "gtk_widget_get_realized
@@ -909,7 +909,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/realized?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-get-realized self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-get-realized self-ptr) self))))
 
 (defn receives-default?
   "gtk_widget_get_receives_default
@@ -929,7 +929,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/request-mode" "self" :type "GtkWidget" self))
-    (tapi/enum-> gtk.enums/size-request-mode (c-gtk-widget-get-request-mode self-ptr))))
+    (tapi/enum-> gtk.enums/size-request-mode (obj/keep-alive (c-gtk-widget-get-request-mode self-ptr) self))))
 
 (defn root
   "gtk_widget_get_root
@@ -969,7 +969,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/settings" "self" :type "GtkWidget" self))
-    (own/acquire (c-gtk-widget-get-settings self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-settings self-ptr) self))))
 
 (defn get-size
   "gtk_widget_get_size
@@ -979,7 +979,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/get-size" "self" :type "GtkWidget" self))
-    (c-gtk-widget-get-size self-ptr (tapi/->enum gtk.enums/orientation orientation))))
+    (obj/keep-alive (c-gtk-widget-get-size self-ptr (tapi/->enum gtk.enums/orientation orientation)) self)))
 
 (defn get-size-request
   "gtk_widget_get_size_request
@@ -992,7 +992,7 @@
     (let [width-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-widget-get-size-request self-ptr width-out height-out)]
+        (let [_ (obj/keep-alive (c-gtk-widget-get-size-request self-ptr width-out height-out) self)]
           [(ffi/read width-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free width-out)
@@ -1006,7 +1006,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/state-flags" "self" :type "GtkWidget" self))
-    (tapi/flags-> gtk.enums/state-flags (c-gtk-widget-get-state-flags self-ptr))))
+    (tapi/flags-> gtk.enums/state-flags (obj/keep-alive (c-gtk-widget-get-state-flags self-ptr) self))))
 
 (defn get-template-child
   "gtk_widget_get_template_child
@@ -1020,7 +1020,7 @@
       (tapi/bad-argument! "gtk.widget/get-template-child" "widget-type" :integer "GType" widget-type 0 18446744073709551615))
     (when-not (string? name)
       (tapi/bad-argument! "gtk.widget/get-template-child" "name" :string "utf8" name))
-    (own/acquire (c-gtk-widget-get-template-child self-ptr widget-type name))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-get-template-child self-ptr widget-type name) self))))
 
 (defn tooltip-markup
   "gtk_widget_get_tooltip_markup
@@ -1090,7 +1090,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/width" "self" :type "GtkWidget" self))
-    (c-gtk-widget-get-width self-ptr)))
+    (obj/keep-alive (c-gtk-widget-get-width self-ptr) self)))
 
 (defn grab-focus
   "gtk_widget_grab_focus
@@ -1100,7 +1100,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/grab-focus" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-grab-focus self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-grab-focus self-ptr) self))))
 
 (defn has-css-class?
   "gtk_widget_has_css_class
@@ -1112,7 +1112,7 @@
       (tapi/bad-argument! "gtk.widget/has-css-class?" "self" :type "GtkWidget" self))
     (when-not (string? css-class)
       (tapi/bad-argument! "gtk.widget/has-css-class?" "css-class" :string "utf8" css-class))
-    (tapi/gboolean->bool (c-gtk-widget-has-css-class self-ptr css-class))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-has-css-class self-ptr css-class) self))))
 
 (defn has-default?
   "gtk_widget_has_default
@@ -1142,7 +1142,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/has-visible-focus?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-has-visible-focus self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-has-visible-focus self-ptr) self))))
 
 (defn in-destruction
   "gtk_widget_in_destruction
@@ -1152,7 +1152,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/in-destruction" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-in-destruction self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-in-destruction self-ptr) self))))
 
 (defn init-template!
   "gtk_widget_init_template
@@ -1181,7 +1181,7 @@
       (tapi/bad-argument! "gtk.widget/insert-action-group!" "name" :string "utf8" name))
     (when (and (some? group) (nil? group-ptr))
       (tapi/bad-argument! "gtk.widget/insert-action-group!" "group" :type "GActionGroup" group))
-    (own/hold-after! (c-gtk-widget-insert-action-group self-ptr name (tapi/->ptr group-ptr)) group self)
+    (obj/keep-alive (own/hold-after! (c-gtk-widget-insert-action-group self-ptr name (tapi/->ptr group-ptr)) group self) group)
     self))
 
 (defn insert-after!
@@ -1198,7 +1198,7 @@
       (tapi/bad-argument! "gtk.widget/insert-after!" "parent" :type "GtkWidget" parent))
     (when (and (some? previous-sibling) (nil? previous-sibling-ptr))
       (tapi/bad-argument! "gtk.widget/insert-after!" "previous-sibling" :type "GtkWidget" previous-sibling))
-    (c-gtk-widget-insert-after self-ptr parent-ptr (tapi/->ptr previous-sibling-ptr))
+    (obj/keep-alive (c-gtk-widget-insert-after self-ptr parent-ptr (tapi/->ptr previous-sibling-ptr)) parent previous-sibling)
     self))
 
 (defn insert-before!
@@ -1215,7 +1215,7 @@
       (tapi/bad-argument! "gtk.widget/insert-before!" "parent" :type "GtkWidget" parent))
     (when (and (some? next-sibling) (nil? next-sibling-ptr))
       (tapi/bad-argument! "gtk.widget/insert-before!" "next-sibling" :type "GtkWidget" next-sibling))
-    (c-gtk-widget-insert-before self-ptr parent-ptr (tapi/->ptr next-sibling-ptr))
+    (obj/keep-alive (c-gtk-widget-insert-before self-ptr parent-ptr (tapi/->ptr next-sibling-ptr)) parent next-sibling)
     self))
 
 (defn is-ancestor?
@@ -1229,7 +1229,7 @@
       (tapi/bad-argument! "gtk.widget/is-ancestor?" "self" :type "GtkWidget" self))
     (when (nil? ancestor-ptr)
       (tapi/bad-argument! "gtk.widget/is-ancestor?" "ancestor" :type "GtkWidget" ancestor))
-    (tapi/gboolean->bool (c-gtk-widget-is-ancestor self-ptr ancestor-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-is-ancestor self-ptr ancestor-ptr) self ancestor))))
 
 (defn is-drawable?
   "gtk_widget_is_drawable
@@ -1239,7 +1239,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/is-drawable?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-is-drawable self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-is-drawable self-ptr) self))))
 
 (defn is-focus?
   "gtk_widget_is_focus
@@ -1249,7 +1249,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/is-focus?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-is-focus self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-is-focus self-ptr) self))))
 
 (defn is-sensitive?
   "gtk_widget_is_sensitive
@@ -1259,7 +1259,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/is-sensitive?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-is-sensitive self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-is-sensitive self-ptr) self))))
 
 (defn is-visible?
   "gtk_widget_is_visible
@@ -1269,7 +1269,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/is-visible?" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-is-visible self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-is-visible self-ptr) self))))
 
 (defn keynav-failed
   "gtk_widget_keynav_failed
@@ -1279,7 +1279,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/keynav-failed" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-keynav-failed self-ptr (tapi/->enum gtk.enums/direction-type direction)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-keynav-failed self-ptr (tapi/->enum gtk.enums/direction-type direction)) self))))
 
 (defn list-mnemonic-labels
   "gtk_widget_list_mnemonic_labels
@@ -1289,7 +1289,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/list-mnemonic-labels" "self" :type "GtkWidget" self))
-    (tapi/take-list (c-gtk-widget-list-mnemonic-labels self-ptr) :list :container (fn [e] (own/acquire e)))))
+    (tapi/take-list (obj/keep-alive (c-gtk-widget-list-mnemonic-labels self-ptr) self) :list :container (fn [e] (own/acquire e)))))
 
 (defn map!
   "gtk_widget_map
@@ -1317,7 +1317,7 @@
           minimum-baseline-out (ffi/alloc :int)
           natural-baseline-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-widget-measure self-ptr (tapi/->enum gtk.enums/orientation orientation) for-size minimum-out natural-out minimum-baseline-out natural-baseline-out)]
+        (let [_ (obj/keep-alive (c-gtk-widget-measure self-ptr (tapi/->enum gtk.enums/orientation orientation) for-size minimum-out natural-out minimum-baseline-out natural-baseline-out) self)]
           [(ffi/read minimum-out :int) (ffi/read natural-out :int) (ffi/read minimum-baseline-out :int) (ffi/read natural-baseline-out :int)])
         (finally
           (ffi/free minimum-out)
@@ -1333,7 +1333,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/mnemonic-activate" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-mnemonic-activate self-ptr (tapi/->gboolean group-cycling)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-mnemonic-activate self-ptr (tapi/->gboolean group-cycling)) self))))
 
 (defn observe-children
   "gtk_widget_observe_children
@@ -1343,7 +1343,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/observe-children" "self" :type "GtkWidget" self))
-    (own/adopt (c-gtk-widget-observe-children self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-widget-observe-children self-ptr) self))))
 
 (defn observe-controllers
   "gtk_widget_observe_controllers
@@ -1353,7 +1353,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/observe-controllers" "self" :type "GtkWidget" self))
-    (own/adopt (c-gtk-widget-observe-controllers self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-widget-observe-controllers self-ptr) self))))
 
 (defn pick
   "gtk_widget_pick
@@ -1367,7 +1367,7 @@
       (tapi/bad-argument! "gtk.widget/pick" "x" :number "gdouble" x))
     (when-not (number? y)
       (tapi/bad-argument! "gtk.widget/pick" "y" :number "gdouble" y))
-    (own/acquire (c-gtk-widget-pick self-ptr (double x) (double y) (tapi/->flags gtk.enums/pick-flags flags)))))
+    (own/acquire (obj/keep-alive (c-gtk-widget-pick self-ptr (double x) (double y) (tapi/->flags gtk.enums/pick-flags flags)) self))))
 
 (defn queue-allocate!
   "gtk_widget_queue_allocate
@@ -1424,7 +1424,7 @@
       (tapi/bad-argument! "gtk.widget/remove-controller!" "self" :type "GtkWidget" self))
     (when (nil? controller-ptr)
       (tapi/bad-argument! "gtk.widget/remove-controller!" "controller" :type "GtkEventController" controller))
-    (c-gtk-widget-remove-controller self-ptr controller-ptr)
+    (obj/keep-alive (c-gtk-widget-remove-controller self-ptr controller-ptr) controller)
     self))
 
 (defn remove-css-class!
@@ -1451,7 +1451,7 @@
       (tapi/bad-argument! "gtk.widget/remove-mnemonic-label!" "self" :type "GtkWidget" self))
     (when (nil? label-ptr)
       (tapi/bad-argument! "gtk.widget/remove-mnemonic-label!" "label" :type "GtkWidget" label))
-    (c-gtk-widget-remove-mnemonic-label self-ptr label-ptr)
+    (obj/keep-alive (c-gtk-widget-remove-mnemonic-label self-ptr label-ptr) label)
     self))
 
 (defn remove-tick-callback!
@@ -1524,7 +1524,7 @@
       (tapi/bad-argument! "gtk.widget/set-cursor!" "self" :type "GtkWidget" self))
     (when (and (some? cursor) (nil? cursor-ptr))
       (tapi/bad-argument! "gtk.widget/set-cursor!" "cursor" :type "GdkCursor" cursor))
-    (c-gtk-widget-set-cursor self-ptr (tapi/->ptr cursor-ptr))
+    (obj/keep-alive (c-gtk-widget-set-cursor self-ptr (tapi/->ptr cursor-ptr)) cursor)
     self))
 
 (defn set-cursor-from-name!
@@ -1562,7 +1562,7 @@
       (tapi/bad-argument! "gtk.widget/set-focus-child!" "self" :type "GtkWidget" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.widget/set-focus-child!" "child" :type "GtkWidget" child))
-    (c-gtk-widget-set-focus-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-widget-set-focus-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-focus-on-click!
@@ -1598,7 +1598,7 @@
       (tapi/bad-argument! "gtk.widget/set-font-map!" "self" :type "GtkWidget" self))
     (when (and (some? font-map) (nil? font-map-ptr))
       (tapi/bad-argument! "gtk.widget/set-font-map!" "font-map" :type "PangoFontMap" font-map))
-    (c-gtk-widget-set-font-map self-ptr (tapi/->ptr font-map-ptr))
+    (obj/keep-alive (c-gtk-widget-set-font-map self-ptr (tapi/->ptr font-map-ptr)) font-map)
     self))
 
 (defn set-halign!
@@ -1659,7 +1659,7 @@
       (tapi/bad-argument! "gtk.widget/set-layout-manager!" "self" :type "GtkWidget" self))
     (when (and (some? layout-manager) (nil? layout-manager-ptr))
       (tapi/bad-argument! "gtk.widget/set-layout-manager!" "layout-manager" :type "GtkLayoutManager" layout-manager))
-    (own/hold-after! (c-gtk-widget-set-layout-manager self-ptr (tapi/->ptr (some-> layout-manager-ptr own/ref!))) layout-manager self)
+    (obj/keep-alive (own/hold-after! (c-gtk-widget-set-layout-manager self-ptr (tapi/->ptr (some-> layout-manager-ptr own/ref!))) layout-manager self) layout-manager)
     self))
 
 (defn set-limit-events!
@@ -1773,7 +1773,7 @@
       (tapi/bad-argument! "gtk.widget/set-parent!" "self" :type "GtkWidget" self))
     (when (nil? parent-ptr)
       (tapi/bad-argument! "gtk.widget/set-parent!" "parent" :type "GtkWidget" parent))
-    (c-gtk-widget-set-parent self-ptr parent-ptr)
+    (obj/keep-alive (c-gtk-widget-set-parent self-ptr parent-ptr) parent)
     self))
 
 (defn set-receives-default!
@@ -1902,7 +1902,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.widget/should-layout" "self" :type "GtkWidget" self))
-    (tapi/gboolean->bool (c-gtk-widget-should-layout self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-widget-should-layout self-ptr) self))))
 
 (defn size-allocate!
   "gtk_widget_size_allocate
@@ -1916,7 +1916,7 @@
       (tapi/bad-argument! "gtk.widget/size-allocate!" "allocation" :not-nil "Gdk.Rectangle" allocation))
     (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
       (tapi/bad-argument! "gtk.widget/size-allocate!" "baseline" :integer "gint" baseline -2147483648 2147483647))
-    (boxed/call-with rec-gdk-rectangle allocation (fn [allocation-p] (c-gtk-widget-size-allocate self-ptr allocation-p baseline)))
+    (obj/keep-alive (boxed/call-with rec-gdk-rectangle allocation (fn [allocation-p] (c-gtk-widget-size-allocate self-ptr allocation-p baseline))) allocation)
     self))
 
 (defn snapshot-child!
@@ -1933,7 +1933,7 @@
       (tapi/bad-argument! "gtk.widget/snapshot-child!" "child" :type "GtkWidget" child))
     (when (nil? snapshot-ptr)
       (tapi/bad-argument! "gtk.widget/snapshot-child!" "snapshot" :type "GtkSnapshot" snapshot))
-    (c-gtk-widget-snapshot-child self-ptr child-ptr snapshot-ptr)
+    (obj/keep-alive (c-gtk-widget-snapshot-child self-ptr child-ptr snapshot-ptr) child snapshot)
     self))
 
 (defn trigger-tooltip-query!

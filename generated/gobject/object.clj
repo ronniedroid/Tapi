@@ -52,7 +52,7 @@
       (tapi/bad-argument! "gobject.object/bind-property" "self" :type "GObject" self))
     (when (nil? target-ptr)
       (tapi/bad-argument! "gobject.object/bind-property" "target" :type "GObject" target))
-    (own/acquire (c-g-object-bind-property self-ptr (tapi/->name source-property) target-ptr (tapi/->name target-property) (tapi/->flags gobject.enums/binding-flags flags)))))
+    (own/acquire (obj/keep-alive (c-g-object-bind-property self-ptr (tapi/->name source-property) target-ptr (tapi/->name target-property) (tapi/->flags gobject.enums/binding-flags flags)) self target))))
 
 (defn bind-property-full
   "g_object_bind_property_with_closures
@@ -69,7 +69,7 @@
       (tapi/bad-argument! "gobject.object/bind-property-full" "transform-to" :not-nil "GObject.Closure" transform-to))
     (when (nil? transform-from)
       (tapi/bad-argument! "gobject.object/bind-property-full" "transform-from" :not-nil "GObject.Closure" transform-from))
-    (own/acquire (c-g-object-bind-property-with-closures self-ptr (tapi/->name source-property) target-ptr (tapi/->name target-property) (tapi/->flags gobject.enums/binding-flags flags) (boxed/ptr transform-to) (boxed/ptr transform-from)))))
+    (own/acquire (obj/keep-alive (c-g-object-bind-property-with-closures self-ptr (tapi/->name source-property) target-ptr (tapi/->name target-property) (tapi/->flags gobject.enums/binding-flags flags) (boxed/ptr transform-to) (boxed/ptr transform-from)) self target transform-to transform-from))))
 
 (defn freeze-notify!
   "g_object_freeze_notify
@@ -90,7 +90,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-object)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gobject.object/is-floating?" "self" :type "GObject" self))
-    (tapi/gboolean->bool (c-g-object-is-floating self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-object-is-floating self-ptr) self))))
 
 (defn notify!
   "g_object_notify
@@ -148,7 +148,7 @@
       (tapi/bad-argument! "gobject.object/watch-closure!" "self" :type "GObject" self))
     (when (nil? closure)
       (tapi/bad-argument! "gobject.object/watch-closure!" "closure" :not-nil "GObject.Closure" closure))
-    (c-g-object-watch-closure self-ptr (boxed/ptr closure))
+    (obj/keep-alive (c-g-object-watch-closure self-ptr (boxed/ptr closure)) closure)
     self))
 
 (defn interface-find-property
@@ -158,7 +158,7 @@
   [g-iface property-name]
   (when (nil? g-iface)
     (tapi/bad-argument! "gobject.object/interface-find-property" "g-iface" :not-nil "GObject.TypeInterface" g-iface))
-  (c-g-object-interface-find-property (boxed/ptr g-iface) (tapi/->name property-name)))
+  (obj/keep-alive (c-g-object-interface-find-property (boxed/ptr g-iface) (tapi/->name property-name)) g-iface))
 
 (defn interface-install-property!
   "g_object_interface_install_property
@@ -169,7 +169,7 @@
     (tapi/bad-argument! "gobject.object/interface-install-property!" "g-iface" :not-nil "GObject.TypeInterface" g-iface))
   (when (nil? pspec)
     (tapi/bad-argument! "gobject.object/interface-install-property!" "pspec" :not-nil "GObject.ParamSpec" pspec))
-  (c-g-object-interface-install-property (boxed/ptr g-iface) pspec)
+  (obj/keep-alive (c-g-object-interface-install-property (boxed/ptr g-iface) pspec) g-iface)
   nil)
 
 (defn connect-notify!

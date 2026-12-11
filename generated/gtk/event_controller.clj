@@ -43,7 +43,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-event-controller)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.event-controller/current-event" "self" :type "GtkEventController" self))
-    (tapi/ptr->obj (c-gtk-event-controller-get-current-event self-ptr))))
+    (tapi/ptr->obj (obj/keep-alive (c-gtk-event-controller-get-current-event self-ptr) self))))
 
 (defn current-event-device
   "gtk_event_controller_get_current_event_device
@@ -53,7 +53,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-event-controller)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.event-controller/current-event-device" "self" :type "GtkEventController" self))
-    (own/acquire (c-gtk-event-controller-get-current-event-device self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-event-controller-get-current-event-device self-ptr) self))))
 
 (defn current-event-state
   "gtk_event_controller_get_current_event_state
@@ -63,7 +63,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-event-controller)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.event-controller/current-event-state" "self" :type "GtkEventController" self))
-    (tapi/flags-> gdk.enums/modifier-type (c-gtk-event-controller-get-current-event-state self-ptr))))
+    (tapi/flags-> gdk.enums/modifier-type (obj/keep-alive (c-gtk-event-controller-get-current-event-state self-ptr) self))))
 
 (defn current-event-time
   "gtk_event_controller_get_current_event_time
@@ -73,7 +73,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-event-controller)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.event-controller/current-event-time" "self" :type "GtkEventController" self))
-    (c-gtk-event-controller-get-current-event-time self-ptr)))
+    (obj/keep-alive (c-gtk-event-controller-get-current-event-time self-ptr) self)))
 
 (defn name
   "gtk_event_controller_get_name

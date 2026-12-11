@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [hash])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-gdk-rgba-get-type "gdk_rgba_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-rgba-copy "gdk_rgba_copy" [:pointer] :pointer)
@@ -48,7 +49,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/copy" "self" :not-nil "Gdk.RGBA" self))
-  (boxed/adopt rec-gdk-rgba (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-copy self-p)))))
+  (boxed/adopt rec-gdk-rgba (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-copy self-p))) self)))
 
 (defn equal
   "gdk_rgba_equal
@@ -59,7 +60,7 @@
     (tapi/bad-argument! "gdk.rgba/equal" "self" :not-nil "Gdk.RGBA" self))
   (when (nil? p2)
     (tapi/bad-argument! "gdk.rgba/equal" "p2" :not-nil "Gdk.RGBA" p2))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (boxed/call-with rec-gdk-rgba p2 (fn [p2-p] (c-gdk-rgba-equal self-p p2-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (boxed/call-with rec-gdk-rgba p2 (fn [p2-p] (c-gdk-rgba-equal self-p p2-p))))) self p2)))
 
 (defn hash
   "gdk_rgba_hash
@@ -68,7 +69,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/hash" "self" :not-nil "Gdk.RGBA" self))
-  (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-hash self-p))))
+  (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-hash self-p))) self))
 
 (defn is-clear?
   "gdk_rgba_is_clear
@@ -77,7 +78,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/is-clear?" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-clear self-p)))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-clear self-p))) self)))
 
 (defn is-opaque?
   "gdk_rgba_is_opaque
@@ -86,7 +87,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/is-opaque?" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-opaque self-p)))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-is-opaque self-p))) self)))
 
 (defn parse
   "gdk_rgba_parse
@@ -97,7 +98,7 @@
     (tapi/bad-argument! "gdk.rgba/parse" "self" :not-nil "Gdk.RGBA" self))
   (when-not (string? spec)
     (tapi/bad-argument! "gdk.rgba/parse" "spec" :string "utf8" spec))
-  (tapi/gboolean->bool (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-parse self-p spec)))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-parse self-p spec))) self)))
 
 (defn to-string
   "gdk_rgba_to_string
@@ -106,7 +107,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.rgba/to-string" "self" :not-nil "Gdk.RGBA" self))
-  (tapi/take-string (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-to-string self-p)))))
+  (tapi/take-string (obj/keep-alive (boxed/call-with rec-gdk-rgba self (fn [self-p] (c-gdk-rgba-to-string self-p))) self)))
 
 ;; Skipped (not generated yet):
 ;;   gdk_rgba_free -- the tapi.boxed handle frees its value when collected

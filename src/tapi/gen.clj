@@ -970,6 +970,19 @@
             result    (if (and held (not instance))
                         (str "(let [held-by " result "] (own/hold-after! held-by " held " held-by))")
                         result)
+            ;; object and record arguments go to C as raw pointers: keep
+            ;; their handles reachable until the call returns (see
+            ;; obj/keep-alive). Not self in a command, which is used after
+            ;; the call already (it is the result), nor in a property
+            ;; getter (glib:get-property), which only reads.
+            handle?   #(#{:object :record} (:marshal %))
+            kept      (concat (when (and instance (handle? instance) (not command?)
+                                         (not (:getter-of callable)))
+                                ["self"])
+                              (for [a ins :when (handle? a)] (sym-of a)))
+            call*     (if (seq kept)
+                        (str "(obj/keep-alive " call* " " (str/join " " kept) ")")
+                        call*)
             ;; [local init freed?]: a caller-allocated struct is the
             ;; result, a handle; the other slots are freed after the call
             slots     (concat (map (fn [a]

@@ -52,7 +52,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-tag)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-tag/priority" "self" :type "GtkTextTag" self))
-    (c-gtk-text-tag-get-priority self-ptr)))
+    (obj/keep-alive (c-gtk-text-tag-get-priority self-ptr) self)))
 
 (defn set-priority!
   "gtk_text_tag_set_priority

@@ -59,7 +59,7 @@
       (tapi/bad-argument! "gtk.box/append!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.box/append!" "child" :type "GtkWidget" child))
-    (c-gtk-box-append self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-box-append self-ptr child-ptr) child)
     self))
 
 (defn baseline-child
@@ -116,7 +116,7 @@
       (tapi/bad-argument! "gtk.box/insert-child-after!" "child" :type "GtkWidget" child))
     (when (and (some? sibling) (nil? sibling-ptr))
       (tapi/bad-argument! "gtk.box/insert-child-after!" "sibling" :type "GtkWidget" sibling))
-    (c-gtk-box-insert-child-after self-ptr child-ptr (tapi/->ptr sibling-ptr))
+    (obj/keep-alive (c-gtk-box-insert-child-after self-ptr child-ptr (tapi/->ptr sibling-ptr)) child sibling)
     self))
 
 (defn prepend!
@@ -130,7 +130,7 @@
       (tapi/bad-argument! "gtk.box/prepend!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.box/prepend!" "child" :type "GtkWidget" child))
-    (c-gtk-box-prepend self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-box-prepend self-ptr child-ptr) child)
     self))
 
 (defn remove!
@@ -144,7 +144,7 @@
       (tapi/bad-argument! "gtk.box/remove!" "self" :type "GtkBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.box/remove!" "child" :type "GtkWidget" child))
-    (c-gtk-box-remove self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-box-remove self-ptr child-ptr) child)
     self))
 
 (defn reorder-child-after!
@@ -161,7 +161,7 @@
       (tapi/bad-argument! "gtk.box/reorder-child-after!" "child" :type "GtkWidget" child))
     (when (and (some? sibling) (nil? sibling-ptr))
       (tapi/bad-argument! "gtk.box/reorder-child-after!" "sibling" :type "GtkWidget" sibling))
-    (c-gtk-box-reorder-child-after self-ptr child-ptr (tapi/->ptr sibling-ptr))
+    (obj/keep-alive (c-gtk-box-reorder-child-after self-ptr child-ptr (tapi/->ptr sibling-ptr)) child sibling)
     self))
 
 (defn set-baseline-child!

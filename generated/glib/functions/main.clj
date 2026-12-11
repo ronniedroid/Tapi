@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.callback :as callback]))
+            [tapi.callback :as callback]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-g-main-context-get-type "g_main_context_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
@@ -182,7 +183,7 @@
   [funcs user-data]
   (when (nil? funcs)
     (tapi/bad-argument! "glib.functions.main/source-remove-by-funcs-user-data" "funcs" :not-nil "GLib.SourceFuncs" funcs))
-  (tapi/gboolean->bool (c-g-source-remove-by-funcs-user-data (boxed/ptr funcs) user-data)))
+  (tapi/gboolean->bool (obj/keep-alive (c-g-source-remove-by-funcs-user-data (boxed/ptr funcs) user-data) funcs)))
 
 (defn source-remove-by-user-data
   "g_source_remove_by_user_data

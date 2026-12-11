@@ -8,6 +8,7 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
+            [tapi.object :as obj]
             [glib.enums]))
 
 (ffi/defcfn ^:private c-g-date-get-type "g_date_get_type" [] :size_t)
@@ -159,7 +160,7 @@
     (tapi/bad-argument! "glib.date/clamp!" "min-date" :not-nil "GLib.Date" min-date))
   (when (nil? max-date)
     (tapi/bad-argument! "glib.date/clamp!" "max-date" :not-nil "GLib.Date" max-date))
-  (c-g-date-clamp (boxed/ptr self) (boxed/ptr min-date) (boxed/ptr max-date))
+  (obj/keep-alive (c-g-date-clamp (boxed/ptr self) (boxed/ptr min-date) (boxed/ptr max-date)) min-date max-date)
   self)
 
 (defn clear!
@@ -183,7 +184,7 @@
     (tapi/bad-argument! "glib.date/compare" "self" :not-nil "GLib.Date" self))
   (when (nil? rhs)
     (tapi/bad-argument! "glib.date/compare" "rhs" :not-nil "GLib.Date" rhs))
-  (c-g-date-compare (boxed/ptr self) (boxed/ptr rhs)))
+  (obj/keep-alive (c-g-date-compare (boxed/ptr self) (boxed/ptr rhs)) self rhs))
 
 (defn copy
   "g_date_copy
@@ -192,7 +193,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/copy" "self" :not-nil "GLib.Date" self))
-  (boxed/adopt rec-g-lib-date (c-g-date-copy (boxed/ptr self))))
+  (boxed/adopt rec-g-lib-date (obj/keep-alive (c-g-date-copy (boxed/ptr self)) self)))
 
 (defn days-between
   "g_date_days_between
@@ -203,7 +204,7 @@
     (tapi/bad-argument! "glib.date/days-between" "self" :not-nil "GLib.Date" self))
   (when (nil? date2)
     (tapi/bad-argument! "glib.date/days-between" "date2" :not-nil "GLib.Date" date2))
-  (c-g-date-days-between (boxed/ptr self) (boxed/ptr date2)))
+  (obj/keep-alive (c-g-date-days-between (boxed/ptr self) (boxed/ptr date2)) self date2))
 
 (defn day
   "g_date_get_day
@@ -212,7 +213,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/day" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-day (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-day (boxed/ptr self)) self))
 
 (defn day-of-year
   "g_date_get_day_of_year
@@ -221,7 +222,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/day-of-year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-day-of-year (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-day-of-year (boxed/ptr self)) self))
 
 (defn iso8601-week-of-year
   "g_date_get_iso8601_week_of_year
@@ -230,7 +231,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/iso8601-week-of-year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-iso8601-week-of-year (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-iso8601-week-of-year (boxed/ptr self)) self))
 
 (defn julian
   "g_date_get_julian
@@ -239,7 +240,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/julian" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-julian (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-julian (boxed/ptr self)) self))
 
 (defn monday-week-of-year
   "g_date_get_monday_week_of_year
@@ -248,7 +249,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/monday-week-of-year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-monday-week-of-year (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-monday-week-of-year (boxed/ptr self)) self))
 
 (defn month
   "g_date_get_month
@@ -257,7 +258,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/month" "self" :not-nil "GLib.Date" self))
-  (tapi/enum-> glib.enums/date-month (c-g-date-get-month (boxed/ptr self))))
+  (tapi/enum-> glib.enums/date-month (obj/keep-alive (c-g-date-get-month (boxed/ptr self)) self)))
 
 (defn sunday-week-of-year
   "g_date_get_sunday_week_of_year
@@ -266,7 +267,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/sunday-week-of-year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-sunday-week-of-year (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-sunday-week-of-year (boxed/ptr self)) self))
 
 (defn get-week-of-year
   "g_date_get_week_of_year
@@ -275,7 +276,7 @@
   [self first-day-of-week]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/get-week-of-year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-week-of-year (boxed/ptr self) (tapi/->enum glib.enums/date-weekday first-day-of-week)))
+  (obj/keep-alive (c-g-date-get-week-of-year (boxed/ptr self) (tapi/->enum glib.enums/date-weekday first-day-of-week)) self))
 
 (defn weekday
   "g_date_get_weekday
@@ -284,7 +285,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/weekday" "self" :not-nil "GLib.Date" self))
-  (tapi/enum-> glib.enums/date-weekday (c-g-date-get-weekday (boxed/ptr self))))
+  (tapi/enum-> glib.enums/date-weekday (obj/keep-alive (c-g-date-get-weekday (boxed/ptr self)) self)))
 
 (defn year
   "g_date_get_year
@@ -293,7 +294,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/year" "self" :not-nil "GLib.Date" self))
-  (c-g-date-get-year (boxed/ptr self)))
+  (obj/keep-alive (c-g-date-get-year (boxed/ptr self)) self))
 
 (defn is-first-of-month?
   "g_date_is_first_of_month
@@ -302,7 +303,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/is-first-of-month?" "self" :not-nil "GLib.Date" self))
-  (tapi/gboolean->bool (c-g-date-is-first-of-month (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-g-date-is-first-of-month (boxed/ptr self)) self)))
 
 (defn is-last-of-month?
   "g_date_is_last_of_month
@@ -311,7 +312,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/is-last-of-month?" "self" :not-nil "GLib.Date" self))
-  (tapi/gboolean->bool (c-g-date-is-last-of-month (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-g-date-is-last-of-month (boxed/ptr self)) self)))
 
 (defn order!
   "g_date_order
@@ -322,7 +323,7 @@
     (tapi/bad-argument! "glib.date/order!" "self" :not-nil "GLib.Date" self))
   (when (nil? date2)
     (tapi/bad-argument! "glib.date/order!" "date2" :not-nil "GLib.Date" date2))
-  (c-g-date-order (boxed/ptr self) (boxed/ptr date2))
+  (obj/keep-alive (c-g-date-order (boxed/ptr self) (boxed/ptr date2)) date2)
   self)
 
 (defn set-day!
@@ -462,7 +463,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.date/valid" "self" :not-nil "GLib.Date" self))
-  (tapi/gboolean->bool (c-g-date-valid (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-g-date-valid (boxed/ptr self)) self)))
 
 (defn get-days-in-month
   "g_date_get_days_in_month
@@ -522,7 +523,7 @@
     (tapi/bad-argument! "glib.date/strftime" "format" :string "utf8" format))
   (when (nil? date)
     (tapi/bad-argument! "glib.date/strftime" "date" :not-nil "GLib.Date" date))
-  (c-g-date-strftime s slen format (boxed/ptr date)))
+  (obj/keep-alive (c-g-date-strftime s slen format (boxed/ptr date)) date))
 
 (defn valid-day
   "g_date_valid_day

@@ -8,6 +8,7 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
+            [tapi.object :as obj]
             [pango.enums]))
 
 (ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)
@@ -74,7 +75,7 @@
     (tapi/bad-argument! "pango.font-description/better-match" "self" :not-nil "Pango.FontDescription" self))
   (when (nil? new-match)
     (tapi/bad-argument! "pango.font-description/better-match" "new-match" :not-nil "Pango.FontDescription" new-match))
-  (tapi/gboolean->bool (c-pango-font-description-better-match (boxed/ptr self) (tapi/->ptr (boxed/ptr old-match)) (boxed/ptr new-match))))
+  (tapi/gboolean->bool (obj/keep-alive (c-pango-font-description-better-match (boxed/ptr self) (tapi/->ptr (boxed/ptr old-match)) (boxed/ptr new-match)) self old-match new-match)))
 
 (defn copy
   "pango_font_description_copy
@@ -83,7 +84,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/copy" "self" :not-nil "Pango.FontDescription" self))
-  (boxed/adopt (c-pango-font-description-get-type) (c-pango-font-description-copy (boxed/ptr self))))
+  (boxed/adopt (c-pango-font-description-get-type) (obj/keep-alive (c-pango-font-description-copy (boxed/ptr self)) self)))
 
 (defn copy-static
   "pango_font_description_copy_static
@@ -92,7 +93,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/copy-static" "self" :not-nil "Pango.FontDescription" self))
-  (boxed/adopt (c-pango-font-description-get-type) (c-pango-font-description-copy-static (boxed/ptr self))))
+  (boxed/adopt (c-pango-font-description-get-type) (obj/keep-alive (c-pango-font-description-copy-static (boxed/ptr self)) self)))
 
 (defn equal
   "pango_font_description_equal
@@ -103,7 +104,7 @@
     (tapi/bad-argument! "pango.font-description/equal" "self" :not-nil "Pango.FontDescription" self))
   (when (nil? desc2)
     (tapi/bad-argument! "pango.font-description/equal" "desc2" :not-nil "Pango.FontDescription" desc2))
-  (tapi/gboolean->bool (c-pango-font-description-equal (boxed/ptr self) (boxed/ptr desc2))))
+  (tapi/gboolean->bool (obj/keep-alive (c-pango-font-description-equal (boxed/ptr self) (boxed/ptr desc2)) self desc2)))
 
 (defn color
   "pango_font_description_get_color
@@ -112,7 +113,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/color" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/font-color (c-pango-font-description-get-color (boxed/ptr self))))
+  (tapi/enum-> pango.enums/font-color (obj/keep-alive (c-pango-font-description-get-color (boxed/ptr self)) self)))
 
 (defn family
   "pango_font_description_get_family
@@ -121,7 +122,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/family" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-get-family (boxed/ptr self)))
+  (obj/keep-alive (c-pango-font-description-get-family (boxed/ptr self)) self))
 
 (defn features
   "pango_font_description_get_features
@@ -130,7 +131,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/features" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-get-features (boxed/ptr self)))
+  (obj/keep-alive (c-pango-font-description-get-features (boxed/ptr self)) self))
 
 (defn gravity
   "pango_font_description_get_gravity
@@ -139,7 +140,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/gravity" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/gravity (c-pango-font-description-get-gravity (boxed/ptr self))))
+  (tapi/enum-> pango.enums/gravity (obj/keep-alive (c-pango-font-description-get-gravity (boxed/ptr self)) self)))
 
 (defn set-fields
   "pango_font_description_get_set_fields
@@ -148,7 +149,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/set-fields" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/flags-> pango.enums/font-mask (c-pango-font-description-get-set-fields (boxed/ptr self))))
+  (tapi/flags-> pango.enums/font-mask (obj/keep-alive (c-pango-font-description-get-set-fields (boxed/ptr self)) self)))
 
 (defn size
   "pango_font_description_get_size
@@ -157,7 +158,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/size" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-get-size (boxed/ptr self)))
+  (obj/keep-alive (c-pango-font-description-get-size (boxed/ptr self)) self))
 
 (defn size-is-absolute?
   "pango_font_description_get_size_is_absolute
@@ -166,7 +167,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/size-is-absolute?" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/gboolean->bool (c-pango-font-description-get-size-is-absolute (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-pango-font-description-get-size-is-absolute (boxed/ptr self)) self)))
 
 (defn stretch
   "pango_font_description_get_stretch
@@ -175,7 +176,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/stretch" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/stretch (c-pango-font-description-get-stretch (boxed/ptr self))))
+  (tapi/enum-> pango.enums/stretch (obj/keep-alive (c-pango-font-description-get-stretch (boxed/ptr self)) self)))
 
 (defn style
   "pango_font_description_get_style
@@ -184,7 +185,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/style" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/style (c-pango-font-description-get-style (boxed/ptr self))))
+  (tapi/enum-> pango.enums/style (obj/keep-alive (c-pango-font-description-get-style (boxed/ptr self)) self)))
 
 (defn variant
   "pango_font_description_get_variant
@@ -193,7 +194,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/variant" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/variant (c-pango-font-description-get-variant (boxed/ptr self))))
+  (tapi/enum-> pango.enums/variant (obj/keep-alive (c-pango-font-description-get-variant (boxed/ptr self)) self)))
 
 (defn variations
   "pango_font_description_get_variations
@@ -202,7 +203,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/variations" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-get-variations (boxed/ptr self)))
+  (obj/keep-alive (c-pango-font-description-get-variations (boxed/ptr self)) self))
 
 (defn weight
   "pango_font_description_get_weight
@@ -211,7 +212,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/weight" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/weight (c-pango-font-description-get-weight (boxed/ptr self))))
+  (tapi/enum-> pango.enums/weight (obj/keep-alive (c-pango-font-description-get-weight (boxed/ptr self)) self)))
 
 (defn width
   "pango_font_description_get_width
@@ -220,7 +221,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/width" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/enum-> pango.enums/width (c-pango-font-description-get-width (boxed/ptr self))))
+  (tapi/enum-> pango.enums/width (obj/keep-alive (c-pango-font-description-get-width (boxed/ptr self)) self)))
 
 (defn hash
   "pango_font_description_hash
@@ -229,7 +230,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/hash" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-hash (boxed/ptr self)))
+  (obj/keep-alive (c-pango-font-description-hash (boxed/ptr self)) self))
 
 (defn merge!
   "pango_font_description_merge
@@ -238,7 +239,7 @@
   [self desc-to-merge replace-existing]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/merge!" "self" :not-nil "Pango.FontDescription" self))
-  (c-pango-font-description-merge (boxed/ptr self) (tapi/->ptr (boxed/ptr desc-to-merge)) (tapi/->gboolean replace-existing))
+  (obj/keep-alive (c-pango-font-description-merge (boxed/ptr self) (tapi/->ptr (boxed/ptr desc-to-merge)) (tapi/->gboolean replace-existing)) desc-to-merge)
   self)
 
 (defn merge-static!
@@ -250,7 +251,7 @@
     (tapi/bad-argument! "pango.font-description/merge-static!" "self" :not-nil "Pango.FontDescription" self))
   (when (nil? desc-to-merge)
     (tapi/bad-argument! "pango.font-description/merge-static!" "desc-to-merge" :not-nil "Pango.FontDescription" desc-to-merge))
-  (c-pango-font-description-merge-static (boxed/ptr self) (boxed/ptr desc-to-merge) (tapi/->gboolean replace-existing))
+  (obj/keep-alive (c-pango-font-description-merge-static (boxed/ptr self) (boxed/ptr desc-to-merge) (tapi/->gboolean replace-existing)) desc-to-merge)
   self)
 
 (defn set-absolute-size!
@@ -426,7 +427,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/to-filename" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/take-string (c-pango-font-description-to-filename (boxed/ptr self))))
+  (tapi/take-string (obj/keep-alive (c-pango-font-description-to-filename (boxed/ptr self)) self)))
 
 (defn to-string
   "pango_font_description_to_string
@@ -435,7 +436,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "pango.font-description/to-string" "self" :not-nil "Pango.FontDescription" self))
-  (tapi/take-string (c-pango-font-description-to-string (boxed/ptr self))))
+  (tapi/take-string (obj/keep-alive (c-pango-font-description-to-string (boxed/ptr self)) self)))
 
 (defn unset-fields!
   "pango_font_description_unset_fields

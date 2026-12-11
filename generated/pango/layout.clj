@@ -117,7 +117,7 @@
   (let [context-ptr (obj/checked-ptr context tc-pango-context)]
     (when (nil? context-ptr)
       (tapi/bad-argument! "pango.layout/make" "context" :type "PangoContext" context))
-    (own/adopt (c-pango-layout-new context-ptr))))
+    (own/adopt (obj/keep-alive (c-pango-layout-new context-ptr) context))))
 
 (defn context-changed!
   "pango_layout_context_changed
@@ -138,7 +138,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/copy" "self" :type "PangoLayout" self))
-    (own/adopt (c-pango-layout-copy self-ptr))))
+    (own/adopt (obj/keep-alive (c-pango-layout-copy self-ptr) self))))
 
 (defn alignment
   "pango_layout_get_alignment
@@ -148,7 +148,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/alignment" "self" :type "PangoLayout" self))
-    (tapi/enum-> pango.enums/alignment (c-pango-layout-get-alignment self-ptr))))
+    (tapi/enum-> pango.enums/alignment (obj/keep-alive (c-pango-layout-get-alignment self-ptr) self))))
 
 (defn attributes
   "pango_layout_get_attributes
@@ -158,7 +158,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/attributes" "self" :type "PangoLayout" self))
-    (boxed/copy (c-pango-attr-list-get-type) (c-pango-layout-get-attributes self-ptr))))
+    (boxed/copy (c-pango-attr-list-get-type) (obj/keep-alive (c-pango-layout-get-attributes self-ptr) self))))
 
 (defn auto-dir?
   "pango_layout_get_auto_dir
@@ -168,7 +168,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/auto-dir?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-get-auto-dir self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-get-auto-dir self-ptr) self))))
 
 (defn baseline
   "pango_layout_get_baseline
@@ -178,7 +178,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/baseline" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-baseline self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-baseline self-ptr) self)))
 
 (defn get-caret-pos
   "pango_layout_get_caret_pos
@@ -192,7 +192,7 @@
       (tapi/bad-argument! "pango.layout/get-caret-pos" "index-" :integer "gint" index- -2147483648 2147483647))
     (let [strong-pos-out (boxed/alloc rec-pango-rectangle)
           weak-pos-out (boxed/alloc rec-pango-rectangle)]
-      (c-pango-layout-get-caret-pos self-ptr index- (boxed/ptr strong-pos-out) (boxed/ptr weak-pos-out))
+      (obj/keep-alive (c-pango-layout-get-caret-pos self-ptr index- (boxed/ptr strong-pos-out) (boxed/ptr weak-pos-out)) self)
       [strong-pos-out weak-pos-out])))
 
 (defn character-count
@@ -203,7 +203,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/character-count" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-character-count self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-character-count self-ptr) self)))
 
 (defn context
   "pango_layout_get_context
@@ -213,7 +213,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/context" "self" :type "PangoLayout" self))
-    (own/acquire (c-pango-layout-get-context self-ptr))))
+    (own/acquire (obj/keep-alive (c-pango-layout-get-context self-ptr) self))))
 
 (defn get-cursor-pos
   "pango_layout_get_cursor_pos
@@ -227,7 +227,7 @@
       (tapi/bad-argument! "pango.layout/get-cursor-pos" "index-" :integer "gint" index- -2147483648 2147483647))
     (let [strong-pos-out (boxed/alloc rec-pango-rectangle)
           weak-pos-out (boxed/alloc rec-pango-rectangle)]
-      (c-pango-layout-get-cursor-pos self-ptr index- (boxed/ptr strong-pos-out) (boxed/ptr weak-pos-out))
+      (obj/keep-alive (c-pango-layout-get-cursor-pos self-ptr index- (boxed/ptr strong-pos-out) (boxed/ptr weak-pos-out)) self)
       [strong-pos-out weak-pos-out])))
 
 (defn get-direction
@@ -240,7 +240,7 @@
       (tapi/bad-argument! "pango.layout/get-direction" "self" :type "PangoLayout" self))
     (when-not (and (integer? index) (<= -2147483648 index 2147483647))
       (tapi/bad-argument! "pango.layout/get-direction" "index" :integer "gint" index -2147483648 2147483647))
-    (tapi/enum-> pango.enums/direction (c-pango-layout-get-direction self-ptr index))))
+    (tapi/enum-> pango.enums/direction (obj/keep-alive (c-pango-layout-get-direction self-ptr index) self))))
 
 (defn ellipsize
   "pango_layout_get_ellipsize
@@ -250,7 +250,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/ellipsize" "self" :type "PangoLayout" self))
-    (tapi/enum-> pango.enums/ellipsize-mode (c-pango-layout-get-ellipsize self-ptr))))
+    (tapi/enum-> pango.enums/ellipsize-mode (obj/keep-alive (c-pango-layout-get-ellipsize self-ptr) self))))
 
 (defn get-extents
   "pango_layout_get_extents
@@ -262,7 +262,7 @@
       (tapi/bad-argument! "pango.layout/get-extents" "self" :type "PangoLayout" self))
     (let [ink-rect-out (boxed/alloc rec-pango-rectangle)
           logical-rect-out (boxed/alloc rec-pango-rectangle)]
-      (c-pango-layout-get-extents self-ptr (boxed/ptr ink-rect-out) (boxed/ptr logical-rect-out))
+      (obj/keep-alive (c-pango-layout-get-extents self-ptr (boxed/ptr ink-rect-out) (boxed/ptr logical-rect-out)) self)
       [ink-rect-out logical-rect-out])))
 
 (defn font-description
@@ -273,7 +273,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/font-description" "self" :type "PangoLayout" self))
-    (boxed/copy (c-pango-font-description-get-type) (c-pango-layout-get-font-description self-ptr))))
+    (boxed/copy (c-pango-font-description-get-type) (obj/keep-alive (c-pango-layout-get-font-description self-ptr) self))))
 
 (defn height
   "pango_layout_get_height
@@ -283,7 +283,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/height" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-height self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-height self-ptr) self)))
 
 (defn indent
   "pango_layout_get_indent
@@ -293,7 +293,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/indent" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-indent self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-indent self-ptr) self)))
 
 (defn iter
   "pango_layout_get_iter
@@ -303,7 +303,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/iter" "self" :type "PangoLayout" self))
-    (boxed/adopt (c-pango-layout-iter-get-type) (c-pango-layout-get-iter self-ptr))))
+    (boxed/adopt (c-pango-layout-iter-get-type) (obj/keep-alive (c-pango-layout-get-iter self-ptr) self))))
 
 (defn justify?
   "pango_layout_get_justify
@@ -313,7 +313,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/justify?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-get-justify self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-get-justify self-ptr) self))))
 
 (defn justify-last-line?
   "pango_layout_get_justify_last_line
@@ -323,7 +323,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/justify-last-line?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-get-justify-last-line self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-get-justify-last-line self-ptr) self))))
 
 (defn get-line
   "pango_layout_get_line
@@ -335,7 +335,7 @@
       (tapi/bad-argument! "pango.layout/get-line" "self" :type "PangoLayout" self))
     (when-not (and (integer? line) (<= -2147483648 line 2147483647))
       (tapi/bad-argument! "pango.layout/get-line" "line" :integer "gint" line -2147483648 2147483647))
-    (boxed/copy rec-pango-layout-line (c-pango-layout-get-line self-ptr line))))
+    (boxed/copy rec-pango-layout-line (obj/keep-alive (c-pango-layout-get-line self-ptr line) self))))
 
 (defn line-count
   "pango_layout_get_line_count
@@ -345,7 +345,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/line-count" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-line-count self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-line-count self-ptr) self)))
 
 (defn get-line-readonly
   "pango_layout_get_line_readonly
@@ -357,7 +357,7 @@
       (tapi/bad-argument! "pango.layout/get-line-readonly" "self" :type "PangoLayout" self))
     (when-not (and (integer? line) (<= -2147483648 line 2147483647))
       (tapi/bad-argument! "pango.layout/get-line-readonly" "line" :integer "gint" line -2147483648 2147483647))
-    (boxed/copy rec-pango-layout-line (c-pango-layout-get-line-readonly self-ptr line))))
+    (boxed/copy rec-pango-layout-line (obj/keep-alive (c-pango-layout-get-line-readonly self-ptr line) self))))
 
 (defn line-spacing
   "pango_layout_get_line_spacing
@@ -367,7 +367,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/line-spacing" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-line-spacing self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-line-spacing self-ptr) self)))
 
 (defn lines
   "pango_layout_get_lines
@@ -377,7 +377,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/lines" "self" :type "PangoLayout" self))
-    (tapi/take-list (c-pango-layout-get-lines self-ptr) :slist :none (fn [e] (boxed/copy (c-pango-layout-line-get-type) e)))))
+    (tapi/take-list (obj/keep-alive (c-pango-layout-get-lines self-ptr) self) :slist :none (fn [e] (boxed/copy (c-pango-layout-line-get-type) e)))))
 
 (defn lines-readonly
   "pango_layout_get_lines_readonly
@@ -387,7 +387,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/lines-readonly" "self" :type "PangoLayout" self))
-    (tapi/take-list (c-pango-layout-get-lines-readonly self-ptr) :slist :none (fn [e] (boxed/copy (c-pango-layout-line-get-type) e)))))
+    (tapi/take-list (obj/keep-alive (c-pango-layout-get-lines-readonly self-ptr) self) :slist :none (fn [e] (boxed/copy (c-pango-layout-line-get-type) e)))))
 
 (defn get-pixel-extents
   "pango_layout_get_pixel_extents
@@ -399,7 +399,7 @@
       (tapi/bad-argument! "pango.layout/get-pixel-extents" "self" :type "PangoLayout" self))
     (let [ink-rect-out (boxed/alloc rec-pango-rectangle)
           logical-rect-out (boxed/alloc rec-pango-rectangle)]
-      (c-pango-layout-get-pixel-extents self-ptr (boxed/ptr ink-rect-out) (boxed/ptr logical-rect-out))
+      (obj/keep-alive (c-pango-layout-get-pixel-extents self-ptr (boxed/ptr ink-rect-out) (boxed/ptr logical-rect-out)) self)
       [ink-rect-out logical-rect-out])))
 
 (defn get-pixel-size
@@ -413,7 +413,7 @@
     (let [width-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [_ (c-pango-layout-get-pixel-size self-ptr width-out height-out)]
+        (let [_ (obj/keep-alive (c-pango-layout-get-pixel-size self-ptr width-out height-out) self)]
           [(ffi/read width-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free width-out)
@@ -427,7 +427,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/serial" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-serial self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-serial self-ptr) self)))
 
 (defn single-paragraph-mode?
   "pango_layout_get_single_paragraph_mode
@@ -437,7 +437,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/single-paragraph-mode?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-get-single-paragraph-mode self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-get-single-paragraph-mode self-ptr) self))))
 
 (defn get-size
   "pango_layout_get_size
@@ -450,7 +450,7 @@
     (let [width-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [_ (c-pango-layout-get-size self-ptr width-out height-out)]
+        (let [_ (obj/keep-alive (c-pango-layout-get-size self-ptr width-out height-out) self)]
           [(ffi/read width-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free width-out)
@@ -464,7 +464,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/spacing" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-spacing self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-spacing self-ptr) self)))
 
 (defn tabs
   "pango_layout_get_tabs
@@ -474,7 +474,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/tabs" "self" :type "PangoLayout" self))
-    (boxed/adopt (c-pango-tab-array-get-type) (c-pango-layout-get-tabs self-ptr))))
+    (boxed/adopt (c-pango-tab-array-get-type) (obj/keep-alive (c-pango-layout-get-tabs self-ptr) self))))
 
 (defn text
   "pango_layout_get_text
@@ -484,7 +484,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/text" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-text self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-text self-ptr) self)))
 
 (defn unknown-glyphs-count
   "pango_layout_get_unknown_glyphs_count
@@ -494,7 +494,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/unknown-glyphs-count" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-unknown-glyphs-count self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-unknown-glyphs-count self-ptr) self)))
 
 (defn width
   "pango_layout_get_width
@@ -504,7 +504,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/width" "self" :type "PangoLayout" self))
-    (c-pango-layout-get-width self-ptr)))
+    (obj/keep-alive (c-pango-layout-get-width self-ptr) self)))
 
 (defn wrap
   "pango_layout_get_wrap
@@ -514,7 +514,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/wrap" "self" :type "PangoLayout" self))
-    (tapi/enum-> pango.enums/wrap-mode (c-pango-layout-get-wrap self-ptr))))
+    (tapi/enum-> pango.enums/wrap-mode (obj/keep-alive (c-pango-layout-get-wrap self-ptr) self))))
 
 (defn index-to-line-x
   "pango_layout_index_to_line_x
@@ -529,7 +529,7 @@
     (let [line-out (ffi/alloc :int)
           x-pos-out (ffi/alloc :int)]
       (try
-        (let [_ (c-pango-layout-index-to-line-x self-ptr index- (tapi/->gboolean trailing) line-out x-pos-out)]
+        (let [_ (obj/keep-alive (c-pango-layout-index-to-line-x self-ptr index- (tapi/->gboolean trailing) line-out x-pos-out) self)]
           [(ffi/read line-out :int) (ffi/read x-pos-out :int)])
         (finally
           (ffi/free line-out)
@@ -546,7 +546,7 @@
     (when-not (and (integer? index-) (<= -2147483648 index- 2147483647))
       (tapi/bad-argument! "pango.layout/index-to-pos" "index-" :integer "gint" index- -2147483648 2147483647))
     (let [pos-out (boxed/alloc rec-pango-rectangle)]
-      (c-pango-layout-index-to-pos self-ptr index- (boxed/ptr pos-out))
+      (obj/keep-alive (c-pango-layout-index-to-pos self-ptr index- (boxed/ptr pos-out)) self)
       pos-out)))
 
 (defn is-ellipsized?
@@ -557,7 +557,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/is-ellipsized?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-is-ellipsized self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-is-ellipsized self-ptr) self))))
 
 (defn is-wrapped?
   "pango_layout_is_wrapped
@@ -567,7 +567,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/is-wrapped?" "self" :type "PangoLayout" self))
-    (tapi/gboolean->bool (c-pango-layout-is-wrapped self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-layout-is-wrapped self-ptr) self))))
 
 (defn move-cursor-visually
   "pango_layout_move_cursor_visually
@@ -586,7 +586,7 @@
     (let [new-index-out (ffi/alloc :int)
           new-trailing-out (ffi/alloc :int)]
       (try
-        (let [_ (c-pango-layout-move-cursor-visually self-ptr (tapi/->gboolean strong) old-index old-trailing direction new-index-out new-trailing-out)]
+        (let [_ (obj/keep-alive (c-pango-layout-move-cursor-visually self-ptr (tapi/->gboolean strong) old-index old-trailing direction new-index-out new-trailing-out) self)]
           [(ffi/read new-index-out :int) (ffi/read new-trailing-out :int)])
         (finally
           (ffi/free new-index-out)
@@ -600,7 +600,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/serialize" "self" :type "PangoLayout" self))
-    (boxed/adopt (c-g-bytes-get-type) (c-pango-layout-serialize self-ptr (tapi/->flags pango.enums/layout-serialize-flags flags)))))
+    (boxed/adopt (c-g-bytes-get-type) (obj/keep-alive (c-pango-layout-serialize self-ptr (tapi/->flags pango.enums/layout-serialize-flags flags)) self))))
 
 (defn set-alignment!
   "pango_layout_set_alignment
@@ -621,7 +621,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/set-attributes!" "self" :type "PangoLayout" self))
-    (c-pango-layout-set-attributes self-ptr (tapi/->ptr (boxed/ptr attrs)))
+    (obj/keep-alive (c-pango-layout-set-attributes self-ptr (tapi/->ptr (boxed/ptr attrs))) attrs)
     self))
 
 (defn set-auto-dir!
@@ -654,7 +654,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/set-font-description!" "self" :type "PangoLayout" self))
-    (c-pango-layout-set-font-description self-ptr (tapi/->ptr (boxed/ptr desc)))
+    (obj/keep-alive (c-pango-layout-set-font-description self-ptr (tapi/->ptr (boxed/ptr desc))) desc)
     self))
 
 (defn set-height!
@@ -749,7 +749,7 @@
       (tapi/bad-argument! "pango.layout/set-markup-with-accel" "accel-marker" :integer "gunichar" accel-marker 0 4294967295))
     (let [accel-char-out (ffi/alloc :uint32)]
       (try
-        (let [_ (c-pango-layout-set-markup-with-accel self-ptr markup length accel-marker accel-char-out)]
+        (let [_ (obj/keep-alive (c-pango-layout-set-markup-with-accel self-ptr markup length accel-marker accel-char-out) self)]
           (ffi/read accel-char-out :uint32))
         (finally
           (ffi/free accel-char-out))))))
@@ -786,7 +786,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-layout)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.layout/set-tabs!" "self" :type "PangoLayout" self))
-    (c-pango-layout-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs)))
+    (obj/keep-alive (c-pango-layout-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs))) tabs)
     self))
 
 (defn set-text!
@@ -840,7 +840,7 @@
       (tapi/bad-argument! "pango.layout/write-to-file" "filename" :string "filename" filename))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-pango-layout-write-to-file self-ptr (tapi/->flags pango.enums/layout-serialize-flags flags) filename err)]
+        (let [ret (obj/keep-alive (c-pango-layout-write-to-file self-ptr (tapi/->flags pango.enums/layout-serialize-flags flags) filename err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -861,7 +861,7 @@
     (let [index--out (ffi/alloc :int)
           trailing-out (ffi/alloc :int)]
       (try
-        (let [ret (c-pango-layout-xy-to-index self-ptr x y index--out trailing-out)]
+        (let [ret (obj/keep-alive (c-pango-layout-xy-to-index self-ptr x y index--out trailing-out) self)]
           [(tapi/gboolean->bool ret) (ffi/read index--out :int) (ffi/read trailing-out :int)])
         (finally
           (ffi/free index--out)
@@ -879,7 +879,7 @@
       (tapi/bad-argument! "pango.layout/deserialize" "bytes" :not-nil "GLib.Bytes" bytes))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-pango-layout-deserialize context-ptr (boxed/ptr bytes) (tapi/->flags pango.enums/layout-deserialize-flags flags) err)]
+        (let [ret (obj/keep-alive (c-pango-layout-deserialize context-ptr (boxed/ptr bytes) (tapi/->flags pango.enums/layout-deserialize-flags flags) err) context bytes)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally

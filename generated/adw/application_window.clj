@@ -44,7 +44,7 @@
   (let [app-ptr (obj/checked-ptr app tc-gtk-application)]
     (when (nil? app-ptr)
       (tapi/bad-argument! "adw.application-window/make" "app" :type "GtkApplication" app))
-    (own/acquire (c-adw-application-window-new app-ptr))))
+    (own/acquire (obj/keep-alive (c-adw-application-window-new app-ptr) app))))
 
 (defn add-breakpoint!
   "adw_application_window_add_breakpoint
@@ -60,7 +60,7 @@
       (tapi/bad-argument! "adw.application-window/add-breakpoint!" "self" :type "AdwApplicationWindow" self))
     (when (nil? breakpoint-ptr)
       (tapi/bad-argument! "adw.application-window/add-breakpoint!" "breakpoint" :type "AdwBreakpoint" breakpoint))
-    (own/hold-after! (c-adw-application-window-add-breakpoint self-ptr (own/ref! breakpoint-ptr)) breakpoint self)
+    (obj/keep-alive (own/hold-after! (c-adw-application-window-add-breakpoint self-ptr (own/ref! breakpoint-ptr)) breakpoint self) breakpoint)
     self))
 
 (defn adaptive-preview?
@@ -135,6 +135,6 @@
       (tapi/bad-argument! "adw.application-window/set-content!" "self" :type "AdwApplicationWindow" self))
     (when (and (some? content) (nil? content-ptr))
       (tapi/bad-argument! "adw.application-window/set-content!" "content" :type "GtkWidget" content))
-    (c-adw-application-window-set-content self-ptr (tapi/->ptr content-ptr))
+    (obj/keep-alive (c-adw-application-window-set-content self-ptr (tapi/->ptr content-ptr)) content)
     self))
 

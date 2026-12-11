@@ -105,7 +105,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.action/state-hint" "self" :type "GAction" self))
-    (variant/take (c-g-action-get-state-hint self-ptr))))
+    (variant/take (obj/keep-alive (c-g-action-get-state-hint self-ptr) self))))
 
 (defn state-type
   "g_action_get_state_type

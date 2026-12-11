@@ -181,3 +181,31 @@
   "True if `type-name` (a keyword) was recorded with `final-type!`."
   [type-name]
   (contains? @final-types type-name))
+
+;; ---------------------------------------------------------------------------
+;; Keeping handles reachable across a C call
+
+(defonce ^:private never (atom nil))   ; no argument is ever this
+
+(defn- kept! [] (throw (ex-info "tapi.object/keep-alive: unreachable" {})))
+
+(defn keep-alive
+  "Answers `ret`, the result of a C call, after using the handles given:
+  written around the call, it keeps them reachable until the call returns.
+
+  Generated code passes the call its arguments' raw pointers, so without
+  this nothing uses a handle once its pointer is read. If C takes a
+  reference to the object during the call, GObject's toggle notification
+  runs Clojure code, where a collection may run: a handle no longer used
+  would be collected right there, before the notification could root it,
+  and the object would lose its handle (and its signal handlers) while C
+  holds it. The comparison is with an object no argument can be, so it is
+  never true but cannot be dropped."
+  ([ret a] (if (identical? a never) (kept!) ret))
+  ([ret a b] (if (or (identical? a never) (identical? b never)) (kept!) ret))
+  ([ret a b c] (if (or (identical? a never) (identical? b never) (identical? c never)) (kept!) ret))
+  ([ret a b c & more]
+   (if (or (identical? a never) (identical? b never) (identical? c never)
+           (some #(identical? % never) more))
+     (kept!)
+     ret)))

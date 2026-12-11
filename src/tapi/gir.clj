@@ -19,6 +19,7 @@
 
       {:kind :method :name \"set_title\" :c-name \"gtk_window_set_title\"
        :throws? false :deprecated? false :introspectable? true
+       :getter-of \"title\"        ; a property getter (glib:get-property) only
        :return {:type T :transfer :none :nullable? false}
        :instance {...}            ; methods only
        :params [{:name \"title\" :direction :in :transfer :none
@@ -146,6 +147,7 @@
       (:shadowed-by a)   (assoc :shadowed-by (:shadowed-by a))
       (:shadows a)       (assoc :shadows (:shadows a))
       (:moved-to a)      (assoc :moved-to (:moved-to a))
+      (:glib:get-property a) (assoc :getter-of (:glib:get-property a))
       (child params :instance-parameter)
       (assoc :instance (parse-param (child params :instance-parameter)))
       (= kind :signal)

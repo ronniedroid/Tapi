@@ -58,7 +58,7 @@
       (tapi/bad-argument! "gtk.text-tag-table/add" "self" :type "GtkTextTagTable" self))
     (when (nil? tag-ptr)
       (tapi/bad-argument! "gtk.text-tag-table/add" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-tag-table-add self-ptr tag-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-tag-table-add self-ptr tag-ptr) self tag))))
 
 (defn foreach!
   "gtk_text_tag_table_foreach
@@ -81,7 +81,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-tag-table)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-tag-table/size" "self" :type "GtkTextTagTable" self))
-    (c-gtk-text-tag-table-get-size self-ptr)))
+    (obj/keep-alive (c-gtk-text-tag-table-get-size self-ptr) self)))
 
 (defn lookup
   "gtk_text_tag_table_lookup
@@ -93,7 +93,7 @@
       (tapi/bad-argument! "gtk.text-tag-table/lookup" "self" :type "GtkTextTagTable" self))
     (when-not (string? name)
       (tapi/bad-argument! "gtk.text-tag-table/lookup" "name" :string "utf8" name))
-    (own/acquire (c-gtk-text-tag-table-lookup self-ptr name))))
+    (own/acquire (obj/keep-alive (c-gtk-text-tag-table-lookup self-ptr name) self))))
 
 (defn remove!
   "gtk_text_tag_table_remove
@@ -106,7 +106,7 @@
       (tapi/bad-argument! "gtk.text-tag-table/remove!" "self" :type "GtkTextTagTable" self))
     (when (nil? tag-ptr)
       (tapi/bad-argument! "gtk.text-tag-table/remove!" "tag" :type "GtkTextTag" tag))
-    (c-gtk-text-tag-table-remove self-ptr tag-ptr)
+    (obj/keep-alive (c-gtk-text-tag-table-remove self-ptr tag-ptr) tag)
     self))
 
 (defn connect-tag-added!

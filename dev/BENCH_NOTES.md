@@ -78,3 +78,25 @@ stops `--closed-world` from tree-shaking. Descriptors now come from the
 
 `dev/bench.clj` itself still cannot be tree-shaken (something in its `-main`
 resolves vars at run time); that is the bench, not Tapi.
+
+## Argument handles kept across the call (2026-12-11)
+
+Generated calls now wrap the C call in `obj/keep-alive` over their object
+and record arguments (and self, except in commands). Best of 3, same tree
+with and without it:
+
+| Operation         | without | with   |
+|-------------------|---------|--------|
+| setter            | 40.8 ns | 39.0 ns |
+| getter            | 35.4 ns | 42.1 ns |
+| emit -> handler   | 1.99 µs | 1.99 µs |
+| append + remove   | 8.0 µs  | 8.2 µs  |
+| connect a handler | 2.4 µs  | 2.9 µs  |
+
+Only the getter moved outside run-to-run noise, and property getters
+(`glib:get-property`) were then exempted: they only read, so their self
+is not kept and get_margin_top is the plain call again. Other methods
+that are not commands still pay the ~7 ns. (Connect's three runs
+overlap: 2.4-3.0 µs without, 2.9-3.1 µs with.) Append + remove measured
+8.0 µs on both sides today, against 6.4 µs on 2026-12-08: the machine,
+not this change.

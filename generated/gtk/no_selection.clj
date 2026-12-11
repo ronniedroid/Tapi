@@ -35,7 +35,7 @@
   (let [model-ptr (obj/checked-ptr model tc-g-list-model)]
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.no-selection/make" "model" :type "GListModel" model))
-    (own/adopt (c-gtk-no-selection-new (tapi/->ptr (some-> model-ptr own/ref!))))))
+    (own/adopt (obj/keep-alive (c-gtk-no-selection-new (tapi/->ptr (some-> model-ptr own/ref!))) model))))
 
 (defn model
   "gtk_no_selection_get_model
@@ -58,6 +58,6 @@
       (tapi/bad-argument! "gtk.no-selection/set-model!" "self" :type "GtkNoSelection" self))
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.no-selection/set-model!" "model" :type "GListModel" model))
-    (c-gtk-no-selection-set-model self-ptr (tapi/->ptr model-ptr))
+    (obj/keep-alive (c-gtk-no-selection-set-model self-ptr (tapi/->ptr model-ptr)) model)
     self))
 

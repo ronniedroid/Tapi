@@ -47,7 +47,7 @@
       (tapi/bad-argument! "gio.application-command-line/create-file-for-arg" "self" :type "GApplicationCommandLine" self))
     (when-not (string? arg)
       (tapi/bad-argument! "gio.application-command-line/create-file-for-arg" "arg" :string "filename" arg))
-    (own/adopt (c-g-application-command-line-create-file-for-arg self-ptr arg))))
+    (own/adopt (obj/keep-alive (c-g-application-command-line-create-file-for-arg self-ptr arg) self))))
 
 (defn done!
   "g_application_command_line_done
@@ -70,7 +70,7 @@
       (tapi/bad-argument! "gio.application-command-line/arguments" "self" :type "GApplicationCommandLine" self))
     (let [argc-out (ffi/alloc :int)]
       (try
-        (let [ret (c-g-application-command-line-get-arguments self-ptr argc-out)]
+        (let [ret (obj/keep-alive (c-g-application-command-line-get-arguments self-ptr argc-out) self)]
           (tapi/take-string-array ret (ffi/read argc-out :int) :full))
         (finally
           (ffi/free argc-out))))))
@@ -83,7 +83,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/cwd" "self" :type "GApplicationCommandLine" self))
-    (c-g-application-command-line-get-cwd self-ptr)))
+    (obj/keep-alive (c-g-application-command-line-get-cwd self-ptr) self)))
 
 (defn environ
   "g_application_command_line_get_environ
@@ -93,7 +93,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/environ" "self" :type "GApplicationCommandLine" self))
-    (tapi/read-strv (c-g-application-command-line-get-environ self-ptr))))
+    (tapi/read-strv (obj/keep-alive (c-g-application-command-line-get-environ self-ptr) self))))
 
 (defn exit-status
   "g_application_command_line_get_exit_status
@@ -103,7 +103,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/exit-status" "self" :type "GApplicationCommandLine" self))
-    (c-g-application-command-line-get-exit-status self-ptr)))
+    (obj/keep-alive (c-g-application-command-line-get-exit-status self-ptr) self)))
 
 (defn is-remote?
   "g_application_command_line_get_is_remote
@@ -123,7 +123,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/options-dict" "self" :type "GApplicationCommandLine" self))
-    (boxed/copy (c-g-variant-dict-get-type) (c-g-application-command-line-get-options-dict self-ptr))))
+    (boxed/copy (c-g-variant-dict-get-type) (obj/keep-alive (c-g-application-command-line-get-options-dict self-ptr) self))))
 
 (defn platform-data
   "g_application_command_line_get_platform_data
@@ -133,7 +133,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/platform-data" "self" :type "GApplicationCommandLine" self))
-    (variant/take (c-g-application-command-line-get-platform-data self-ptr))))
+    (variant/take (obj/keep-alive (c-g-application-command-line-get-platform-data self-ptr) self))))
 
 (defn stdin
   "g_application_command_line_get_stdin
@@ -143,7 +143,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application-command-line/stdin" "self" :type "GApplicationCommandLine" self))
-    (own/adopt (c-g-application-command-line-get-stdin self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-application-command-line-get-stdin self-ptr) self))))
 
 (defn getenv
   "g_application_command_line_getenv
@@ -155,7 +155,7 @@
       (tapi/bad-argument! "gio.application-command-line/getenv" "self" :type "GApplicationCommandLine" self))
     (when-not (string? name)
       (tapi/bad-argument! "gio.application-command-line/getenv" "name" :string "filename" name))
-    (c-g-application-command-line-getenv self-ptr name)))
+    (obj/keep-alive (c-g-application-command-line-getenv self-ptr name) self)))
 
 (defn print-literal!
   "g_application_command_line_print_literal

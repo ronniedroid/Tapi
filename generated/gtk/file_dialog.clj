@@ -178,7 +178,7 @@
          (tapi/bad-argument! "gtk.file-dialog/open!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/open!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn open-finish
@@ -194,7 +194,7 @@
       (tapi/bad-argument! "gtk.file-dialog/open-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-open-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-open-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -224,7 +224,7 @@
          (tapi/bad-argument! "gtk.file-dialog/open-multiple!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/open-multiple!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn open-multiple-finish
@@ -240,7 +240,7 @@
       (tapi/bad-argument! "gtk.file-dialog/open-multiple-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-open-multiple-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-open-multiple-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -270,7 +270,7 @@
          (tapi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/open-multiple-text-files!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-multiple-text-files self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn open-multiple-text-files-finish
@@ -287,7 +287,7 @@
     (let [encoding-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-open-multiple-text-files-finish self-ptr result-ptr encoding-out err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-open-multiple-text-files-finish self-ptr result-ptr encoding-out err) self result)]
           (tapi/check-error! err)
           [(own/adopt ret) (tapi/peek-string (ffi/read encoding-out :pointer))])
         (finally
@@ -318,7 +318,7 @@
          (tapi/bad-argument! "gtk.file-dialog/open-text-file!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/open-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-open-text-file self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn open-text-file-finish
@@ -335,7 +335,7 @@
     (let [encoding-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-open-text-file-finish self-ptr result-ptr encoding-out err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-open-text-file-finish self-ptr result-ptr encoding-out err) self result)]
           (tapi/check-error! err)
           [(own/adopt ret) (tapi/peek-string (ffi/read encoding-out :pointer))])
         (finally
@@ -366,7 +366,7 @@
          (tapi/bad-argument! "gtk.file-dialog/save!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/save!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn save-finish
@@ -382,7 +382,7 @@
       (tapi/bad-argument! "gtk.file-dialog/save-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-save-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-save-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -412,7 +412,7 @@
          (tapi/bad-argument! "gtk.file-dialog/save-text-file!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/save-text-file!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-save-text-file self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn save-text-file-finish
@@ -430,7 +430,7 @@
           line-ending-out (ffi/alloc :pointer)
           err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-save-text-file-finish self-ptr result-ptr encoding-out line-ending-out err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-save-text-file-finish self-ptr result-ptr encoding-out line-ending-out err) self result)]
           (tapi/check-error! err)
           [(own/adopt ret) (tapi/peek-string (ffi/read encoding-out :pointer)) (tapi/peek-string (ffi/read line-ending-out :pointer))])
         (finally
@@ -462,7 +462,7 @@
          (tapi/bad-argument! "gtk.file-dialog/select-folder!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/select-folder!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-folder self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-folder self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn select-folder-finish
@@ -478,7 +478,7 @@
       (tapi/bad-argument! "gtk.file-dialog/select-folder-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-select-folder-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-select-folder-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -508,7 +508,7 @@
          (tapi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.file-dialog/select-multiple-folders!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-multiple-folders self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-gtk-file-dialog-select-multiple-folders self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) parent cancellable)
        self))))
 
 (defn select-multiple-folders-finish
@@ -524,7 +524,7 @@
       (tapi/bad-argument! "gtk.file-dialog/select-multiple-folders-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-file-dialog-select-multiple-folders-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-file-dialog-select-multiple-folders-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -554,7 +554,7 @@
       (tapi/bad-argument! "gtk.file-dialog/set-default-filter!" "self" :type "GtkFileDialog" self))
     (when (and (some? filter) (nil? filter-ptr))
       (tapi/bad-argument! "gtk.file-dialog/set-default-filter!" "filter" :type "GtkFileFilter" filter))
-    (c-gtk-file-dialog-set-default-filter self-ptr (tapi/->ptr filter-ptr))
+    (obj/keep-alive (c-gtk-file-dialog-set-default-filter self-ptr (tapi/->ptr filter-ptr)) filter)
     self))
 
 (defn set-filters!
@@ -568,7 +568,7 @@
       (tapi/bad-argument! "gtk.file-dialog/set-filters!" "self" :type "GtkFileDialog" self))
     (when (and (some? filters) (nil? filters-ptr))
       (tapi/bad-argument! "gtk.file-dialog/set-filters!" "filters" :type "GListModel" filters))
-    (c-gtk-file-dialog-set-filters self-ptr (tapi/->ptr filters-ptr))
+    (obj/keep-alive (c-gtk-file-dialog-set-filters self-ptr (tapi/->ptr filters-ptr)) filters)
     self))
 
 (defn set-initial-file!
@@ -582,7 +582,7 @@
       (tapi/bad-argument! "gtk.file-dialog/set-initial-file!" "self" :type "GtkFileDialog" self))
     (when (and (some? file) (nil? file-ptr))
       (tapi/bad-argument! "gtk.file-dialog/set-initial-file!" "file" :type "GFile" file))
-    (c-gtk-file-dialog-set-initial-file self-ptr (tapi/->ptr file-ptr))
+    (obj/keep-alive (c-gtk-file-dialog-set-initial-file self-ptr (tapi/->ptr file-ptr)) file)
     self))
 
 (defn set-initial-folder!
@@ -596,7 +596,7 @@
       (tapi/bad-argument! "gtk.file-dialog/set-initial-folder!" "self" :type "GtkFileDialog" self))
     (when (and (some? folder) (nil? folder-ptr))
       (tapi/bad-argument! "gtk.file-dialog/set-initial-folder!" "folder" :type "GFile" folder))
-    (c-gtk-file-dialog-set-initial-folder self-ptr (tapi/->ptr folder-ptr))
+    (obj/keep-alive (c-gtk-file-dialog-set-initial-folder self-ptr (tapi/->ptr folder-ptr)) folder)
     self))
 
 (defn set-initial-name!

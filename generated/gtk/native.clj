@@ -38,7 +38,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.native/renderer" "self" :type "GtkNative" self))
-    (own/acquire (c-gtk-native-get-renderer self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-native-get-renderer self-ptr) self))))
 
 (defn surface
   "gtk_native_get_surface
@@ -48,7 +48,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-native)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.native/surface" "self" :type "GtkNative" self))
-    (own/acquire (c-gtk-native-get-surface self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-native-get-surface self-ptr) self))))
 
 (defn get-surface-transform
   "gtk_native_get_surface_transform
@@ -61,7 +61,7 @@
     (let [x-out (ffi/alloc :double)
           y-out (ffi/alloc :double)]
       (try
-        (let [_ (c-gtk-native-get-surface-transform self-ptr x-out y-out)]
+        (let [_ (obj/keep-alive (c-gtk-native-get-surface-transform self-ptr x-out y-out) self)]
           [(ffi/read x-out :double) (ffi/read y-out :double)])
         (finally
           (ffi/free x-out)
@@ -97,5 +97,5 @@
   (let [surface-ptr (obj/checked-ptr surface tc-gdk-surface)]
     (when (nil? surface-ptr)
       (tapi/bad-argument! "gtk.native/get-for-surface" "surface" :type "GdkSurface" surface))
-    (own/acquire (c-gtk-native-get-for-surface surface-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-native-get-for-surface surface-ptr) surface))))
 

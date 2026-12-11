@@ -39,7 +39,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-cairo-font-map)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pangocairo.font-map/font-type" "self" :type "PangoCairoFontMap" self))
-    (tapi/enum-> cairo.enums/font-type (c-pango-cairo-font-map-get-font-type self-ptr))))
+    (tapi/enum-> cairo.enums/font-type (obj/keep-alive (c-pango-cairo-font-map-get-font-type self-ptr) self))))
 
 (defn resolution
   "pango_cairo_font_map_get_resolution
@@ -49,7 +49,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-cairo-font-map)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pangocairo.font-map/resolution" "self" :type "PangoCairoFontMap" self))
-    (c-pango-cairo-font-map-get-resolution self-ptr)))
+    (obj/keep-alive (c-pango-cairo-font-map-get-resolution self-ptr) self)))
 
 (defn set-default!
   "pango_cairo_font_map_set_default

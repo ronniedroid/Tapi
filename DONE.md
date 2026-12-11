@@ -105,6 +105,30 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   with a single holder per object), tapi.gen-test (the emitted call and
   docstring, refused entries), tapi.holds-test, and the widgets stress
   section (each card has a click gesture capturing it).
+- Handles kept reachable across the C call (`obj/keep-alive`). Generated
+  code passed object arguments to C as raw pointers, and nothing used the
+  handle after its pointer was read. When C took the first reference of
+  its own during the call (a row's set_child on a new box), GObject's
+  toggle notification ran Clojure code, where a collection could run: the
+  argument's handle was collected right there, before the notification
+  could root it. The box stayed in its row with no handle, and so did the
+  button rooted in it, whose clicked handler was lost. This was the
+  stress application's rare lost Delete click (about 1 in 14 three-minute
+  runs, the old code too). Jolt also drains collected arenas whenever an
+  arena is made, so a handle collected mid-call could even be released
+  during the call. Now every generated call is wrapped in
+  `(obj/keep-alive call arg ...)` over its object and record arguments,
+  and over self except in a command (which returns self) and in a
+  property getter (GIR's `glib:get-property`, now read as `:getter-of`),
+  which only reads; `own/ref!` and `boxed/call-with` keep theirs the same
+  way. keep-alive compares each handle with an object none can be, so the
+  use cannot be dropped. 880 generated calls are wrapped. Cost: within
+  noise for setters, append/remove, emit and connect; a non-getter method
+  pays about 7 ns (a getter measured 35 -> 42 ns before getters were
+  exempted). Tested: it.gtk-leaks runs a full collection at
+  every toggle notification (`own/on-toggle`) while building 50 rows like
+  the stress application's; all 50 Delete clicks fire, 0 without the fix.
+  15 full stress runs (180 s) after the fix: no lost click.
 - The release dispatcher knows GTK's thread. Before, "main thread" meant
   whichever thread owned GLib's default main context at the moment, so a
   thread that acquired the context (or ran `g_main_context_iteration`

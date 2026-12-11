@@ -133,7 +133,7 @@
     (tapi/bad-argument! "gtk.text-iter/assign!" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? other)
     (tapi/bad-argument! "gtk.text-iter/assign!" "other" :not-nil "Gtk.TextIter" other))
-  (c-gtk-text-iter-assign (boxed/ptr self) (boxed/ptr other))
+  (obj/keep-alive (c-gtk-text-iter-assign (boxed/ptr self) (boxed/ptr other)) other)
   self)
 
 (defn backward-char
@@ -143,7 +143,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-char" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-char (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-char (boxed/ptr self)) self)))
 
 (defn backward-chars
   "gtk_text_iter_backward_chars
@@ -154,7 +154,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-chars" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-chars" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-chars (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-chars (boxed/ptr self) count) self)))
 
 (defn backward-cursor-position
   "gtk_text_iter_backward_cursor_position
@@ -163,7 +163,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-cursor-position" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-cursor-position (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-cursor-position (boxed/ptr self)) self)))
 
 (defn backward-cursor-positions
   "gtk_text_iter_backward_cursor_positions
@@ -174,7 +174,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-cursor-positions" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-cursor-positions" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-cursor-positions (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-cursor-positions (boxed/ptr self) count) self)))
 
 (defn backward-find-char
   "gtk_text_iter_backward_find_char
@@ -185,7 +185,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-find-char" "self" :not-nil "Gtk.TextIter" self))
   (when-not (fn? pred)
     (tapi/bad-argument! "gtk.text-iter/backward-find-char" "pred" :function "TextCharPredicate" pred))
-  (tapi/gboolean->bool (callback/with-callback cb-gtk-text-char-predicate :call pred nil (fn [pred-id] (c-gtk-text-iter-backward-find-char (boxed/ptr self) (callback/pointer cb-gtk-text-char-predicate pred) pred-id (tapi/->ptr (boxed/ptr limit)))))))
+  (tapi/gboolean->bool (obj/keep-alive (callback/with-callback cb-gtk-text-char-predicate :call pred nil (fn [pred-id] (c-gtk-text-iter-backward-find-char (boxed/ptr self) (callback/pointer cb-gtk-text-char-predicate pred) pred-id (tapi/->ptr (boxed/ptr limit))))) self limit)))
 
 (defn backward-line
   "gtk_text_iter_backward_line
@@ -194,7 +194,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-line (boxed/ptr self)) self)))
 
 (defn backward-lines
   "gtk_text_iter_backward_lines
@@ -205,7 +205,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-lines" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-lines" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-lines (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-lines (boxed/ptr self) count) self)))
 
 (defn backward-search
   "gtk_text_iter_backward_search
@@ -218,7 +218,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-search" "str" :string "utf8" str))
   (let [match-start-out (boxed/alloc rec-gtk-text-iter)
         match-end-out (boxed/alloc rec-gtk-text-iter)]
-    (let [ret (c-gtk-text-iter-backward-search (boxed/ptr self) str (tapi/->flags gtk.enums/text-search-flags flags) (boxed/ptr match-start-out) (boxed/ptr match-end-out) (tapi/->ptr (boxed/ptr limit)))]
+    (let [ret (obj/keep-alive (c-gtk-text-iter-backward-search (boxed/ptr self) str (tapi/->flags gtk.enums/text-search-flags flags) (boxed/ptr match-start-out) (boxed/ptr match-end-out) (tapi/->ptr (boxed/ptr limit))) self limit)]
       [(tapi/gboolean->bool ret) match-start-out match-end-out])))
 
 (defn backward-sentence-start
@@ -228,7 +228,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-sentence-start" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-sentence-start (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-sentence-start (boxed/ptr self)) self)))
 
 (defn backward-sentence-starts
   "gtk_text_iter_backward_sentence_starts
@@ -239,7 +239,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-sentence-starts" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-sentence-starts" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-sentence-starts (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-sentence-starts (boxed/ptr self) count) self)))
 
 (defn backward-to-tag-toggle
   "gtk_text_iter_backward_to_tag_toggle
@@ -251,7 +251,7 @@
       (tapi/bad-argument! "gtk.text-iter/backward-to-tag-toggle" "self" :not-nil "Gtk.TextIter" self))
     (when (and (some? tag) (nil? tag-ptr))
       (tapi/bad-argument! "gtk.text-iter/backward-to-tag-toggle" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-backward-to-tag-toggle (boxed/ptr self) (tapi/->ptr tag-ptr)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-to-tag-toggle (boxed/ptr self) (tapi/->ptr tag-ptr)) self tag))))
 
 (defn backward-visible-cursor-position
   "gtk_text_iter_backward_visible_cursor_position
@@ -260,7 +260,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-visible-cursor-position" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-cursor-position (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-cursor-position (boxed/ptr self)) self)))
 
 (defn backward-visible-cursor-positions
   "gtk_text_iter_backward_visible_cursor_positions
@@ -271,7 +271,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-visible-cursor-positions" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-visible-cursor-positions" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-cursor-positions (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-cursor-positions (boxed/ptr self) count) self)))
 
 (defn backward-visible-line
   "gtk_text_iter_backward_visible_line
@@ -280,7 +280,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-visible-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-line (boxed/ptr self)) self)))
 
 (defn backward-visible-lines
   "gtk_text_iter_backward_visible_lines
@@ -291,7 +291,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-visible-lines" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-visible-lines" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-lines (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-lines (boxed/ptr self) count) self)))
 
 (defn backward-visible-word-start
   "gtk_text_iter_backward_visible_word_start
@@ -300,7 +300,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-visible-word-start" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-word-start (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-word-start (boxed/ptr self)) self)))
 
 (defn backward-visible-word-starts
   "gtk_text_iter_backward_visible_word_starts
@@ -311,7 +311,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-visible-word-starts" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-visible-word-starts" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-visible-word-starts (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-visible-word-starts (boxed/ptr self) count) self)))
 
 (defn backward-word-start
   "gtk_text_iter_backward_word_start
@@ -320,7 +320,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/backward-word-start" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-word-start (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-word-start (boxed/ptr self)) self)))
 
 (defn backward-word-starts
   "gtk_text_iter_backward_word_starts
@@ -331,7 +331,7 @@
     (tapi/bad-argument! "gtk.text-iter/backward-word-starts" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/backward-word-starts" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-backward-word-starts (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-backward-word-starts (boxed/ptr self) count) self)))
 
 (defn can-insert?
   "gtk_text_iter_can_insert
@@ -340,7 +340,7 @@
   [self default-editability]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/can-insert?" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-can-insert (boxed/ptr self) (tapi/->gboolean default-editability))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-can-insert (boxed/ptr self) (tapi/->gboolean default-editability)) self)))
 
 (defn compare
   "gtk_text_iter_compare
@@ -351,7 +351,7 @@
     (tapi/bad-argument! "gtk.text-iter/compare" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? rhs)
     (tapi/bad-argument! "gtk.text-iter/compare" "rhs" :not-nil "Gtk.TextIter" rhs))
-  (c-gtk-text-iter-compare (boxed/ptr self) (boxed/ptr rhs)))
+  (obj/keep-alive (c-gtk-text-iter-compare (boxed/ptr self) (boxed/ptr rhs)) self rhs))
 
 (defn copy
   "gtk_text_iter_copy
@@ -360,7 +360,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/copy" "self" :not-nil "Gtk.TextIter" self))
-  (boxed/adopt (c-gtk-text-iter-get-type) (c-gtk-text-iter-copy (boxed/ptr self))))
+  (boxed/adopt (c-gtk-text-iter-get-type) (obj/keep-alive (c-gtk-text-iter-copy (boxed/ptr self)) self)))
 
 (defn editable
   "gtk_text_iter_editable
@@ -369,7 +369,7 @@
   [self default-setting]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/editable" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-editable (boxed/ptr self) (tapi/->gboolean default-setting))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-editable (boxed/ptr self) (tapi/->gboolean default-setting)) self)))
 
 (defn ends-line
   "gtk_text_iter_ends_line
@@ -378,7 +378,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/ends-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-ends-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-ends-line (boxed/ptr self)) self)))
 
 (defn ends-sentence
   "gtk_text_iter_ends_sentence
@@ -387,7 +387,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/ends-sentence" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-ends-sentence (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-ends-sentence (boxed/ptr self)) self)))
 
 (defn ends-tag
   "gtk_text_iter_ends_tag
@@ -399,7 +399,7 @@
       (tapi/bad-argument! "gtk.text-iter/ends-tag" "self" :not-nil "Gtk.TextIter" self))
     (when (and (some? tag) (nil? tag-ptr))
       (tapi/bad-argument! "gtk.text-iter/ends-tag" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-ends-tag (boxed/ptr self) (tapi/->ptr tag-ptr)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-ends-tag (boxed/ptr self) (tapi/->ptr tag-ptr)) self tag))))
 
 (defn ends-word
   "gtk_text_iter_ends_word
@@ -408,7 +408,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/ends-word" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-ends-word (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-ends-word (boxed/ptr self)) self)))
 
 (defn equal
   "gtk_text_iter_equal
@@ -419,7 +419,7 @@
     (tapi/bad-argument! "gtk.text-iter/equal" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? rhs)
     (tapi/bad-argument! "gtk.text-iter/equal" "rhs" :not-nil "Gtk.TextIter" rhs))
-  (tapi/gboolean->bool (c-gtk-text-iter-equal (boxed/ptr self) (boxed/ptr rhs))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-equal (boxed/ptr self) (boxed/ptr rhs)) self rhs)))
 
 (defn forward-char
   "gtk_text_iter_forward_char
@@ -428,7 +428,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-char" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-char (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-char (boxed/ptr self)) self)))
 
 (defn forward-chars
   "gtk_text_iter_forward_chars
@@ -439,7 +439,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-chars" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-chars" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-chars (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-chars (boxed/ptr self) count) self)))
 
 (defn forward-cursor-position
   "gtk_text_iter_forward_cursor_position
@@ -448,7 +448,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-cursor-position" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-cursor-position (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-cursor-position (boxed/ptr self)) self)))
 
 (defn forward-cursor-positions
   "gtk_text_iter_forward_cursor_positions
@@ -459,7 +459,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-cursor-positions" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-cursor-positions" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-cursor-positions (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-cursor-positions (boxed/ptr self) count) self)))
 
 (defn forward-find-char
   "gtk_text_iter_forward_find_char
@@ -470,7 +470,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-find-char" "self" :not-nil "Gtk.TextIter" self))
   (when-not (fn? pred)
     (tapi/bad-argument! "gtk.text-iter/forward-find-char" "pred" :function "TextCharPredicate" pred))
-  (tapi/gboolean->bool (callback/with-callback cb-gtk-text-char-predicate :call pred nil (fn [pred-id] (c-gtk-text-iter-forward-find-char (boxed/ptr self) (callback/pointer cb-gtk-text-char-predicate pred) pred-id (tapi/->ptr (boxed/ptr limit)))))))
+  (tapi/gboolean->bool (obj/keep-alive (callback/with-callback cb-gtk-text-char-predicate :call pred nil (fn [pred-id] (c-gtk-text-iter-forward-find-char (boxed/ptr self) (callback/pointer cb-gtk-text-char-predicate pred) pred-id (tapi/->ptr (boxed/ptr limit))))) self limit)))
 
 (defn forward-line
   "gtk_text_iter_forward_line
@@ -479,7 +479,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-line (boxed/ptr self)) self)))
 
 (defn forward-lines
   "gtk_text_iter_forward_lines
@@ -490,7 +490,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-lines" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-lines" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-lines (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-lines (boxed/ptr self) count) self)))
 
 (defn forward-search
   "gtk_text_iter_forward_search
@@ -503,7 +503,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-search" "str" :string "utf8" str))
   (let [match-start-out (boxed/alloc rec-gtk-text-iter)
         match-end-out (boxed/alloc rec-gtk-text-iter)]
-    (let [ret (c-gtk-text-iter-forward-search (boxed/ptr self) str (tapi/->flags gtk.enums/text-search-flags flags) (boxed/ptr match-start-out) (boxed/ptr match-end-out) (tapi/->ptr (boxed/ptr limit)))]
+    (let [ret (obj/keep-alive (c-gtk-text-iter-forward-search (boxed/ptr self) str (tapi/->flags gtk.enums/text-search-flags flags) (boxed/ptr match-start-out) (boxed/ptr match-end-out) (tapi/->ptr (boxed/ptr limit))) self limit)]
       [(tapi/gboolean->bool ret) match-start-out match-end-out])))
 
 (defn forward-sentence-end
@@ -513,7 +513,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-sentence-end" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-sentence-end (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-sentence-end (boxed/ptr self)) self)))
 
 (defn forward-sentence-ends
   "gtk_text_iter_forward_sentence_ends
@@ -524,7 +524,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-sentence-ends" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-sentence-ends" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-sentence-ends (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-sentence-ends (boxed/ptr self) count) self)))
 
 (defn forward-to-end!
   "gtk_text_iter_forward_to_end
@@ -543,7 +543,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-to-line-end" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-to-line-end (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-to-line-end (boxed/ptr self)) self)))
 
 (defn forward-to-tag-toggle
   "gtk_text_iter_forward_to_tag_toggle
@@ -555,7 +555,7 @@
       (tapi/bad-argument! "gtk.text-iter/forward-to-tag-toggle" "self" :not-nil "Gtk.TextIter" self))
     (when (and (some? tag) (nil? tag-ptr))
       (tapi/bad-argument! "gtk.text-iter/forward-to-tag-toggle" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-forward-to-tag-toggle (boxed/ptr self) (tapi/->ptr tag-ptr)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-to-tag-toggle (boxed/ptr self) (tapi/->ptr tag-ptr)) self tag))))
 
 (defn forward-visible-cursor-position
   "gtk_text_iter_forward_visible_cursor_position
@@ -564,7 +564,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-visible-cursor-position" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-cursor-position (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-cursor-position (boxed/ptr self)) self)))
 
 (defn forward-visible-cursor-positions
   "gtk_text_iter_forward_visible_cursor_positions
@@ -575,7 +575,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-visible-cursor-positions" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-visible-cursor-positions" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-cursor-positions (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-cursor-positions (boxed/ptr self) count) self)))
 
 (defn forward-visible-line
   "gtk_text_iter_forward_visible_line
@@ -584,7 +584,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-visible-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-line (boxed/ptr self)) self)))
 
 (defn forward-visible-lines
   "gtk_text_iter_forward_visible_lines
@@ -595,7 +595,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-visible-lines" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-visible-lines" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-lines (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-lines (boxed/ptr self) count) self)))
 
 (defn forward-visible-word-end
   "gtk_text_iter_forward_visible_word_end
@@ -604,7 +604,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-visible-word-end" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-word-end (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-word-end (boxed/ptr self)) self)))
 
 (defn forward-visible-word-ends
   "gtk_text_iter_forward_visible_word_ends
@@ -615,7 +615,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-visible-word-ends" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-visible-word-ends" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-visible-word-ends (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-visible-word-ends (boxed/ptr self) count) self)))
 
 (defn forward-word-end
   "gtk_text_iter_forward_word_end
@@ -624,7 +624,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/forward-word-end" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-word-end (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-word-end (boxed/ptr self)) self)))
 
 (defn forward-word-ends
   "gtk_text_iter_forward_word_ends
@@ -635,7 +635,7 @@
     (tapi/bad-argument! "gtk.text-iter/forward-word-ends" "self" :not-nil "Gtk.TextIter" self))
   (when-not (and (integer? count) (<= -2147483648 count 2147483647))
     (tapi/bad-argument! "gtk.text-iter/forward-word-ends" "count" :integer "gint" count -2147483648 2147483647))
-  (tapi/gboolean->bool (c-gtk-text-iter-forward-word-ends (boxed/ptr self) count)))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-forward-word-ends (boxed/ptr self) count) self)))
 
 (defn buffer
   "gtk_text_iter_get_buffer
@@ -644,7 +644,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/buffer" "self" :not-nil "Gtk.TextIter" self))
-  (own/acquire (c-gtk-text-iter-get-buffer (boxed/ptr self))))
+  (own/acquire (obj/keep-alive (c-gtk-text-iter-get-buffer (boxed/ptr self)) self)))
 
 (defn bytes-in-line
   "gtk_text_iter_get_bytes_in_line
@@ -653,7 +653,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/bytes-in-line" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-bytes-in-line (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-bytes-in-line (boxed/ptr self)) self))
 
 (defn char
   "gtk_text_iter_get_char
@@ -662,7 +662,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/char" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-char (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-char (boxed/ptr self)) self))
 
 (defn chars-in-line
   "gtk_text_iter_get_chars_in_line
@@ -671,7 +671,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/chars-in-line" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-chars-in-line (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-chars-in-line (boxed/ptr self)) self))
 
 (defn child-anchor
   "gtk_text_iter_get_child_anchor
@@ -680,7 +680,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/child-anchor" "self" :not-nil "Gtk.TextIter" self))
-  (own/acquire (c-gtk-text-iter-get-child-anchor (boxed/ptr self))))
+  (own/acquire (obj/keep-alive (c-gtk-text-iter-get-child-anchor (boxed/ptr self)) self)))
 
 (defn language
   "gtk_text_iter_get_language
@@ -689,7 +689,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/language" "self" :not-nil "Gtk.TextIter" self))
-  (boxed/adopt (c-pango-language-get-type) (c-gtk-text-iter-get-language (boxed/ptr self))))
+  (boxed/adopt (c-pango-language-get-type) (obj/keep-alive (c-gtk-text-iter-get-language (boxed/ptr self)) self)))
 
 (defn line
   "gtk_text_iter_get_line
@@ -698,7 +698,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/line" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-line (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-line (boxed/ptr self)) self))
 
 (defn line-index
   "gtk_text_iter_get_line_index
@@ -707,7 +707,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/line-index" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-line-index (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-line-index (boxed/ptr self)) self))
 
 (defn line-offset
   "gtk_text_iter_get_line_offset
@@ -716,7 +716,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/line-offset" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-line-offset (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-line-offset (boxed/ptr self)) self))
 
 (defn marks
   "gtk_text_iter_get_marks
@@ -725,7 +725,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/marks" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/take-list (c-gtk-text-iter-get-marks (boxed/ptr self)) :slist :container (fn [e] (own/acquire e))))
+  (tapi/take-list (obj/keep-alive (c-gtk-text-iter-get-marks (boxed/ptr self)) self) :slist :container (fn [e] (own/acquire e))))
 
 (defn offset
   "gtk_text_iter_get_offset
@@ -734,7 +734,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/offset" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-offset (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-offset (boxed/ptr self)) self))
 
 (defn paintable
   "gtk_text_iter_get_paintable
@@ -743,7 +743,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/paintable" "self" :not-nil "Gtk.TextIter" self))
-  (own/acquire (c-gtk-text-iter-get-paintable (boxed/ptr self))))
+  (own/acquire (obj/keep-alive (c-gtk-text-iter-get-paintable (boxed/ptr self)) self)))
 
 (defn get-slice
   "gtk_text_iter_get_slice
@@ -754,7 +754,7 @@
     (tapi/bad-argument! "gtk.text-iter/get-slice" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/get-slice" "end" :not-nil "Gtk.TextIter" end))
-  (tapi/take-string (c-gtk-text-iter-get-slice (boxed/ptr self) (boxed/ptr end))))
+  (tapi/take-string (obj/keep-alive (c-gtk-text-iter-get-slice (boxed/ptr self) (boxed/ptr end)) self end)))
 
 (defn tags
   "gtk_text_iter_get_tags
@@ -763,7 +763,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/tags" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/take-list (c-gtk-text-iter-get-tags (boxed/ptr self)) :slist :container (fn [e] (own/acquire e))))
+  (tapi/take-list (obj/keep-alive (c-gtk-text-iter-get-tags (boxed/ptr self)) self) :slist :container (fn [e] (own/acquire e))))
 
 (defn get-text
   "gtk_text_iter_get_text
@@ -774,7 +774,7 @@
     (tapi/bad-argument! "gtk.text-iter/get-text" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/get-text" "end" :not-nil "Gtk.TextIter" end))
-  (tapi/take-string (c-gtk-text-iter-get-text (boxed/ptr self) (boxed/ptr end))))
+  (tapi/take-string (obj/keep-alive (c-gtk-text-iter-get-text (boxed/ptr self) (boxed/ptr end)) self end)))
 
 (defn get-toggled-tags
   "gtk_text_iter_get_toggled_tags
@@ -783,7 +783,7 @@
   [self toggled-on]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/get-toggled-tags" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/take-list (c-gtk-text-iter-get-toggled-tags (boxed/ptr self) (tapi/->gboolean toggled-on)) :slist :container (fn [e] (own/acquire e))))
+  (tapi/take-list (obj/keep-alive (c-gtk-text-iter-get-toggled-tags (boxed/ptr self) (tapi/->gboolean toggled-on)) self) :slist :container (fn [e] (own/acquire e))))
 
 (defn visible-line-index
   "gtk_text_iter_get_visible_line_index
@@ -792,7 +792,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/visible-line-index" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-visible-line-index (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-visible-line-index (boxed/ptr self)) self))
 
 (defn visible-line-offset
   "gtk_text_iter_get_visible_line_offset
@@ -801,7 +801,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/visible-line-offset" "self" :not-nil "Gtk.TextIter" self))
-  (c-gtk-text-iter-get-visible-line-offset (boxed/ptr self)))
+  (obj/keep-alive (c-gtk-text-iter-get-visible-line-offset (boxed/ptr self)) self))
 
 (defn get-visible-slice
   "gtk_text_iter_get_visible_slice
@@ -812,7 +812,7 @@
     (tapi/bad-argument! "gtk.text-iter/get-visible-slice" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/get-visible-slice" "end" :not-nil "Gtk.TextIter" end))
-  (tapi/take-string (c-gtk-text-iter-get-visible-slice (boxed/ptr self) (boxed/ptr end))))
+  (tapi/take-string (obj/keep-alive (c-gtk-text-iter-get-visible-slice (boxed/ptr self) (boxed/ptr end)) self end)))
 
 (defn get-visible-text
   "gtk_text_iter_get_visible_text
@@ -823,7 +823,7 @@
     (tapi/bad-argument! "gtk.text-iter/get-visible-text" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/get-visible-text" "end" :not-nil "Gtk.TextIter" end))
-  (tapi/take-string (c-gtk-text-iter-get-visible-text (boxed/ptr self) (boxed/ptr end))))
+  (tapi/take-string (obj/keep-alive (c-gtk-text-iter-get-visible-text (boxed/ptr self) (boxed/ptr end)) self end)))
 
 (defn has-tag?
   "gtk_text_iter_has_tag
@@ -835,7 +835,7 @@
       (tapi/bad-argument! "gtk.text-iter/has-tag?" "self" :not-nil "Gtk.TextIter" self))
     (when (nil? tag-ptr)
       (tapi/bad-argument! "gtk.text-iter/has-tag?" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-has-tag (boxed/ptr self) tag-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-has-tag (boxed/ptr self) tag-ptr) self tag))))
 
 (defn in-range
   "gtk_text_iter_in_range
@@ -848,7 +848,7 @@
     (tapi/bad-argument! "gtk.text-iter/in-range" "start" :not-nil "Gtk.TextIter" start))
   (when (nil? end)
     (tapi/bad-argument! "gtk.text-iter/in-range" "end" :not-nil "Gtk.TextIter" end))
-  (tapi/gboolean->bool (c-gtk-text-iter-in-range (boxed/ptr self) (boxed/ptr start) (boxed/ptr end))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-in-range (boxed/ptr self) (boxed/ptr start) (boxed/ptr end)) self start end)))
 
 (defn inside-sentence
   "gtk_text_iter_inside_sentence
@@ -857,7 +857,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/inside-sentence" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-inside-sentence (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-inside-sentence (boxed/ptr self)) self)))
 
 (defn inside-word
   "gtk_text_iter_inside_word
@@ -866,7 +866,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/inside-word" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-inside-word (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-inside-word (boxed/ptr self)) self)))
 
 (defn is-cursor-position?
   "gtk_text_iter_is_cursor_position
@@ -875,7 +875,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/is-cursor-position?" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-is-cursor-position (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-is-cursor-position (boxed/ptr self)) self)))
 
 (defn is-end?
   "gtk_text_iter_is_end
@@ -884,7 +884,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/is-end?" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-is-end (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-is-end (boxed/ptr self)) self)))
 
 (defn is-start?
   "gtk_text_iter_is_start
@@ -893,7 +893,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/is-start?" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-is-start (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-is-start (boxed/ptr self)) self)))
 
 (defn order!
   "gtk_text_iter_order
@@ -904,7 +904,7 @@
     (tapi/bad-argument! "gtk.text-iter/order!" "self" :not-nil "Gtk.TextIter" self))
   (when (nil? second)
     (tapi/bad-argument! "gtk.text-iter/order!" "second" :not-nil "Gtk.TextIter" second))
-  (c-gtk-text-iter-order (boxed/ptr self) (boxed/ptr second))
+  (obj/keep-alive (c-gtk-text-iter-order (boxed/ptr self) (boxed/ptr second)) second)
   self)
 
 (defn set-line!
@@ -986,7 +986,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/starts-line" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-starts-line (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-starts-line (boxed/ptr self)) self)))
 
 (defn starts-sentence
   "gtk_text_iter_starts_sentence
@@ -995,7 +995,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/starts-sentence" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-starts-sentence (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-starts-sentence (boxed/ptr self)) self)))
 
 (defn starts-tag
   "gtk_text_iter_starts_tag
@@ -1007,7 +1007,7 @@
       (tapi/bad-argument! "gtk.text-iter/starts-tag" "self" :not-nil "Gtk.TextIter" self))
     (when (and (some? tag) (nil? tag-ptr))
       (tapi/bad-argument! "gtk.text-iter/starts-tag" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-starts-tag (boxed/ptr self) (tapi/->ptr tag-ptr)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-starts-tag (boxed/ptr self) (tapi/->ptr tag-ptr)) self tag))))
 
 (defn starts-word
   "gtk_text_iter_starts_word
@@ -1016,7 +1016,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gtk.text-iter/starts-word" "self" :not-nil "Gtk.TextIter" self))
-  (tapi/gboolean->bool (c-gtk-text-iter-starts-word (boxed/ptr self))))
+  (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-starts-word (boxed/ptr self)) self)))
 
 (defn toggles-tag
   "gtk_text_iter_toggles_tag
@@ -1028,7 +1028,7 @@
       (tapi/bad-argument! "gtk.text-iter/toggles-tag" "self" :not-nil "Gtk.TextIter" self))
     (when (and (some? tag) (nil? tag-ptr))
       (tapi/bad-argument! "gtk.text-iter/toggles-tag" "tag" :type "GtkTextTag" tag))
-    (tapi/gboolean->bool (c-gtk-text-iter-toggles-tag (boxed/ptr self) (tapi/->ptr tag-ptr)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-iter-toggles-tag (boxed/ptr self) (tapi/->ptr tag-ptr)) self tag))))
 
 ;; Skipped (not generated yet):
 ;;   gtk_text_iter_free -- the tapi.boxed handle frees its value when collected

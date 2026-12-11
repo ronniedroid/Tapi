@@ -193,7 +193,7 @@
       (tapi/bad-argument! "adw.toast/set-custom-title!" "self" :type "AdwToast" self))
     (when (and (some? widget) (nil? widget-ptr))
       (tapi/bad-argument! "adw.toast/set-custom-title!" "widget" :type "GtkWidget" widget))
-    (c-adw-toast-set-custom-title self-ptr (tapi/->ptr widget-ptr))
+    (obj/keep-alive (c-adw-toast-set-custom-title self-ptr (tapi/->ptr widget-ptr)) widget)
     self))
 
 (defn set-detailed-action-name!

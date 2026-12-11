@@ -117,7 +117,7 @@
       (tapi/bad-argument! "gio.application/add-option-group!" "self" :type "GApplication" self))
     (when (nil? group)
       (tapi/bad-argument! "gio.application/add-option-group!" "group" :not-nil "GLib.OptionGroup" group))
-    (c-g-application-add-option-group self-ptr (boxed/dup (c-g-option-group-get-type) group))
+    (obj/keep-alive (c-g-application-add-option-group self-ptr (boxed/dup (c-g-option-group-get-type) group)) group)
     self))
 
 (defn bind-busy-property!
@@ -131,7 +131,7 @@
       (tapi/bad-argument! "gio.application/bind-busy-property!" "self" :type "GApplication" self))
     (when (nil? object-ptr)
       (tapi/bad-argument! "gio.application/bind-busy-property!" "object" :type "GObject" object))
-    (c-g-application-bind-busy-property self-ptr object-ptr (tapi/->name property))
+    (obj/keep-alive (c-g-application-bind-busy-property self-ptr object-ptr (tapi/->name property)) object)
     self))
 
 (defn application-id
@@ -152,7 +152,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application/dbus-connection" "self" :type "GApplication" self))
-    (own/acquire (c-g-application-get-dbus-connection self-ptr))))
+    (own/acquire (obj/keep-alive (c-g-application-get-dbus-connection self-ptr) self))))
 
 (defn dbus-object-path
   "g_application_get_dbus_object_path
@@ -162,7 +162,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-application)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.application/dbus-object-path" "self" :type "GApplication" self))
-    (c-g-application-get-dbus-object-path self-ptr)))
+    (obj/keep-alive (c-g-application-get-dbus-object-path self-ptr) self)))
 
 (defn flags
   "g_application_get_flags
@@ -288,7 +288,7 @@
          (tapi/bad-argument! "gio.application/register" "cancellable" :type "GCancellable" cancellable))
        (let [err (ffi/alloc :pointer)]
          (try
-           (let [ret (c-g-application-register self-ptr (tapi/->ptr cancellable-ptr) err)]
+           (let [ret (obj/keep-alive (c-g-application-register self-ptr (tapi/->ptr cancellable-ptr) err) self cancellable)]
              (tapi/check-error! err)
              (tapi/gboolean->bool ret))
            (finally
@@ -315,7 +315,7 @@
       (tapi/bad-argument! "gio.application/run" "self" :type "GApplication" self))
     (when-not (or (nil? argv) (tapi/strings? argv))
       (tapi/bad-argument! "gio.application/run" "argv" :strings-or-nil "filename[]" argv))
-    (tapi/call-with-strv argv (fn [argv-p] (c-g-application-run self-ptr (count argv) argv-p)))))
+    (obj/keep-alive (tapi/call-with-strv argv (fn [argv-p] (c-g-application-run self-ptr (count argv) argv-p))) self)))
 
 (defn send-notification!
   "g_application_send_notification
@@ -330,7 +330,7 @@
       (tapi/bad-argument! "gio.application/send-notification!" "id" :string-or-nil "utf8" id))
     (when (nil? notification-ptr)
       (tapi/bad-argument! "gio.application/send-notification!" "notification" :type "GNotification" notification))
-    (tapi/call-with-cstring id (fn [id-p] (c-g-application-send-notification self-ptr id-p notification-ptr)))
+    (obj/keep-alive (tapi/call-with-cstring id (fn [id-p] (c-g-application-send-notification self-ptr id-p notification-ptr))) notification)
     self))
 
 (defn set-application-id!
@@ -457,7 +457,7 @@
       (tapi/bad-argument! "gio.application/unbind-busy-property!" "self" :type "GApplication" self))
     (when (nil? object-ptr)
       (tapi/bad-argument! "gio.application/unbind-busy-property!" "object" :type "GObject" object))
-    (c-g-application-unbind-busy-property self-ptr object-ptr (tapi/->name property))
+    (obj/keep-alive (c-g-application-unbind-busy-property self-ptr object-ptr (tapi/->name property)) object)
     self))
 
 (defn unmark-busy!

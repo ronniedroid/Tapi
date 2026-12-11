@@ -144,7 +144,7 @@
       (tapi/bad-argument! "gtk.window/fullscreen-on-monitor!" "self" :type "GtkWindow" self))
     (when (nil? monitor-ptr)
       (tapi/bad-argument! "gtk.window/fullscreen-on-monitor!" "monitor" :type "GdkMonitor" monitor))
-    (c-gtk-window-fullscreen-on-monitor self-ptr monitor-ptr)
+    (obj/keep-alive (c-gtk-window-fullscreen-on-monitor self-ptr monitor-ptr) monitor)
     self))
 
 (defn application
@@ -188,7 +188,7 @@
     (let [width-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-window-get-default-size self-ptr width-out height-out)]
+        (let [_ (obj/keep-alive (c-gtk-window-get-default-size self-ptr width-out height-out) self)]
           [(ffi/read width-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free width-out)
@@ -262,7 +262,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.window/group" "self" :type "GtkWindow" self))
-    (own/acquire (c-gtk-window-get-group self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-window-get-group self-ptr) self))))
 
 (defn handle-menubar-accel?
   "gtk_window_get_handle_menubar_accel
@@ -362,7 +362,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.window/has-group?" "self" :type "GtkWindow" self))
-    (tapi/gboolean->bool (c-gtk-window-has-group self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-window-has-group self-ptr) self))))
 
 (defn is-active?
   "gtk_window_is_active
@@ -448,7 +448,7 @@
       (tapi/bad-argument! "gtk.window/set-application!" "self" :type "GtkWindow" self))
     (when (and (some? application) (nil? application-ptr))
       (tapi/bad-argument! "gtk.window/set-application!" "application" :type "GtkApplication" application))
-    (c-gtk-window-set-application self-ptr (tapi/->ptr application-ptr))
+    (obj/keep-alive (c-gtk-window-set-application self-ptr (tapi/->ptr application-ptr)) application)
     self))
 
 (defn set-child!
@@ -462,7 +462,7 @@
       (tapi/bad-argument! "gtk.window/set-child!" "self" :type "GtkWindow" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.window/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-window-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-window-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-decorated!
@@ -502,7 +502,7 @@
       (tapi/bad-argument! "gtk.window/set-default-widget!" "self" :type "GtkWindow" self))
     (when (and (some? default-widget) (nil? default-widget-ptr))
       (tapi/bad-argument! "gtk.window/set-default-widget!" "default-widget" :type "GtkWidget" default-widget))
-    (c-gtk-window-set-default-widget self-ptr (tapi/->ptr default-widget-ptr))
+    (obj/keep-alive (c-gtk-window-set-default-widget self-ptr (tapi/->ptr default-widget-ptr)) default-widget)
     self))
 
 (defn set-deletable!
@@ -538,7 +538,7 @@
       (tapi/bad-argument! "gtk.window/set-display!" "self" :type "GtkWindow" self))
     (when (nil? display-ptr)
       (tapi/bad-argument! "gtk.window/set-display!" "display" :type "GdkDisplay" display))
-    (c-gtk-window-set-display self-ptr display-ptr)
+    (obj/keep-alive (c-gtk-window-set-display self-ptr display-ptr) display)
     self))
 
 (defn set-focus!
@@ -552,7 +552,7 @@
       (tapi/bad-argument! "gtk.window/set-focus!" "self" :type "GtkWindow" self))
     (when (and (some? focus) (nil? focus-ptr))
       (tapi/bad-argument! "gtk.window/set-focus!" "focus" :type "GtkWidget" focus))
-    (c-gtk-window-set-focus self-ptr (tapi/->ptr focus-ptr))
+    (obj/keep-alive (c-gtk-window-set-focus self-ptr (tapi/->ptr focus-ptr)) focus)
     self))
 
 (defn set-focus-visible!
@@ -682,7 +682,7 @@
       (tapi/bad-argument! "gtk.window/set-titlebar!" "self" :type "GtkWindow" self))
     (when (and (some? titlebar) (nil? titlebar-ptr))
       (tapi/bad-argument! "gtk.window/set-titlebar!" "titlebar" :type "GtkWidget" titlebar))
-    (c-gtk-window-set-titlebar self-ptr (tapi/->ptr titlebar-ptr))
+    (obj/keep-alive (c-gtk-window-set-titlebar self-ptr (tapi/->ptr titlebar-ptr)) titlebar)
     self))
 
 (defn set-transient-for!
@@ -696,7 +696,7 @@
       (tapi/bad-argument! "gtk.window/set-transient-for!" "self" :type "GtkWindow" self))
     (when (and (some? parent) (nil? parent-ptr))
       (tapi/bad-argument! "gtk.window/set-transient-for!" "parent" :type "GtkWindow" parent))
-    (c-gtk-window-set-transient-for self-ptr (tapi/->ptr parent-ptr))
+    (obj/keep-alive (c-gtk-window-set-transient-for self-ptr (tapi/->ptr parent-ptr)) parent)
     self))
 
 (defn unfullscreen!

@@ -37,7 +37,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.file-list/files" "self" :not-nil "Gdk.FileList" self))
-  (tapi/take-list (c-gdk-file-list-get-files (boxed/ptr self)) :slist :container (fn [e] (own/acquire e))))
+  (tapi/take-list (obj/keep-alive (c-gdk-file-list-get-files (boxed/ptr self)) self) :slist :container (fn [e] (own/acquire e))))
 
 ;; Skipped (not generated yet):
 ;;   gdk_file_list_new_from_array -- marshalling not implemented: array

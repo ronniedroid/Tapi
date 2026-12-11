@@ -37,7 +37,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gobject.binding/dup-source" "self" :type "GBinding" self))
-    (own/adopt (c-g-binding-dup-source self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-binding-dup-source self-ptr) self))))
 
 (defn dup-target
   "g_binding_dup_target
@@ -47,7 +47,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-binding)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gobject.binding/dup-target" "self" :type "GBinding" self))
-    (own/adopt (c-g-binding-dup-target self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-binding-dup-target self-ptr) self))))
 
 (defn flags
   "g_binding_get_flags

@@ -82,7 +82,7 @@
   (let [context-ptr (obj/checked-ptr context tc-pango-context)]
     (when (nil? context-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-get-font-options" "context" :type "PangoContext" context))
-    (boxed/copy (c-cairo-gobject-font-options-get-type) (c-pango-cairo-context-get-font-options context-ptr))))
+    (boxed/copy (c-cairo-gobject-font-options-get-type) (obj/keep-alive (c-pango-cairo-context-get-font-options context-ptr) context))))
 
 (defn context-get-resolution
   "pango_cairo_context_get_resolution
@@ -92,7 +92,7 @@
   (let [context-ptr (obj/checked-ptr context tc-pango-context)]
     (when (nil? context-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-get-resolution" "context" :type "PangoContext" context))
-    (c-pango-cairo-context-get-resolution context-ptr)))
+    (obj/keep-alive (c-pango-cairo-context-get-resolution context-ptr) context)))
 
 (defn context-set-font-options!
   "pango_cairo_context_set_font_options
@@ -102,7 +102,7 @@
   (let [context-ptr (obj/checked-ptr context tc-pango-context)]
     (when (nil? context-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-set-font-options!" "context" :type "PangoContext" context))
-    (c-pango-cairo-context-set-font-options context-ptr (tapi/->ptr (boxed/ptr options)))
+    (obj/keep-alive (c-pango-cairo-context-set-font-options context-ptr (tapi/->ptr (boxed/ptr options))) context options)
     nil))
 
 (defn context-set-resolution!
@@ -115,7 +115,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-set-resolution!" "context" :type "PangoContext" context))
     (when-not (number? dpi)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-set-resolution!" "dpi" :number "gdouble" dpi))
-    (c-pango-cairo-context-set-resolution context-ptr (double dpi))
+    (obj/keep-alive (c-pango-cairo-context-set-resolution context-ptr (double dpi)) context)
     nil))
 
 (defn context-set-shape-renderer!
@@ -128,7 +128,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-set-shape-renderer!" "context" :type "PangoContext" context))
     (when-not (or (nil? func) (fn? func))
       (tapi/bad-argument! "pangocairo.functions.pangocairo/context-set-shape-renderer!" "func" :function-or-nil "ShapeRendererFunc" func))
-    (callback/with-callback cb-pango-cairo-shape-renderer-func :notified func nil (fn [func-id] (c-pango-cairo-context-set-shape-renderer context-ptr (callback/pointer cb-pango-cairo-shape-renderer-func func) func-id (callback/destroy func))))
+    (obj/keep-alive (callback/with-callback cb-pango-cairo-shape-renderer-func :notified func nil (fn [func-id] (c-pango-cairo-context-set-shape-renderer context-ptr (callback/pointer cb-pango-cairo-shape-renderer-func func) func-id (callback/destroy func)))) context)
     nil))
 
 (defn create-context
@@ -138,7 +138,7 @@
   [cr]
   (when (nil? cr)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/create-context" "cr" :not-nil "cairo.Context" cr))
-  (own/adopt (c-pango-cairo-create-context (boxed/ptr cr))))
+  (own/adopt (obj/keep-alive (c-pango-cairo-create-context (boxed/ptr cr)) cr)))
 
 (defn create-layout
   "pango_cairo_create_layout
@@ -147,7 +147,7 @@
   [cr]
   (when (nil? cr)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/create-layout" "cr" :not-nil "cairo.Context" cr))
-  (own/adopt (c-pango-cairo-create-layout (boxed/ptr cr))))
+  (own/adopt (obj/keep-alive (c-pango-cairo-create-layout (boxed/ptr cr)) cr)))
 
 (defn error-underline-path!
   "pango_cairo_error_underline_path
@@ -164,7 +164,7 @@
     (tapi/bad-argument! "pangocairo.functions.pangocairo/error-underline-path!" "width" :number "gdouble" width))
   (when-not (number? height)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/error-underline-path!" "height" :number "gdouble" height))
-  (c-pango-cairo-error-underline-path (boxed/ptr cr) (double x) (double y) (double width) (double height))
+  (obj/keep-alive (c-pango-cairo-error-underline-path (boxed/ptr cr) (double x) (double y) (double width) (double height)) cr)
   nil)
 
 (defn font-map-get-default
@@ -200,7 +200,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/glyph-string-path!" "font" :type "PangoFont" font))
     (when (nil? glyphs)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/glyph-string-path!" "glyphs" :not-nil "Pango.GlyphString" glyphs))
-    (c-pango-cairo-glyph-string-path (boxed/ptr cr) font-ptr (boxed/ptr glyphs))
+    (obj/keep-alive (c-pango-cairo-glyph-string-path (boxed/ptr cr) font-ptr (boxed/ptr glyphs)) cr font glyphs)
     nil))
 
 (defn layout-line-path!
@@ -212,7 +212,7 @@
     (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-line-path!" "cr" :not-nil "cairo.Context" cr))
   (when (nil? line)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-line-path!" "line" :not-nil "Pango.LayoutLine" line))
-  (c-pango-cairo-layout-line-path (boxed/ptr cr) (boxed/ptr line))
+  (obj/keep-alive (c-pango-cairo-layout-line-path (boxed/ptr cr) (boxed/ptr line)) cr line)
   nil)
 
 (defn layout-path!
@@ -225,7 +225,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-path!" "cr" :not-nil "cairo.Context" cr))
     (when (nil? layout-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-path!" "layout" :type "PangoLayout" layout))
-    (c-pango-cairo-layout-path (boxed/ptr cr) layout-ptr)
+    (obj/keep-alive (c-pango-cairo-layout-path (boxed/ptr cr) layout-ptr) cr layout)
     nil))
 
 (defn layout-path-for-components!
@@ -238,7 +238,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-path-for-components!" "cr" :not-nil "cairo.Context" cr))
     (when (nil? layout-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/layout-path-for-components!" "layout" :type "PangoLayout" layout))
-    (c-pango-cairo-layout-path-for-components (boxed/ptr cr) layout-ptr (tapi/->flags pango.enums/render-component components))
+    (obj/keep-alive (c-pango-cairo-layout-path-for-components (boxed/ptr cr) layout-ptr (tapi/->flags pango.enums/render-component components)) cr layout)
     nil))
 
 (defn show-error-underline!
@@ -256,7 +256,7 @@
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-error-underline!" "width" :number "gdouble" width))
   (when-not (number? height)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-error-underline!" "height" :number "gdouble" height))
-  (c-pango-cairo-show-error-underline (boxed/ptr cr) (double x) (double y) (double width) (double height))
+  (obj/keep-alive (c-pango-cairo-show-error-underline (boxed/ptr cr) (double x) (double y) (double width) (double height)) cr)
   nil)
 
 (defn show-glyph-item!
@@ -270,7 +270,7 @@
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-glyph-item!" "text" :string "utf8" text))
   (when (nil? glyph-item)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-glyph-item!" "glyph-item" :not-nil "Pango.GlyphItem" glyph-item))
-  (c-pango-cairo-show-glyph-item (boxed/ptr cr) text (boxed/ptr glyph-item))
+  (obj/keep-alive (c-pango-cairo-show-glyph-item (boxed/ptr cr) text (boxed/ptr glyph-item)) cr glyph-item)
   nil)
 
 (defn show-glyph-string!
@@ -285,7 +285,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/show-glyph-string!" "font" :type "PangoFont" font))
     (when (nil? glyphs)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/show-glyph-string!" "glyphs" :not-nil "Pango.GlyphString" glyphs))
-    (c-pango-cairo-show-glyph-string (boxed/ptr cr) font-ptr (boxed/ptr glyphs))
+    (obj/keep-alive (c-pango-cairo-show-glyph-string (boxed/ptr cr) font-ptr (boxed/ptr glyphs)) cr font glyphs)
     nil))
 
 (defn show-layout!
@@ -298,7 +298,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/show-layout!" "cr" :not-nil "cairo.Context" cr))
     (when (nil? layout-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/show-layout!" "layout" :type "PangoLayout" layout))
-    (c-pango-cairo-show-layout (boxed/ptr cr) layout-ptr)
+    (obj/keep-alive (c-pango-cairo-show-layout (boxed/ptr cr) layout-ptr) cr layout)
     nil))
 
 (defn show-layout-line!
@@ -310,7 +310,7 @@
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-layout-line!" "cr" :not-nil "cairo.Context" cr))
   (when (nil? line)
     (tapi/bad-argument! "pangocairo.functions.pangocairo/show-layout-line!" "line" :not-nil "Pango.LayoutLine" line))
-  (c-pango-cairo-show-layout-line (boxed/ptr cr) (boxed/ptr line))
+  (obj/keep-alive (c-pango-cairo-show-layout-line (boxed/ptr cr) (boxed/ptr line)) cr line)
   nil)
 
 (defn update-context!
@@ -323,7 +323,7 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/update-context!" "cr" :not-nil "cairo.Context" cr))
     (when (nil? context-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/update-context!" "context" :type "PangoContext" context))
-    (c-pango-cairo-update-context (boxed/ptr cr) context-ptr)
+    (obj/keep-alive (c-pango-cairo-update-context (boxed/ptr cr) context-ptr) cr context)
     nil))
 
 (defn update-layout!
@@ -336,6 +336,6 @@
       (tapi/bad-argument! "pangocairo.functions.pangocairo/update-layout!" "cr" :not-nil "cairo.Context" cr))
     (when (nil? layout-ptr)
       (tapi/bad-argument! "pangocairo.functions.pangocairo/update-layout!" "layout" :type "PangoLayout" layout))
-    (c-pango-cairo-update-layout (boxed/ptr cr) layout-ptr)
+    (obj/keep-alive (c-pango-cairo-update-layout (boxed/ptr cr) layout-ptr) cr layout)
     nil))
 

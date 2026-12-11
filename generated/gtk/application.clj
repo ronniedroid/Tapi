@@ -63,7 +63,7 @@
       (tapi/bad-argument! "gtk.application/add-window!" "self" :type "GtkApplication" self))
     (when (nil? window-ptr)
       (tapi/bad-argument! "gtk.application/add-window!" "window" :type "GtkWindow" window))
-    (c-gtk-application-add-window self-ptr window-ptr)
+    (obj/keep-alive (c-gtk-application-add-window self-ptr window-ptr) window)
     self))
 
 (defn get-accels-for-action
@@ -76,7 +76,7 @@
       (tapi/bad-argument! "gtk.application/get-accels-for-action" "self" :type "GtkApplication" self))
     (when-not (string? detailed-action-name)
       (tapi/bad-argument! "gtk.application/get-accels-for-action" "detailed-action-name" :string "utf8" detailed-action-name))
-    (tapi/take-strv (c-gtk-application-get-accels-for-action self-ptr detailed-action-name))))
+    (tapi/take-strv (obj/keep-alive (c-gtk-application-get-accels-for-action self-ptr detailed-action-name) self))))
 
 (defn get-actions-for-accel
   "gtk_application_get_actions_for_accel
@@ -88,7 +88,7 @@
       (tapi/bad-argument! "gtk.application/get-actions-for-accel" "self" :type "GtkApplication" self))
     (when-not (string? accel)
       (tapi/bad-argument! "gtk.application/get-actions-for-accel" "accel" :string "utf8" accel))
-    (tapi/take-strv (c-gtk-application-get-actions-for-accel self-ptr accel))))
+    (tapi/take-strv (obj/keep-alive (c-gtk-application-get-actions-for-accel self-ptr accel) self))))
 
 (defn active-window
   "gtk_application_get_active_window
@@ -110,7 +110,7 @@
       (tapi/bad-argument! "gtk.application/get-menu-by-id" "self" :type "GtkApplication" self))
     (when-not (string? id)
       (tapi/bad-argument! "gtk.application/get-menu-by-id" "id" :string "utf8" id))
-    (own/acquire (c-gtk-application-get-menu-by-id self-ptr id))))
+    (own/acquire (obj/keep-alive (c-gtk-application-get-menu-by-id self-ptr id) self))))
 
 (defn menubar
   "gtk_application_get_menubar
@@ -132,7 +132,7 @@
       (tapi/bad-argument! "gtk.application/get-window-by-id" "self" :type "GtkApplication" self))
     (when-not (and (integer? id) (<= 0 id 4294967295))
       (tapi/bad-argument! "gtk.application/get-window-by-id" "id" :integer "guint" id 0 4294967295))
-    (own/acquire (c-gtk-application-get-window-by-id self-ptr id))))
+    (own/acquire (obj/keep-alive (c-gtk-application-get-window-by-id self-ptr id) self))))
 
 (defn windows
   "gtk_application_get_windows
@@ -142,7 +142,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.application/windows" "self" :type "GtkApplication" self))
-    (tapi/take-list (c-gtk-application-get-windows self-ptr) :list :none (fn [e] (own/acquire e)))))
+    (tapi/take-list (obj/keep-alive (c-gtk-application-get-windows self-ptr) self) :list :none (fn [e] (own/acquire e)))))
 
 (defn inhibit
   "gtk_application_inhibit
@@ -157,7 +157,7 @@
       (tapi/bad-argument! "gtk.application/inhibit" "window" :type "GtkWindow" window))
     (when-not (or (nil? reason) (string? reason))
       (tapi/bad-argument! "gtk.application/inhibit" "reason" :string-or-nil "utf8" reason))
-    (tapi/call-with-cstring reason (fn [reason-p] (c-gtk-application-inhibit self-ptr (tapi/->ptr window-ptr) (tapi/->flags gtk.enums/application-inhibit-flags flags) reason-p)))))
+    (obj/keep-alive (tapi/call-with-cstring reason (fn [reason-p] (c-gtk-application-inhibit self-ptr (tapi/->ptr window-ptr) (tapi/->flags gtk.enums/application-inhibit-flags flags) reason-p))) self window)))
 
 (defn list-action-descriptions
   "gtk_application_list_action_descriptions
@@ -167,7 +167,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-application)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.application/list-action-descriptions" "self" :type "GtkApplication" self))
-    (tapi/take-strv (c-gtk-application-list-action-descriptions self-ptr))))
+    (tapi/take-strv (obj/keep-alive (c-gtk-application-list-action-descriptions self-ptr) self))))
 
 (defn remove-window!
   "gtk_application_remove_window
@@ -180,7 +180,7 @@
       (tapi/bad-argument! "gtk.application/remove-window!" "self" :type "GtkApplication" self))
     (when (nil? window-ptr)
       (tapi/bad-argument! "gtk.application/remove-window!" "window" :type "GtkWindow" window))
-    (c-gtk-application-remove-window self-ptr window-ptr)
+    (obj/keep-alive (c-gtk-application-remove-window self-ptr window-ptr) window)
     self))
 
 (defn set-accels-for-action!
@@ -209,7 +209,7 @@
       (tapi/bad-argument! "gtk.application/set-menubar!" "self" :type "GtkApplication" self))
     (when (and (some? menubar) (nil? menubar-ptr))
       (tapi/bad-argument! "gtk.application/set-menubar!" "menubar" :type "GMenuModel" menubar))
-    (c-gtk-application-set-menubar self-ptr (tapi/->ptr menubar-ptr))
+    (obj/keep-alive (c-gtk-application-set-menubar self-ptr (tapi/->ptr menubar-ptr)) menubar)
     self))
 
 (defn uninhibit!

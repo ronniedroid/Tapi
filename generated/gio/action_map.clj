@@ -38,7 +38,7 @@
       (tapi/bad-argument! "gio.action-map/add-action!" "self" :type "GActionMap" self))
     (when (nil? action-ptr)
       (tapi/bad-argument! "gio.action-map/add-action!" "action" :type "GAction" action))
-    (own/hold-after! (c-g-action-map-add-action self-ptr action-ptr) action self)
+    (obj/keep-alive (own/hold-after! (c-g-action-map-add-action self-ptr action-ptr) action self) action)
     self))
 
 (defn lookup-action
@@ -51,7 +51,7 @@
       (tapi/bad-argument! "gio.action-map/lookup-action" "self" :type "GActionMap" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-map/lookup-action" "action-name" :string "utf8" action-name))
-    (own/acquire (c-g-action-map-lookup-action self-ptr action-name))))
+    (own/acquire (obj/keep-alive (c-g-action-map-lookup-action self-ptr action-name) self))))
 
 (defn remove-action!
   "g_action_map_remove_action

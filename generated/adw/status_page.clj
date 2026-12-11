@@ -106,7 +106,7 @@
       (tapi/bad-argument! "adw.status-page/set-child!" "self" :type "AdwStatusPage" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "adw.status-page/set-child!" "child" :type "GtkWidget" child))
-    (c-adw-status-page-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-adw-status-page-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-description!
@@ -146,7 +146,7 @@
       (tapi/bad-argument! "adw.status-page/set-paintable!" "self" :type "AdwStatusPage" self))
     (when (and (some? paintable) (nil? paintable-ptr))
       (tapi/bad-argument! "adw.status-page/set-paintable!" "paintable" :type "GdkPaintable" paintable))
-    (c-adw-status-page-set-paintable self-ptr (tapi/->ptr paintable-ptr))
+    (obj/keep-alive (c-adw-status-page-set-paintable self-ptr (tapi/->ptr paintable-ptr)) paintable)
     self))
 
 (defn set-title!

@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-graphene-size-get-type "graphene_size_get_type" [] :size_t)
 (ffi/defcfn ^:private c-graphene-size-alloc "graphene_size_alloc" [] :pointer)
@@ -55,7 +56,7 @@
     (tapi/bad-argument! "graphene.size/equal" "self" :not-nil "Graphene.Size" self))
   (when (nil? b)
     (tapi/bad-argument! "graphene.size/equal" "b" :not-nil "Graphene.Size" b))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size b (fn [b-p] (c-graphene-size-equal self-p b-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size b (fn [b-p] (c-graphene-size-equal self-p b-p))))) self b)))
 
 (defn init
   "graphene_size_init
@@ -68,7 +69,7 @@
     (tapi/bad-argument! "graphene.size/init" "width" :number "gfloat" width))
   (when-not (number? height)
     (tapi/bad-argument! "graphene.size/init" "height" :number "gfloat" height))
-  (boxed/copy rec-graphene-size (boxed/call-with rec-graphene-size self (fn [self-p] (c-graphene-size-init self-p (double width) (double height))))))
+  (boxed/copy rec-graphene-size (obj/keep-alive (boxed/call-with rec-graphene-size self (fn [self-p] (c-graphene-size-init self-p (double width) (double height)))) self)))
 
 (defn init-from-size
   "graphene_size_init_from_size
@@ -79,7 +80,7 @@
     (tapi/bad-argument! "graphene.size/init-from-size" "self" :not-nil "Graphene.Size" self))
   (when (nil? src)
     (tapi/bad-argument! "graphene.size/init-from-size" "src" :not-nil "Graphene.Size" src))
-  (boxed/copy rec-graphene-size (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size src (fn [src-p] (c-graphene-size-init-from-size self-p src-p)))))))
+  (boxed/copy rec-graphene-size (obj/keep-alive (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size src (fn [src-p] (c-graphene-size-init-from-size self-p src-p))))) self src)))
 
 (defn interpolate
   "graphene_size_interpolate
@@ -93,7 +94,7 @@
   (when-not (number? factor)
     (tapi/bad-argument! "graphene.size/interpolate" "factor" :number "gdouble" factor))
   (let [res-out (boxed/alloc rec-graphene-size)]
-    (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size b (fn [b-p] (c-graphene-size-interpolate self-p b-p (double factor) (boxed/ptr res-out))))))
+    (obj/keep-alive (boxed/call-with rec-graphene-size self (fn [self-p] (boxed/call-with rec-graphene-size b (fn [b-p] (c-graphene-size-interpolate self-p b-p (double factor) (boxed/ptr res-out)))))) self b)
     res-out))
 
 (defn scale
@@ -106,7 +107,7 @@
   (when-not (number? factor)
     (tapi/bad-argument! "graphene.size/scale" "factor" :number "gfloat" factor))
   (let [res-out (boxed/alloc rec-graphene-size)]
-    (boxed/call-with rec-graphene-size self (fn [self-p] (c-graphene-size-scale self-p (double factor) (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-size self (fn [self-p] (c-graphene-size-scale self-p (double factor) (boxed/ptr res-out)))) self)
     res-out))
 
 (defn zero

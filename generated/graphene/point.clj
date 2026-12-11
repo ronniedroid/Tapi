@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-graphene-point-get-type "graphene_point_get_type" [] :size_t)
 (ffi/defcfn ^:private c-graphene-point-alloc "graphene_point_alloc" [] :pointer)
@@ -60,7 +61,7 @@
   (let [d-x-out (ffi/alloc :float)
         d-y-out (ffi/alloc :float)]
     (try
-      (let [ret (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-distance self-p b-p d-x-out d-y-out)))))]
+      (let [ret (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-distance self-p b-p d-x-out d-y-out))))) self b)]
         [ret (ffi/read d-x-out :float) (ffi/read d-y-out :float)])
       (finally
         (ffi/free d-x-out)
@@ -75,7 +76,7 @@
     (tapi/bad-argument! "graphene.point/equal" "self" :not-nil "Graphene.Point" self))
   (when (nil? b)
     (tapi/bad-argument! "graphene.point/equal" "b" :not-nil "Graphene.Point" b))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-equal self-p b-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-equal self-p b-p))))) self b)))
 
 (defn init
   "graphene_point_init
@@ -88,7 +89,7 @@
     (tapi/bad-argument! "graphene.point/init" "x" :number "gfloat" x))
   (when-not (number? y)
     (tapi/bad-argument! "graphene.point/init" "y" :number "gfloat" y))
-  (boxed/copy rec-graphene-point (boxed/call-with rec-graphene-point self (fn [self-p] (c-graphene-point-init self-p (double x) (double y))))))
+  (boxed/copy rec-graphene-point (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (c-graphene-point-init self-p (double x) (double y)))) self)))
 
 (defn init-from-point
   "graphene_point_init_from_point
@@ -99,7 +100,7 @@
     (tapi/bad-argument! "graphene.point/init-from-point" "self" :not-nil "Graphene.Point" self))
   (when (nil? src)
     (tapi/bad-argument! "graphene.point/init-from-point" "src" :not-nil "Graphene.Point" src))
-  (boxed/copy rec-graphene-point (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point src (fn [src-p] (c-graphene-point-init-from-point self-p src-p)))))))
+  (boxed/copy rec-graphene-point (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point src (fn [src-p] (c-graphene-point-init-from-point self-p src-p))))) self src)))
 
 (defn init-from-vec2
   "graphene_point_init_from_vec2
@@ -110,7 +111,7 @@
     (tapi/bad-argument! "graphene.point/init-from-vec2" "self" :not-nil "Graphene.Point" self))
   (when (nil? src)
     (tapi/bad-argument! "graphene.point/init-from-vec2" "src" :not-nil "Graphene.Vec2" src))
-  (boxed/copy rec-graphene-point (boxed/call-with rec-graphene-point self (fn [self-p] (c-graphene-point-init-from-vec2 self-p (boxed/ptr src))))))
+  (boxed/copy rec-graphene-point (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (c-graphene-point-init-from-vec2 self-p (boxed/ptr src)))) self src)))
 
 (defn interpolate
   "graphene_point_interpolate
@@ -124,7 +125,7 @@
   (when-not (number? factor)
     (tapi/bad-argument! "graphene.point/interpolate" "factor" :number "gdouble" factor))
   (let [res-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-interpolate self-p b-p (double factor) (boxed/ptr res-out))))))
+    (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-interpolate self-p b-p (double factor) (boxed/ptr res-out)))))) self b)
     res-out))
 
 (defn near
@@ -138,7 +139,7 @@
     (tapi/bad-argument! "graphene.point/near" "b" :not-nil "Graphene.Point" b))
   (when-not (number? epsilon)
     (tapi/bad-argument! "graphene.point/near" "epsilon" :number "gfloat" epsilon))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-near self-p b-p (double epsilon))))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-point self (fn [self-p] (boxed/call-with rec-graphene-point b (fn [b-p] (c-graphene-point-near self-p b-p (double epsilon)))))) self b)))
 
 (defn zero
   "graphene_point_zero

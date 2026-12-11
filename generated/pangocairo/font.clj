@@ -33,5 +33,5 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-cairo-font)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pangocairo.font/scaled-font" "self" :type "PangoCairoFont" self))
-    (boxed/copy (c-cairo-gobject-scaled-font-get-type) (c-pango-cairo-font-get-scaled-font self-ptr))))
+    (boxed/copy (c-cairo-gobject-scaled-font-get-type) (obj/keep-alive (c-pango-cairo-font-get-scaled-font self-ptr) self))))
 

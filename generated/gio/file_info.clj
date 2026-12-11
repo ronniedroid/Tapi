@@ -123,7 +123,7 @@
       (tapi/bad-argument! "gio.file-info/copy-into!" "self" :type "GFileInfo" self))
     (when (nil? dest-info-ptr)
       (tapi/bad-argument! "gio.file-info/copy-into!" "dest-info" :type "GFileInfo" dest-info))
-    (c-g-file-info-copy-into self-ptr dest-info-ptr)
+    (obj/keep-alive (c-g-file-info-copy-into self-ptr dest-info-ptr) dest-info)
     self))
 
 (defn dup
@@ -134,7 +134,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/dup" "self" :type "GFileInfo" self))
-    (own/adopt (c-g-file-info-dup self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-file-info-dup self-ptr) self))))
 
 (defn access-date-time
   "g_file_info_get_access_date_time
@@ -144,7 +144,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/access-date-time" "self" :type "GFileInfo" self))
-    (boxed/adopt (c-g-date-time-get-type) (c-g-file-info-get-access-date-time self-ptr))))
+    (boxed/adopt (c-g-date-time-get-type) (obj/keep-alive (c-g-file-info-get-access-date-time self-ptr) self))))
 
 (defn get-attribute-as-string
   "g_file_info_get_attribute_as_string
@@ -156,7 +156,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-as-string" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-as-string" "attribute" :string "utf8" attribute))
-    (tapi/take-string (c-g-file-info-get-attribute-as-string self-ptr attribute))))
+    (tapi/take-string (obj/keep-alive (c-g-file-info-get-attribute-as-string self-ptr attribute) self))))
 
 (defn get-attribute-boolean
   "g_file_info_get_attribute_boolean
@@ -168,7 +168,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-boolean" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-boolean" "attribute" :string "utf8" attribute))
-    (tapi/gboolean->bool (c-g-file-info-get-attribute-boolean self-ptr attribute))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-get-attribute-boolean self-ptr attribute) self))))
 
 (defn get-attribute-byte-string
   "g_file_info_get_attribute_byte_string
@@ -180,7 +180,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-byte-string" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-byte-string" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-byte-string self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-byte-string self-ptr attribute) self)))
 
 (defn get-attribute-data
   "g_file_info_get_attribute_data
@@ -196,7 +196,7 @@
           value-pp-out (ffi/alloc :pointer)
           status-out (ffi/alloc :int)]
       (try
-        (let [ret (c-g-file-info-get-attribute-data self-ptr attribute type-out value-pp-out status-out)]
+        (let [ret (obj/keep-alive (c-g-file-info-get-attribute-data self-ptr attribute type-out value-pp-out status-out) self)]
           [(tapi/gboolean->bool ret) (tapi/enum-> gio.enums/file-attribute-type (ffi/read type-out :int)) (ffi/read value-pp-out :pointer) (tapi/enum-> gio.enums/file-attribute-status (ffi/read status-out :int))])
         (finally
           (ffi/free type-out)
@@ -213,7 +213,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-file-path" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-file-path" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-file-path self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-file-path self-ptr attribute) self)))
 
 (defn get-attribute-int32
   "g_file_info_get_attribute_int32
@@ -225,7 +225,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-int32" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-int32" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-int32 self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-int32 self-ptr attribute) self)))
 
 (defn get-attribute-int64
   "g_file_info_get_attribute_int64
@@ -237,7 +237,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-int64" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-int64" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-int64 self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-int64 self-ptr attribute) self)))
 
 (defn get-attribute-object
   "g_file_info_get_attribute_object
@@ -249,7 +249,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-object" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-object" "attribute" :string "utf8" attribute))
-    (own/acquire (c-g-file-info-get-attribute-object self-ptr attribute))))
+    (own/acquire (obj/keep-alive (c-g-file-info-get-attribute-object self-ptr attribute) self))))
 
 (defn get-attribute-status
   "g_file_info_get_attribute_status
@@ -261,7 +261,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-status" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-status" "attribute" :string "utf8" attribute))
-    (tapi/enum-> gio.enums/file-attribute-status (c-g-file-info-get-attribute-status self-ptr attribute))))
+    (tapi/enum-> gio.enums/file-attribute-status (obj/keep-alive (c-g-file-info-get-attribute-status self-ptr attribute) self))))
 
 (defn get-attribute-string
   "g_file_info_get_attribute_string
@@ -273,7 +273,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-string" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-string" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-string self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-string self-ptr attribute) self)))
 
 (defn get-attribute-stringv
   "g_file_info_get_attribute_stringv
@@ -285,7 +285,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-stringv" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-stringv" "attribute" :string "utf8" attribute))
-    (tapi/read-strv (c-g-file-info-get-attribute-stringv self-ptr attribute))))
+    (tapi/read-strv (obj/keep-alive (c-g-file-info-get-attribute-stringv self-ptr attribute) self))))
 
 (defn get-attribute-type
   "g_file_info_get_attribute_type
@@ -297,7 +297,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-type" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-type" "attribute" :string "utf8" attribute))
-    (tapi/enum-> gio.enums/file-attribute-type (c-g-file-info-get-attribute-type self-ptr attribute))))
+    (tapi/enum-> gio.enums/file-attribute-type (obj/keep-alive (c-g-file-info-get-attribute-type self-ptr attribute) self))))
 
 (defn get-attribute-uint32
   "g_file_info_get_attribute_uint32
@@ -309,7 +309,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-uint32" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-uint32" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-uint32 self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-uint32 self-ptr attribute) self)))
 
 (defn get-attribute-uint64
   "g_file_info_get_attribute_uint64
@@ -321,7 +321,7 @@
       (tapi/bad-argument! "gio.file-info/get-attribute-uint64" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/get-attribute-uint64" "attribute" :string "utf8" attribute))
-    (c-g-file-info-get-attribute-uint64 self-ptr attribute)))
+    (obj/keep-alive (c-g-file-info-get-attribute-uint64 self-ptr attribute) self)))
 
 (defn content-type
   "g_file_info_get_content_type
@@ -331,7 +331,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/content-type" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-content-type self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-content-type self-ptr) self)))
 
 (defn creation-date-time
   "g_file_info_get_creation_date_time
@@ -341,7 +341,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/creation-date-time" "self" :type "GFileInfo" self))
-    (boxed/adopt (c-g-date-time-get-type) (c-g-file-info-get-creation-date-time self-ptr))))
+    (boxed/adopt (c-g-date-time-get-type) (obj/keep-alive (c-g-file-info-get-creation-date-time self-ptr) self))))
 
 (defn deletion-date
   "g_file_info_get_deletion_date
@@ -351,7 +351,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/deletion-date" "self" :type "GFileInfo" self))
-    (boxed/adopt (c-g-date-time-get-type) (c-g-file-info-get-deletion-date self-ptr))))
+    (boxed/adopt (c-g-date-time-get-type) (obj/keep-alive (c-g-file-info-get-deletion-date self-ptr) self))))
 
 (defn display-name
   "g_file_info_get_display_name
@@ -361,7 +361,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/display-name" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-display-name self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-display-name self-ptr) self)))
 
 (defn edit-name
   "g_file_info_get_edit_name
@@ -371,7 +371,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/edit-name" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-edit-name self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-edit-name self-ptr) self)))
 
 (defn etag
   "g_file_info_get_etag
@@ -381,7 +381,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/etag" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-etag self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-etag self-ptr) self)))
 
 (defn file-type
   "g_file_info_get_file_type
@@ -391,7 +391,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/file-type" "self" :type "GFileInfo" self))
-    (tapi/enum-> gio.enums/file-type (c-g-file-info-get-file-type self-ptr))))
+    (tapi/enum-> gio.enums/file-type (obj/keep-alive (c-g-file-info-get-file-type self-ptr) self))))
 
 (defn icon
   "g_file_info_get_icon
@@ -401,7 +401,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/icon" "self" :type "GFileInfo" self))
-    (own/acquire (c-g-file-info-get-icon self-ptr))))
+    (own/acquire (obj/keep-alive (c-g-file-info-get-icon self-ptr) self))))
 
 (defn is-backup?
   "g_file_info_get_is_backup
@@ -411,7 +411,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/is-backup?" "self" :type "GFileInfo" self))
-    (tapi/gboolean->bool (c-g-file-info-get-is-backup self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-get-is-backup self-ptr) self))))
 
 (defn is-hidden?
   "g_file_info_get_is_hidden
@@ -421,7 +421,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/is-hidden?" "self" :type "GFileInfo" self))
-    (tapi/gboolean->bool (c-g-file-info-get-is-hidden self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-get-is-hidden self-ptr) self))))
 
 (defn is-symlink?
   "g_file_info_get_is_symlink
@@ -431,7 +431,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/is-symlink?" "self" :type "GFileInfo" self))
-    (tapi/gboolean->bool (c-g-file-info-get-is-symlink self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-get-is-symlink self-ptr) self))))
 
 (defn modification-date-time
   "g_file_info_get_modification_date_time
@@ -441,7 +441,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/modification-date-time" "self" :type "GFileInfo" self))
-    (boxed/adopt (c-g-date-time-get-type) (c-g-file-info-get-modification-date-time self-ptr))))
+    (boxed/adopt (c-g-date-time-get-type) (obj/keep-alive (c-g-file-info-get-modification-date-time self-ptr) self))))
 
 (defn name
   "g_file_info_get_name
@@ -451,7 +451,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/name" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-name self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-name self-ptr) self)))
 
 (defn size
   "g_file_info_get_size
@@ -461,7 +461,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/size" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-size self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-size self-ptr) self)))
 
 (defn sort-order
   "g_file_info_get_sort_order
@@ -471,7 +471,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/sort-order" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-sort-order self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-sort-order self-ptr) self)))
 
 (defn symbolic-icon
   "g_file_info_get_symbolic_icon
@@ -481,7 +481,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/symbolic-icon" "self" :type "GFileInfo" self))
-    (own/acquire (c-g-file-info-get-symbolic-icon self-ptr))))
+    (own/acquire (obj/keep-alive (c-g-file-info-get-symbolic-icon self-ptr) self))))
 
 (defn symlink-target
   "g_file_info_get_symlink_target
@@ -491,7 +491,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-file-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.file-info/symlink-target" "self" :type "GFileInfo" self))
-    (c-g-file-info-get-symlink-target self-ptr)))
+    (obj/keep-alive (c-g-file-info-get-symlink-target self-ptr) self)))
 
 (defn has-attribute?
   "g_file_info_has_attribute
@@ -503,7 +503,7 @@
       (tapi/bad-argument! "gio.file-info/has-attribute?" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/has-attribute?" "attribute" :string "utf8" attribute))
-    (tapi/gboolean->bool (c-g-file-info-has-attribute self-ptr attribute))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-has-attribute self-ptr attribute) self))))
 
 (defn has-namespace?
   "g_file_info_has_namespace
@@ -515,7 +515,7 @@
       (tapi/bad-argument! "gio.file-info/has-namespace?" "self" :type "GFileInfo" self))
     (when-not (string? name-space)
       (tapi/bad-argument! "gio.file-info/has-namespace?" "name-space" :string "utf8" name-space))
-    (tapi/gboolean->bool (c-g-file-info-has-namespace self-ptr name-space))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-has-namespace self-ptr name-space) self))))
 
 (defn list-attributes
   "g_file_info_list_attributes
@@ -527,7 +527,7 @@
       (tapi/bad-argument! "gio.file-info/list-attributes" "self" :type "GFileInfo" self))
     (when-not (or (nil? name-space) (string? name-space))
       (tapi/bad-argument! "gio.file-info/list-attributes" "name-space" :string-or-nil "utf8" name-space))
-    (tapi/take-strv (tapi/call-with-cstring name-space (fn [name-space-p] (c-g-file-info-list-attributes self-ptr name-space-p))))))
+    (tapi/take-strv (obj/keep-alive (tapi/call-with-cstring name-space (fn [name-space-p] (c-g-file-info-list-attributes self-ptr name-space-p))) self))))
 
 (defn remove-attribute!
   "g_file_info_remove_attribute
@@ -552,7 +552,7 @@
       (tapi/bad-argument! "gio.file-info/set-access-date-time!" "self" :type "GFileInfo" self))
     (when (nil? atime)
       (tapi/bad-argument! "gio.file-info/set-access-date-time!" "atime" :not-nil "GLib.DateTime" atime))
-    (c-g-file-info-set-access-date-time self-ptr (boxed/ptr atime))
+    (obj/keep-alive (c-g-file-info-set-access-date-time self-ptr (boxed/ptr atime)) atime)
     self))
 
 (defn set-attribute!
@@ -651,7 +651,7 @@
       (tapi/bad-argument! "gio.file-info/set-attribute-mask!" "self" :type "GFileInfo" self))
     (when (nil? mask)
       (tapi/bad-argument! "gio.file-info/set-attribute-mask!" "mask" :not-nil "Gio.FileAttributeMatcher" mask))
-    (c-g-file-info-set-attribute-mask self-ptr (boxed/ptr mask))
+    (obj/keep-alive (c-g-file-info-set-attribute-mask self-ptr (boxed/ptr mask)) mask)
     self))
 
 (defn set-attribute-object!
@@ -667,7 +667,7 @@
       (tapi/bad-argument! "gio.file-info/set-attribute-object!" "attribute" :string "utf8" attribute))
     (when (nil? attr-value-ptr)
       (tapi/bad-argument! "gio.file-info/set-attribute-object!" "attr-value" :type "GObject" attr-value))
-    (c-g-file-info-set-attribute-object self-ptr attribute attr-value-ptr)
+    (obj/keep-alive (c-g-file-info-set-attribute-object self-ptr attribute attr-value-ptr) attr-value)
     self))
 
 (defn set-attribute-status
@@ -680,7 +680,7 @@
       (tapi/bad-argument! "gio.file-info/set-attribute-status" "self" :type "GFileInfo" self))
     (when-not (string? attribute)
       (tapi/bad-argument! "gio.file-info/set-attribute-status" "attribute" :string "utf8" attribute))
-    (tapi/gboolean->bool (c-g-file-info-set-attribute-status self-ptr attribute (tapi/->enum gio.enums/file-attribute-status status)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-file-info-set-attribute-status self-ptr attribute (tapi/->enum gio.enums/file-attribute-status status)) self))))
 
 (defn set-attribute-string!
   "g_file_info_set_attribute_string
@@ -765,7 +765,7 @@
       (tapi/bad-argument! "gio.file-info/set-creation-date-time!" "self" :type "GFileInfo" self))
     (when (nil? creation-time)
       (tapi/bad-argument! "gio.file-info/set-creation-date-time!" "creation-time" :not-nil "GLib.DateTime" creation-time))
-    (c-g-file-info-set-creation-date-time self-ptr (boxed/ptr creation-time))
+    (obj/keep-alive (c-g-file-info-set-creation-date-time self-ptr (boxed/ptr creation-time)) creation-time)
     self))
 
 (defn set-display-name!
@@ -816,7 +816,7 @@
       (tapi/bad-argument! "gio.file-info/set-icon!" "self" :type "GFileInfo" self))
     (when (nil? icon-ptr)
       (tapi/bad-argument! "gio.file-info/set-icon!" "icon" :type "GIcon" icon))
-    (c-g-file-info-set-icon self-ptr icon-ptr)
+    (obj/keep-alive (c-g-file-info-set-icon self-ptr icon-ptr) icon)
     self))
 
 (defn set-is-hidden!
@@ -851,7 +851,7 @@
       (tapi/bad-argument! "gio.file-info/set-modification-date-time!" "self" :type "GFileInfo" self))
     (when (nil? mtime)
       (tapi/bad-argument! "gio.file-info/set-modification-date-time!" "mtime" :not-nil "GLib.DateTime" mtime))
-    (c-g-file-info-set-modification-date-time self-ptr (boxed/ptr mtime))
+    (obj/keep-alive (c-g-file-info-set-modification-date-time self-ptr (boxed/ptr mtime)) mtime)
     self))
 
 (defn set-name!
@@ -904,7 +904,7 @@
       (tapi/bad-argument! "gio.file-info/set-symbolic-icon!" "self" :type "GFileInfo" self))
     (when (nil? icon-ptr)
       (tapi/bad-argument! "gio.file-info/set-symbolic-icon!" "icon" :type "GIcon" icon))
-    (c-g-file-info-set-symbolic-icon self-ptr icon-ptr)
+    (obj/keep-alive (c-g-file-info-set-symbolic-icon self-ptr icon-ptr) icon)
     self))
 
 (defn set-symlink-target!

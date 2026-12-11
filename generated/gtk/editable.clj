@@ -65,7 +65,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.editable/delegate-get-accessible-platform-state" "self" :type "GtkEditable" self))
-    (tapi/gboolean->bool (c-gtk-editable-delegate-get-accessible-platform-state self-ptr (tapi/->enum gtk.enums/accessible-platform-state state)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-editable-delegate-get-accessible-platform-state self-ptr (tapi/->enum gtk.enums/accessible-platform-state state)) self))))
 
 (defn delete-selection!
   "gtk_editable_delete_selection
@@ -126,7 +126,7 @@
       (tapi/bad-argument! "gtk.editable/get-chars" "start-pos" :integer "gint" start-pos -2147483648 2147483647))
     (when-not (and (integer? end-pos) (<= -2147483648 end-pos 2147483647))
       (tapi/bad-argument! "gtk.editable/get-chars" "end-pos" :integer "gint" end-pos -2147483648 2147483647))
-    (tapi/take-string (c-gtk-editable-get-chars self-ptr start-pos end-pos))))
+    (tapi/take-string (obj/keep-alive (c-gtk-editable-get-chars self-ptr start-pos end-pos) self))))
 
 (defn complete-text
   "gtk_editable_get_complete_text
@@ -146,7 +146,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-editable)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.editable/delegate" "self" :type "GtkEditable" self))
-    (own/acquire (c-gtk-editable-get-delegate self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-editable-get-delegate self-ptr) self))))
 
 (defn editable?
   "gtk_editable_get_editable
@@ -209,7 +209,7 @@
     (let [start-pos-out (ffi/alloc :int)
           end-pos-out (ffi/alloc :int)]
       (try
-        (let [ret (c-gtk-editable-get-selection-bounds self-ptr start-pos-out end-pos-out)]
+        (let [ret (obj/keep-alive (c-gtk-editable-get-selection-bounds self-ptr start-pos-out end-pos-out) self)]
           [(tapi/gboolean->bool ret) (ffi/read start-pos-out :int) (ffi/read end-pos-out :int)])
         (finally
           (ffi/free start-pos-out)
@@ -307,7 +307,7 @@
       (tapi/bad-argument! "gtk.editable/set-input-interceptor!" "self" :type "GtkEditable" self))
     (when (and (some? interceptor) (nil? interceptor-ptr))
       (tapi/bad-argument! "gtk.editable/set-input-interceptor!" "interceptor" :type "GtkWidget" interceptor))
-    (c-gtk-editable-set-input-interceptor self-ptr (tapi/->ptr interceptor-ptr))
+    (obj/keep-alive (c-gtk-editable-set-input-interceptor self-ptr (tapi/->ptr interceptor-ptr)) interceptor)
     self))
 
 (defn set-max-width-chars!
@@ -376,7 +376,7 @@
       (tapi/bad-argument! "gtk.editable/delegate-get-property" "value" :not-nil "GObject.Value" value))
     (when (nil? pspec)
       (tapi/bad-argument! "gtk.editable/delegate-get-property" "pspec" :not-nil "GObject.ParamSpec" pspec))
-    (tapi/gboolean->bool (c-gtk-editable-delegate-get-property object-ptr prop-id (boxed/ptr value) pspec))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-editable-delegate-get-property object-ptr prop-id (boxed/ptr value) pspec) object value))))
 
 (defn delegate-set-property
   "gtk_editable_delegate_set_property
@@ -392,7 +392,7 @@
       (tapi/bad-argument! "gtk.editable/delegate-set-property" "value" :not-nil "GObject.Value" value))
     (when (nil? pspec)
       (tapi/bad-argument! "gtk.editable/delegate-set-property" "pspec" :not-nil "GObject.ParamSpec" pspec))
-    (tapi/gboolean->bool (c-gtk-editable-delegate-set-property object-ptr prop-id (boxed/ptr value) pspec))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-editable-delegate-set-property object-ptr prop-id (boxed/ptr value) pspec) object value))))
 
 (defn install-properties
   "gtk_editable_install_properties
@@ -403,7 +403,7 @@
     (tapi/bad-argument! "gtk.editable/install-properties" "object-class" :not-nil "GObject.ObjectClass" object-class))
   (when-not (and (integer? first-prop) (<= 0 first-prop 4294967295))
     (tapi/bad-argument! "gtk.editable/install-properties" "first-prop" :integer "guint" first-prop 0 4294967295))
-  (c-gtk-editable-install-properties (boxed/ptr object-class) first-prop))
+  (obj/keep-alive (c-gtk-editable-install-properties (boxed/ptr object-class) first-prop) object-class))
 
 (defn connect-changed!
   "Connects f to the `changed` signal. f is called with the

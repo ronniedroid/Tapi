@@ -53,7 +53,7 @@
       (tapi/bad-argument! "adw.toast-overlay/add-toast!" "self" :type "AdwToastOverlay" self))
     (when (nil? toast-ptr)
       (tapi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :type "AdwToast" toast))
-    (own/hold-after! (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr)) toast self)
+    (obj/keep-alive (own/hold-after! (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr)) toast self) toast)
     self))
 
 (defn dismiss-all!
@@ -88,6 +88,6 @@
       (tapi/bad-argument! "adw.toast-overlay/set-child!" "self" :type "AdwToastOverlay" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "adw.toast-overlay/set-child!" "child" :type "GtkWidget" child))
-    (c-adw-toast-overlay-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-adw-toast-overlay-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 

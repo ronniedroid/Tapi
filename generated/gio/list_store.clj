@@ -68,7 +68,7 @@
       (tapi/bad-argument! "gio.list-store/append!" "self" :type "GListStore" self))
     (when (nil? item-ptr)
       (tapi/bad-argument! "gio.list-store/append!" "item" :type "GObject" item))
-    (c-g-list-store-append self-ptr item-ptr)
+    (obj/keep-alive (c-g-list-store-append self-ptr item-ptr) item)
     self))
 
 (defn find
@@ -84,7 +84,7 @@
       (tapi/bad-argument! "gio.list-store/find" "item" :type "GObject" item))
     (let [position-out (ffi/alloc :uint)]
       (try
-        (let [ret (c-g-list-store-find self-ptr item-ptr position-out)]
+        (let [ret (obj/keep-alive (c-g-list-store-find self-ptr item-ptr position-out) self item)]
           [(tapi/gboolean->bool ret) (ffi/read position-out :uint)])
         (finally
           (ffi/free position-out))))))
@@ -104,7 +104,7 @@
       (tapi/bad-argument! "gio.list-store/find-with-equal-func-full" "equal-func" :function "GLib.EqualFuncFull" equal-func))
     (let [position-out (ffi/alloc :uint)]
       (try
-        (let [ret (callback/with-callback cb-g-lib-equal-func-full :call equal-func nil (fn [equal-func-id] (c-g-list-store-find-with-equal-func-full self-ptr (tapi/->ptr item-ptr) (callback/pointer cb-g-lib-equal-func-full equal-func) equal-func-id position-out)))]
+        (let [ret (obj/keep-alive (callback/with-callback cb-g-lib-equal-func-full :call equal-func nil (fn [equal-func-id] (c-g-list-store-find-with-equal-func-full self-ptr (tapi/->ptr item-ptr) (callback/pointer cb-g-lib-equal-func-full equal-func) equal-func-id position-out))) self item)]
           [(tapi/gboolean->bool ret) (ffi/read position-out :uint)])
         (finally
           (ffi/free position-out))))))
@@ -122,7 +122,7 @@
       (tapi/bad-argument! "gio.list-store/insert!" "position" :integer "guint" position 0 4294967295))
     (when (nil? item-ptr)
       (tapi/bad-argument! "gio.list-store/insert!" "item" :type "GObject" item))
-    (c-g-list-store-insert self-ptr position item-ptr)
+    (obj/keep-alive (c-g-list-store-insert self-ptr position item-ptr) item)
     self))
 
 (defn insert-sorted
@@ -138,7 +138,7 @@
       (tapi/bad-argument! "gio.list-store/insert-sorted" "item" :type "GObject" item))
     (when-not (fn? compare-func)
       (tapi/bad-argument! "gio.list-store/insert-sorted" "compare-func" :function "GLib.CompareDataFunc" compare-func))
-    (callback/with-callback cb-g-lib-compare-data-func :call compare-func nil (fn [compare-func-id] (c-g-list-store-insert-sorted self-ptr item-ptr (callback/pointer cb-g-lib-compare-data-func compare-func) compare-func-id)))))
+    (obj/keep-alive (callback/with-callback cb-g-lib-compare-data-func :call compare-func nil (fn [compare-func-id] (c-g-list-store-insert-sorted self-ptr item-ptr (callback/pointer cb-g-lib-compare-data-func compare-func) compare-func-id))) self item)))
 
 (defn remove!
   "g_list_store_remove

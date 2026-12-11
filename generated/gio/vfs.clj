@@ -47,7 +47,7 @@
       (tapi/bad-argument! "gio.vfs/get-file-for-path" "self" :type "GVfs" self))
     (when-not (string? path)
       (tapi/bad-argument! "gio.vfs/get-file-for-path" "path" :string "filename" path))
-    (own/adopt (c-g-vfs-get-file-for-path self-ptr path))))
+    (own/adopt (obj/keep-alive (c-g-vfs-get-file-for-path self-ptr path) self))))
 
 (defn get-file-for-uri
   "g_vfs_get_file_for_uri
@@ -59,7 +59,7 @@
       (tapi/bad-argument! "gio.vfs/get-file-for-uri" "self" :type "GVfs" self))
     (when-not (string? uri)
       (tapi/bad-argument! "gio.vfs/get-file-for-uri" "uri" :string "utf8" uri))
-    (own/adopt (c-g-vfs-get-file-for-uri self-ptr uri))))
+    (own/adopt (obj/keep-alive (c-g-vfs-get-file-for-uri self-ptr uri) self))))
 
 (defn supported-uri-schemes
   "g_vfs_get_supported_uri_schemes
@@ -69,7 +69,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.vfs/supported-uri-schemes" "self" :type "GVfs" self))
-    (tapi/read-strv (c-g-vfs-get-supported-uri-schemes self-ptr))))
+    (tapi/read-strv (obj/keep-alive (c-g-vfs-get-supported-uri-schemes self-ptr) self))))
 
 (defn is-active?
   "g_vfs_is_active
@@ -79,7 +79,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.vfs/is-active?" "self" :type "GVfs" self))
-    (tapi/gboolean->bool (c-g-vfs-is-active self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-vfs-is-active self-ptr) self))))
 
 (defn parse-name
   "g_vfs_parse_name
@@ -91,7 +91,7 @@
       (tapi/bad-argument! "gio.vfs/parse-name" "self" :type "GVfs" self))
     (when-not (string? parse-name)
       (tapi/bad-argument! "gio.vfs/parse-name" "parse-name" :string "utf8" parse-name))
-    (own/adopt (c-g-vfs-parse-name self-ptr parse-name))))
+    (own/adopt (obj/keep-alive (c-g-vfs-parse-name self-ptr parse-name) self))))
 
 (defn register-uri-scheme
   "g_vfs_register_uri_scheme
@@ -107,7 +107,7 @@
       (tapi/bad-argument! "gio.vfs/register-uri-scheme" "uri-func" :function-or-nil "VfsFileLookupFunc" uri-func))
     (when-not (or (nil? parse-name-func) (fn? parse-name-func))
       (tapi/bad-argument! "gio.vfs/register-uri-scheme" "parse-name-func" :function-or-nil "VfsFileLookupFunc" parse-name-func))
-    (tapi/gboolean->bool (callback/with-callback cb-gio-vfs-file-lookup-func :notified uri-func self (fn [uri-func-id] (callback/with-callback cb-gio-vfs-file-lookup-func :notified parse-name-func self (fn [parse-name-func-id] (c-g-vfs-register-uri-scheme self-ptr scheme (callback/pointer cb-gio-vfs-file-lookup-func uri-func) uri-func-id (callback/destroy uri-func) (callback/pointer cb-gio-vfs-file-lookup-func parse-name-func) parse-name-func-id (callback/destroy parse-name-func)))))))))
+    (tapi/gboolean->bool (obj/keep-alive (callback/with-callback cb-gio-vfs-file-lookup-func :notified uri-func self (fn [uri-func-id] (callback/with-callback cb-gio-vfs-file-lookup-func :notified parse-name-func self (fn [parse-name-func-id] (c-g-vfs-register-uri-scheme self-ptr scheme (callback/pointer cb-gio-vfs-file-lookup-func uri-func) uri-func-id (callback/destroy uri-func) (callback/pointer cb-gio-vfs-file-lookup-func parse-name-func) parse-name-func-id (callback/destroy parse-name-func)))))) self))))
 
 (defn unregister-uri-scheme
   "g_vfs_unregister_uri_scheme
@@ -119,7 +119,7 @@
       (tapi/bad-argument! "gio.vfs/unregister-uri-scheme" "self" :type "GVfs" self))
     (when-not (string? scheme)
       (tapi/bad-argument! "gio.vfs/unregister-uri-scheme" "scheme" :string "utf8" scheme))
-    (tapi/gboolean->bool (c-g-vfs-unregister-uri-scheme self-ptr scheme))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-vfs-unregister-uri-scheme self-ptr scheme) self))))
 
 (defn default
   "g_vfs_get_default

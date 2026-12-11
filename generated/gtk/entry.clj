@@ -119,7 +119,7 @@
   (let [buffer-ptr (obj/checked-ptr buffer tc-gtk-entry-buffer)]
     (when (nil? buffer-ptr)
       (tapi/bad-argument! "gtk.entry/make-with-buffer" "buffer" :type "GtkEntryBuffer" buffer))
-    (own/acquire (c-gtk-entry-new-with-buffer buffer-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-entry-new-with-buffer buffer-ptr) buffer))))
 
 (defn activates-default?
   "gtk_entry_get_activates_default
@@ -139,7 +139,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/alignment" "self" :type "GtkEntry" self))
-    (c-gtk-entry-get-alignment self-ptr)))
+    (obj/keep-alive (c-gtk-entry-get-alignment self-ptr) self)))
 
 (defn attributes
   "gtk_entry_get_attributes
@@ -169,7 +169,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/current-icon-drag-source" "self" :type "GtkEntry" self))
-    (c-gtk-entry-get-current-icon-drag-source self-ptr)))
+    (obj/keep-alive (c-gtk-entry-get-current-icon-drag-source self-ptr) self)))
 
 (defn extra-menu
   "gtk_entry_get_extra_menu
@@ -199,7 +199,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-activatable" "self" :type "GtkEntry" self))
-    (tapi/gboolean->bool (c-gtk-entry-get-icon-activatable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-entry-get-icon-activatable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-area
   "gtk_entry_get_icon_area
@@ -210,7 +210,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-area" "self" :type "GtkEntry" self))
     (let [icon-area-out (boxed/alloc rec-gdk-rectangle)]
-      (c-gtk-entry-get-icon-area self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (boxed/ptr icon-area-out))
+      (obj/keep-alive (c-gtk-entry-get-icon-area self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (boxed/ptr icon-area-out)) self)
       icon-area-out)))
 
 (defn get-icon-at-pos
@@ -225,7 +225,7 @@
       (tapi/bad-argument! "gtk.entry/get-icon-at-pos" "x" :integer "gint" x -2147483648 2147483647))
     (when-not (and (integer? y) (<= -2147483648 y 2147483647))
       (tapi/bad-argument! "gtk.entry/get-icon-at-pos" "y" :integer "gint" y -2147483648 2147483647))
-    (c-gtk-entry-get-icon-at-pos self-ptr x y)))
+    (obj/keep-alive (c-gtk-entry-get-icon-at-pos self-ptr x y) self)))
 
 (defn get-icon-gicon
   "gtk_entry_get_icon_gicon
@@ -235,7 +235,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-gicon" "self" :type "GtkEntry" self))
-    (own/acquire (c-gtk-entry-get-icon-gicon self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (own/acquire (obj/keep-alive (c-gtk-entry-get-icon-gicon self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-name
   "gtk_entry_get_icon_name
@@ -245,7 +245,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-name" "self" :type "GtkEntry" self))
-    (c-gtk-entry-get-icon-name self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos))))
+    (obj/keep-alive (c-gtk-entry-get-icon-name self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self)))
 
 (defn get-icon-paintable
   "gtk_entry_get_icon_paintable
@@ -255,7 +255,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-paintable" "self" :type "GtkEntry" self))
-    (own/acquire (c-gtk-entry-get-icon-paintable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (own/acquire (obj/keep-alive (c-gtk-entry-get-icon-paintable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-sensitive
   "gtk_entry_get_icon_sensitive
@@ -265,7 +265,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-sensitive" "self" :type "GtkEntry" self))
-    (tapi/gboolean->bool (c-gtk-entry-get-icon-sensitive self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-entry-get-icon-sensitive self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-storage-type
   "gtk_entry_get_icon_storage_type
@@ -275,7 +275,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-storage-type" "self" :type "GtkEntry" self))
-    (tapi/enum-> gtk.enums/image-type (c-gtk-entry-get-icon-storage-type self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (tapi/enum-> gtk.enums/image-type (obj/keep-alive (c-gtk-entry-get-icon-storage-type self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-tooltip-markup
   "gtk_entry_get_icon_tooltip_markup
@@ -285,7 +285,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-tooltip-markup" "self" :type "GtkEntry" self))
-    (tapi/take-string (c-gtk-entry-get-icon-tooltip-markup self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (tapi/take-string (obj/keep-alive (c-gtk-entry-get-icon-tooltip-markup self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn get-icon-tooltip-text
   "gtk_entry_get_icon_tooltip_text
@@ -295,7 +295,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-icon-tooltip-text" "self" :type "GtkEntry" self))
-    (tapi/take-string (c-gtk-entry-get-icon-tooltip-text self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)))))
+    (tapi/take-string (obj/keep-alive (c-gtk-entry-get-icon-tooltip-text self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self))))
 
 (defn input-hints
   "gtk_entry_get_input_hints
@@ -345,7 +345,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/get-menu-entry-icon-text" "self" :type "GtkEntry" self))
-    (c-gtk-entry-get-menu-entry-icon-text self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos))))
+    (obj/keep-alive (c-gtk-entry-get-menu-entry-icon-text self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos)) self)))
 
 (defn overwrite-mode?
   "gtk_entry_get_overwrite_mode
@@ -425,7 +425,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/grab-focus-without-selecting" "self" :type "GtkEntry" self))
-    (tapi/gboolean->bool (c-gtk-entry-grab-focus-without-selecting self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-entry-grab-focus-without-selecting self-ptr) self))))
 
 (defn progress-pulse!
   "gtk_entry_progress_pulse
@@ -483,7 +483,7 @@
       (tapi/bad-argument! "gtk.entry/set-attributes!" "self" :type "GtkEntry" self))
     (when (nil? attrs)
       (tapi/bad-argument! "gtk.entry/set-attributes!" "attrs" :not-nil "Pango.AttrList" attrs))
-    (c-gtk-entry-set-attributes self-ptr (boxed/ptr attrs))
+    (obj/keep-alive (c-gtk-entry-set-attributes self-ptr (boxed/ptr attrs)) attrs)
     self))
 
 (defn set-buffer!
@@ -497,7 +497,7 @@
       (tapi/bad-argument! "gtk.entry/set-buffer!" "self" :type "GtkEntry" self))
     (when (nil? buffer-ptr)
       (tapi/bad-argument! "gtk.entry/set-buffer!" "buffer" :type "GtkEntryBuffer" buffer))
-    (c-gtk-entry-set-buffer self-ptr buffer-ptr)
+    (obj/keep-alive (c-gtk-entry-set-buffer self-ptr buffer-ptr) buffer)
     self))
 
 (defn set-extra-menu!
@@ -511,7 +511,7 @@
       (tapi/bad-argument! "gtk.entry/set-extra-menu!" "self" :type "GtkEntry" self))
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.entry/set-extra-menu!" "model" :type "GMenuModel" model))
-    (c-gtk-entry-set-extra-menu self-ptr (tapi/->ptr model-ptr))
+    (obj/keep-alive (c-gtk-entry-set-extra-menu self-ptr (tapi/->ptr model-ptr)) model)
     self))
 
 (defn set-has-frame!
@@ -547,7 +547,7 @@
       (tapi/bad-argument! "gtk.entry/set-icon-drag-source!" "self" :type "GtkEntry" self))
     (when (nil? provider-ptr)
       (tapi/bad-argument! "gtk.entry/set-icon-drag-source!" "provider" :type "GdkContentProvider" provider))
-    (c-gtk-entry-set-icon-drag-source self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) provider-ptr (tapi/->flags gdk.enums/drag-action actions))
+    (obj/keep-alive (c-gtk-entry-set-icon-drag-source self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) provider-ptr (tapi/->flags gdk.enums/drag-action actions)) provider)
     self))
 
 (defn set-icon-from-gicon!
@@ -561,7 +561,7 @@
       (tapi/bad-argument! "gtk.entry/set-icon-from-gicon!" "self" :type "GtkEntry" self))
     (when (and (some? icon) (nil? icon-ptr))
       (tapi/bad-argument! "gtk.entry/set-icon-from-gicon!" "icon" :type "GIcon" icon))
-    (c-gtk-entry-set-icon-from-gicon self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (tapi/->ptr icon-ptr))
+    (obj/keep-alive (c-gtk-entry-set-icon-from-gicon self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (tapi/->ptr icon-ptr)) icon)
     self))
 
 (defn set-icon-from-icon-name!
@@ -588,7 +588,7 @@
       (tapi/bad-argument! "gtk.entry/set-icon-from-paintable!" "self" :type "GtkEntry" self))
     (when (and (some? paintable) (nil? paintable-ptr))
       (tapi/bad-argument! "gtk.entry/set-icon-from-paintable!" "paintable" :type "GdkPaintable" paintable))
-    (c-gtk-entry-set-icon-from-paintable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (tapi/->ptr paintable-ptr))
+    (obj/keep-alive (c-gtk-entry-set-icon-from-paintable self-ptr (tapi/->enum gtk.enums/entry-icon-position icon-pos) (tapi/->ptr paintable-ptr)) paintable)
     self))
 
 (defn set-icon-sensitive!
@@ -747,7 +747,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.entry/set-tabs!" "self" :type "GtkEntry" self))
-    (c-gtk-entry-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs)))
+    (obj/keep-alive (c-gtk-entry-set-tabs self-ptr (tapi/->ptr (boxed/ptr tabs))) tabs)
     self))
 
 (defn set-visibility!

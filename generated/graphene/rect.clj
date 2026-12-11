@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-graphene-point-get-type "graphene_point_get_type" [] :size_t)
 (ffi/defcfn ^:private c-graphene-rect-get-type "graphene_rect_get_type" [] :size_t)
@@ -77,7 +78,7 @@
     (tapi/bad-argument! "graphene.rect/contains-point" "self" :not-nil "Graphene.Rect" self))
   (when (nil? p)
     (tapi/bad-argument! "graphene.rect/contains-point" "p" :not-nil "Graphene.Point" p))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-point p (fn [p-p] (c-graphene-rect-contains-point self-p p-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-point p (fn [p-p] (c-graphene-rect-contains-point self-p p-p))))) self p)))
 
 (defn contains-rect
   "graphene_rect_contains_rect
@@ -88,7 +89,7 @@
     (tapi/bad-argument! "graphene.rect/contains-rect" "self" :not-nil "Graphene.Rect" self))
   (when (nil? b)
     (tapi/bad-argument! "graphene.rect/contains-rect" "b" :not-nil "Graphene.Rect" b))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-contains-rect self-p b-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-contains-rect self-p b-p))))) self b)))
 
 (defn equal
   "graphene_rect_equal
@@ -99,7 +100,7 @@
     (tapi/bad-argument! "graphene.rect/equal" "self" :not-nil "Graphene.Rect" self))
   (when (nil? b)
     (tapi/bad-argument! "graphene.rect/equal" "b" :not-nil "Graphene.Rect" b))
-  (tapi/gboolean->bool (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-equal self-p b-p)))))))
+  (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-equal self-p b-p))))) self b)))
 
 (defn expand
   "graphene_rect_expand
@@ -111,7 +112,7 @@
   (when (nil? p)
     (tapi/bad-argument! "graphene.rect/expand" "p" :not-nil "Graphene.Point" p))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-point p (fn [p-p] (c-graphene-rect-expand self-p p-p (boxed/ptr res-out))))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-point p (fn [p-p] (c-graphene-rect-expand self-p p-p (boxed/ptr res-out)))))) self p)
     res-out))
 
 (defn area
@@ -121,7 +122,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/area" "self" :not-nil "Graphene.Rect" self))
-  (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-area self-p))))
+  (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-area self-p))) self))
 
 (defn get-bottom-left
   "graphene_rect_get_bottom_left
@@ -131,7 +132,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/get-bottom-left" "self" :not-nil "Graphene.Rect" self))
   (let [p-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-bottom-left self-p (boxed/ptr p-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-bottom-left self-p (boxed/ptr p-out)))) self)
     p-out))
 
 (defn get-bottom-right
@@ -142,7 +143,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/get-bottom-right" "self" :not-nil "Graphene.Rect" self))
   (let [p-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-bottom-right self-p (boxed/ptr p-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-bottom-right self-p (boxed/ptr p-out)))) self)
     p-out))
 
 (defn get-center
@@ -153,7 +154,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/get-center" "self" :not-nil "Graphene.Rect" self))
   (let [p-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-center self-p (boxed/ptr p-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-center self-p (boxed/ptr p-out)))) self)
     p-out))
 
 (defn height
@@ -163,7 +164,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/height" "self" :not-nil "Graphene.Rect" self))
-  (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-height self-p))))
+  (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-height self-p))) self))
 
 (defn get-top-left
   "graphene_rect_get_top_left
@@ -173,7 +174,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/get-top-left" "self" :not-nil "Graphene.Rect" self))
   (let [p-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-top-left self-p (boxed/ptr p-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-top-left self-p (boxed/ptr p-out)))) self)
     p-out))
 
 (defn get-top-right
@@ -184,7 +185,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/get-top-right" "self" :not-nil "Graphene.Rect" self))
   (let [p-out (boxed/alloc rec-graphene-point)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-top-right self-p (boxed/ptr p-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-top-right self-p (boxed/ptr p-out)))) self)
     p-out))
 
 (defn width
@@ -194,7 +195,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/width" "self" :not-nil "Graphene.Rect" self))
-  (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-width self-p))))
+  (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-width self-p))) self))
 
 (defn x
   "graphene_rect_get_x
@@ -203,7 +204,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/x" "self" :not-nil "Graphene.Rect" self))
-  (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-x self-p))))
+  (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-x self-p))) self))
 
 (defn y
   "graphene_rect_get_y
@@ -212,7 +213,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/y" "self" :not-nil "Graphene.Rect" self))
-  (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-y self-p))))
+  (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-get-y self-p))) self))
 
 (defn init
   "graphene_rect_init
@@ -229,7 +230,7 @@
     (tapi/bad-argument! "graphene.rect/init" "width" :number "gfloat" width))
   (when-not (number? height)
     (tapi/bad-argument! "graphene.rect/init" "height" :number "gfloat" height))
-  (boxed/copy rec-graphene-rect (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-init self-p (double x) (double y) (double width) (double height))))))
+  (boxed/copy rec-graphene-rect (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-init self-p (double x) (double y) (double width) (double height)))) self)))
 
 (defn init-from-rect
   "graphene_rect_init_from_rect
@@ -240,7 +241,7 @@
     (tapi/bad-argument! "graphene.rect/init-from-rect" "self" :not-nil "Graphene.Rect" self))
   (when (nil? src)
     (tapi/bad-argument! "graphene.rect/init-from-rect" "src" :not-nil "Graphene.Rect" src))
-  (boxed/copy rec-graphene-rect (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect src (fn [src-p] (c-graphene-rect-init-from-rect self-p src-p)))))))
+  (boxed/copy rec-graphene-rect (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect src (fn [src-p] (c-graphene-rect-init-from-rect self-p src-p))))) self src)))
 
 (defn inset
   "graphene_rect_inset
@@ -253,7 +254,7 @@
     (tapi/bad-argument! "graphene.rect/inset" "d-x" :number "gfloat" d-x))
   (when-not (number? d-y)
     (tapi/bad-argument! "graphene.rect/inset" "d-y" :number "gfloat" d-y))
-  (boxed/copy rec-graphene-rect (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-inset self-p (double d-x) (double d-y))))))
+  (boxed/copy rec-graphene-rect (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-inset self-p (double d-x) (double d-y)))) self)))
 
 (defn inset-r
   "graphene_rect_inset_r
@@ -267,7 +268,7 @@
   (when-not (number? d-y)
     (tapi/bad-argument! "graphene.rect/inset-r" "d-y" :number "gfloat" d-y))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-inset-r self-p (double d-x) (double d-y) (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-inset-r self-p (double d-x) (double d-y) (boxed/ptr res-out)))) self)
     res-out))
 
 (defn interpolate
@@ -282,7 +283,7 @@
   (when-not (number? factor)
     (tapi/bad-argument! "graphene.rect/interpolate" "factor" :number "gdouble" factor))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-interpolate self-p b-p (double factor) (boxed/ptr res-out))))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-interpolate self-p b-p (double factor) (boxed/ptr res-out)))))) self b)
     res-out))
 
 (defn intersection
@@ -295,7 +296,7 @@
   (when (nil? b)
     (tapi/bad-argument! "graphene.rect/intersection" "b" :not-nil "Graphene.Rect" b))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (let [ret (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-intersection self-p b-p (boxed/ptr res-out))))))]
+    (let [ret (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-intersection self-p b-p (boxed/ptr res-out)))))) self b)]
       [(tapi/gboolean->bool ret) res-out])))
 
 (defn normalize
@@ -305,7 +306,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/normalize" "self" :not-nil "Graphene.Rect" self))
-  (boxed/copy rec-graphene-rect (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-normalize self-p)))))
+  (boxed/copy rec-graphene-rect (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-normalize self-p))) self)))
 
 (defn normalize-r
   "graphene_rect_normalize_r
@@ -315,7 +316,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/normalize-r" "self" :not-nil "Graphene.Rect" self))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-normalize-r self-p (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-normalize-r self-p (boxed/ptr res-out)))) self)
     res-out))
 
 (defn offset
@@ -329,7 +330,7 @@
     (tapi/bad-argument! "graphene.rect/offset" "d-x" :number "gfloat" d-x))
   (when-not (number? d-y)
     (tapi/bad-argument! "graphene.rect/offset" "d-y" :number "gfloat" d-y))
-  (boxed/copy rec-graphene-rect (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-offset self-p (double d-x) (double d-y))))))
+  (boxed/copy rec-graphene-rect (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-offset self-p (double d-x) (double d-y)))) self)))
 
 (defn offset-r
   "graphene_rect_offset_r
@@ -343,7 +344,7 @@
   (when-not (number? d-y)
     (tapi/bad-argument! "graphene.rect/offset-r" "d-y" :number "gfloat" d-y))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-offset-r self-p (double d-x) (double d-y) (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-offset-r self-p (double d-x) (double d-y) (boxed/ptr res-out)))) self)
     res-out))
 
 (defn round-extents
@@ -354,7 +355,7 @@
   (when (nil? self)
     (tapi/bad-argument! "graphene.rect/round-extents" "self" :not-nil "Graphene.Rect" self))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-round-extents self-p (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-round-extents self-p (boxed/ptr res-out)))) self)
     res-out))
 
 (defn scale
@@ -369,7 +370,7 @@
   (when-not (number? s-v)
     (tapi/bad-argument! "graphene.rect/scale" "s-v" :number "gfloat" s-v))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-scale self-p (double s-h) (double s-v) (boxed/ptr res-out))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (c-graphene-rect-scale self-p (double s-h) (double s-v) (boxed/ptr res-out)))) self)
     res-out))
 
 (defn union
@@ -382,7 +383,7 @@
   (when (nil? b)
     (tapi/bad-argument! "graphene.rect/union" "b" :not-nil "Graphene.Rect" b))
   (let [res-out (boxed/alloc rec-graphene-rect)]
-    (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-union self-p b-p (boxed/ptr res-out))))))
+    (obj/keep-alive (boxed/call-with rec-graphene-rect self (fn [self-p] (boxed/call-with rec-graphene-rect b (fn [b-p] (c-graphene-rect-union self-p b-p (boxed/ptr res-out)))))) self b)
     res-out))
 
 (defn alloc

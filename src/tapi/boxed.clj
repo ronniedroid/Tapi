@@ -40,6 +40,7 @@
   Needs libgobject-2.0 declared under :jolt/native in deps.edn."
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
+            [tapi.object :as obj]
             [tapi.ownership :as own]))
 
 (ffi/defcfn ^:private g-boxed-copy "g_boxed_copy" [:size_t :pointer] :pointer)
@@ -281,7 +282,9 @@
       (let [p (ffi/alloc arena (:layout t))]
         (write-fields! t p (:fields t) x)
         (f p)))
-    (f (ptr x))))
+    ;; nothing else uses `x` after its pointer is read: a handle collected
+    ;; during the call could be freed by a drain the call triggers
+    (obj/keep-alive (f (ptr x)) x)))
 
 (defn dup
   "A copy of `x`'s value for C to consume (a transfer=full argument): a

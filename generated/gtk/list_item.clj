@@ -174,7 +174,7 @@
       (tapi/bad-argument! "gtk.list-item/set-child!" "self" :type "GtkListItem" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.list-item/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-list-item-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-list-item-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-focusable!

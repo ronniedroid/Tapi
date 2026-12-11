@@ -65,7 +65,7 @@
       (tapi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
       (tapi/bad-argument! "adw.toolbar-view/add-bottom-bar!" "widget" :type "GtkWidget" widget))
-    (c-adw-toolbar-view-add-bottom-bar self-ptr widget-ptr)
+    (obj/keep-alive (c-adw-toolbar-view-add-bottom-bar self-ptr widget-ptr) widget)
     self))
 
 (defn add-top-bar!
@@ -79,7 +79,7 @@
       (tapi/bad-argument! "adw.toolbar-view/add-top-bar!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
       (tapi/bad-argument! "adw.toolbar-view/add-top-bar!" "widget" :type "GtkWidget" widget))
-    (c-adw-toolbar-view-add-top-bar self-ptr widget-ptr)
+    (obj/keep-alive (c-adw-toolbar-view-add-top-bar self-ptr widget-ptr) widget)
     self))
 
 (defn bottom-bar-height
@@ -183,7 +183,7 @@
       (tapi/bad-argument! "adw.toolbar-view/remove!" "self" :type "AdwToolbarView" self))
     (when (nil? widget-ptr)
       (tapi/bad-argument! "adw.toolbar-view/remove!" "widget" :type "GtkWidget" widget))
-    (c-adw-toolbar-view-remove self-ptr widget-ptr)
+    (obj/keep-alive (c-adw-toolbar-view-remove self-ptr widget-ptr) widget)
     self))
 
 (defn set-bottom-bar-style!
@@ -208,7 +208,7 @@
       (tapi/bad-argument! "adw.toolbar-view/set-content!" "self" :type "AdwToolbarView" self))
     (when (and (some? content) (nil? content-ptr))
       (tapi/bad-argument! "adw.toolbar-view/set-content!" "content" :type "GtkWidget" content))
-    (c-adw-toolbar-view-set-content self-ptr (tapi/->ptr content-ptr))
+    (obj/keep-alive (c-adw-toolbar-view-set-content self-ptr (tapi/->ptr content-ptr)) content)
     self))
 
 (defn set-extend-content-to-bottom-edge!

@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.boxed :as boxed]))
+            [tapi.boxed :as boxed]
+            [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-cairo-gobject-region-get-type "cairo_gobject_region_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
@@ -42,7 +43,7 @@
     (tapi/bad-argument! "gdk.functions.cairo/cairo-rectangle!" "cr" :not-nil "cairo.Context" cr))
   (when (nil? rectangle)
     (tapi/bad-argument! "gdk.functions.cairo/cairo-rectangle!" "rectangle" :not-nil "Gdk.Rectangle" rectangle))
-  (boxed/call-with rec-gdk-rectangle rectangle (fn [rectangle-p] (c-gdk-cairo-rectangle (boxed/ptr cr) rectangle-p)))
+  (obj/keep-alive (boxed/call-with rec-gdk-rectangle rectangle (fn [rectangle-p] (c-gdk-cairo-rectangle (boxed/ptr cr) rectangle-p))) cr rectangle)
   nil)
 
 (defn cairo-region!
@@ -54,7 +55,7 @@
     (tapi/bad-argument! "gdk.functions.cairo/cairo-region!" "cr" :not-nil "cairo.Context" cr))
   (when (nil? region)
     (tapi/bad-argument! "gdk.functions.cairo/cairo-region!" "region" :not-nil "cairo.Region" region))
-  (c-gdk-cairo-region (boxed/ptr cr) (boxed/ptr region))
+  (obj/keep-alive (c-gdk-cairo-region (boxed/ptr cr) (boxed/ptr region)) cr region)
   nil)
 
 (defn cairo-region-create-from-surface
@@ -64,7 +65,7 @@
   [surface]
   (when (nil? surface)
     (tapi/bad-argument! "gdk.functions.cairo/cairo-region-create-from-surface" "surface" :not-nil "cairo.Surface" surface))
-  (boxed/adopt (c-cairo-gobject-region-get-type) (c-gdk-cairo-region-create-from-surface (boxed/ptr surface))))
+  (boxed/adopt (c-cairo-gobject-region-get-type) (obj/keep-alive (c-gdk-cairo-region-create-from-surface (boxed/ptr surface)) surface)))
 
 (defn cairo-set-source-rgba!
   "gdk_cairo_set_source_rgba
@@ -75,6 +76,6 @@
     (tapi/bad-argument! "gdk.functions.cairo/cairo-set-source-rgba!" "cr" :not-nil "cairo.Context" cr))
   (when (nil? rgba)
     (tapi/bad-argument! "gdk.functions.cairo/cairo-set-source-rgba!" "rgba" :not-nil "Gdk.RGBA" rgba))
-  (boxed/call-with rec-gdk-rgba rgba (fn [rgba-p] (c-gdk-cairo-set-source-rgba (boxed/ptr cr) rgba-p)))
+  (obj/keep-alive (boxed/call-with rec-gdk-rgba rgba (fn [rgba-p] (c-gdk-cairo-set-source-rgba (boxed/ptr cr) rgba-p))) cr rgba)
   nil)
 

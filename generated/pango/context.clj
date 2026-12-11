@@ -86,7 +86,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/base-dir" "self" :type "PangoContext" self))
-    (tapi/enum-> pango.enums/direction (c-pango-context-get-base-dir self-ptr))))
+    (tapi/enum-> pango.enums/direction (obj/keep-alive (c-pango-context-get-base-dir self-ptr) self))))
 
 (defn base-gravity
   "pango_context_get_base_gravity
@@ -96,7 +96,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/base-gravity" "self" :type "PangoContext" self))
-    (tapi/enum-> pango.enums/gravity (c-pango-context-get-base-gravity self-ptr))))
+    (tapi/enum-> pango.enums/gravity (obj/keep-alive (c-pango-context-get-base-gravity self-ptr) self))))
 
 (defn font-description
   "pango_context_get_font_description
@@ -106,7 +106,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/font-description" "self" :type "PangoContext" self))
-    (boxed/copy (c-pango-font-description-get-type) (c-pango-context-get-font-description self-ptr))))
+    (boxed/copy (c-pango-font-description-get-type) (obj/keep-alive (c-pango-context-get-font-description self-ptr) self))))
 
 (defn font-map
   "pango_context_get_font_map
@@ -116,7 +116,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/font-map" "self" :type "PangoContext" self))
-    (own/acquire (c-pango-context-get-font-map self-ptr))))
+    (own/acquire (obj/keep-alive (c-pango-context-get-font-map self-ptr) self))))
 
 (defn gravity
   "pango_context_get_gravity
@@ -126,7 +126,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/gravity" "self" :type "PangoContext" self))
-    (tapi/enum-> pango.enums/gravity (c-pango-context-get-gravity self-ptr))))
+    (tapi/enum-> pango.enums/gravity (obj/keep-alive (c-pango-context-get-gravity self-ptr) self))))
 
 (defn gravity-hint
   "pango_context_get_gravity_hint
@@ -136,7 +136,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/gravity-hint" "self" :type "PangoContext" self))
-    (tapi/enum-> pango.enums/gravity-hint (c-pango-context-get-gravity-hint self-ptr))))
+    (tapi/enum-> pango.enums/gravity-hint (obj/keep-alive (c-pango-context-get-gravity-hint self-ptr) self))))
 
 (defn language
   "pango_context_get_language
@@ -146,7 +146,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/language" "self" :type "PangoContext" self))
-    (boxed/copy (c-pango-language-get-type) (c-pango-context-get-language self-ptr))))
+    (boxed/copy (c-pango-language-get-type) (obj/keep-alive (c-pango-context-get-language self-ptr) self))))
 
 (defn matrix
   "pango_context_get_matrix
@@ -156,7 +156,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/matrix" "self" :type "PangoContext" self))
-    (boxed/copy rec-pango-matrix (c-pango-context-get-matrix self-ptr))))
+    (boxed/copy rec-pango-matrix (obj/keep-alive (c-pango-context-get-matrix self-ptr) self))))
 
 (defn get-metrics
   "pango_context_get_metrics
@@ -166,7 +166,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/get-metrics" "self" :type "PangoContext" self))
-    (boxed/adopt (c-pango-font-metrics-get-type) (c-pango-context-get-metrics self-ptr (tapi/->ptr (boxed/ptr desc)) (tapi/->ptr (boxed/ptr language))))))
+    (boxed/adopt (c-pango-font-metrics-get-type) (obj/keep-alive (c-pango-context-get-metrics self-ptr (tapi/->ptr (boxed/ptr desc)) (tapi/->ptr (boxed/ptr language))) self desc language))))
 
 (defn round-glyph-positions?
   "pango_context_get_round_glyph_positions
@@ -176,7 +176,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/round-glyph-positions?" "self" :type "PangoContext" self))
-    (tapi/gboolean->bool (c-pango-context-get-round-glyph-positions self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-pango-context-get-round-glyph-positions self-ptr) self))))
 
 (defn serial
   "pango_context_get_serial
@@ -186,7 +186,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/serial" "self" :type "PangoContext" self))
-    (c-pango-context-get-serial self-ptr)))
+    (obj/keep-alive (c-pango-context-get-serial self-ptr) self)))
 
 (defn load-font
   "pango_context_load_font
@@ -198,7 +198,7 @@
       (tapi/bad-argument! "pango.context/load-font" "self" :type "PangoContext" self))
     (when (nil? desc)
       (tapi/bad-argument! "pango.context/load-font" "desc" :not-nil "Pango.FontDescription" desc))
-    (own/adopt (c-pango-context-load-font self-ptr (boxed/ptr desc)))))
+    (own/adopt (obj/keep-alive (c-pango-context-load-font self-ptr (boxed/ptr desc)) self desc))))
 
 (defn load-fontset
   "pango_context_load_fontset
@@ -212,7 +212,7 @@
       (tapi/bad-argument! "pango.context/load-fontset" "desc" :not-nil "Pango.FontDescription" desc))
     (when (nil? language)
       (tapi/bad-argument! "pango.context/load-fontset" "language" :not-nil "Pango.Language" language))
-    (own/adopt (c-pango-context-load-fontset self-ptr (boxed/ptr desc) (boxed/ptr language)))))
+    (own/adopt (obj/keep-alive (c-pango-context-load-fontset self-ptr (boxed/ptr desc) (boxed/ptr language)) self desc language))))
 
 (defn set-base-dir!
   "pango_context_set_base_dir
@@ -246,7 +246,7 @@
       (tapi/bad-argument! "pango.context/set-font-description!" "self" :type "PangoContext" self))
     (when (nil? desc)
       (tapi/bad-argument! "pango.context/set-font-description!" "desc" :not-nil "Pango.FontDescription" desc))
-    (c-pango-context-set-font-description self-ptr (boxed/ptr desc))
+    (obj/keep-alive (c-pango-context-set-font-description self-ptr (boxed/ptr desc)) desc)
     self))
 
 (defn set-font-map!
@@ -260,7 +260,7 @@
       (tapi/bad-argument! "pango.context/set-font-map!" "self" :type "PangoContext" self))
     (when (and (some? font-map) (nil? font-map-ptr))
       (tapi/bad-argument! "pango.context/set-font-map!" "font-map" :type "PangoFontMap" font-map))
-    (c-pango-context-set-font-map self-ptr (tapi/->ptr font-map-ptr))
+    (obj/keep-alive (c-pango-context-set-font-map self-ptr (tapi/->ptr font-map-ptr)) font-map)
     self))
 
 (defn set-gravity-hint!
@@ -282,7 +282,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/set-language!" "self" :type "PangoContext" self))
-    (c-pango-context-set-language self-ptr (tapi/->ptr (boxed/ptr language)))
+    (obj/keep-alive (c-pango-context-set-language self-ptr (tapi/->ptr (boxed/ptr language))) language)
     self))
 
 (defn set-matrix!
@@ -293,7 +293,7 @@
   (let [self-ptr (obj/checked-ptr self tc-pango-context)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.context/set-matrix!" "self" :type "PangoContext" self))
-    (boxed/call-with rec-pango-matrix matrix (fn [matrix-p] (c-pango-context-set-matrix self-ptr (tapi/->ptr matrix-p))))
+    (obj/keep-alive (boxed/call-with rec-pango-matrix matrix (fn [matrix-p] (c-pango-context-set-matrix self-ptr (tapi/->ptr matrix-p)))) matrix)
     self))
 
 (defn set-round-glyph-positions!

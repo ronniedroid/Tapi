@@ -22,6 +22,8 @@
             [gtk.application :as gtk-app]
             [gtk.box :as box]
             [gtk.button :as button]
+            [gtk.list-box :as list-box]
+            [gtk.list-box-row :as list-box-row]
             [gtk.window :as window]))
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
@@ -172,6 +174,32 @@
 (settle!)
 (def baseline (signal/handler-count))
 (scenarios! baseline)
+
+;; An argument whose handle nothing uses after the call. set-child! passes
+;; the box to C as a raw pointer, and the row's reference on it runs the
+;; toggle notification, where a collection may run: it must find the box's
+;; handle still alive, or the box and the button rooted in it lose their
+;; handles while GTK holds them (the stress application's lost click).
+;; A full collection runs at every toggle notification here.
+(let [n 50 clicks (atom 0) lst (list-box/make)]
+  (reset! own/on-toggle (fn [] (own/collect!)))
+  (let [dels (try
+               (vec (repeatedly n
+                                (fn []
+                                  (let [del (new-button "Delete") row (list-box-row/make)]
+                                    (signal/connect! del "clicked" clicked
+                                                     (fn [_] (swap! clicks inc) (obj/ptr row)))
+                                    (list-box-row/set-child! row (doto (box/make :horizontal 6)
+                                                                   (box/append! del)))
+                                    (list-box/append! lst row)
+                                    (obj/ptr del)))))
+               (finally (reset! own/on-toggle nil)))]
+    (settle!)
+    (doseq [p dels] (emit-by-name p "clicked"))
+    (check "an argument collected during the C call keeps its handle (each row's Delete fires)"
+           (= n @clicks) @clicks)
+    (list-box/remove-all! lst)))
+(settle!)
 
 ;; Again, inside a running Gtk.Application
 (let [slots  (atom {})

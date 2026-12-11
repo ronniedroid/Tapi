@@ -158,7 +158,7 @@
           <parameter name=\"opts\"><type name=\"Opts\" c:type=\"DemoOpts\"/></parameter>
         </parameters>
       </method>
-      <method name=\"get_opts\" c:identifier=\"demo_thing_get_opts\">
+      <method name=\"get_opts\" c:identifier=\"demo_thing_get_opts\" glib:get-property=\"opts\">
         <return-value><type name=\"Opts\" c:type=\"DemoOpts\"/></return-value>
         <parameters><instance-parameter name=\"self\"><type name=\"Thing\"/></instance-parameter></parameters>
       </method>
@@ -406,7 +406,7 @@
     (is (has? "[:pointer :pointer] :void)")))
   (testing "predicate converts the gboolean"
     (is (has? "(defn is-ok?"))
-    (is (has? "(tapi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
+    (is (has? "(tapi/gboolean->bool (obj/keep-alive (c-demo-thing-is-ok self-ptr) self))")))
   (testing "out-params become a returned vector"
     (is (has? "(defn get-size"))
     (is (has? "[(ffi/read w-out :int) (ffi/read h-out :int)]"))
@@ -415,7 +415,7 @@
     (is (has? "(tapi/check-error! err)"))
     (is (has? "(ffi/free err)")))
   (testing "owned strings are read then freed"
-    (is (has? "(tapi/take-string (c-demo-thing-dup-name self-ptr))")))
+    (is (has? "(tapi/take-string (obj/keep-alive (c-demo-thing-dup-name self-ptr) self))")))
   (testing "signals"
     (is (has? "(defn connect-changed!"))
     (is (has? "(signal/connect! self \"changed\""))
@@ -433,22 +433,28 @@
   (testing "constructors (transfer=none, maybe floating) go through acquire"
     (is (has? "(own/acquire (c-demo-thing-new))")))
   (testing "transfer=full returns are adopted"
-    (is (has? "(own/adopt (c-demo-thing-dup-parent self-ptr))")))
+    (is (has? "(own/adopt (obj/keep-alive (c-demo-thing-dup-parent self-ptr) self))")))
   (testing "the instance is unwrapped"
-    (is (has? "(tapi/gboolean->bool (c-demo-thing-is-ok self-ptr))")))
+    (is (has? "(tapi/gboolean->bool (obj/keep-alive (c-demo-thing-is-ok self-ptr) self))")))
   (testing "nullable object arguments are unwrapped, nil becomes NULL"
     (is (has? "(c-demo-thing-set-parent self-ptr (tapi/->ptr parent-ptr))")))
   (testing "transfer=full arguments get a reference of their own"
     (is (has? "(c-demo-thing-take-child self-ptr (own/ref! child-ptr))")))
   (testing "non-GObject classes stay raw pointers"
-    (is (has? "(tapi/ptr->obj (c-demo-thing-get-node self-ptr))"))))
+    (is (has? "(tapi/ptr->obj (obj/keep-alive (c-demo-thing-get-node self-ptr) self))")))
+  (testing "object arguments stay reachable until the call returns; a command's self is its result"
+    (is (has? "(obj/keep-alive (c-demo-thing-set-parent self-ptr (tapi/->ptr parent-ptr)) parent)\n    self"))
+    (is (has? "(obj/keep-alive (c-demo-thing-take-child self-ptr (own/ref! child-ptr)) child)")))
+  (testing "a property getter (glib:get-property) only reads: self is not kept; other methods keep it"
+    (is (has? "(tapi/flags-> demo.enums/opts (c-demo-thing-get-opts self-ptr))"))
+    (is (has? "(obj/keep-alive (c-demo-thing-is-ok self-ptr) self)"))))
 
 (deftest boxed-records
   (testing "a record with a GType comes back as a tapi.boxed handle"
     (is (has? "[tapi.boxed :as boxed]"))
-    (is (has? "(boxed/copy (c-demo-color-get-type) (c-demo-thing-get-color self-ptr))")
+    (is (has? "(boxed/copy (c-demo-color-get-type) (obj/keep-alive (c-demo-thing-get-color self-ptr) self))")
         "transfer=none: a copy of our own")
-    (is (has? "(boxed/adopt (c-demo-color-get-type) (c-demo-thing-dup-color self-ptr))")
+    (is (has? "(boxed/adopt (c-demo-color-get-type) (obj/keep-alive (c-demo-thing-dup-color self-ptr) self))")
         "transfer=full: adopted"))
   (testing "the file declares the get_type functions it calls, once"
     (is (= 1 (count (re-seq #"\(ffi/defcfn \^:private c-demo-color-get-type \"demo_color_get_type\" \[\] :size_t\)" src)))))
@@ -461,8 +467,8 @@
   (let [color (gen/type-source g reg "Color" {})]
     (testing "a record's own namespace takes handles as the instance"
       (is (seq (read-all color)))
-      (is (str/includes? color "(boxed/adopt (c-demo-color-get-type) (c-demo-color-copy (boxed/ptr self)))"))
-      (is (str/includes? color "(tapi/gboolean->bool (c-demo-color-equal (boxed/ptr self) (boxed/ptr other)))")
+      (is (str/includes? color "(boxed/adopt (c-demo-color-get-type) (obj/keep-alive (c-demo-color-copy (boxed/ptr self)) self))"))
+      (is (str/includes? color "(tapi/gboolean->bool (obj/keep-alive (c-demo-color-equal (boxed/ptr self) (boxed/ptr other)) self other))")
           "gconstpointer is a pointer, not a struct by value"))
     (testing "its free function is withheld: the handle frees the value"
       (is (str/includes? color ";;   demo_color_free -- the tapi.boxed handle frees its value when collected"))
@@ -472,8 +478,8 @@
   (testing "GVariant is its own kind, not a boxed record"
     (is (has? "[tapi.variant :as variant]")))
   (testing "returns are handles, owning a reference by transfer"
-    (is (has? "(variant/take (c-demo-thing-get-state self-ptr))"))
-    (is (has? "(variant/borrow (c-demo-thing-peek-state self-ptr))")))
+    (is (has? "(variant/take (obj/keep-alive (c-demo-thing-get-state self-ptr) self))"))
+    (is (has? "(variant/borrow (obj/keep-alive (c-demo-thing-peek-state self-ptr) self))")))
   (testing "borrowed arguments are lent for the call; nil is checked unless nullable"
     (is (has? "(tapi/bad-argument! \"demo.thing/set-state!\" \"state\" :not-nil \"GLib.Variant\" state)"))
     (is (not (has? "\"hint\" :not-nil")))
@@ -521,8 +527,8 @@
     (is (has? "(when-not (tapi/strings? tags)\n      (tapi/bad-argument! \"demo.thing/set-tags!\" \"tags\" :strings \"utf8[]\" tags))"))
     (is (has? "(tapi/call-with-strv tags (fn [tags-p] (c-demo-thing-set-tags self-ptr tags-p)))")))
   (testing "returned arrays become vectors, freed according to their transfer"
-    (is (has? "(tapi/take-strv (c-demo-thing-dup-tags self-ptr))"))
-    (is (has? "(tapi/read-strv (c-demo-thing-peek-tags self-ptr))")))
+    (is (has? "(tapi/take-strv (obj/keep-alive (c-demo-thing-dup-tags self-ptr) self))"))
+    (is (has? "(tapi/read-strv (obj/keep-alive (c-demo-thing-peek-tags self-ptr) self))")))
   (testing "an array returned with its length: the length is read, not returned"
     (is (has? "(defn args\n"))
     (is (has? "(let [argc-out (ffi/alloc :int)]"))
@@ -548,7 +554,7 @@
       (is (str/includes? shape "(ns demo.shape"))
       (is (str/includes? shape "(defn area\n"))
       (is (str/includes? shape "(c-demo-shape-get-area self-ptr)"))
-      (is (str/includes? shape "(own/acquire (c-demo-shape-get-owner self-ptr))")))
+      (is (str/includes? shape "(own/acquire (obj/keep-alive (c-demo-shape-get-owner self-ptr) self))")))
     (testing "its docstring names it an interface and lists prerequisites as namespaces"
       (is (str/includes? shape "Demo.Shape (DemoShape), an interface."))
       (is (str/includes? shape "Implemented only by types that are also:\n  demo.thing"))))
@@ -613,8 +619,8 @@
       (is (str/includes? src "(defn freeze-notify!"))
       (is (seq (read-all src))))
     (testing "a property name returned by get_source_property is a keyword; other strings are not"
-      (is (str/includes? src "(keyword (c-g-object-get-source-property self-ptr))"))
-      (is (str/includes? src "    (c-g-object-get-label self-ptr)))")))
+      (is (str/includes? src "(keyword (obj/keep-alive (c-g-object-get-source-property self-ptr) self))"))
+      (is (str/includes? src "    (obj/keep-alive (c-g-object-get-label self-ptr) self)))")))
     (testing "notify's ParamSpec reaches the handler as the property's name"
       (is (str/includes? src "{:args [{:ffi :pointer :marshal :param-name}]"))
       (is (str/includes? src "(a ParamSpec\n  arrives as its property's name, a keyword)")))))

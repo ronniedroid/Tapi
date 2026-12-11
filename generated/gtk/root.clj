@@ -35,7 +35,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-root)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.root/display" "self" :type "GtkRoot" self))
-    (own/acquire (c-gtk-root-get-display self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-root-get-display self-ptr) self))))
 
 (defn focus
   "gtk_root_get_focus
@@ -45,7 +45,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-root)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.root/focus" "self" :type "GtkRoot" self))
-    (own/acquire (c-gtk-root-get-focus self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-root-get-focus self-ptr) self))))
 
 (defn set-focus!
   "gtk_root_set_focus
@@ -58,6 +58,6 @@
       (tapi/bad-argument! "gtk.root/set-focus!" "self" :type "GtkRoot" self))
     (when (and (some? focus) (nil? focus-ptr))
       (tapi/bad-argument! "gtk.root/set-focus!" "focus" :type "GtkWidget" focus))
-    (c-gtk-root-set-focus self-ptr (tapi/->ptr focus-ptr))
+    (obj/keep-alive (c-gtk-root-set-focus self-ptr (tapi/->ptr focus-ptr)) focus)
     self))
 

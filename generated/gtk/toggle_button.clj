@@ -87,7 +87,7 @@
       (tapi/bad-argument! "gtk.toggle-button/set-group!" "self" :type "GtkToggleButton" self))
     (when (and (some? group) (nil? group-ptr))
       (tapi/bad-argument! "gtk.toggle-button/set-group!" "group" :type "GtkToggleButton" group))
-    (c-gtk-toggle-button-set-group self-ptr (tapi/->ptr group-ptr))
+    (obj/keep-alive (c-gtk-toggle-button-set-group self-ptr (tapi/->ptr group-ptr)) group)
     self))
 
 (defn connect-toggled!

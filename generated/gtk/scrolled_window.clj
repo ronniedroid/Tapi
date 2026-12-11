@@ -106,7 +106,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.scrolled-window/hscrollbar" "self" :type "GtkScrolledWindow" self))
-    (own/acquire (c-gtk-scrolled-window-get-hscrollbar self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-scrolled-window-get-hscrollbar self-ptr) self))))
 
 (defn kinetic-scrolling?
   "gtk_scrolled_window_get_kinetic_scrolling
@@ -189,7 +189,7 @@
     (let [hscrollbar-policy-out (ffi/alloc :int)
           vscrollbar-policy-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-scrolled-window-get-policy self-ptr hscrollbar-policy-out vscrollbar-policy-out)]
+        (let [_ (obj/keep-alive (c-gtk-scrolled-window-get-policy self-ptr hscrollbar-policy-out vscrollbar-policy-out) self)]
           [(tapi/enum-> gtk.enums/policy-type (ffi/read hscrollbar-policy-out :int)) (tapi/enum-> gtk.enums/policy-type (ffi/read vscrollbar-policy-out :int))])
         (finally
           (ffi/free hscrollbar-policy-out)
@@ -233,7 +233,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scrolled-window)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.scrolled-window/vscrollbar" "self" :type "GtkScrolledWindow" self))
-    (own/acquire (c-gtk-scrolled-window-get-vscrollbar self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-scrolled-window-get-vscrollbar self-ptr) self))))
 
 (defn set-child!
   "gtk_scrolled_window_set_child
@@ -246,7 +246,7 @@
       (tapi/bad-argument! "gtk.scrolled-window/set-child!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.scrolled-window/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-scrolled-window-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-scrolled-window-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-hadjustment!
@@ -260,7 +260,7 @@
       (tapi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? hadjustment) (nil? hadjustment-ptr))
       (tapi/bad-argument! "gtk.scrolled-window/set-hadjustment!" "hadjustment" :type "GtkAdjustment" hadjustment))
-    (c-gtk-scrolled-window-set-hadjustment self-ptr (tapi/->ptr hadjustment-ptr))
+    (obj/keep-alive (c-gtk-scrolled-window-set-hadjustment self-ptr (tapi/->ptr hadjustment-ptr)) hadjustment)
     self))
 
 (defn set-has-frame!
@@ -403,7 +403,7 @@
       (tapi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "self" :type "GtkScrolledWindow" self))
     (when (and (some? vadjustment) (nil? vadjustment-ptr))
       (tapi/bad-argument! "gtk.scrolled-window/set-vadjustment!" "vadjustment" :type "GtkAdjustment" vadjustment))
-    (c-gtk-scrolled-window-set-vadjustment self-ptr (tapi/->ptr vadjustment-ptr))
+    (obj/keep-alive (c-gtk-scrolled-window-set-vadjustment self-ptr (tapi/->ptr vadjustment-ptr)) vadjustment)
     self))
 
 (defn unset-placement!

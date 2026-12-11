@@ -180,12 +180,20 @@
 ;; ---------------------------------------------------------------------------
 ;; Toggle notifications
 
+(defonce ^:no-doc on-toggle
+  ;; For tests: a no-argument function run as each toggle notification
+  ;; starts, before anything is looked up. A collection is possible exactly
+  ;; there (the callback is the first Scheme code GTK runs inside a call
+  ;; that takes a reference), so the tests run one there on purpose.
+  (atom nil))
+
 (defonce ^:private toggle-notify
   ;; void (*GToggleNotify)(gpointer data, GObject *object, gboolean is_last_ref)
   ;; `data` is the id of the handle that installed the toggle reference. May be
   ;; called from any thread.
   (ffi/foreign-callable
    (fn [id p last?]
+     (when-let [f @on-toggle] (f))
      (if (zero? last?)
        ;; In its host's handle (hold-by!), else globally for now; a widget's
        ;; notify::parent moves it under its parent's handle (see reroot!).
@@ -501,7 +509,9 @@
   the raw pointer. Use it to pass an object to C as a transfer=full argument: C
   consumes that reference, and the handle keeps its own."
   [x]
-  (g-object-ref (obj/ptr x)))
+  ;; g_object_ref runs the toggle notification when C had no reference
+  ;; yet: `x` must still be reachable there to be rooted
+  (obj/keep-alive (g-object-ref (obj/ptr x)) x))
 
 ;; ---------------------------------------------------------------------------
 ;; Forcing collection (tests, shutdown)

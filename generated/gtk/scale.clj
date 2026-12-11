@@ -57,7 +57,7 @@
   (let [adjustment-ptr (obj/checked-ptr adjustment tc-gtk-adjustment)]
     (when (and (some? adjustment) (nil? adjustment-ptr))
       (tapi/bad-argument! "gtk.scale/make" "adjustment" :type "GtkAdjustment" adjustment))
-    (own/acquire (c-gtk-scale-new (tapi/->enum gtk.enums/orientation orientation) (tapi/->ptr adjustment-ptr)))))
+    (own/acquire (obj/keep-alive (c-gtk-scale-new (tapi/->enum gtk.enums/orientation orientation) (tapi/->ptr adjustment-ptr)) adjustment))))
 
 (defn make-with-range
   "gtk_scale_new_with_range
@@ -136,7 +136,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-scale)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.scale/layout" "self" :type "GtkScale" self))
-    (own/acquire (c-gtk-scale-get-layout self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-scale-get-layout self-ptr) self))))
 
 (defn get-layout-offsets
   "gtk_scale_get_layout_offsets
@@ -149,7 +149,7 @@
     (let [x-out (ffi/alloc :int)
           y-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-scale-get-layout-offsets self-ptr x-out y-out)]
+        (let [_ (obj/keep-alive (c-gtk-scale-get-layout-offsets self-ptr x-out y-out) self)]
           [(ffi/read x-out :int) (ffi/read y-out :int)])
         (finally
           (ffi/free x-out)

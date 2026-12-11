@@ -37,7 +37,7 @@
   (let [application-ptr (obj/checked-ptr application tc-gtk-application)]
     (when (nil? application-ptr)
       (tapi/bad-argument! "gtk.application-window/make" "application" :type "GtkApplication" application))
-    (own/acquire (c-gtk-application-window-new application-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-application-window-new application-ptr) application))))
 
 (defn id
   "gtk_application_window_get_id
@@ -47,7 +47,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-application-window)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.application-window/id" "self" :type "GtkApplicationWindow" self))
-    (c-gtk-application-window-get-id self-ptr)))
+    (obj/keep-alive (c-gtk-application-window-get-id self-ptr) self)))
 
 (defn show-menubar?
   "gtk_application_window_get_show_menubar

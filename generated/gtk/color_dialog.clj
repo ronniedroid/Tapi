@@ -81,7 +81,7 @@
          (tapi/bad-argument! "gtk.color-dialog/choose-rgba!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gtk.color-dialog/choose-rgba!" "callback" :function-or-nil "Gio.AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (boxed/call-with rec-gdk-rgba initial-color (fn [initial-color-p] (c-gtk-color-dialog-choose-rgba self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr initial-color-p) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (boxed/call-with rec-gdk-rgba initial-color (fn [initial-color-p] (c-gtk-color-dialog-choose-rgba self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr initial-color-p) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) parent initial-color cancellable)
        self))))
 
 (defn choose-rgba-finish
@@ -97,7 +97,7 @@
       (tapi/bad-argument! "gtk.color-dialog/choose-rgba-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-gtk-color-dialog-choose-rgba-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-gtk-color-dialog-choose-rgba-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (boxed/adopt rec-gdk-rgba ret))
         (finally

@@ -123,7 +123,7 @@
   (let [table-ptr (obj/checked-ptr table tc-gtk-text-tag-table)]
     (when (and (some? table) (nil? table-ptr))
       (tapi/bad-argument! "gtk.text-buffer/make" "table" :type "GtkTextTagTable" table))
-    (own/adopt (c-gtk-text-buffer-new (tapi/->ptr table-ptr)))))
+    (own/adopt (obj/keep-alive (c-gtk-text-buffer-new (tapi/->ptr table-ptr)) table))))
 
 (defn add-commit-notify
   "gtk_text_buffer_add_commit_notify
@@ -135,7 +135,7 @@
       (tapi/bad-argument! "gtk.text-buffer/add-commit-notify" "self" :type "GtkTextBuffer" self))
     (when-not (fn? commit-notify)
       (tapi/bad-argument! "gtk.text-buffer/add-commit-notify" "commit-notify" :function "TextBufferCommitNotify" commit-notify))
-    (callback/with-callback cb-gtk-text-buffer-commit-notify :notified commit-notify self (fn [commit-notify-id] (c-gtk-text-buffer-add-commit-notify self-ptr (tapi/->flags gtk.enums/text-buffer-notify-flags flags) (callback/pointer cb-gtk-text-buffer-commit-notify commit-notify) commit-notify-id (callback/destroy commit-notify))))))
+    (obj/keep-alive (callback/with-callback cb-gtk-text-buffer-commit-notify :notified commit-notify self (fn [commit-notify-id] (c-gtk-text-buffer-add-commit-notify self-ptr (tapi/->flags gtk.enums/text-buffer-notify-flags flags) (callback/pointer cb-gtk-text-buffer-commit-notify commit-notify) commit-notify-id (callback/destroy commit-notify)))) self)))
 
 (defn add-mark!
   "gtk_text_buffer_add_mark
@@ -150,7 +150,7 @@
       (tapi/bad-argument! "gtk.text-buffer/add-mark!" "mark" :type "GtkTextMark" mark))
     (when (nil? where)
       (tapi/bad-argument! "gtk.text-buffer/add-mark!" "where" :not-nil "Gtk.TextIter" where))
-    (c-gtk-text-buffer-add-mark self-ptr mark-ptr (boxed/ptr where))
+    (obj/keep-alive (c-gtk-text-buffer-add-mark self-ptr mark-ptr (boxed/ptr where)) mark where)
     self))
 
 (defn add-selection-clipboard!
@@ -164,7 +164,7 @@
       (tapi/bad-argument! "gtk.text-buffer/add-selection-clipboard!" "self" :type "GtkTextBuffer" self))
     (when (nil? clipboard-ptr)
       (tapi/bad-argument! "gtk.text-buffer/add-selection-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
-    (c-gtk-text-buffer-add-selection-clipboard self-ptr clipboard-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-add-selection-clipboard self-ptr clipboard-ptr) clipboard)
     self))
 
 (defn apply-tag!
@@ -182,7 +182,7 @@
       (tapi/bad-argument! "gtk.text-buffer/apply-tag!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/apply-tag!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-apply-tag self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-apply-tag self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end)) tag start end)
     self))
 
 (defn apply-tag-by-name!
@@ -199,7 +199,7 @@
       (tapi/bad-argument! "gtk.text-buffer/apply-tag-by-name!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/apply-tag-by-name!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-apply-tag-by-name self-ptr name (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-apply-tag-by-name self-ptr name (boxed/ptr start) (boxed/ptr end)) start end)
     self))
 
 (defn backspace
@@ -212,7 +212,7 @@
       (tapi/bad-argument! "gtk.text-buffer/backspace" "self" :type "GtkTextBuffer" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-buffer/backspace" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-buffer-backspace self-ptr (boxed/ptr iter) (tapi/->gboolean interactive) (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-backspace self-ptr (boxed/ptr iter) (tapi/->gboolean interactive) (tapi/->gboolean default-editable)) self iter))))
 
 (defn begin-irreversible-action!
   "gtk_text_buffer_begin_irreversible_action
@@ -247,7 +247,7 @@
       (tapi/bad-argument! "gtk.text-buffer/copy-clipboard!" "self" :type "GtkTextBuffer" self))
     (when (nil? clipboard-ptr)
       (tapi/bad-argument! "gtk.text-buffer/copy-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
-    (c-gtk-text-buffer-copy-clipboard self-ptr clipboard-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-copy-clipboard self-ptr clipboard-ptr) clipboard)
     self))
 
 (defn create-child-anchor
@@ -260,7 +260,7 @@
       (tapi/bad-argument! "gtk.text-buffer/create-child-anchor" "self" :type "GtkTextBuffer" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-buffer/create-child-anchor" "iter" :not-nil "Gtk.TextIter" iter))
-    (own/acquire (c-gtk-text-buffer-create-child-anchor self-ptr (boxed/ptr iter)))))
+    (own/acquire (obj/keep-alive (c-gtk-text-buffer-create-child-anchor self-ptr (boxed/ptr iter)) self iter))))
 
 (defn create-mark
   "gtk_text_buffer_create_mark
@@ -274,7 +274,7 @@
       (tapi/bad-argument! "gtk.text-buffer/create-mark" "mark-name" :string-or-nil "utf8" mark-name))
     (when (nil? where)
       (tapi/bad-argument! "gtk.text-buffer/create-mark" "where" :not-nil "Gtk.TextIter" where))
-    (own/acquire (tapi/call-with-cstring mark-name (fn [mark-name-p] (c-gtk-text-buffer-create-mark self-ptr mark-name-p (boxed/ptr where) (tapi/->gboolean left-gravity)))))))
+    (own/acquire (obj/keep-alive (tapi/call-with-cstring mark-name (fn [mark-name-p] (c-gtk-text-buffer-create-mark self-ptr mark-name-p (boxed/ptr where) (tapi/->gboolean left-gravity)))) self where))))
 
 (defn cut-clipboard!
   "gtk_text_buffer_cut_clipboard
@@ -287,7 +287,7 @@
       (tapi/bad-argument! "gtk.text-buffer/cut-clipboard!" "self" :type "GtkTextBuffer" self))
     (when (nil? clipboard-ptr)
       (tapi/bad-argument! "gtk.text-buffer/cut-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
-    (c-gtk-text-buffer-cut-clipboard self-ptr clipboard-ptr (tapi/->gboolean default-editable))
+    (obj/keep-alive (c-gtk-text-buffer-cut-clipboard self-ptr clipboard-ptr (tapi/->gboolean default-editable)) clipboard)
     self))
 
 (defn delete!
@@ -302,7 +302,7 @@
       (tapi/bad-argument! "gtk.text-buffer/delete!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/delete!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-delete self-ptr (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-delete self-ptr (boxed/ptr start) (boxed/ptr end)) start end)
     self))
 
 (defn delete-interactive
@@ -317,7 +317,7 @@
       (tapi/bad-argument! "gtk.text-buffer/delete-interactive" "start-iter" :not-nil "Gtk.TextIter" start-iter))
     (when (nil? end-iter)
       (tapi/bad-argument! "gtk.text-buffer/delete-interactive" "end-iter" :not-nil "Gtk.TextIter" end-iter))
-    (tapi/gboolean->bool (c-gtk-text-buffer-delete-interactive self-ptr (boxed/ptr start-iter) (boxed/ptr end-iter) (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-delete-interactive self-ptr (boxed/ptr start-iter) (boxed/ptr end-iter) (tapi/->gboolean default-editable)) self start-iter end-iter))))
 
 (defn delete-mark!
   "gtk_text_buffer_delete_mark
@@ -330,7 +330,7 @@
       (tapi/bad-argument! "gtk.text-buffer/delete-mark!" "self" :type "GtkTextBuffer" self))
     (when (nil? mark-ptr)
       (tapi/bad-argument! "gtk.text-buffer/delete-mark!" "mark" :type "GtkTextMark" mark))
-    (c-gtk-text-buffer-delete-mark self-ptr mark-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-delete-mark self-ptr mark-ptr) mark)
     self))
 
 (defn delete-mark-by-name!
@@ -354,7 +354,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/delete-selection" "self" :type "GtkTextBuffer" self))
-    (tapi/gboolean->bool (c-gtk-text-buffer-delete-selection self-ptr (tapi/->gboolean interactive) (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-delete-selection self-ptr (tapi/->gboolean interactive) (tapi/->gboolean default-editable)) self))))
 
 (defn end-irreversible-action!
   "gtk_text_buffer_end_irreversible_action
@@ -388,7 +388,7 @@
       (tapi/bad-argument! "gtk.text-buffer/get-bounds" "self" :type "GtkTextBuffer" self))
     (let [start-out (boxed/alloc rec-gtk-text-iter)
           end-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-bounds self-ptr (boxed/ptr start-out) (boxed/ptr end-out))
+      (obj/keep-alive (c-gtk-text-buffer-get-bounds self-ptr (boxed/ptr start-out) (boxed/ptr end-out)) self)
       [start-out end-out])))
 
 (defn can-redo?
@@ -419,7 +419,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/char-count" "self" :type "GtkTextBuffer" self))
-    (c-gtk-text-buffer-get-char-count self-ptr)))
+    (obj/keep-alive (c-gtk-text-buffer-get-char-count self-ptr) self)))
 
 (defn enable-undo?
   "gtk_text_buffer_get_enable_undo
@@ -440,7 +440,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/get-end-iter" "self" :type "GtkTextBuffer" self))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-end-iter self-ptr (boxed/ptr iter-out))
+      (obj/keep-alive (c-gtk-text-buffer-get-end-iter self-ptr (boxed/ptr iter-out)) self)
       iter-out)))
 
 (defn has-selection?
@@ -461,7 +461,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/insert" "self" :type "GtkTextBuffer" self))
-    (own/acquire (c-gtk-text-buffer-get-insert self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-text-buffer-get-insert self-ptr) self))))
 
 (defn get-iter-at-child-anchor
   "gtk_text_buffer_get_iter_at_child_anchor
@@ -475,7 +475,7 @@
     (when (nil? anchor-ptr)
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-child-anchor" "anchor" :type "GtkTextChildAnchor" anchor))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-iter-at-child-anchor self-ptr (boxed/ptr iter-out) anchor-ptr)
+      (obj/keep-alive (c-gtk-text-buffer-get-iter-at-child-anchor self-ptr (boxed/ptr iter-out) anchor-ptr) self anchor)
       iter-out)))
 
 (defn get-iter-at-line
@@ -489,7 +489,7 @@
     (when-not (and (integer? line-number) (<= -2147483648 line-number 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-line" "line-number" :integer "gint" line-number -2147483648 2147483647))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (let [ret (c-gtk-text-buffer-get-iter-at-line self-ptr (boxed/ptr iter-out) line-number)]
+      (let [ret (obj/keep-alive (c-gtk-text-buffer-get-iter-at-line self-ptr (boxed/ptr iter-out) line-number) self)]
         [(tapi/gboolean->bool ret) iter-out]))))
 
 (defn get-iter-at-line-index
@@ -505,7 +505,7 @@
     (when-not (and (integer? byte-index) (<= -2147483648 byte-index 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-line-index" "byte-index" :integer "gint" byte-index -2147483648 2147483647))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (let [ret (c-gtk-text-buffer-get-iter-at-line-index self-ptr (boxed/ptr iter-out) line-number byte-index)]
+      (let [ret (obj/keep-alive (c-gtk-text-buffer-get-iter-at-line-index self-ptr (boxed/ptr iter-out) line-number byte-index) self)]
         [(tapi/gboolean->bool ret) iter-out]))))
 
 (defn get-iter-at-line-offset
@@ -521,7 +521,7 @@
     (when-not (and (integer? char-offset) (<= -2147483648 char-offset 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-line-offset" "char-offset" :integer "gint" char-offset -2147483648 2147483647))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (let [ret (c-gtk-text-buffer-get-iter-at-line-offset self-ptr (boxed/ptr iter-out) line-number char-offset)]
+      (let [ret (obj/keep-alive (c-gtk-text-buffer-get-iter-at-line-offset self-ptr (boxed/ptr iter-out) line-number char-offset) self)]
         [(tapi/gboolean->bool ret) iter-out]))))
 
 (defn get-iter-at-mark
@@ -536,7 +536,7 @@
     (when (nil? mark-ptr)
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-mark" "mark" :type "GtkTextMark" mark))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-iter-at-mark self-ptr (boxed/ptr iter-out) mark-ptr)
+      (obj/keep-alive (c-gtk-text-buffer-get-iter-at-mark self-ptr (boxed/ptr iter-out) mark-ptr) self mark)
       iter-out)))
 
 (defn get-iter-at-offset
@@ -550,7 +550,7 @@
     (when-not (and (integer? char-offset) (<= -2147483648 char-offset 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/get-iter-at-offset" "char-offset" :integer "gint" char-offset -2147483648 2147483647))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-iter-at-offset self-ptr (boxed/ptr iter-out) char-offset)
+      (obj/keep-alive (c-gtk-text-buffer-get-iter-at-offset self-ptr (boxed/ptr iter-out) char-offset) self)
       iter-out)))
 
 (defn line-count
@@ -561,7 +561,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/line-count" "self" :type "GtkTextBuffer" self))
-    (c-gtk-text-buffer-get-line-count self-ptr)))
+    (obj/keep-alive (c-gtk-text-buffer-get-line-count self-ptr) self)))
 
 (defn get-mark
   "gtk_text_buffer_get_mark
@@ -573,7 +573,7 @@
       (tapi/bad-argument! "gtk.text-buffer/get-mark" "self" :type "GtkTextBuffer" self))
     (when-not (string? name)
       (tapi/bad-argument! "gtk.text-buffer/get-mark" "name" :string "utf8" name))
-    (own/acquire (c-gtk-text-buffer-get-mark self-ptr name))))
+    (own/acquire (obj/keep-alive (c-gtk-text-buffer-get-mark self-ptr name) self))))
 
 (defn max-undo-levels
   "gtk_text_buffer_get_max_undo_levels
@@ -583,7 +583,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/max-undo-levels" "self" :type "GtkTextBuffer" self))
-    (c-gtk-text-buffer-get-max-undo-levels self-ptr)))
+    (obj/keep-alive (c-gtk-text-buffer-get-max-undo-levels self-ptr) self)))
 
 (defn modified?
   "gtk_text_buffer_get_modified
@@ -593,7 +593,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/modified?" "self" :type "GtkTextBuffer" self))
-    (tapi/gboolean->bool (c-gtk-text-buffer-get-modified self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-get-modified self-ptr) self))))
 
 (defn selection-bound
   "gtk_text_buffer_get_selection_bound
@@ -603,7 +603,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/selection-bound" "self" :type "GtkTextBuffer" self))
-    (own/acquire (c-gtk-text-buffer-get-selection-bound self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-text-buffer-get-selection-bound self-ptr) self))))
 
 (defn get-selection-bounds
   "gtk_text_buffer_get_selection_bounds
@@ -615,7 +615,7 @@
       (tapi/bad-argument! "gtk.text-buffer/get-selection-bounds" "self" :type "GtkTextBuffer" self))
     (let [start-out (boxed/alloc rec-gtk-text-iter)
           end-out (boxed/alloc rec-gtk-text-iter)]
-      (let [ret (c-gtk-text-buffer-get-selection-bounds self-ptr (boxed/ptr start-out) (boxed/ptr end-out))]
+      (let [ret (obj/keep-alive (c-gtk-text-buffer-get-selection-bounds self-ptr (boxed/ptr start-out) (boxed/ptr end-out)) self)]
         [(tapi/gboolean->bool ret) start-out end-out]))))
 
 (defn selection-content
@@ -626,7 +626,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/selection-content" "self" :type "GtkTextBuffer" self))
-    (own/adopt (c-gtk-text-buffer-get-selection-content self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-text-buffer-get-selection-content self-ptr) self))))
 
 (defn get-slice
   "gtk_text_buffer_get_slice
@@ -640,7 +640,7 @@
       (tapi/bad-argument! "gtk.text-buffer/get-slice" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/get-slice" "end" :not-nil "Gtk.TextIter" end))
-    (tapi/take-string (c-gtk-text-buffer-get-slice self-ptr (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean include-hidden-chars)))))
+    (tapi/take-string (obj/keep-alive (c-gtk-text-buffer-get-slice self-ptr (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean include-hidden-chars)) self start end))))
 
 (defn get-start-iter
   "gtk_text_buffer_get_start_iter
@@ -651,7 +651,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-buffer/get-start-iter" "self" :type "GtkTextBuffer" self))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (c-gtk-text-buffer-get-start-iter self-ptr (boxed/ptr iter-out))
+      (obj/keep-alive (c-gtk-text-buffer-get-start-iter self-ptr (boxed/ptr iter-out)) self)
       iter-out)))
 
 (defn tag-table
@@ -676,7 +676,7 @@
       (tapi/bad-argument! "gtk.text-buffer/get-text" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/get-text" "end" :not-nil "Gtk.TextIter" end))
-    (tapi/take-string (c-gtk-text-buffer-get-text self-ptr (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean include-hidden-chars)))))
+    (tapi/take-string (obj/keep-alive (c-gtk-text-buffer-get-text self-ptr (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean include-hidden-chars)) start end))))
 
 (defn insert!
   "gtk_text_buffer_insert
@@ -692,7 +692,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert!" "text" :string "utf8" text))
     (when-not (and (integer? len) (<= -2147483648 len 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/insert!" "len" :integer "gint" len -2147483648 2147483647))
-    (c-gtk-text-buffer-insert self-ptr (boxed/ptr iter) text len)
+    (obj/keep-alive (c-gtk-text-buffer-insert self-ptr (boxed/ptr iter) text len) iter)
     self))
 
 (defn insert-at-cursor!
@@ -723,7 +723,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-child-anchor!" "iter" :not-nil "Gtk.TextIter" iter))
     (when (nil? anchor-ptr)
       (tapi/bad-argument! "gtk.text-buffer/insert-child-anchor!" "anchor" :type "GtkTextChildAnchor" anchor))
-    (c-gtk-text-buffer-insert-child-anchor self-ptr (boxed/ptr iter) anchor-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-insert-child-anchor self-ptr (boxed/ptr iter) anchor-ptr) iter anchor)
     self))
 
 (defn insert-interactive
@@ -740,7 +740,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-interactive" "text" :string "utf8" text))
     (when-not (and (integer? len) (<= -2147483648 len 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/insert-interactive" "len" :integer "gint" len -2147483648 2147483647))
-    (tapi/gboolean->bool (c-gtk-text-buffer-insert-interactive self-ptr (boxed/ptr iter) text len (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-insert-interactive self-ptr (boxed/ptr iter) text len (tapi/->gboolean default-editable)) self iter))))
 
 (defn insert-interactive-at-cursor
   "gtk_text_buffer_insert_interactive_at_cursor
@@ -754,7 +754,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-interactive-at-cursor" "text" :string "utf8" text))
     (when-not (and (integer? len) (<= -2147483648 len 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/insert-interactive-at-cursor" "len" :integer "gint" len -2147483648 2147483647))
-    (tapi/gboolean->bool (c-gtk-text-buffer-insert-interactive-at-cursor self-ptr text len (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-insert-interactive-at-cursor self-ptr text len (tapi/->gboolean default-editable)) self))))
 
 (defn insert-markup!
   "gtk_text_buffer_insert_markup
@@ -770,7 +770,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-markup!" "markup" :string "utf8" markup))
     (when-not (and (integer? len) (<= -2147483648 len 2147483647))
       (tapi/bad-argument! "gtk.text-buffer/insert-markup!" "len" :integer "gint" len -2147483648 2147483647))
-    (c-gtk-text-buffer-insert-markup self-ptr (boxed/ptr iter) markup len)
+    (obj/keep-alive (c-gtk-text-buffer-insert-markup self-ptr (boxed/ptr iter) markup len) iter)
     self))
 
 (defn insert-paintable!
@@ -786,7 +786,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-paintable!" "iter" :not-nil "Gtk.TextIter" iter))
     (when (nil? paintable-ptr)
       (tapi/bad-argument! "gtk.text-buffer/insert-paintable!" "paintable" :type "GdkPaintable" paintable))
-    (c-gtk-text-buffer-insert-paintable self-ptr (boxed/ptr iter) paintable-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-insert-paintable self-ptr (boxed/ptr iter) paintable-ptr) iter paintable)
     self))
 
 (defn insert-range!
@@ -803,7 +803,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-range!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/insert-range!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-insert-range self-ptr (boxed/ptr iter) (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-insert-range self-ptr (boxed/ptr iter) (boxed/ptr start) (boxed/ptr end)) iter start end)
     self))
 
 (defn insert-range-interactive
@@ -820,7 +820,7 @@
       (tapi/bad-argument! "gtk.text-buffer/insert-range-interactive" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/insert-range-interactive" "end" :not-nil "Gtk.TextIter" end))
-    (tapi/gboolean->bool (c-gtk-text-buffer-insert-range-interactive self-ptr (boxed/ptr iter) (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean default-editable)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-buffer-insert-range-interactive self-ptr (boxed/ptr iter) (boxed/ptr start) (boxed/ptr end) (tapi/->gboolean default-editable)) self iter start end))))
 
 (defn move-mark!
   "gtk_text_buffer_move_mark
@@ -835,7 +835,7 @@
       (tapi/bad-argument! "gtk.text-buffer/move-mark!" "mark" :type "GtkTextMark" mark))
     (when (nil? where)
       (tapi/bad-argument! "gtk.text-buffer/move-mark!" "where" :not-nil "Gtk.TextIter" where))
-    (c-gtk-text-buffer-move-mark self-ptr mark-ptr (boxed/ptr where))
+    (obj/keep-alive (c-gtk-text-buffer-move-mark self-ptr mark-ptr (boxed/ptr where)) mark where)
     self))
 
 (defn move-mark-by-name!
@@ -850,7 +850,7 @@
       (tapi/bad-argument! "gtk.text-buffer/move-mark-by-name!" "name" :string "utf8" name))
     (when (nil? where)
       (tapi/bad-argument! "gtk.text-buffer/move-mark-by-name!" "where" :not-nil "Gtk.TextIter" where))
-    (c-gtk-text-buffer-move-mark-by-name self-ptr name (boxed/ptr where))
+    (obj/keep-alive (c-gtk-text-buffer-move-mark-by-name self-ptr name (boxed/ptr where)) where)
     self))
 
 (defn paste-clipboard!
@@ -864,7 +864,7 @@
       (tapi/bad-argument! "gtk.text-buffer/paste-clipboard!" "self" :type "GtkTextBuffer" self))
     (when (nil? clipboard-ptr)
       (tapi/bad-argument! "gtk.text-buffer/paste-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
-    (c-gtk-text-buffer-paste-clipboard self-ptr clipboard-ptr (tapi/->ptr (boxed/ptr override-location)) (tapi/->gboolean default-editable))
+    (obj/keep-alive (c-gtk-text-buffer-paste-clipboard self-ptr clipboard-ptr (tapi/->ptr (boxed/ptr override-location)) (tapi/->gboolean default-editable)) clipboard override-location)
     self))
 
 (defn place-cursor!
@@ -877,7 +877,7 @@
       (tapi/bad-argument! "gtk.text-buffer/place-cursor!" "self" :type "GtkTextBuffer" self))
     (when (nil? where)
       (tapi/bad-argument! "gtk.text-buffer/place-cursor!" "where" :not-nil "Gtk.TextIter" where))
-    (c-gtk-text-buffer-place-cursor self-ptr (boxed/ptr where))
+    (obj/keep-alive (c-gtk-text-buffer-place-cursor self-ptr (boxed/ptr where)) where)
     self))
 
 (defn redo!
@@ -903,7 +903,7 @@
       (tapi/bad-argument! "gtk.text-buffer/remove-all-tags!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/remove-all-tags!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-remove-all-tags self-ptr (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-remove-all-tags self-ptr (boxed/ptr start) (boxed/ptr end)) start end)
     self))
 
 (defn remove-commit-notify!
@@ -930,7 +930,7 @@
       (tapi/bad-argument! "gtk.text-buffer/remove-selection-clipboard!" "self" :type "GtkTextBuffer" self))
     (when (nil? clipboard-ptr)
       (tapi/bad-argument! "gtk.text-buffer/remove-selection-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
-    (c-gtk-text-buffer-remove-selection-clipboard self-ptr clipboard-ptr)
+    (obj/keep-alive (c-gtk-text-buffer-remove-selection-clipboard self-ptr clipboard-ptr) clipboard)
     self))
 
 (defn remove-tag!
@@ -948,7 +948,7 @@
       (tapi/bad-argument! "gtk.text-buffer/remove-tag!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/remove-tag!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-remove-tag self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-remove-tag self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end)) tag start end)
     self))
 
 (defn remove-tag-by-name!
@@ -965,7 +965,7 @@
       (tapi/bad-argument! "gtk.text-buffer/remove-tag-by-name!" "start" :not-nil "Gtk.TextIter" start))
     (when (nil? end)
       (tapi/bad-argument! "gtk.text-buffer/remove-tag-by-name!" "end" :not-nil "Gtk.TextIter" end))
-    (c-gtk-text-buffer-remove-tag-by-name self-ptr name (boxed/ptr start) (boxed/ptr end))
+    (obj/keep-alive (c-gtk-text-buffer-remove-tag-by-name self-ptr name (boxed/ptr start) (boxed/ptr end)) start end)
     self))
 
 (defn select-range!
@@ -980,7 +980,7 @@
       (tapi/bad-argument! "gtk.text-buffer/select-range!" "ins" :not-nil "Gtk.TextIter" ins))
     (when (nil? bound)
       (tapi/bad-argument! "gtk.text-buffer/select-range!" "bound" :not-nil "Gtk.TextIter" bound))
-    (c-gtk-text-buffer-select-range self-ptr (boxed/ptr ins) (boxed/ptr bound))
+    (obj/keep-alive (c-gtk-text-buffer-select-range self-ptr (boxed/ptr ins) (boxed/ptr bound)) ins bound)
     self))
 
 (defn set-enable-undo!

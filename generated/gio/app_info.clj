@@ -85,7 +85,7 @@
       (tapi/bad-argument! "gio.app-info/add-supports-type" "content-type" :string "utf8" content-type))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-add-supports-type self-ptr content-type err)]
+        (let [ret (obj/keep-alive (c-g-app-info-add-supports-type self-ptr content-type err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -99,7 +99,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/can-delete?" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-can-delete self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-can-delete self-ptr) self))))
 
 (defn can-remove-supports-type?
   "g_app_info_can_remove_supports_type
@@ -109,7 +109,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/can-remove-supports-type?" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-can-remove-supports-type self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-can-remove-supports-type self-ptr) self))))
 
 (defn delete
   "g_app_info_delete
@@ -119,7 +119,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/delete" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-delete self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-delete self-ptr) self))))
 
 (defn dup
   "g_app_info_dup
@@ -129,7 +129,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/dup" "self" :type "GAppInfo" self))
-    (own/adopt (c-g-app-info-dup self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-app-info-dup self-ptr) self))))
 
 (defn equal
   "g_app_info_equal
@@ -142,7 +142,7 @@
       (tapi/bad-argument! "gio.app-info/equal" "self" :type "GAppInfo" self))
     (when (nil? appinfo2-ptr)
       (tapi/bad-argument! "gio.app-info/equal" "appinfo2" :type "GAppInfo" appinfo2))
-    (tapi/gboolean->bool (c-g-app-info-equal self-ptr appinfo2-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-equal self-ptr appinfo2-ptr) self appinfo2))))
 
 (defn commandline
   "g_app_info_get_commandline
@@ -152,7 +152,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/commandline" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-commandline self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-commandline self-ptr) self)))
 
 (defn description
   "g_app_info_get_description
@@ -162,7 +162,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/description" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-description self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-description self-ptr) self)))
 
 (defn display-name
   "g_app_info_get_display_name
@@ -172,7 +172,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/display-name" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-display-name self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-display-name self-ptr) self)))
 
 (defn executable
   "g_app_info_get_executable
@@ -182,7 +182,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/executable" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-executable self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-executable self-ptr) self)))
 
 (defn icon
   "g_app_info_get_icon
@@ -192,7 +192,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/icon" "self" :type "GAppInfo" self))
-    (own/acquire (c-g-app-info-get-icon self-ptr))))
+    (own/acquire (obj/keep-alive (c-g-app-info-get-icon self-ptr) self))))
 
 (defn id
   "g_app_info_get_id
@@ -202,7 +202,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/id" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-id self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-id self-ptr) self)))
 
 (defn name
   "g_app_info_get_name
@@ -212,7 +212,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/name" "self" :type "GAppInfo" self))
-    (c-g-app-info-get-name self-ptr)))
+    (obj/keep-alive (c-g-app-info-get-name self-ptr) self)))
 
 (defn supported-types
   "g_app_info_get_supported_types
@@ -222,7 +222,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/supported-types" "self" :type "GAppInfo" self))
-    (tapi/read-strv (c-g-app-info-get-supported-types self-ptr))))
+    (tapi/read-strv (obj/keep-alive (c-g-app-info-get-supported-types self-ptr) self))))
 
 (defn launch
   "g_app_info_launch
@@ -237,7 +237,7 @@
       (tapi/bad-argument! "gio.app-info/launch" "context" :type "GAppLaunchContext" context))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (tapi/call-with-object-list "gio.app-info/launch" "files" "GFile" :list files (fn [x] (obj/checked-ptr x tc-g-file)) (fn [files-p] (c-g-app-info-launch self-ptr files-p (tapi/->ptr context-ptr) err)))]
+        (let [ret (obj/keep-alive (tapi/call-with-object-list "gio.app-info/launch" "files" "GFile" :list files (fn [x] (obj/checked-ptr x tc-g-file)) (fn [files-p] (c-g-app-info-launch self-ptr files-p (tapi/->ptr context-ptr) err))) self context)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -258,7 +258,7 @@
       (tapi/bad-argument! "gio.app-info/launch-uris" "context" :type "GAppLaunchContext" context))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (tapi/call-with-string-list :list uris (fn [uris-p] (c-g-app-info-launch-uris self-ptr uris-p (tapi/->ptr context-ptr) err)))]
+        (let [ret (obj/keep-alive (tapi/call-with-string-list :list uris (fn [uris-p] (c-g-app-info-launch-uris self-ptr uris-p (tapi/->ptr context-ptr) err))) self context)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -290,7 +290,7 @@
          (tapi/bad-argument! "gio.app-info/launch-uris-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gio.app-info/launch-uris-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (tapi/call-with-string-list :list uris (fn [uris-p] (c-g-app-info-launch-uris-async self-ptr uris-p (tapi/->ptr context-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (tapi/call-with-string-list :list uris (fn [uris-p] (c-g-app-info-launch-uris-async self-ptr uris-p (tapi/->ptr context-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) context cancellable)
        self))))
 
 (defn launch-uris-finish
@@ -306,7 +306,7 @@
       (tapi/bad-argument! "gio.app-info/launch-uris-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-launch-uris-finish self-ptr result-ptr err)]
+        (let [ret (obj/keep-alive (c-g-app-info-launch-uris-finish self-ptr result-ptr err) self result)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -324,7 +324,7 @@
       (tapi/bad-argument! "gio.app-info/remove-supports-type" "content-type" :string "utf8" content-type))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-remove-supports-type self-ptr content-type err)]
+        (let [ret (obj/keep-alive (c-g-app-info-remove-supports-type self-ptr content-type err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -342,7 +342,7 @@
       (tapi/bad-argument! "gio.app-info/set-as-default-for-extension" "extension" :string "filename" extension))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-set-as-default-for-extension self-ptr extension err)]
+        (let [ret (obj/keep-alive (c-g-app-info-set-as-default-for-extension self-ptr extension err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -360,7 +360,7 @@
       (tapi/bad-argument! "gio.app-info/set-as-default-for-type" "content-type" :string "utf8" content-type))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-set-as-default-for-type self-ptr content-type err)]
+        (let [ret (obj/keep-alive (c-g-app-info-set-as-default-for-type self-ptr content-type err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -378,7 +378,7 @@
       (tapi/bad-argument! "gio.app-info/set-as-last-used-for-type" "content-type" :string "utf8" content-type))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-set-as-last-used-for-type self-ptr content-type err)]
+        (let [ret (obj/keep-alive (c-g-app-info-set-as-last-used-for-type self-ptr content-type err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -392,7 +392,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/should-show" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-should-show self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-should-show self-ptr) self))))
 
 (defn supports-files
   "g_app_info_supports_files
@@ -402,7 +402,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/supports-files" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-supports-files self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-supports-files self-ptr) self))))
 
 (defn supports-uris
   "g_app_info_supports_uris
@@ -412,7 +412,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-app-info)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.app-info/supports-uris" "self" :type "GAppInfo" self))
-    (tapi/gboolean->bool (c-g-app-info-supports-uris self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-app-info-supports-uris self-ptr) self))))
 
 (defn create-from-commandline
   "g_app_info_create_from_commandline
@@ -476,7 +476,7 @@
          (tapi/bad-argument! "gio.app-info/get-default-for-type-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gio.app-info/get-default-for-type-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-get-default-for-type-async content-type (tapi/->gboolean must-support-uris) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-get-default-for-type-async content-type (tapi/->gboolean must-support-uris) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) cancellable)
        nil))))
 
 (defn get-default-for-type-finish
@@ -489,7 +489,7 @@
       (tapi/bad-argument! "gio.app-info/get-default-for-type-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-get-default-for-type-finish result-ptr err)]
+        (let [ret (obj/keep-alive (c-g-app-info-get-default-for-type-finish result-ptr err) result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -524,7 +524,7 @@
          (tapi/bad-argument! "gio.app-info/get-default-for-uri-scheme-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gio.app-info/get-default-for-uri-scheme-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-get-default-for-uri-scheme-async uri-scheme (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-get-default-for-uri-scheme-async uri-scheme (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) cancellable)
        nil))))
 
 (defn get-default-for-uri-scheme-finish
@@ -537,7 +537,7 @@
       (tapi/bad-argument! "gio.app-info/get-default-for-uri-scheme-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-get-default-for-uri-scheme-finish result-ptr err)]
+        (let [ret (obj/keep-alive (c-g-app-info-get-default-for-uri-scheme-finish result-ptr err) result)]
           (tapi/check-error! err)
           (own/adopt ret))
         (finally
@@ -573,7 +573,7 @@
       (tapi/bad-argument! "gio.app-info/launch-default-for-uri" "context" :type "GAppLaunchContext" context))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-launch-default-for-uri uri (tapi/->ptr context-ptr) err)]
+        (let [ret (obj/keep-alive (c-g-app-info-launch-default-for-uri uri (tapi/->ptr context-ptr) err) context)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -602,7 +602,7 @@
          (tapi/bad-argument! "gio.app-info/launch-default-for-uri-async!" "cancellable" :type "GCancellable" cancellable))
        (when-not (or (nil? callback) (fn? callback))
          (tapi/bad-argument! "gio.app-info/launch-default-for-uri-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
-       (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-launch-default-for-uri-async uri (tapi/->ptr context-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id)))
+       (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-app-info-launch-default-for-uri-async uri (tapi/->ptr context-ptr) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) context cancellable)
        nil))))
 
 (defn launch-default-for-uri-finish
@@ -615,7 +615,7 @@
       (tapi/bad-argument! "gio.app-info/launch-default-for-uri-finish" "result" :type "GAsyncResult" result))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-app-info-launch-default-for-uri-finish result-ptr err)]
+        (let [ret (obj/keep-alive (c-g-app-info-launch-default-for-uri-finish result-ptr err) result)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally

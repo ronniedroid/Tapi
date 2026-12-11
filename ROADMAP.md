@@ -12,9 +12,9 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt run -m runner` | 114 tests, 6811 assertions | no |
+| `jolt run -m runner` | 114 tests, 6815 assertions | no |
 | `jolt run -m it.gtk-smoke` | 158 | yes |
-| `jolt run -m it.gtk-leaks` | 41 | yes |
+| `jolt run -m it.gtk-leaks` | 42 | yes |
 | `jolt run -m it.gtk-callbacks` | 40 | yes |
 | `jolt run -m it.gtk-classes` | 26 | yes |
 | `jolt run -m it.gtk-actions` | 87 | yes |
@@ -281,6 +281,9 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Generated code uses handles: object returns, arguments, signal
   arguments.
 - Ancestor capture does not leak: handles mirror the widget tree.
+- Argument handles stay reachable until the C call returns
+  (`obj/keep-alive`), so a collection inside a toggle notification cannot
+  take them.
 - Objects a widget holds (controllers, factories, actions, groups,
   buffers, breakpoints, toasts) are rooted in their holders, from the
   hand-written table `tapi.holds`, so their handlers may capture the

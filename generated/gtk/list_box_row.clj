@@ -83,7 +83,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box-row/header" "self" :type "GtkListBoxRow" self))
-    (own/acquire (c-gtk-list-box-row-get-header self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-list-box-row-get-header self-ptr) self))))
 
 (defn index
   "gtk_list_box_row_get_index
@@ -93,7 +93,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box-row/index" "self" :type "GtkListBoxRow" self))
-    (c-gtk-list-box-row-get-index self-ptr)))
+    (obj/keep-alive (c-gtk-list-box-row-get-index self-ptr) self)))
 
 (defn selectable?
   "gtk_list_box_row_get_selectable
@@ -113,7 +113,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box-row/is-selected?" "self" :type "GtkListBoxRow" self))
-    (tapi/gboolean->bool (c-gtk-list-box-row-is-selected self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-list-box-row-is-selected self-ptr) self))))
 
 (defn set-activatable!
   "gtk_list_box_row_set_activatable
@@ -137,7 +137,7 @@
       (tapi/bad-argument! "gtk.list-box-row/set-child!" "self" :type "GtkListBoxRow" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.list-box-row/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-list-box-row-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-list-box-row-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-header!
@@ -151,7 +151,7 @@
       (tapi/bad-argument! "gtk.list-box-row/set-header!" "self" :type "GtkListBoxRow" self))
     (when (and (some? header) (nil? header-ptr))
       (tapi/bad-argument! "gtk.list-box-row/set-header!" "header" :type "GtkWidget" header))
-    (c-gtk-list-box-row-set-header self-ptr (tapi/->ptr header-ptr))
+    (obj/keep-alive (c-gtk-list-box-row-set-header self-ptr (tapi/->ptr header-ptr)) header)
     self))
 
 (defn set-selectable!

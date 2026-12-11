@@ -129,7 +129,7 @@
       (tapi/bad-argument! "gio.action-group/get-action-enabled" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/get-action-enabled" "action-name" :string "utf8" action-name))
-    (tapi/gboolean->bool (c-g-action-group-get-action-enabled self-ptr action-name))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-action-group-get-action-enabled self-ptr action-name) self))))
 
 (defn get-action-parameter-type
   "g_action_group_get_action_parameter_type
@@ -141,7 +141,7 @@
       (tapi/bad-argument! "gio.action-group/get-action-parameter-type" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/get-action-parameter-type" "action-name" :string "utf8" action-name))
-    (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-group-get-action-parameter-type self-ptr action-name))))
+    (boxed/copy (c-g-variant-type-get-gtype) (obj/keep-alive (c-g-action-group-get-action-parameter-type self-ptr action-name) self))))
 
 (defn get-action-state
   "g_action_group_get_action_state
@@ -153,7 +153,7 @@
       (tapi/bad-argument! "gio.action-group/get-action-state" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/get-action-state" "action-name" :string "utf8" action-name))
-    (variant/take (c-g-action-group-get-action-state self-ptr action-name))))
+    (variant/take (obj/keep-alive (c-g-action-group-get-action-state self-ptr action-name) self))))
 
 (defn get-action-state-hint
   "g_action_group_get_action_state_hint
@@ -165,7 +165,7 @@
       (tapi/bad-argument! "gio.action-group/get-action-state-hint" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/get-action-state-hint" "action-name" :string "utf8" action-name))
-    (variant/take (c-g-action-group-get-action-state-hint self-ptr action-name))))
+    (variant/take (obj/keep-alive (c-g-action-group-get-action-state-hint self-ptr action-name) self))))
 
 (defn get-action-state-type
   "g_action_group_get_action_state_type
@@ -177,7 +177,7 @@
       (tapi/bad-argument! "gio.action-group/get-action-state-type" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/get-action-state-type" "action-name" :string "utf8" action-name))
-    (boxed/copy (c-g-variant-type-get-gtype) (c-g-action-group-get-action-state-type self-ptr action-name))))
+    (boxed/copy (c-g-variant-type-get-gtype) (obj/keep-alive (c-g-action-group-get-action-state-type self-ptr action-name) self))))
 
 (defn has-action?
   "g_action_group_has_action
@@ -189,7 +189,7 @@
       (tapi/bad-argument! "gio.action-group/has-action?" "self" :type "GActionGroup" self))
     (when-not (string? action-name)
       (tapi/bad-argument! "gio.action-group/has-action?" "action-name" :string "utf8" action-name))
-    (tapi/gboolean->bool (c-g-action-group-has-action self-ptr action-name))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-action-group-has-action self-ptr action-name) self))))
 
 (defn list-actions
   "g_action_group_list_actions
@@ -199,7 +199,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-action-group)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.action-group/list-actions" "self" :type "GActionGroup" self))
-    (tapi/take-strv (c-g-action-group-list-actions self-ptr))))
+    (tapi/take-strv (obj/keep-alive (c-g-action-group-list-actions self-ptr) self))))
 
 (defn query-action
   "g_action_group_query_action
@@ -217,7 +217,7 @@
           state-hint-out (ffi/alloc :pointer)
           state-out (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-action-group-query-action self-ptr action-name enabled-out parameter-type-out state-type-out state-hint-out state-out)]
+        (let [ret (obj/keep-alive (c-g-action-group-query-action self-ptr action-name enabled-out parameter-type-out state-type-out state-hint-out state-out) self)]
           [(tapi/gboolean->bool ret) (tapi/gboolean->bool (ffi/read enabled-out :int)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read parameter-type-out :pointer)) (boxed/copy (c-g-variant-type-get-gtype) (ffi/read state-type-out :pointer)) (variant/take (ffi/read state-hint-out :pointer)) (variant/take (ffi/read state-out :pointer))])
         (finally
           (ffi/free enabled-out)

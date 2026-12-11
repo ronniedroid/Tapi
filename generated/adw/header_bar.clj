@@ -133,7 +133,7 @@
       (tapi/bad-argument! "adw.header-bar/pack-end!" "self" :type "AdwHeaderBar" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "adw.header-bar/pack-end!" "child" :type "GtkWidget" child))
-    (c-adw-header-bar-pack-end self-ptr child-ptr)
+    (obj/keep-alive (c-adw-header-bar-pack-end self-ptr child-ptr) child)
     self))
 
 (defn pack-start!
@@ -147,7 +147,7 @@
       (tapi/bad-argument! "adw.header-bar/pack-start!" "self" :type "AdwHeaderBar" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "adw.header-bar/pack-start!" "child" :type "GtkWidget" child))
-    (c-adw-header-bar-pack-start self-ptr child-ptr)
+    (obj/keep-alive (c-adw-header-bar-pack-start self-ptr child-ptr) child)
     self))
 
 (defn remove!
@@ -161,7 +161,7 @@
       (tapi/bad-argument! "adw.header-bar/remove!" "self" :type "AdwHeaderBar" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "adw.header-bar/remove!" "child" :type "GtkWidget" child))
-    (c-adw-header-bar-remove self-ptr child-ptr)
+    (obj/keep-alive (c-adw-header-bar-remove self-ptr child-ptr) child)
     self))
 
 (defn set-centering-policy!
@@ -243,6 +243,6 @@
       (tapi/bad-argument! "adw.header-bar/set-title-widget!" "self" :type "AdwHeaderBar" self))
     (when (and (some? title-widget) (nil? title-widget-ptr))
       (tapi/bad-argument! "adw.header-bar/set-title-widget!" "title-widget" :type "GtkWidget" title-widget))
-    (c-adw-header-bar-set-title-widget self-ptr (tapi/->ptr title-widget-ptr))
+    (obj/keep-alive (c-adw-header-bar-set-title-widget self-ptr (tapi/->ptr title-widget-ptr)) title-widget)
     self))
 

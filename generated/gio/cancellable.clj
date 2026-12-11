@@ -80,7 +80,7 @@
       (tapi/bad-argument! "gio.cancellable/connect" "self" :type "GCancellable" self))
     (when-not (fn? callback)
       (tapi/bad-argument! "gio.cancellable/connect" "callback" :function "Gio.CancelledHandler" callback))
-    (callback/with-callback cb-gio-cancelled-handler :notified callback self (fn [callback-id] (c-g-cancellable-connect self-ptr (callback/pointer cb-gio-cancelled-handler callback) callback-id (callback/destroy callback))))))
+    (obj/keep-alive (callback/with-callback cb-gio-cancelled-handler :notified callback self (fn [callback-id] (c-g-cancellable-connect self-ptr (callback/pointer cb-gio-cancelled-handler callback) callback-id (callback/destroy callback)))) self)))
 
 (defn disconnect!
   "g_cancellable_disconnect
@@ -103,7 +103,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.cancellable/fd" "self" :type "GCancellable" self))
-    (c-g-cancellable-get-fd self-ptr)))
+    (obj/keep-alive (c-g-cancellable-get-fd self-ptr) self)))
 
 (defn is-cancelled?
   "g_cancellable_is_cancelled
@@ -113,7 +113,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.cancellable/is-cancelled?" "self" :type "GCancellable" self))
-    (tapi/gboolean->bool (c-g-cancellable-is-cancelled self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-cancellable-is-cancelled self-ptr) self))))
 
 (defn make-pollfd
   "g_cancellable_make_pollfd
@@ -125,7 +125,7 @@
       (tapi/bad-argument! "gio.cancellable/make-pollfd" "self" :type "GCancellable" self))
     (when (nil? pollfd)
       (tapi/bad-argument! "gio.cancellable/make-pollfd" "pollfd" :not-nil "GLib.PollFD" pollfd))
-    (tapi/gboolean->bool (boxed/call-with rec-g-lib-poll-fd pollfd (fn [pollfd-p] (c-g-cancellable-make-pollfd self-ptr pollfd-p))))))
+    (tapi/gboolean->bool (obj/keep-alive (boxed/call-with rec-g-lib-poll-fd pollfd (fn [pollfd-p] (c-g-cancellable-make-pollfd self-ptr pollfd-p))) self pollfd))))
 
 (defn pop-current!
   "g_cancellable_pop_current
@@ -181,7 +181,7 @@
       (tapi/bad-argument! "gio.cancellable/set-error-if-cancelled" "self" :type "GCancellable" self))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-cancellable-set-error-if-cancelled self-ptr err)]
+        (let [ret (obj/keep-alive (c-g-cancellable-set-error-if-cancelled self-ptr err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally
@@ -195,7 +195,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.cancellable/source-new" "self" :type "GCancellable" self))
-    (boxed/adopt (c-g-source-get-type) (c-g-cancellable-source-new self-ptr))))
+    (boxed/adopt (c-g-source-get-type) (obj/keep-alive (c-g-cancellable-source-new self-ptr) self))))
 
 (defn current
   "g_cancellable_get_current

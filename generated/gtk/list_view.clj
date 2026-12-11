@@ -60,7 +60,7 @@
       (tapi/bad-argument! "gtk.list-view/make" "model" :type "GtkSelectionModel" model))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/make" "factory" :type "GtkListItemFactory" factory))
-    (let [held-by (own/acquire (c-gtk-list-view-new (tapi/->ptr (some-> model-ptr own/ref!)) (tapi/->ptr (some-> factory-ptr own/ref!))))] (own/hold-after! held-by factory held-by))))
+    (let [held-by (own/acquire (obj/keep-alive (c-gtk-list-view-new (tapi/->ptr (some-> model-ptr own/ref!)) (tapi/->ptr (some-> factory-ptr own/ref!))) model factory))] (own/hold-after! held-by factory held-by))))
 
 (defn enable-rubberband?
   "gtk_list_view_get_enable_rubberband
@@ -142,7 +142,7 @@
       (tapi/bad-argument! "gtk.list-view/scroll-to!" "self" :type "GtkListView" self))
     (when-not (and (integer? pos) (<= 0 pos 4294967295))
       (tapi/bad-argument! "gtk.list-view/scroll-to!" "pos" :integer "guint" pos 0 4294967295))
-    (c-gtk-list-view-scroll-to self-ptr pos (tapi/->flags gtk.enums/list-scroll-flags flags) (boxed/dup (c-gtk-scroll-info-get-type) scroll))
+    (obj/keep-alive (c-gtk-list-view-scroll-to self-ptr pos (tapi/->flags gtk.enums/list-scroll-flags flags) (boxed/dup (c-gtk-scroll-info-get-type) scroll)) scroll)
     self))
 
 (defn set-enable-rubberband!
@@ -170,7 +170,7 @@
       (tapi/bad-argument! "gtk.list-view/set-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/set-factory!" "factory" :type "GtkListItemFactory" factory))
-    (own/hold-after! (c-gtk-list-view-set-factory self-ptr (tapi/->ptr factory-ptr)) factory self)
+    (obj/keep-alive (own/hold-after! (c-gtk-list-view-set-factory self-ptr (tapi/->ptr factory-ptr)) factory self) factory)
     self))
 
 (defn set-header-factory!
@@ -187,7 +187,7 @@
       (tapi/bad-argument! "gtk.list-view/set-header-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/set-header-factory!" "factory" :type "GtkListItemFactory" factory))
-    (own/hold-after! (c-gtk-list-view-set-header-factory self-ptr (tapi/->ptr factory-ptr)) factory self)
+    (obj/keep-alive (own/hold-after! (c-gtk-list-view-set-header-factory self-ptr (tapi/->ptr factory-ptr)) factory self) factory)
     self))
 
 (defn set-model!
@@ -201,7 +201,7 @@
       (tapi/bad-argument! "gtk.list-view/set-model!" "self" :type "GtkListView" self))
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.list-view/set-model!" "model" :type "GtkSelectionModel" model))
-    (c-gtk-list-view-set-model self-ptr (tapi/->ptr model-ptr))
+    (obj/keep-alive (c-gtk-list-view-set-model self-ptr (tapi/->ptr model-ptr)) model)
     self))
 
 (defn set-show-separators!

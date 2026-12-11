@@ -157,7 +157,7 @@
       (tapi/bad-argument! "gtk.button/set-child!" "self" :type "GtkButton" self))
     (when (and (some? child) (nil? child-ptr))
       (tapi/bad-argument! "gtk.button/set-child!" "child" :type "GtkWidget" child))
-    (c-gtk-button-set-child self-ptr (tapi/->ptr child-ptr))
+    (obj/keep-alive (c-gtk-button-set-child self-ptr (tapi/->ptr child-ptr)) child)
     self))
 
 (defn set-has-frame!

@@ -32,7 +32,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-async-result)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.async-result/source-object" "self" :type "GAsyncResult" self))
-    (own/adopt (c-g-async-result-get-source-object self-ptr))))
+    (own/adopt (obj/keep-alive (c-g-async-result-get-source-object self-ptr) self))))
 
 (defn user-data
   "g_async_result_get_user_data
@@ -42,7 +42,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-async-result)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.async-result/user-data" "self" :type "GAsyncResult" self))
-    (c-g-async-result-get-user-data self-ptr)))
+    (obj/keep-alive (c-g-async-result-get-user-data self-ptr) self)))
 
 (defn is-tagged?
   "g_async_result_is_tagged
@@ -52,7 +52,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-async-result)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.async-result/is-tagged?" "self" :type "GAsyncResult" self))
-    (tapi/gboolean->bool (c-g-async-result-is-tagged self-ptr source-tag))))
+    (tapi/gboolean->bool (obj/keep-alive (c-g-async-result-is-tagged self-ptr source-tag) self))))
 
 (defn legacy-propagate-error
   "g_async_result_legacy_propagate_error
@@ -64,7 +64,7 @@
       (tapi/bad-argument! "gio.async-result/legacy-propagate-error" "self" :type "GAsyncResult" self))
     (let [err (ffi/alloc :pointer)]
       (try
-        (let [ret (c-g-async-result-legacy-propagate-error self-ptr err)]
+        (let [ret (obj/keep-alive (c-g-async-result-legacy-propagate-error self-ptr err) self)]
           (tapi/check-error! err)
           (tapi/gboolean->bool ret))
         (finally

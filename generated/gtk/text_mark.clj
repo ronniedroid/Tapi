@@ -44,7 +44,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-mark)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-mark/buffer" "self" :type "GtkTextMark" self))
-    (own/acquire (c-gtk-text-mark-get-buffer self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-text-mark-get-buffer self-ptr) self))))
 
 (defn deleted?
   "gtk_text_mark_get_deleted
@@ -54,7 +54,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-mark)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-mark/deleted?" "self" :type "GtkTextMark" self))
-    (tapi/gboolean->bool (c-gtk-text-mark-get-deleted self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-mark-get-deleted self-ptr) self))))
 
 (defn left-gravity?
   "gtk_text_mark_get_left_gravity
@@ -84,7 +84,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-mark)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-mark/visible?" "self" :type "GtkTextMark" self))
-    (tapi/gboolean->bool (c-gtk-text-mark-get-visible self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-mark-get-visible self-ptr) self))))
 
 (defn set-visible!
   "gtk_text_mark_set_visible

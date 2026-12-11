@@ -118,7 +118,7 @@
       (tapi/bad-argument! "gtk.list-box/append!" "self" :type "GtkListBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.list-box/append!" "child" :type "GtkWidget" child))
-    (c-gtk-list-box-append self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-list-box-append self-ptr child-ptr) child)
     self))
 
 (defn bind-model!
@@ -134,7 +134,7 @@
       (tapi/bad-argument! "gtk.list-box/bind-model!" "model" :type "GListModel" model))
     (when-not (or (nil? create-widget-func) (fn? create-widget-func))
       (tapi/bad-argument! "gtk.list-box/bind-model!" "create-widget-func" :function-or-nil "ListBoxCreateWidgetFunc" create-widget-func))
-    (callback/with-callback cb-gtk-list-box-create-widget-func :notified create-widget-func self (fn [create-widget-func-id] (c-gtk-list-box-bind-model self-ptr (tapi/->ptr model-ptr) (callback/pointer cb-gtk-list-box-create-widget-func create-widget-func) create-widget-func-id (callback/destroy create-widget-func))))
+    (obj/keep-alive (callback/with-callback cb-gtk-list-box-create-widget-func :notified create-widget-func self (fn [create-widget-func-id] (c-gtk-list-box-bind-model self-ptr (tapi/->ptr model-ptr) (callback/pointer cb-gtk-list-box-create-widget-func create-widget-func) create-widget-func-id (callback/destroy create-widget-func)))) model)
     self))
 
 (defn drag-highlight-row!
@@ -148,7 +148,7 @@
       (tapi/bad-argument! "gtk.list-box/drag-highlight-row!" "self" :type "GtkListBox" self))
     (when (nil? row-ptr)
       (tapi/bad-argument! "gtk.list-box/drag-highlight-row!" "row" :type "GtkListBoxRow" row))
-    (c-gtk-list-box-drag-highlight-row self-ptr row-ptr)
+    (obj/keep-alive (c-gtk-list-box-drag-highlight-row self-ptr row-ptr) row)
     self))
 
 (defn drag-unhighlight-row!
@@ -180,7 +180,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box/adjustment" "self" :type "GtkListBox" self))
-    (own/acquire (c-gtk-list-box-get-adjustment self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-list-box-get-adjustment self-ptr) self))))
 
 (defn get-row-at-index
   "gtk_list_box_get_row_at_index
@@ -192,7 +192,7 @@
       (tapi/bad-argument! "gtk.list-box/get-row-at-index" "self" :type "GtkListBox" self))
     (when-not (and (integer? index-) (<= -2147483648 index- 2147483647))
       (tapi/bad-argument! "gtk.list-box/get-row-at-index" "index-" :integer "gint" index- -2147483648 2147483647))
-    (own/acquire (c-gtk-list-box-get-row-at-index self-ptr index-))))
+    (own/acquire (obj/keep-alive (c-gtk-list-box-get-row-at-index self-ptr index-) self))))
 
 (defn get-row-at-y
   "gtk_list_box_get_row_at_y
@@ -204,7 +204,7 @@
       (tapi/bad-argument! "gtk.list-box/get-row-at-y" "self" :type "GtkListBox" self))
     (when-not (and (integer? y) (<= -2147483648 y 2147483647))
       (tapi/bad-argument! "gtk.list-box/get-row-at-y" "y" :integer "gint" y -2147483648 2147483647))
-    (own/acquire (c-gtk-list-box-get-row-at-y self-ptr y))))
+    (own/acquire (obj/keep-alive (c-gtk-list-box-get-row-at-y self-ptr y) self))))
 
 (defn selected-row
   "gtk_list_box_get_selected_row
@@ -214,7 +214,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box/selected-row" "self" :type "GtkListBox" self))
-    (own/acquire (c-gtk-list-box-get-selected-row self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-list-box-get-selected-row self-ptr) self))))
 
 (defn selected-rows
   "gtk_list_box_get_selected_rows
@@ -224,7 +224,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-box)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.list-box/selected-rows" "self" :type "GtkListBox" self))
-    (tapi/take-list (c-gtk-list-box-get-selected-rows self-ptr) :list :container (fn [e] (own/acquire e)))))
+    (tapi/take-list (obj/keep-alive (c-gtk-list-box-get-selected-rows self-ptr) self) :list :container (fn [e] (own/acquire e)))))
 
 (defn selection-mode
   "gtk_list_box_get_selection_mode
@@ -269,7 +269,7 @@
       (tapi/bad-argument! "gtk.list-box/insert!" "child" :type "GtkWidget" child))
     (when-not (and (integer? position) (<= -2147483648 position 2147483647))
       (tapi/bad-argument! "gtk.list-box/insert!" "position" :integer "gint" position -2147483648 2147483647))
-    (c-gtk-list-box-insert self-ptr child-ptr position)
+    (obj/keep-alive (c-gtk-list-box-insert self-ptr child-ptr position) child)
     self))
 
 (defn invalidate-filter!
@@ -316,7 +316,7 @@
       (tapi/bad-argument! "gtk.list-box/prepend!" "self" :type "GtkListBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.list-box/prepend!" "child" :type "GtkWidget" child))
-    (c-gtk-list-box-prepend self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-list-box-prepend self-ptr child-ptr) child)
     self))
 
 (defn remove!
@@ -330,7 +330,7 @@
       (tapi/bad-argument! "gtk.list-box/remove!" "self" :type "GtkListBox" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.list-box/remove!" "child" :type "GtkWidget" child))
-    (c-gtk-list-box-remove self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-list-box-remove self-ptr child-ptr) child)
     self))
 
 (defn remove-all!
@@ -366,7 +366,7 @@
       (tapi/bad-argument! "gtk.list-box/select-row!" "self" :type "GtkListBox" self))
     (when (and (some? row) (nil? row-ptr))
       (tapi/bad-argument! "gtk.list-box/select-row!" "row" :type "GtkListBoxRow" row))
-    (c-gtk-list-box-select-row self-ptr (tapi/->ptr row-ptr))
+    (obj/keep-alive (c-gtk-list-box-select-row self-ptr (tapi/->ptr row-ptr)) row)
     self))
 
 (defn selected-foreach!
@@ -404,7 +404,7 @@
       (tapi/bad-argument! "gtk.list-box/set-adjustment!" "self" :type "GtkListBox" self))
     (when (and (some? adjustment) (nil? adjustment-ptr))
       (tapi/bad-argument! "gtk.list-box/set-adjustment!" "adjustment" :type "GtkAdjustment" adjustment))
-    (c-gtk-list-box-set-adjustment self-ptr (tapi/->ptr adjustment-ptr))
+    (obj/keep-alive (c-gtk-list-box-set-adjustment self-ptr (tapi/->ptr adjustment-ptr)) adjustment)
     self))
 
 (defn set-filter-func!
@@ -444,7 +444,7 @@
       (tapi/bad-argument! "gtk.list-box/set-placeholder!" "self" :type "GtkListBox" self))
     (when (and (some? placeholder) (nil? placeholder-ptr))
       (tapi/bad-argument! "gtk.list-box/set-placeholder!" "placeholder" :type "GtkWidget" placeholder))
-    (c-gtk-list-box-set-placeholder self-ptr (tapi/->ptr placeholder-ptr))
+    (obj/keep-alive (c-gtk-list-box-set-placeholder self-ptr (tapi/->ptr placeholder-ptr)) placeholder)
     self))
 
 (defn set-selection-mode!
@@ -515,7 +515,7 @@
       (tapi/bad-argument! "gtk.list-box/unselect-row!" "self" :type "GtkListBox" self))
     (when (nil? row-ptr)
       (tapi/bad-argument! "gtk.list-box/unselect-row!" "row" :type "GtkListBoxRow" row))
-    (c-gtk-list-box-unselect-row self-ptr row-ptr)
+    (obj/keep-alive (c-gtk-list-box-unselect-row self-ptr row-ptr) row)
     self))
 
 (defn connect-activate-cursor-row!

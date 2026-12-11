@@ -48,7 +48,7 @@
   (let [dialog-ptr (obj/checked-ptr dialog tc-gtk-color-dialog)]
     (when (and (some? dialog) (nil? dialog-ptr))
       (tapi/bad-argument! "gtk.color-dialog-button/make" "dialog" :type "GtkColorDialog" dialog))
-    (own/acquire (c-gtk-color-dialog-button-new (tapi/->ptr (some-> dialog-ptr own/ref!))))))
+    (own/acquire (obj/keep-alive (c-gtk-color-dialog-button-new (tapi/->ptr (some-> dialog-ptr own/ref!))) dialog))))
 
 (defn dialog
   "gtk_color_dialog_button_get_dialog
@@ -81,7 +81,7 @@
       (tapi/bad-argument! "gtk.color-dialog-button/set-dialog!" "self" :type "GtkColorDialogButton" self))
     (when (nil? dialog-ptr)
       (tapi/bad-argument! "gtk.color-dialog-button/set-dialog!" "dialog" :type "GtkColorDialog" dialog))
-    (c-gtk-color-dialog-button-set-dialog self-ptr dialog-ptr)
+    (obj/keep-alive (c-gtk-color-dialog-button-set-dialog self-ptr dialog-ptr) dialog)
     self))
 
 (defn set-rgba!
@@ -94,7 +94,7 @@
       (tapi/bad-argument! "gtk.color-dialog-button/set-rgba!" "self" :type "GtkColorDialogButton" self))
     (when (nil? color)
       (tapi/bad-argument! "gtk.color-dialog-button/set-rgba!" "color" :not-nil "Gdk.RGBA" color))
-    (boxed/call-with rec-gdk-rgba color (fn [color-p] (c-gtk-color-dialog-button-set-rgba self-ptr color-p)))
+    (obj/keep-alive (boxed/call-with rec-gdk-rgba color (fn [color-p] (c-gtk-color-dialog-button-set-rgba self-ptr color-p))) color)
     self))
 
 (defn connect-activate!

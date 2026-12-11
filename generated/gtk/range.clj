@@ -87,7 +87,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.range/flippable?" "self" :type "GtkRange" self))
-    (tapi/gboolean->bool (c-gtk-range-get-flippable self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-range-get-flippable self-ptr) self))))
 
 (defn inverted?
   "gtk_range_get_inverted
@@ -108,7 +108,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.range/get-range-rect" "self" :type "GtkRange" self))
     (let [range-rect-out (boxed/alloc rec-gdk-rectangle)]
-      (c-gtk-range-get-range-rect self-ptr (boxed/ptr range-rect-out))
+      (obj/keep-alive (c-gtk-range-get-range-rect self-ptr (boxed/ptr range-rect-out)) self)
       range-rect-out)))
 
 (defn restrict-to-fill-level?
@@ -152,7 +152,7 @@
     (let [slider-start-out (ffi/alloc :int)
           slider-end-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-range-get-slider-range self-ptr slider-start-out slider-end-out)]
+        (let [_ (obj/keep-alive (c-gtk-range-get-slider-range self-ptr slider-start-out slider-end-out) self)]
           [(ffi/read slider-start-out :int) (ffi/read slider-end-out :int)])
         (finally
           (ffi/free slider-start-out)
@@ -166,7 +166,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.range/slider-size-fixed?" "self" :type "GtkRange" self))
-    (tapi/gboolean->bool (c-gtk-range-get-slider-size-fixed self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-range-get-slider-size-fixed self-ptr) self))))
 
 (defn value
   "gtk_range_get_value
@@ -176,7 +176,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.range/value" "self" :type "GtkRange" self))
-    (c-gtk-range-get-value self-ptr)))
+    (obj/keep-alive (c-gtk-range-get-value self-ptr) self)))
 
 (defn set-adjustment!
   "gtk_range_set_adjustment
@@ -189,7 +189,7 @@
       (tapi/bad-argument! "gtk.range/set-adjustment!" "self" :type "GtkRange" self))
     (when (nil? adjustment-ptr)
       (tapi/bad-argument! "gtk.range/set-adjustment!" "adjustment" :type "GtkAdjustment" adjustment))
-    (c-gtk-range-set-adjustment self-ptr adjustment-ptr)
+    (obj/keep-alive (c-gtk-range-set-adjustment self-ptr adjustment-ptr) adjustment)
     self))
 
 (defn set-fill-level!

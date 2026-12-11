@@ -57,7 +57,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/accessible-id" "self" :type "GtkAccessible" self))
-    (tapi/take-string (c-gtk-accessible-get-accessible-id self-ptr))))
+    (tapi/take-string (obj/keep-alive (c-gtk-accessible-get-accessible-id self-ptr) self))))
 
 (defn accessible-parent
   "gtk_accessible_get_accessible_parent
@@ -67,7 +67,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/accessible-parent" "self" :type "GtkAccessible" self))
-    (own/adopt (c-gtk-accessible-get-accessible-parent self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-accessible-get-accessible-parent self-ptr) self))))
 
 (defn accessible-role
   "gtk_accessible_get_accessible_role
@@ -87,7 +87,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/at-context" "self" :type "GtkAccessible" self))
-    (own/adopt (c-gtk-accessible-get-at-context self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-accessible-get-at-context self-ptr) self))))
 
 (defn get-bounds
   "gtk_accessible_get_bounds
@@ -102,7 +102,7 @@
           width-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [ret (c-gtk-accessible-get-bounds self-ptr x-out y-out width-out height-out)]
+        (let [ret (obj/keep-alive (c-gtk-accessible-get-bounds self-ptr x-out y-out width-out height-out) self)]
           [(tapi/gboolean->bool ret) (ffi/read x-out :int) (ffi/read y-out :int) (ffi/read width-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free x-out)
@@ -118,7 +118,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/first-accessible-child" "self" :type "GtkAccessible" self))
-    (own/adopt (c-gtk-accessible-get-first-accessible-child self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-accessible-get-first-accessible-child self-ptr) self))))
 
 (defn next-accessible-sibling
   "gtk_accessible_get_next_accessible_sibling
@@ -128,7 +128,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/next-accessible-sibling" "self" :type "GtkAccessible" self))
-    (own/adopt (c-gtk-accessible-get-next-accessible-sibling self-ptr))))
+    (own/adopt (obj/keep-alive (c-gtk-accessible-get-next-accessible-sibling self-ptr) self))))
 
 (defn get-platform-state
   "gtk_accessible_get_platform_state
@@ -138,7 +138,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-accessible)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.accessible/get-platform-state" "self" :type "GtkAccessible" self))
-    (tapi/gboolean->bool (c-gtk-accessible-get-platform-state self-ptr (tapi/->enum gtk.enums/accessible-platform-state state)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-accessible-get-platform-state self-ptr (tapi/->enum gtk.enums/accessible-platform-state state)) self))))
 
 (defn reset-property!
   "gtk_accessible_reset_property
@@ -187,7 +187,7 @@
       (tapi/bad-argument! "gtk.accessible/set-accessible-parent!" "parent" :type "GtkAccessible" parent))
     (when (and (some? next-sibling) (nil? next-sibling-ptr))
       (tapi/bad-argument! "gtk.accessible/set-accessible-parent!" "next-sibling" :type "GtkAccessible" next-sibling))
-    (c-gtk-accessible-set-accessible-parent self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr next-sibling-ptr))
+    (obj/keep-alive (c-gtk-accessible-set-accessible-parent self-ptr (tapi/->ptr parent-ptr) (tapi/->ptr next-sibling-ptr)) parent next-sibling)
     self))
 
 (defn update-next-accessible-sibling!
@@ -201,7 +201,7 @@
       (tapi/bad-argument! "gtk.accessible/update-next-accessible-sibling!" "self" :type "GtkAccessible" self))
     (when (and (some? new-sibling) (nil? new-sibling-ptr))
       (tapi/bad-argument! "gtk.accessible/update-next-accessible-sibling!" "new-sibling" :type "GtkAccessible" new-sibling))
-    (c-gtk-accessible-update-next-accessible-sibling self-ptr (tapi/->ptr new-sibling-ptr))
+    (obj/keep-alive (c-gtk-accessible-update-next-accessible-sibling self-ptr (tapi/->ptr new-sibling-ptr)) new-sibling)
     self))
 
 (defn update-platform-state!

@@ -140,7 +140,7 @@
   (let [buffer-ptr (obj/checked-ptr buffer tc-gtk-text-buffer)]
     (when (nil? buffer-ptr)
       (tapi/bad-argument! "gtk.text-view/make-with-buffer" "buffer" :type "GtkTextBuffer" buffer))
-    (let [held-by (own/acquire (c-gtk-text-view-new-with-buffer buffer-ptr))] (own/hold-after! held-by buffer held-by))))
+    (let [held-by (own/acquire (obj/keep-alive (c-gtk-text-view-new-with-buffer buffer-ptr) buffer))] (own/hold-after! held-by buffer held-by))))
 
 (defn add-child-at-anchor!
   "gtk_text_view_add_child_at_anchor
@@ -156,7 +156,7 @@
       (tapi/bad-argument! "gtk.text-view/add-child-at-anchor!" "child" :type "GtkWidget" child))
     (when (nil? anchor-ptr)
       (tapi/bad-argument! "gtk.text-view/add-child-at-anchor!" "anchor" :type "GtkTextChildAnchor" anchor))
-    (c-gtk-text-view-add-child-at-anchor self-ptr child-ptr anchor-ptr)
+    (obj/keep-alive (c-gtk-text-view-add-child-at-anchor self-ptr child-ptr anchor-ptr) child anchor)
     self))
 
 (defn add-overlay!
@@ -174,7 +174,7 @@
       (tapi/bad-argument! "gtk.text-view/add-overlay!" "xpos" :integer "gint" xpos -2147483648 2147483647))
     (when-not (and (integer? ypos) (<= -2147483648 ypos 2147483647))
       (tapi/bad-argument! "gtk.text-view/add-overlay!" "ypos" :integer "gint" ypos -2147483648 2147483647))
-    (c-gtk-text-view-add-overlay self-ptr child-ptr xpos ypos)
+    (obj/keep-alive (c-gtk-text-view-add-overlay self-ptr child-ptr xpos ypos) child)
     self))
 
 (defn backward-display-line
@@ -187,7 +187,7 @@
       (tapi/bad-argument! "gtk.text-view/backward-display-line" "self" :type "GtkTextView" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/backward-display-line" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-view-backward-display-line self-ptr (boxed/ptr iter)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-backward-display-line self-ptr (boxed/ptr iter)) self iter))))
 
 (defn backward-display-line-start
   "gtk_text_view_backward_display_line_start
@@ -199,7 +199,7 @@
       (tapi/bad-argument! "gtk.text-view/backward-display-line-start" "self" :type "GtkTextView" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/backward-display-line-start" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-view-backward-display-line-start self-ptr (boxed/ptr iter)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-backward-display-line-start self-ptr (boxed/ptr iter)) self iter))))
 
 (defn buffer-to-window-coords
   "gtk_text_view_buffer_to_window_coords
@@ -216,7 +216,7 @@
     (let [window-x-out (ffi/alloc :int)
           window-y-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-text-view-buffer-to-window-coords self-ptr (tapi/->enum gtk.enums/text-window-type win) buffer-x buffer-y window-x-out window-y-out)]
+        (let [_ (obj/keep-alive (c-gtk-text-view-buffer-to-window-coords self-ptr (tapi/->enum gtk.enums/text-window-type win) buffer-x buffer-y window-x-out window-y-out) self)]
           [(ffi/read window-x-out :int) (ffi/read window-y-out :int)])
         (finally
           (ffi/free window-x-out)
@@ -232,7 +232,7 @@
       (tapi/bad-argument! "gtk.text-view/forward-display-line" "self" :type "GtkTextView" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/forward-display-line" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-view-forward-display-line self-ptr (boxed/ptr iter)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-forward-display-line self-ptr (boxed/ptr iter)) self iter))))
 
 (defn forward-display-line-end
   "gtk_text_view_forward_display_line_end
@@ -244,7 +244,7 @@
       (tapi/bad-argument! "gtk.text-view/forward-display-line-end" "self" :type "GtkTextView" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/forward-display-line-end" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-view-forward-display-line-end self-ptr (boxed/ptr iter)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-forward-display-line-end self-ptr (boxed/ptr iter)) self iter))))
 
 (defn accepts-tab?
   "gtk_text_view_get_accepts_tab
@@ -286,7 +286,7 @@
       (tapi/bad-argument! "gtk.text-view/get-cursor-locations" "self" :type "GtkTextView" self))
     (let [strong-out (boxed/alloc rec-gdk-rectangle)
           weak-out (boxed/alloc rec-gdk-rectangle)]
-      (c-gtk-text-view-get-cursor-locations self-ptr (tapi/->ptr (boxed/ptr iter)) (boxed/ptr strong-out) (boxed/ptr weak-out))
+      (obj/keep-alive (c-gtk-text-view-get-cursor-locations self-ptr (tapi/->ptr (boxed/ptr iter)) (boxed/ptr strong-out) (boxed/ptr weak-out)) self iter)
       [strong-out weak-out])))
 
 (defn cursor-visible?
@@ -327,7 +327,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-view/get-gutter" "self" :type "GtkTextView" self))
-    (own/acquire (c-gtk-text-view-get-gutter self-ptr (tapi/->enum gtk.enums/text-window-type win)))))
+    (own/acquire (obj/keep-alive (c-gtk-text-view-get-gutter self-ptr (tapi/->enum gtk.enums/text-window-type win)) self))))
 
 (defn indent
   "gtk_text_view_get_indent
@@ -372,7 +372,7 @@
     (when-not (and (integer? y) (<= -2147483648 y 2147483647))
       (tapi/bad-argument! "gtk.text-view/get-iter-at-location" "y" :integer "gint" y -2147483648 2147483647))
     (let [iter-out (boxed/alloc rec-gtk-text-iter)]
-      (let [ret (c-gtk-text-view-get-iter-at-location self-ptr (boxed/ptr iter-out) x y)]
+      (let [ret (obj/keep-alive (c-gtk-text-view-get-iter-at-location self-ptr (boxed/ptr iter-out) x y) self)]
         [(tapi/gboolean->bool ret) iter-out]))))
 
 (defn get-iter-at-position
@@ -390,7 +390,7 @@
     (let [iter-out (boxed/alloc rec-gtk-text-iter)
           trailing-out (ffi/alloc :int)]
       (try
-        (let [ret (c-gtk-text-view-get-iter-at-position self-ptr (boxed/ptr iter-out) trailing-out x y)]
+        (let [ret (obj/keep-alive (c-gtk-text-view-get-iter-at-position self-ptr (boxed/ptr iter-out) trailing-out x y) self)]
           [(tapi/gboolean->bool ret) iter-out (ffi/read trailing-out :int)])
         (finally
           (ffi/free trailing-out))))))
@@ -406,7 +406,7 @@
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/get-iter-location" "iter" :not-nil "Gtk.TextIter" iter))
     (let [location-out (boxed/alloc rec-gdk-rectangle)]
-      (c-gtk-text-view-get-iter-location self-ptr (boxed/ptr iter) (boxed/ptr location-out))
+      (obj/keep-alive (c-gtk-text-view-get-iter-location self-ptr (boxed/ptr iter) (boxed/ptr location-out)) self iter)
       location-out)))
 
 (defn justification
@@ -442,7 +442,7 @@
     (let [target-iter-out (boxed/alloc rec-gtk-text-iter)
           line-top-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-text-view-get-line-at-y self-ptr (boxed/ptr target-iter-out) y line-top-out)]
+        (let [_ (obj/keep-alive (c-gtk-text-view-get-line-at-y self-ptr (boxed/ptr target-iter-out) y line-top-out) self)]
           [target-iter-out (ffi/read line-top-out :int)])
         (finally
           (ffi/free line-top-out))))))
@@ -460,7 +460,7 @@
     (let [y-out (ffi/alloc :int)
           height-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-text-view-get-line-yrange self-ptr (boxed/ptr iter) y-out height-out)]
+        (let [_ (obj/keep-alive (c-gtk-text-view-get-line-yrange self-ptr (boxed/ptr iter) y-out height-out) self iter)]
           [(ffi/read y-out :int) (ffi/read height-out :int)])
         (finally
           (ffi/free y-out)
@@ -474,7 +474,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-view/ltr-context" "self" :type "GtkTextView" self))
-    (own/acquire (c-gtk-text-view-get-ltr-context self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-text-view-get-ltr-context self-ptr) self))))
 
 (defn monospace?
   "gtk_text_view_get_monospace
@@ -544,7 +544,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-view/rtl-context" "self" :type "GtkTextView" self))
-    (own/acquire (c-gtk-text-view-get-rtl-context self-ptr))))
+    (own/acquire (obj/keep-alive (c-gtk-text-view-get-rtl-context self-ptr) self))))
 
 (defn tabs
   "gtk_text_view_get_tabs
@@ -577,7 +577,7 @@
     (let [x-offset-out (ffi/alloc :double)
           y-offset-out (ffi/alloc :double)]
       (try
-        (let [_ (c-gtk-text-view-get-visible-offset self-ptr x-offset-out y-offset-out)]
+        (let [_ (obj/keep-alive (c-gtk-text-view-get-visible-offset self-ptr x-offset-out y-offset-out) self)]
           [(ffi/read x-offset-out :double) (ffi/read y-offset-out :double)])
         (finally
           (ffi/free x-offset-out)
@@ -592,7 +592,7 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-view/get-visible-rect" "self" :type "GtkTextView" self))
     (let [visible-rect-out (boxed/alloc rec-gdk-rectangle)]
-      (c-gtk-text-view-get-visible-rect self-ptr (boxed/ptr visible-rect-out))
+      (obj/keep-alive (c-gtk-text-view-get-visible-rect self-ptr (boxed/ptr visible-rect-out)) self)
       visible-rect-out)))
 
 (defn wrap-mode
@@ -615,7 +615,7 @@
       (tapi/bad-argument! "gtk.text-view/im-context-filter-keypress" "self" :type "GtkTextView" self))
     (when (nil? event)
       (tapi/bad-argument! "gtk.text-view/im-context-filter-keypress" "event" :not-nil "Gdk.Event" event))
-    (tapi/gboolean->bool (c-gtk-text-view-im-context-filter-keypress self-ptr event))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-im-context-filter-keypress self-ptr event) self))))
 
 (defn move-mark-onscreen
   "gtk_text_view_move_mark_onscreen
@@ -628,7 +628,7 @@
       (tapi/bad-argument! "gtk.text-view/move-mark-onscreen" "self" :type "GtkTextView" self))
     (when (nil? mark-ptr)
       (tapi/bad-argument! "gtk.text-view/move-mark-onscreen" "mark" :type "GtkTextMark" mark))
-    (tapi/gboolean->bool (c-gtk-text-view-move-mark-onscreen self-ptr mark-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-move-mark-onscreen self-ptr mark-ptr) self mark))))
 
 (defn move-overlay!
   "gtk_text_view_move_overlay
@@ -645,7 +645,7 @@
       (tapi/bad-argument! "gtk.text-view/move-overlay!" "xpos" :integer "gint" xpos -2147483648 2147483647))
     (when-not (and (integer? ypos) (<= -2147483648 ypos 2147483647))
       (tapi/bad-argument! "gtk.text-view/move-overlay!" "ypos" :integer "gint" ypos -2147483648 2147483647))
-    (c-gtk-text-view-move-overlay self-ptr child-ptr xpos ypos)
+    (obj/keep-alive (c-gtk-text-view-move-overlay self-ptr child-ptr xpos ypos) child)
     self))
 
 (defn move-visually
@@ -660,7 +660,7 @@
       (tapi/bad-argument! "gtk.text-view/move-visually" "iter" :not-nil "Gtk.TextIter" iter))
     (when-not (and (integer? count) (<= -2147483648 count 2147483647))
       (tapi/bad-argument! "gtk.text-view/move-visually" "count" :integer "gint" count -2147483648 2147483647))
-    (tapi/gboolean->bool (c-gtk-text-view-move-visually self-ptr (boxed/ptr iter) count))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-move-visually self-ptr (boxed/ptr iter) count) self iter))))
 
 (defn place-cursor-onscreen
   "gtk_text_view_place_cursor_onscreen
@@ -670,7 +670,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.text-view/place-cursor-onscreen" "self" :type "GtkTextView" self))
-    (tapi/gboolean->bool (c-gtk-text-view-place-cursor-onscreen self-ptr))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-place-cursor-onscreen self-ptr) self))))
 
 (defn remove!
   "gtk_text_view_remove
@@ -683,7 +683,7 @@
       (tapi/bad-argument! "gtk.text-view/remove!" "self" :type "GtkTextView" self))
     (when (nil? child-ptr)
       (tapi/bad-argument! "gtk.text-view/remove!" "child" :type "GtkWidget" child))
-    (c-gtk-text-view-remove self-ptr child-ptr)
+    (obj/keep-alive (c-gtk-text-view-remove self-ptr child-ptr) child)
     self))
 
 (defn reset-cursor-blink!
@@ -719,7 +719,7 @@
       (tapi/bad-argument! "gtk.text-view/scroll-mark-onscreen!" "self" :type "GtkTextView" self))
     (when (nil? mark-ptr)
       (tapi/bad-argument! "gtk.text-view/scroll-mark-onscreen!" "mark" :type "GtkTextMark" mark))
-    (c-gtk-text-view-scroll-mark-onscreen self-ptr mark-ptr)
+    (obj/keep-alive (c-gtk-text-view-scroll-mark-onscreen self-ptr mark-ptr) mark)
     self))
 
 (defn scroll-to-iter
@@ -738,7 +738,7 @@
       (tapi/bad-argument! "gtk.text-view/scroll-to-iter" "xalign" :number "gdouble" xalign))
     (when-not (number? yalign)
       (tapi/bad-argument! "gtk.text-view/scroll-to-iter" "yalign" :number "gdouble" yalign))
-    (tapi/gboolean->bool (c-gtk-text-view-scroll-to-iter self-ptr (boxed/ptr iter) (double within-margin) (tapi/->gboolean use-align) (double xalign) (double yalign)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-scroll-to-iter self-ptr (boxed/ptr iter) (double within-margin) (tapi/->gboolean use-align) (double xalign) (double yalign)) self iter))))
 
 (defn scroll-to-mark!
   "gtk_text_view_scroll_to_mark
@@ -757,7 +757,7 @@
       (tapi/bad-argument! "gtk.text-view/scroll-to-mark!" "xalign" :number "gdouble" xalign))
     (when-not (number? yalign)
       (tapi/bad-argument! "gtk.text-view/scroll-to-mark!" "yalign" :number "gdouble" yalign))
-    (c-gtk-text-view-scroll-to-mark self-ptr mark-ptr (double within-margin) (tapi/->gboolean use-align) (double xalign) (double yalign))
+    (obj/keep-alive (c-gtk-text-view-scroll-to-mark self-ptr mark-ptr (double within-margin) (tapi/->gboolean use-align) (double xalign) (double yalign)) mark)
     self))
 
 (defn set-accepts-tab!
@@ -798,7 +798,7 @@
       (tapi/bad-argument! "gtk.text-view/set-buffer!" "self" :type "GtkTextView" self))
     (when (and (some? buffer) (nil? buffer-ptr))
       (tapi/bad-argument! "gtk.text-view/set-buffer!" "buffer" :type "GtkTextBuffer" buffer))
-    (own/hold-after! (c-gtk-text-view-set-buffer self-ptr (tapi/->ptr buffer-ptr)) buffer self)
+    (obj/keep-alive (own/hold-after! (c-gtk-text-view-set-buffer self-ptr (tapi/->ptr buffer-ptr)) buffer self) buffer)
     self))
 
 (defn set-cursor-visible!
@@ -834,7 +834,7 @@
       (tapi/bad-argument! "gtk.text-view/set-extra-menu!" "self" :type "GtkTextView" self))
     (when (and (some? model) (nil? model-ptr))
       (tapi/bad-argument! "gtk.text-view/set-extra-menu!" "model" :type "GMenuModel" model))
-    (c-gtk-text-view-set-extra-menu self-ptr (tapi/->ptr model-ptr))
+    (obj/keep-alive (c-gtk-text-view-set-extra-menu self-ptr (tapi/->ptr model-ptr)) model)
     self))
 
 (defn set-gutter!
@@ -848,7 +848,7 @@
       (tapi/bad-argument! "gtk.text-view/set-gutter!" "self" :type "GtkTextView" self))
     (when (and (some? widget) (nil? widget-ptr))
       (tapi/bad-argument! "gtk.text-view/set-gutter!" "widget" :type "GtkWidget" widget))
-    (c-gtk-text-view-set-gutter self-ptr (tapi/->enum gtk.enums/text-window-type win) (tapi/->ptr widget-ptr))
+    (obj/keep-alive (c-gtk-text-view-set-gutter self-ptr (tapi/->enum gtk.enums/text-window-type win) (tapi/->ptr widget-ptr)) widget)
     self))
 
 (defn set-indent!
@@ -994,7 +994,7 @@
       (tapi/bad-argument! "gtk.text-view/set-tabs!" "self" :type "GtkTextView" self))
     (when (nil? tabs)
       (tapi/bad-argument! "gtk.text-view/set-tabs!" "tabs" :not-nil "Pango.TabArray" tabs))
-    (c-gtk-text-view-set-tabs self-ptr (boxed/ptr tabs))
+    (obj/keep-alive (c-gtk-text-view-set-tabs self-ptr (boxed/ptr tabs)) tabs)
     self))
 
 (defn set-top-margin!
@@ -1031,7 +1031,7 @@
       (tapi/bad-argument! "gtk.text-view/starts-display-line" "self" :type "GtkTextView" self))
     (when (nil? iter)
       (tapi/bad-argument! "gtk.text-view/starts-display-line" "iter" :not-nil "Gtk.TextIter" iter))
-    (tapi/gboolean->bool (c-gtk-text-view-starts-display-line self-ptr (boxed/ptr iter)))))
+    (tapi/gboolean->bool (obj/keep-alive (c-gtk-text-view-starts-display-line self-ptr (boxed/ptr iter)) self iter))))
 
 (defn window-to-buffer-coords
   "gtk_text_view_window_to_buffer_coords
@@ -1048,7 +1048,7 @@
     (let [buffer-x-out (ffi/alloc :int)
           buffer-y-out (ffi/alloc :int)]
       (try
-        (let [_ (c-gtk-text-view-window-to-buffer-coords self-ptr (tapi/->enum gtk.enums/text-window-type win) window-x window-y buffer-x-out buffer-y-out)]
+        (let [_ (obj/keep-alive (c-gtk-text-view-window-to-buffer-coords self-ptr (tapi/->enum gtk.enums/text-window-type win) window-x window-y buffer-x-out buffer-y-out) self)]
           [(ffi/read buffer-x-out :int) (ffi/read buffer-y-out :int)])
         (finally
           (ffi/free buffer-x-out)
