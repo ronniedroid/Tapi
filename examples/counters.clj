@@ -3,7 +3,7 @@
 
       jolt run -m counters
 
-  Counter is a GtkBox subclass (tapi.class/defobject with :parent). Its
+  Counter is a GtkBox subclass (tapi.class/defclass with :parent). Its
   state, :title, :count and :starred, is an atom GTK sees as properties.
   Its actions are class actions (gtk_widget_class_install_action): every
   counter has them as counter.<name>, and nothing is made per counter. The
@@ -45,7 +45,7 @@
 
 (defn- bump! [c n] (swap! (class/state c) update :count + n))
 
-(class/defobject Counter
+(class/defclass Counter
   "A tally counter: a GtkBox whose actions every instance has."
   {:parent     (box/gtype)
    :properties {:title   :string
@@ -60,7 +60,7 @@
                           :star      {:property :starred}
                           :remove    #(box/remove! (widget/parent %) %)}}})
 
-(class/defobject GoalCounter
+(class/defclass GoalCounter
   "A counter with a goal: Counter's actions, and goal.raise of its own."
   {:parent     Counter
    :properties {:goal {:type :int :min 1 :default 10}}

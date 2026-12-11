@@ -401,7 +401,7 @@ GTK sees real properties it can bind, sort and show; Clojure sees a map:
 ```clojure
 (require '[tapi.class :as class])
 
-(class/defobject Todo
+(class/defclass Todo
   {:properties {:text :string
                 :done :boolean}})
 
@@ -424,7 +424,7 @@ A class can derive from a widget, and carry actions every instance has
 (`gtk_widget_class_install_action`, with nothing made per instance):
 
 ```clojure
-(class/defobject TodoRow
+(class/defclass TodoRow
   {:parent     (box/gtype)                       ; a GtkBox subclass
    :properties {:done :boolean}
    :actions    {:todo {:delete #(remove-row! %)  ; (f row)

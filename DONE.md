@@ -490,7 +490,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
 ## Classes and actions
 
 - GObject classes defined in Clojure (`tapi.class`), with their state in an
-  atom. `defobject` registers a GType derived from GObject; each property
+  atom. `defclass` registers a GType derived from GObject; each property
   is a view onto a key of the instance's atom: GTK reading it reads the
   key, setting it (prop/set!, a binding) swap!s. A watch on the atom emits
   notify once per property whose key changed (properties are declared
@@ -514,7 +514,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   ownership tables and object count flat).
 - Classes with a parent other than GObject (`tapi.class`): `:parent` takes
   a GType (`(box/gtype)`) or a class made here; abstract parents work,
-  final types and non-GObject types are refused at `defobject`. Final
+  final types and non-GObject types are refused at `defclass`. Final
   means GLib's flag or, since most of GTK's final widgets are not flagged,
   no public class structure in the GIR: the generator marks those classes
   (`gen/final-class?`) and their namespaces record themselves when loaded
@@ -535,7 +535,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   freed once removed from its parent, GtkLabel refused; 26 checks).
 - Class actions (`tapi.action/install-class!`, gtk_widget_class_install_action
   and install_property_action), called from `:class-init`, or given as
-  `:actions {prefix actions}` in `defobject`, which tapi.class turns into
+  `:actions {prefix actions}` in `defclass`, which tapi.class turns into
   that call (it loads tapi.action only then, through requiring-resolve).
   Every instance has them, nothing is made per instance, subclasses
   inherit them. A handler gets the widget: `(f widget)`, or

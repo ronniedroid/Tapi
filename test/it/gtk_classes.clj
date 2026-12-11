@@ -32,7 +32,7 @@
 (defn alive? [s] (not (ffi/null? (ffi/read s :pointer))))
 (defn settle! [] (dotimes [_ 4] (own/collect!)))
 
-(class/defobject Todo
+(class/defclass Todo
   {:properties {:text  :string
                 :done  :boolean
                 :votes {:type :int :min 0 :max 100}
@@ -40,21 +40,21 @@
 
 (def class-inits (atom []))
 
-(class/defobject Card
+(class/defclass Card
   {:parent     (box/gtype)
    :properties {:title :string}
    :class-init (fn [klass]
                  (swap! class-inits conj (ffi/read klass :size_t 0)))})
 
-(class/defobject BigCard
+(class/defclass BigCard
   {:parent     Card
    :properties {:size {:type :int :default 2}}})
 
-(class/defobject Clash
+(class/defclass Clash
   {:parent     (box/gtype)
    :properties {:spacing :int}})
 
-(class/defobject Broken
+(class/defclass Broken
   {:parent     (box/gtype)
    :class-init (fn [_] (throw (ex-info "no good" {})))})
 
@@ -122,7 +122,7 @@
 ;; Widget subclasses: a parent other than GObject
 
 (let [c (class/make Card {:title "Hello" :spacing 6})]
-  (check "a subclass of GtkBox is a GtkBox, named as defobject says"
+  (check "a subclass of GtkBox is a GtkBox, named as defclass says"
          (and (= "ItGtkClassesCard" (obj/type-name c)) (class/instance? Card c))
          (obj/type-name c))
   (check "make: own properties go into the state, the parent's to GTK"

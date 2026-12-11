@@ -1,7 +1,7 @@
 (ns tapi.class
   "GObject classes defined in Clojure, whose state is an atom.
 
-      (class/defobject Todo
+      (class/defclass Todo
         {:properties {:text :string
                       :done {:type :boolean :default false}}})
 
@@ -13,7 +13,7 @@
   A class derives from GObject, or from `:parent`, any GObject type that is
   not final (a widget: `{:parent (box/gtype)}`) or a class made here. Many
   GTK widgets are final (GtkLabel, GtkPicture: no public class structure);
-  their generated namespaces say so when loaded, and `defobject` refuses
+  their generated namespaces say so when loaded, and `defclass` refuses
   them. Wrap one in a subclass of GtkBox or GtkWidget instead. Its
   instances are instances of the parent too, so the parent's functions
   take them. `:class-init` runs with the class structure, as class_init
@@ -104,7 +104,7 @@
   {:string nil :boolean false :int 0 :uint 0 :int64 0 :double 0.0 :object nil})
 
 (defn- bad-declaration! [type-name msg & [data]]
-  (throw (ex-info (str "defobject " type-name ": " msg)
+  (throw (ex-info (str "defclass " type-name ": " msg)
                   (merge {:type :tapi/bad-class} data))))
 
 (defn- gtype-of
@@ -214,11 +214,11 @@
 
 (defn state
   "The atom holding the state of `h`, an instance of a class made with
-  `defobject`. Its property keys are the object's properties."
+  `defclass`. Its property keys are the object's properties."
   [h]
   (let [c (when (obj/object? h) (class-of-type (obj/instance-gtype (obj/ptr h))))]
     (when-not c
-      (throw (ex-info (str "Not an instance of a class defined with defobject: " (pr-str h))
+      (throw (ex-info (str "Not an instance of a class defined with defclass: " (pr-str h))
                       {:type :tapi/not-a-clojure-object :value h})))
     (obj/state h #(new-state (obj/ptr h) c))))
 
@@ -314,7 +314,7 @@
   [type-name x]
   (let [g (if (nil? x) (object-get-type) (gtype-of x))]
     (when-not (and (integer? g) (pos? g))
-      (bad-declaration! type-name (str ":parent must be a GType or a class made with defobject, got "
+      (bad-declaration! type-name (str ":parent must be a GType or a class made with defclass, got "
                                        (pr-str x))))
     (when (zero? (type-is-a g (object-get-type)))
       (bad-declaration! type-name (str ":parent " (type-name-of g) " is not a GObject type")))
@@ -324,6 +324,23 @@
                                        " is a final type, which cannot be derived from"
                                        " (its library gives it no public class structure)")))
     g))
+
+;; Options only a widget class can take, checked against :parent when the
+;; class is defined, not when GLib first runs class_init. GTK is found at
+;; run time, so tapi.class works without it.
+(def ^:private widget-only #{:actions})
+
+(def ^:private call-get-type (ffi/pointer-fn [] :size_t))
+(defonce ^:private widget-type
+  (delay (when-let [t (ffi/find-symbol "gtk_widget_get_type")] (call-get-type t))))
+
+(defn- check-widget-only! [type-name parent opts]
+  (when-let [ks (seq (filter #(seq (get opts %)) (sort widget-only)))]
+    (let [w @widget-type]
+      (when-not (and w (not (zero? (type-is-a parent w))))
+        (bad-declaration! type-name
+                          (str (str/join " " ks) " needs a widget class: :parent "
+                               (type-name-of parent) " is not a GtkWidget"))))))
 
 (defn- class-init-fn
   "The class's :class-init, after installing its :actions (through
@@ -338,8 +355,8 @@
       (when class-init (class-init klass)))))
 
 (defn register!
-  "Registers the GObject type `type-name` with `opts` (as `defobject` takes
-  them), once per process, and answers the class. `defobject` calls this.
+  "Registers the GObject type `type-name` with `opts` (as `defclass` takes
+  them), once per process, and answers the class. `defclass` calls this.
   Registering the same name again with the same parent and properties
   (reloading a namespace) answers the class already registered; its
   :class-init stays the one GLib ran."
@@ -360,6 +377,7 @@
         want  {:type-name type-name :properties props
                :parent (parent-type type-name parent)}
         g     (type-from-name type-name)]
+    (check-widget-only! type-name (:parent want) opts)
     (if-not (zero? g)
       (let [c (get @classes g)]
         (cond
@@ -385,7 +403,7 @@
   [ns-sym sym]
   (str (str/join (map str/capitalize (str/split (str ns-sym) #"[.\-_]+"))) sym))
 
-(defmacro defobject
+(defmacro defclass
   "Defines `name` as a GObject class whose instances keep their state in an
   atom (see the namespace doc). `opts`:
 
@@ -396,7 +414,8 @@
                    structure, when GLib first needs the class (C's
                    class_init), after the properties are installed
       :actions     {prefix actions}: class actions of a widget class,
-                   installed before :class-init runs. A shortcut for
+                   installed before :class-init runs; refused here when
+                   :parent is not a GtkWidget. A shortcut for
                    (tapi.action/install-class! klass prefix actions), which
                    says what actions may be
       :type-name   the GType name, by default the namespace and `name` in

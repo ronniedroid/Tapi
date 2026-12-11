@@ -32,7 +32,7 @@
 (def class-ran (atom []))
 (def class-init-saw (atom nil))
 
-(class/defobject Row
+(class/defclass Row
   {:parent     (box/gtype)
    :properties {:done :boolean
                 :size {:type :int :min 0 :max 100}}
@@ -43,9 +43,9 @@
                        :size   {:property :size}}}
    :class-init (fn [klass] (reset! class-init-saw klass))})
 
-(class/defobject BigRow {:parent Row})
+(class/defclass BigRow {:parent Row})
 
-(class/defobject NotAWidget
+(class/defclass NotAWidget
   {:class-init (fn [klass] (action/install-class! klass :x {:y identity}))})
 
 (defn- class-with
@@ -229,6 +229,10 @@
          ["class actions on a class that is not a widget's"
           #(class/make NotAWidget)
           #(re-find #"needs a widget class" (:message %))]
+         [":actions in defclass on a class that is not a widget's, at once"
+          #(class/register! "ItGtkActionsNotAWidget" {:actions {:x {:y identity}}})
+          #(re-find #":actions needs a widget class: :parent GObject is not a GtkWidget"
+                    (:message %))]
          ["install-class! given something else than a class"
           #(action/install-class! {:gtype 1} :x {:y identity})
           #(re-find #"needs a widget class" (:message %))]

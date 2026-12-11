@@ -47,9 +47,9 @@
 
   A widget class can have actions of its own, which every instance has,
   with nothing made per instance (gtk_widget_class_install_action). Give
-  them in `defobject`:
+  them in `defclass`:
 
-      (class/defobject TodoRow
+      (class/defclass TodoRow
         {:parent     (box/gtype)
          :properties {:done :boolean}
          :actions    {:todo {:delete #(remove-row! %)       ; (f row)
@@ -391,9 +391,9 @@
 (defn install-class!
   "Installs actions on a widget class, as C does in class_init with
   gtk_widget_class_install_action, and answers nil. Call it from
-  `:class-init` (tapi.class/defobject), with the class it is given:
+  `:class-init` (tapi.class/defclass), with the class it is given:
 
-      (class/defobject TodoRow
+      (class/defclass TodoRow
         {:parent     (box/gtype)
          :properties {:done :boolean}
          :class-init (fn [klass]

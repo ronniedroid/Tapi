@@ -4,7 +4,7 @@
             [tapi.property :as prop]
             [gobject.object :as gobject]))
 
-(class/defobject Item
+(class/defclass Item
   {:properties {:text  :string
                 :done  :boolean
                 :n     {:type :int :min 0 :max 10 :default 3}
@@ -26,7 +26,7 @@
     (is (re-find #"registered already with another parent or other properties"
                  (ex-message (err #(class/register! "TapiClassTestItem" {:properties {:text :string}}))))))
   (testing "property names are GObject's"
-    (is (= "defobject TapiClassTestBad: property :done? is not a GObject property name (lowercase letters, digits and -, starting with a letter; :done would do)"
+    (is (= "defclass TapiClassTestBad: property :done? is not a GObject property name (lowercase letters, digits and -, starting with a letter; :done would do)"
            (ex-message (err #(class/register! "TapiClassTestBad" {:properties {:done? :boolean}}))))))
   (testing "types and options are checked"
     (is (re-find #"has type :text, expected one of"

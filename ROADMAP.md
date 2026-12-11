@@ -17,7 +17,7 @@ need a display when there is none.
 | `jolt run -m it.gtk-leaks` | 41 | yes |
 | `jolt run -m it.gtk-callbacks` | 40 | yes |
 | `jolt run -m it.gtk-classes` | 26 | yes |
-| `jolt run -m it.gtk-actions` | 71 | yes |
+| `jolt run -m it.gtk-actions` | 72 | yes |
 | `jolt run -m it.gtk-structs` | 26 | yes |
 | `jolt run -m it.gtk-containers` | 20 | yes |
 | `jolt run -m it.gtk-cairo` | 43 | yes |
@@ -315,11 +315,11 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 
 ### Classes and actions
 
-- GObject classes defined in Clojure (`tapi.class/defobject`), state in an
+- GObject classes defined in Clojure (`tapi.class/defclass`), state in an
   atom.
 - Classes with a parent other than GObject, `:class-init`.
 - Class actions (`tapi.action/install-class!`, `:actions` in
-  `defobject`).
+  `defclass`).
 - Actions declared as data (`tapi.action/install!`) on an application, a
   window or a widget.
 

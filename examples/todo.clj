@@ -45,7 +45,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Model: todos, in a store that orders them for the list view
 
-(class/defobject Todo
+(class/defclass Todo
   "A todo: GTK sees :text and :done as properties; Clojure, as an atom."
   {:properties {:text :string
                 :done :boolean}})

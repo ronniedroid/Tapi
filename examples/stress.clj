@@ -320,7 +320,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Section: classes
 
-(class/defobject Note {:properties {:text :string :seen :int}})
+(class/defclass Note {:properties {:text :string :seen :int}})
 
 (defn- classes-tick! [_]
   (let [{:keys [notes]} @ui]
@@ -336,7 +336,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Section: widgets
 
-(class/defobject Card
+(class/defclass Card
   {:parent     (box/gtype)
    :properties {:on :boolean}
    :actions    {:card {:remove (fn [c]
