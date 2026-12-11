@@ -671,7 +671,14 @@
     (is (has? "(defn gtype\n  \"The GType of DemoThing (demo_thing_get_type),"))
     (is (has? "  []\n  (c-demo-thing-get-type))")))
   (testing "a type without one does not"
-    (is (not (str/includes? (gen/type-source g reg "Marker" {}) "gtype")))))
+    (is (not (str/includes? (gen/type-source g reg "Marker" {}) "gtype"))))
+  (testing "a class without a public class structure is final, and says so when loaded"
+    (is (gen/final-class? {:kind :class :type-name "GtkLabel"}))
+    (is (gen/final-class? {:kind :class :type-struct "BoxClass" :final? true}))
+    (is (not (gen/final-class? {:kind :class :type-struct "BoxClass"})))
+    (is (not (gen/final-class? {:kind :interface})))
+    (is (not (gen/final-class? {:kind :class :fundamental? true})))
+    (is (not (has? "final-type!")) "no glib:type-name, nothing to record")))
 
 (deftest free-functions
   (testing "grouped by header, without directory, extension and library prefix"

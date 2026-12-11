@@ -59,6 +59,8 @@
   []
   (c-gtk-scrolled-window-get-type))
 
+(obj/final-type! :GtkScrolledWindow)
+
 (defn make
   "gtk_scrolled_window_new
 

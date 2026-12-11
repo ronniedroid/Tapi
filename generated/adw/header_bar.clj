@@ -43,6 +43,8 @@
   []
   (c-adw-header-bar-get-type))
 
+(obj/final-type! :AdwHeaderBar)
+
 (defn make
   "adw_header_bar_new
 

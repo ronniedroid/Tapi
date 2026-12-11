@@ -11,13 +11,16 @@
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
             [gobject.object :as gobject]
-            [gtk.label :as label]))
+            [gtk.box :as box]
+            [gtk.label :as label]
+            [gtk.widget :as widget]))
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
 (ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
 (ffi/defcfn object-new "g_object_new_with_properties" [:size_t :uint :pointer :pointer] :pointer)
 (ffi/defcfn value-init "g_value_init" [:pointer :size_t] :pointer)
 (ffi/defcfn value-set-string "g_value_set_string" [:pointer :string] :void)
+(ffi/defcfn class-gtype "g_type_from_name" [:string] :size_t)
 
 (def results (atom []))
 (defn check [label ok? & [detail]]
@@ -34,6 +37,26 @@
                 :done  :boolean
                 :votes {:type :int :min 0 :max 100}
                 :owner {:type :object :of (label/gtype)}}})
+
+(def class-inits (atom []))
+
+(class/defobject Card
+  {:parent     (box/gtype)
+   :properties {:title :string}
+   :class-init (fn [klass]
+                 (swap! class-inits conj (ffi/read klass :size_t 0)))})
+
+(class/defobject BigCard
+  {:parent     Card
+   :properties {:size {:type :int :default 2}}})
+
+(class/defobject Clash
+  {:parent     (box/gtype)
+   :properties {:spacing :int}})
+
+(class/defobject Broken
+  {:parent     (box/gtype)
+   :class-init (fn [_] (throw (ex-info "no good" {})))})
 
 (gtk-init)
 (own/claim-main-thread!)
@@ -93,6 +116,67 @@
            (= "from C" (:text @(class/state t))) @(class/state t))
     (check "and the other keys have their defaults"
            (= [false 0] [(:done @(class/state t)) (:votes @(class/state t))]))))
+
+
+;; ---------------------------------------------------------------------------
+;; Widget subclasses: a parent other than GObject
+
+(let [c (class/make Card {:title "Hello" :spacing 6})]
+  (check "a subclass of GtkBox is a GtkBox, named as defobject says"
+         (and (= "ItGtkClassesCard" (obj/type-name c)) (class/instance? Card c))
+         (obj/type-name c))
+  (check "make: own properties go into the state, the parent's to GTK"
+         (and (= "Hello" (:title @(class/state c))) (= 6 (box/spacing c)))
+         [@(class/state c) (box/spacing c)])
+  (check "the parent's functions take it"
+         (let [l (label/make "in a card")]
+           (box/append! c l)
+           (identical? c (widget/parent l))))
+  (check ":class-init ran once, with the class structure"
+         (= [(class/gtype Card)] @class-inits) @class-inits)
+  (class/make Card)
+  (check "and not again for a second instance" (= 1 (count @class-inits))))
+
+(let [b (class/make BigCard {:title "Big" :size 5 :homogeneous true})]
+  (check "a class made here as :parent: both classes' properties are in the state"
+         (= {:title "Big" :size 5} @(class/state b)) @(class/state b))
+  (check "GTK reads both through the properties, and the grandparent's"
+         (= ["Big" 5 true] [(prop/get b :title) (prop/get b :size) (box/homogeneous? b)]))
+  (check "the parent's class_init did not run again for the subclass"
+         (= 1 (count @class-inits)) @class-inits))
+
+(check "a property the parent has already is refused, when the class is made"
+       (try (class/make Clash) false
+            (catch Exception e
+              (boolean (re-find #"property :spacing is a property of GtkBox already"
+                                (ex-message e))))))
+(check "a :class-init that throws makes every make throw"
+       (every? (fn [_]
+                 (try (class/make Broken) false
+                      (catch Exception e
+                        (= "ItGtkClassesBroken could not be initialized: no good" (ex-message e)))))
+               (range 2)))
+(check "a widget GTK declares final is refused (GtkLabel: no public class structure)"
+       (try (class/register! "ItGtkClassesFancyLabel" {:parent (label/gtype)}) false
+            (catch Exception e (boolean (re-find #"GtkLabel is a final type" (ex-message e))))))
+(check "a parent that is not a GObject is refused"
+       (try (class/register! "ItGtkClassesBad" {:parent (class-gtype "gint")}) false
+            (catch Exception e (boolean (re-find #"gint is not a GObject type" (ex-message e))))))
+
+(let [outer (box/make :vertical 0)
+      slot  (atom nil)]
+  ((fn []
+     (let [c (class/make Card {:title "kept by its parent widget"})]
+       (reset! slot (track (obj/ptr c)))
+       (swap! (class/state c) assoc :self c :outer outer)
+       (box/append! outer c))))
+  (settle!)
+  (check "held only by its parent widget, the subclass lives" (alive? @slot))
+  (check "and its state survived"
+         (= "kept by its parent widget" (:title @(class/state (widget/first-child outer)))))
+  (box/remove! outer (widget/first-child outer))
+  (settle!)
+  (check "removed, a widget whose state refers back to it is freed" (not (alive? @slot))))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))

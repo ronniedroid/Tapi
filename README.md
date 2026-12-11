@@ -79,6 +79,8 @@ examples/app_windows.clj       several windows; quits when the last one closes
 examples/app_command_line.clj  handles its own command line, also from a second run
 examples/adw_toast.clj         libadwaita: header bar, status page, toasts with Undo
 examples/todo.clj              a todo list: ListView, a list item factory, a ListStore model
+examples/counters.clj          tally counters: GtkBox subclasses with class actions, inherited
+                               by a subclass, enabled per widget, a property action
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
 examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
@@ -417,6 +419,27 @@ state that refers back to its object is collected with it, and it stays
 alive while C holds the object (a list store keeps a todo and its state).
 Property types are :string, :boolean, :int, :uint, :int64, :double and
 :object (`{:type :object :of (label/gtype)}`). examples/todo.clj uses one.
+
+A class can derive from a widget, and carry actions every instance has
+(`gtk_widget_class_install_action`, with nothing made per instance):
+
+```clojure
+(class/defobject TodoRow
+  {:parent     (box/gtype)                       ; a GtkBox subclass
+   :properties {:done :boolean}
+   :actions    {:todo {:delete #(remove-row! %)  ; (f row)
+                       :done   {:property :done}}}}) ; toggles :done
+
+(def row (class/make TodoRow {:spacing 6}))      ; :spacing is GtkBox's
+(box/append! row (doto (button/make-with-label "Delete")
+                   (action/set-action! row :todo :delete)))
+(action/set-enabled! row :todo :delete false)    ; this row only
+```
+
+`:actions` is a shortcut for `(action/install-class! klass :todo {...})`
+in `:class-init`, which runs once with the class structure, as C's
+class_init does. Widgets GTK declares final (GtkLabel, GtkListBox: no
+public class structure) cannot be a `:parent`; wrap one in a box.
 
 Generated functions check their arguments before calling C, and only build
 the error when a check fails. Numbers, strings and nil cost about 10 ns on a

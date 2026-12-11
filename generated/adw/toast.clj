@@ -43,6 +43,8 @@
   []
   (c-adw-toast-get-type))
 
+(obj/final-type! :AdwToast)
+
 (defn make
   "adw_toast_new
 

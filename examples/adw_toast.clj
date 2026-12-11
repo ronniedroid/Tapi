@@ -12,7 +12,7 @@
   nothing to initialise by hand."
   (:require [tapi.ownership :as own]
             [adw.application :as adw-app]
-            [adw.application-window :as adw-window]
+            [adw.application-window :as adw-app-window]
             [adw.header-bar :as header-bar]
             [adw.status-page :as status-page]
             [adw.toast :as toast]
@@ -64,8 +64,8 @@
                       (refresh)
                       (show-toast! overlay "Message restored to drafts")))))
     (status-page/set-child! page send)
-    (doto (adw-window/make app)
-      (adw-window/set-content! (doto (toolbar-view/make)
+    (doto (adw-app-window/make app)
+      (adw-app-window/set-content! (doto (toolbar-view/make)
                                  (toolbar-view/add-top-bar! (header-bar/make))
                                  (toolbar-view/set-content! overlay)))
       (window/set-title! "Toasts")

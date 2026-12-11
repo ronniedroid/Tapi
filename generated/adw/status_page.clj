@@ -36,6 +36,8 @@
   []
   (c-adw-status-page-get-type))
 
+(obj/final-type! :AdwStatusPage)
+
 (defn make
   "adw_status_page_new
 

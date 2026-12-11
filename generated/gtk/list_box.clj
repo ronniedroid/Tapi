@@ -98,6 +98,8 @@
   []
   (c-gtk-list-box-get-type))
 
+(obj/final-type! :GtkListBox)
+
 (defn make
   "gtk_list_box_new
 

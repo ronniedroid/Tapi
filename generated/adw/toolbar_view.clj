@@ -45,6 +45,8 @@
   []
   (c-adw-toolbar-view-get-type))
 
+(obj/final-type! :AdwToolbarView)
+
 (defn make
   "adw_toolbar_view_new
 

@@ -45,6 +45,21 @@
   a string, \"app.add-item\", for a menu) all throw for an action that is
   not there, so a name cannot drift from its action.
 
+  A widget class can have actions of its own, which every instance has,
+  with nothing made per instance (gtk_widget_class_install_action). Give
+  them in `defobject`:
+
+      (class/defobject TodoRow
+        {:parent     (box/gtype)
+         :properties {:done :boolean}
+         :actions    {:todo {:delete #(remove-row! %)       ; (f row)
+                             :done   {:property :done}}}})  ; toggles :done
+
+      (set-enabled! row :todo :delete false)                ; this row's only
+
+  or call `install-class!` from `:class-init`. Their handlers get the
+  widget first; their state is a property, not an atom.
+
   Stateful actions keep GLib's defaults when they have no :on-activate:
   activating a boolean one toggles it, and one whose parameter type is its
   state type (a radio choice) takes the parameter as its new state.
@@ -55,6 +70,8 @@
   Needs libgio-2.0 and libgtk-4 declared under :jolt/native in deps.edn."
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
+            [tapi.abi :as abi]
+            [tapi.callback :as callback]
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
@@ -86,6 +103,20 @@
 (ffi/defcfn ^:private actionable-set-action-name "gtk_actionable_set_action_name" [:pointer :pointer] :void)
 (ffi/defcfn ^:private actionable-set-target-value "gtk_actionable_set_action_target_value"
   [:pointer :pointer] :void)
+
+(ffi/defcfn ^:private class-install-action "gtk_widget_class_install_action"
+  [:pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private class-install-property-action "gtk_widget_class_install_property_action"
+  [:pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private class-query-action "gtk_widget_class_query_action"
+  [:pointer :uint :pointer :pointer :pointer :pointer] :int)
+(ffi/defcfn ^:private widget-action-set-enabled "gtk_widget_action_set_enabled"
+  [:pointer :pointer :int] :void)
+(ffi/defcfn ^:private widget-get-type "gtk_widget_get_type" [] :size_t)
+(ffi/defcfn ^:private type-is-a "g_type_is_a" [:size_t :size_t] :int)
+(ffi/defcfn ^:private type-parent "g_type_parent" [:size_t] :size_t)
+(ffi/defcfn ^:private type-name-of "g_type_name" [:size_t] :string)
+(ffi/defcfn ^:private find-property "g_object_class_find_property" [:pointer :string] :pointer)
 
 (def ^:private tc-action-map (obj/type-check :GActionMap "Gio.ActionMap"))
 (def ^:private tc-application (obj/type-check :GApplication "Gio.Application"))
@@ -250,11 +281,20 @@
 
 ;; ---------------------------------------------------------------------------
 ;; Widget groups. GTK keeps a widget's groups but cannot answer them, so
-;; they are kept here too, by widget pointer, until the widget is destroyed.
+;; they are kept here too, by widget pointer, until the widget is finalized.
+;; Not until it is destroyed, nor until its handle goes: a handle can be
+;; collected while C keeps the widget, and a pointer is reused once the
+;; widget is freed, so an entry that outlived its widget would give a new
+;; one its actions.
 
 (defonce ^:private groups (atom {}))   ; widget pointer -> {prefix group handle}
 
-(def ^:private destroy-sig (signal/sig {:args [] :ret {:ffi :void :marshal :none}}))
+(ffi/defcfn ^:private weak-ref "g_object_weak_ref" [:pointer :pointer :pointer] :void)
+
+(defonce ^:private forget-groups
+  (ffi/foreign-callable
+   (fn [w _] (swap! groups dissoc w) nil)
+   [:pointer :pointer] :void :collect-safe))
 
 (defn- group-of!
   "The group of `widget` (pointer `w`) under `prefix`, made and inserted the
@@ -263,11 +303,165 @@
   (or (get-in @groups [w prefix])
       (let [group (own/adopt (simple-action-group-new))]
         (when-not (contains? @groups w)
-          (signal/connect! widget "destroy" destroy-sig (fn [_] (swap! groups dissoc w))))
+          (weak-ref w forget-groups w))
         (swap! groups assoc-in [w prefix] group)
         ;; the widget keeps the group too
         (widget-insert-action-group w prefix (obj/ptr group))
         group)))
+
+;; ---------------------------------------------------------------------------
+;; Class actions: gtk_widget_class_install_action. GTK's activate function
+;; has no user_data, so one C function serves every class action: it finds
+;; the handler by the widget's type (or the nearest ancestor that installed
+;; the action) and the action's full name.
+
+(defonce ^:private class-actions (atom {}))   ; GType -> {"prefix.name" {:param "s"|nil ...}}
+
+(defn- class-action
+  "The class action `full-name` (\"todo.delete\") that instances of GType
+  `g` have, from `g` or an ancestor; nil if none."
+  [g full-name]
+  (loop [g g]
+    (when-not (zero? g)
+      (or (get-in @class-actions [g full-name]) (recur (type-parent g))))))
+
+(defn- report! [what e]
+  (try (@callback/on-error what e) (catch Exception _ nil)))
+
+(defonce ^:private class-activate
+  (ffi/foreign-callable
+   (fn [w nm param]
+     (let [full (ffi/ptr->string nm)]
+       (try
+         (let [{:keys [on-activate]} (class-action (obj/instance-gtype w) full)
+               widget (own/acquire w)]
+           (when on-activate
+             (if (ffi/null? param)
+               (on-activate widget)
+               (on-activate widget (variant/->clj param)))))
+         (catch Exception e (report! (str "class action " full) e))))
+     nil)
+   [:pointer :pointer :pointer] :void :collect-safe))
+
+(def ^:private class-spec-keys #{:on-activate :parameter :property})
+
+(defn- check-class-spec! [nm spec]
+  (when-not (or (fn? spec) (map? spec))
+    (bad! (str "class action " nm ": expected a function or a map, got " (pr-str spec))
+          {:action nm :value spec}))
+  (when (map? spec)
+    (doseq [k (keys spec) :when (not (class-spec-keys k))]
+      (bad! (str "class action " nm ": " k
+                 (case k
+                   (:state :state-type :on-change)
+                   " is not for class actions; their state is a property: {:property :name}"
+                   :enabled " is not for class actions; each widget enables them (set-enabled!)"
+                   :accels  " is not for class actions"
+                   (let [guess (tapi/did-you-mean (sort class-spec-keys) (name k))]
+                     (str " is not a key" (when guess (str "; did you mean " guess "?"))))))
+            {:action nm :key k}))
+    (let [{:keys [on-activate property]} spec]
+      (cond
+        (and (contains? spec :property) (or (contains? spec :on-activate) (contains? spec :parameter)))
+        (bad! (str "class action " nm ": :property is an action of its own;"
+                   " it takes no :on-activate or :parameter")
+              {:action nm})
+        (and (nil? on-activate) (nil? property))
+        (bad! (str "class action " nm ": needs :on-activate or :property") {:action nm})
+        (and (some? on-activate) (not (fn? on-activate)))
+        (bad! (str "class action " nm ": :on-activate must be a function, got " (pr-str on-activate))
+              {:action nm :key :on-activate :value on-activate})))))
+
+(defn- query-param
+  "The parameter type string GTK gives class action `full-name` of class
+  structure `klass` (nil for none), or ::none when it has no such action."
+  [klass full-name]
+  (let [owner (ffi/alloc :size_t) nm (ffi/alloc :pointer)
+        pt    (ffi/alloc :pointer) prop (ffi/alloc :pointer)]
+    (try
+      (loop [i 0]
+        (if (zero? (class-query-action klass i owner nm pt prop))
+          ::none
+          (if (= full-name (ffi/ptr->string (ffi/read nm :pointer)))
+            (let [t (ffi/read pt :pointer)]
+              (when-not (ffi/null? t) (tapi/take-string (variant-type-dup-string t))))
+            (recur (inc i)))))
+      (finally (run! ffi/free [owner nm pt prop])))))
+
+(defn install-class!
+  "Installs actions on a widget class, as C does in class_init with
+  gtk_widget_class_install_action, and answers nil. Call it from
+  `:class-init` (tapi.class/defobject), with the class it is given:
+
+      (class/defobject TodoRow
+        {:parent     (box/gtype)
+         :properties {:done :boolean}
+         :class-init (fn [klass]
+                       (action/install-class! klass :todo
+                         {:delete #(remove-row! %)                ; (f widget)
+                          :rename {:parameter :string
+                                   :on-activate (fn [row s] ...)} ; (f widget value)
+                          :done   {:property :done}}))})          ; toggles :done
+
+  Every instance has the actions, as `prefix.name` (todo.delete), for the
+  widget and everything inside it; nothing is made per instance. An entry
+  is a function or a map:
+
+      :on-activate  run with the widget that has the action, and the
+                    parameter's Clojure value when there is one
+      :parameter    the parameter's type, as for install!
+      :property     a property of the class (its own or inherited): the
+                    action sets it (gtk_widget_class_install_property_action).
+                    A boolean one toggles, others take a value of its type.
+                    Its state is the property, so no :on-activate.
+
+  A widget enables or disables them one by one: (set-enabled! row :todo
+  :delete false). Subclasses inherit them."
+  [klass prefix actions]
+  (let [g (when (and (integer? klass) (>= klass 65536)) (ffi/read klass :size_t abi/class-type))]
+    (when-not (and g (not (zero? (type-is-a g (widget-get-type)))))
+      (bad! (str "install-class! needs a widget class (the klass :class-init is given), got "
+                 (if g (str "the class of " (type-name-of g)) (pr-str klass)))
+            {:value klass}))
+    (when-not (map? actions)
+      (bad! (str "install-class!: actions must be a map of name -> spec, got " (pr-str actions))
+            {:value actions}))
+    (let [pre (action-name prefix)
+          ;; everything is checked before anything is installed
+          entries
+          (doall
+           (for [[nm spec] actions]
+             (do (check-class-spec! nm spec)
+                 (let [spec (if (fn? spec) {:on-activate spec} spec)
+                       full (str pre "." (action-name nm))
+                       pt   (type-string nm :parameter (:parameter spec))
+                       prop (some-> (:property spec) tapi/->name)]
+                   (when (get-in @class-actions [g full])
+                     (bad! (str (type-name-of g) " has a class action " full " already")
+                           {:action nm}))
+                   (when (and prop (ffi/null? (find-property klass prop)))
+                     (bad! (str "class action " nm ": " (type-name-of g) " has no property :" prop)
+                           {:action nm :property (keyword prop)}))
+                   [full spec pt prop]))))]
+      (doseq [[full spec pt prop] entries]
+        (tapi/call-with-cstring
+         full
+         (fn [n]
+           (if prop
+             (tapi/call-with-cstring prop #(class-install-property-action klass n %))
+             (if pt
+               (tapi/call-with-cstring pt #(class-install-action klass n % class-activate))
+               (class-install-action klass n 0 class-activate)))))
+        (let [param (query-param klass full)]
+          (when (= ::none param)
+            (bad! (str "GTK refused class action " full
+                       (when prop (str " for property :" prop
+                                       " (it must be readable, writable, not construct-only,"
+                                       " and a boolean, number, string or enum)")))
+                  {:action full}))
+          (swap! class-actions assoc-in [g full]
+                 {:on-activate (:on-activate spec) :param param :property prop}))))
+    nil))
 
 ;; ---------------------------------------------------------------------------
 ;; API: installing
@@ -340,6 +534,12 @@
              {:value actions}))
      (check-accels! actions nil nil
                     "an application: install the action on the application or its window instead")
+     ;; GTK would let the group's action hide the class's without a word
+     (doseq [[nm _] actions
+             :let [full (str n "." (action-name nm))]
+             :when (class-action (obj/instance-gtype w) full)]
+       (bad! (str (obj/type-name widget) " has a class action " full " already")
+             {:prefix prefix :action nm}))
      (install-into! (obj/ptr (group-of! widget w n)) actions nil nil)
      widget)))
 
@@ -376,20 +576,24 @@
            (bad! (str (obj/type-name target) " has no action " (pr-str nm)) {:action nm}))
          {:name (str (prefix-of target) "." n) :action a}))))
   ([widget prefix nm]
-   (let [w (obj/checked-ptr widget tc-widget)
-         g (when w (get-in @groups [w (action-name prefix)]))
-         n (action-name nm)
-         a (when g (action-map-lookup (obj/ptr g) n))]
+   (let [w    (obj/checked-ptr widget tc-widget)
+         pre  (action-name prefix)
+         n    (action-name nm)
+         full (str pre "." n)
+         g    (when w (get-in @groups [w pre]))
+         a    (when g (action-map-lookup (obj/ptr g) n))
+         ca   (when w (class-action (obj/instance-gtype w) full))]
      (cond
        (nil? w) (bad! (str "expected a widget, got " (or (obj/type-name widget) (pr-str widget)))
                       {:value widget})
+       (and a (not (ffi/null? a))) {:name full :action a}
+       ca       {:name full :class ca :widget w}
        (nil? g) (bad! (str (obj/type-name widget) " has no actions installed under "
                            (pr-str prefix))
                       {:prefix prefix})
-       (ffi/null? a) (bad! (str (obj/type-name widget) " has no action "
-                                (pr-str prefix) " " (pr-str nm))
-                           {:prefix prefix :action nm})
-       :else {:name (str (action-name prefix) "." n) :action a}))))
+       :else    (bad! (str (obj/type-name widget) " has no action "
+                           (pr-str prefix) " " (pr-str nm))
+                      {:prefix prefix :action nm})))))
 
 (defn- find-by
   "`found` for the arguments of qualify, set-action! and set-enabled!:
@@ -444,8 +648,8 @@
       ;; the name first: a target alone does no harm, a name without its target warns
       (do (actionable-set-action-name w 0)
           (actionable-set-target-value w 0))
-      (let [[{:keys [name action]} more] (find-by target args 1)
-            pt     (param-type-of action)
+      (let [[{:keys [name action class]} more] (find-by target args 1)
+            pt     (if class (:param class) (param-type-of action))
             value? (seq more)
             value  (first more)]
         (cond
@@ -473,14 +677,20 @@
   buttons and menu items are insensitive, and its shortcuts do nothing.
 
       (set-enabled! app :add-item false)
-      (set-enabled! row :todo :delete true)"
+      (set-enabled! row :todo :delete true)   ; a group's, or a class action
+
+  A class action (install-class!) is enabled per widget: the others of its
+  class keep theirs."
   [target & args]
-  (let [[{:keys [name action]} more] (find-by target args 1)
+  (let [[{:keys [name action class widget]} more] (find-by target args 1)
         on? (first more)]
     (when-not (seq more)
       (bad! (str "set-enabled! " name ": give true or false") {:action name}))
-    (when-not (obj/checked-ptr action tc-simple-action)
-      (bad! (str "action " name " was not made by tapi.action (not a GSimpleAction)")
-            {:action name}))
-    (simple-action-set-enabled action (tapi/->gboolean on?))
+    (if class
+      ;; a class action: this widget's, alone
+      (tapi/call-with-cstring name #(widget-action-set-enabled widget % (tapi/->gboolean on?)))
+      (do (when-not (obj/checked-ptr action tc-simple-action)
+            (bad! (str "action " name " was not made by tapi.action (not a GSimpleAction)")
+                  {:action name}))
+          (simple-action-set-enabled action (tapi/->gboolean on?))))
     target))

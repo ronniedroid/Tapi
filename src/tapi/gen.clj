@@ -1157,21 +1157,35 @@
                 (str "\n\n  Interfaces (their functions also take this type's handles):\n"
                      (wrap-words (related-nss current (:implements t)))))))))
 
+(defn final-class?
+  "True for a class that cannot be derived from: GIR marks it final, or it
+  has no public class structure (G_DECLARE_FINAL_TYPE, which GLib does not
+  always flag)."
+  [t]
+  (and (= :class (:kind t))
+       (not (:fundamental? t))
+       (boolean (or (:final? t) (nil? (:type-struct t))))))
+
 (defn- gtype-fn
   "The public `gtype` of a type's namespace: its GType, from the C function
   GIR names in glib:get-type. Nil for a type without one, or when a
-  generated function is already called `gtype`."
+  generated function is already called `gtype`. A final class also records
+  itself with obj/final-type!, for tapi.class's :parent."
   [t taken]
   (when-let [g (:get-type t)]
     (when-not (taken "gtype")
       {:name   "gtype"
        :gtypes #{g}
        :defn   (join-lines
-                [(str "(defn gtype")
-                 (str "  \"The GType of " (:c-type t) " (" g "),")
-                 "  for functions that take one, e.g. gio.list-store/make.\""
-                 "  []"
-                 (str "  (" (cfn-name g) "))")])})))
+                (concat
+                 [(str "(defn gtype")
+                  (str "  \"The GType of " (:c-type t) " (" g "),")
+                  "  for functions that take one, e.g. gio.list-store/make.\""
+                  "  []"
+                  (str "  (" (cfn-name g) "))")]
+                 (when (and (final-class? t) (:type-name t))
+                   [""
+                    (str "(obj/final-type! :" (:type-name t) ")")])))})))
 
 (defn- unit-source
   "Source text for one generated namespace: `callables` and `signals` of

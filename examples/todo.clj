@@ -22,7 +22,7 @@
             [tapi.class :as class]
             [tapi.ownership :as own]
             [adw.application :as adw-app]
-            [adw.application-window :as adw-window]
+            [adw.application-window :as adw-app-window]
             [adw.header-bar :as header-bar]
             [adw.toolbar-view :as toolbar-view]
             [gio.application :as gio-app]
@@ -169,8 +169,8 @@
                 (label/set-label! left (str n (if (= 1 n) " item" " items") " left"))
                 (widget/set-sensitive! clear (boolean (some :done states))))))
     (changed!)
-    (doto (adw-window/make app)
-      (adw-window/set-content!
+    (doto (adw-app-window/make app)
+      (adw-app-window/set-content!
        (doto (toolbar-view/make)
          (toolbar-view/add-top-bar! (header-bar/make))
          (toolbar-view/set-content!

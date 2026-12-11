@@ -30,6 +30,8 @@
   []
   (c-adw-toast-overlay-get-type))
 
+(obj/final-type! :AdwToastOverlay)
+
 (defn make
   "adw_toast_overlay_new
 

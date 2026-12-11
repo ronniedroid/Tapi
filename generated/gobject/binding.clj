@@ -27,6 +27,8 @@
   []
   (c-g-binding-get-type))
 
+(obj/final-type! :GBinding)
+
 (defn dup-source
   "g_binding_dup_source
 

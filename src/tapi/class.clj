@@ -10,6 +10,15 @@
       (prop/get t :done)                         ; => true
       (list-store/make (class/gtype Todo))
 
+  A class derives from GObject, or from `:parent`, any GObject type that is
+  not final (a widget: `{:parent (box/gtype)}`) or a class made here. Many
+  GTK widgets are final (GtkLabel, GtkPicture: no public class structure);
+  their generated namespaces say so when loaded, and `defobject` refuses
+  them. Wrap one in a subclass of GtkBox or GtkWidget instead. Its
+  instances are instances of the parent too, so the parent's functions
+  take them. `:class-init` runs with the class structure, as class_init
+  does in C, for whatever is set on a class (tapi.action/install-class!).
+
   Each instance is a real GObject of a type registered with GLib, so GTK
   can hold it in a list store, bind its properties and watch them. Its
   properties are views onto the keys of one atom:
@@ -52,6 +61,8 @@
 (ffi/defcfn ^:private type-parent "g_type_parent" [:size_t] :size_t)
 (ffi/defcfn ^:private type-is-a "g_type_is_a" [:size_t :size_t] :int)
 (ffi/defcfn ^:private type-name-of "g_type_name" [:size_t] :string)
+(ffi/defcfn ^:private type-test-flags "g_type_test_flags" [:size_t :uint] :int)
+(ffi/defcfn ^:private find-property "g_object_class_find_property" [:pointer :string] :pointer)
 (ffi/defcfn ^:private object-get-type "g_object_get_type" [] :size_t)
 (ffi/defcfn ^:private object-new "g_object_new_with_properties"
   [:size_t :uint :pointer :pointer] :pointer)
@@ -254,23 +265,36 @@
     :object  (spec-object name name doc (or of (object-get-type)) param-flags)))
 
 (defn- init-class!
-  "GObject's class_init: our set_property and get_property, and a ParamSpec
-  per property, numbered from 1 in declaration order."
-  [klass]
-  (let [c (get @classes (ffi/read klass :size_t abi/class-type))]
+  "GObject's class_init: our set_property and get_property, a ParamSpec per
+  property, numbered from 1 in declaration order, then the class's own
+  :class-init. The parent's class_init has run already: GLib copied its
+  class structure into ours, so what we do not set stays the parent's."
+  [klass c]
+  (let [tn (:type-name c)]
+    (doseq [p (:properties c)]
+      (when-not (ffi/null? (find-property klass (:name p)))
+        (bad-declaration! tn (str "property " (:key p) " is a property of "
+                                  (type-name-of (:parent c)) " already")
+                          {:property (:key p)})))
     ;; the value comes before the offset in ffi/write
     (ffi/write klass :pointer set-property abi/object-class-set-property)
     (ffi/write klass :pointer get-property abi/object-class-get-property)
     (doseq [[i p] (map-indexed vector (:properties c))]
       (let [ps (param-spec p)]
         (reset! (:pspec p) ps)
-        (install-property klass (inc i) ps)))))
+        (install-property klass (inc i) ps)))
+    (when-let [f (:class-init c)]
+      (f klass))))
 
 (defonce ^:private class-init
   (ffi/foreign-callable
    (fn [klass _]
-     (try (init-class! klass)
-          (catch Exception e (report! "class_init" e)))
+     (let [c (get @classes (ffi/read klass :size_t abi/class-type))]
+       (try (init-class! klass c)
+            (catch Exception e
+              ;; GLib has made the class regardless: every make throws this
+              (reset! (:init-error c) e)
+              (report! (str (:type-name c) " class_init") e))))
      nil)
    [:pointer :pointer] :void :collect-safe))
 
@@ -278,21 +302,63 @@
 ;; API
 
 (defn- same-shape? [a b]
-  (= (map #(dissoc % :pspec) (:properties a)) (map #(dissoc % :pspec) (:properties b))))
+  (and (= (:parent a) (:parent b))
+       (= (map #(dissoc % :pspec) (:properties a)) (map #(dissoc % :pspec) (:properties b)))))
+
+;; GTypeFlags
+(def ^:private flag-final (bit-shift-left 1 6))
+
+(defn- parent-type
+  "The GType to derive from: `x` a GType or a class made here; GObject when
+  nil. Throws for a type that is not a GObject or that cannot be derived."
+  [type-name x]
+  (let [g (if (nil? x) (object-get-type) (gtype-of x))]
+    (when-not (and (integer? g) (pos? g))
+      (bad-declaration! type-name (str ":parent must be a GType or a class made with defobject, got "
+                                       (pr-str x))))
+    (when (zero? (type-is-a g (object-get-type)))
+      (bad-declaration! type-name (str ":parent " (type-name-of g) " is not a GObject type")))
+    (when (or (not (zero? (type-test-flags g flag-final)))
+              (obj/final-type? (keyword (type-name-of g))))
+      (bad-declaration! type-name (str ":parent " (type-name-of g)
+                                       " is a final type, which cannot be derived from"
+                                       " (its library gives it no public class structure)")))
+    g))
+
+(defn- class-init-fn
+  "The class's :class-init, after installing its :actions (through
+  tapi.action, loaded only for a class that has some)."
+  [{:keys [actions class-init]}]
+  (if (empty? actions)
+    class-init
+    (fn [klass]
+      (let [install-class! (requiring-resolve 'tapi.action/install-class!)]
+        (doseq [[prefix as] actions]
+          (install-class! klass prefix as)))
+      (when class-init (class-init klass)))))
 
 (defn register!
-  "Registers the GObject type `type-name` with `opts` ({:properties {...}}),
-  once per process, and answers the class. `defobject` calls this.
-  Registering the same name again with the same properties (reloading a
-  namespace) answers the class already registered."
-  [type-name {:keys [properties] :as opts}]
+  "Registers the GObject type `type-name` with `opts` (as `defobject` takes
+  them), once per process, and answers the class. `defobject` calls this.
+  Registering the same name again with the same parent and properties
+  (reloading a namespace) answers the class already registered; its
+  :class-init stays the one GLib ran."
+  [type-name {:keys [properties parent] :as opts}]
   (when-not (re-matches #"[A-Za-z_][A-Za-z0-9_+-]{2,}" type-name)
     (bad-declaration! type-name "not a GType name (letters, digits, _ + -, at least 3)"))
-  (when-let [bad (seq (remove #{:properties :type-name :doc} (keys opts)))]
+  (when-let [bad (seq (remove #{:properties :parent :class-init :actions :type-name :doc} (keys opts)))]
     (bad-declaration! type-name (str "unknown options " (str/join " " bad))))
+  (when-not (or (nil? (:class-init opts)) (fn? (:class-init opts)))
+    (bad-declaration! type-name (str ":class-init must be a function of the class, got "
+                                     (pr-str (:class-init opts)))))
+  (when-let [a (:actions opts)]
+    (when-not (and (map? a) (every? map? (vals a)))
+      (bad-declaration! type-name (str ":actions must be a map of prefix -> actions,"
+                                       " {:todo {:delete f}}, got " (pr-str a)))))
   (let [props (mapv #(assoc (property type-name (key %) (val %)) :pspec (atom nil))
                     properties)
-        want  {:type-name type-name :properties props}
+        want  {:type-name type-name :properties props
+               :parent (parent-type type-name parent)}
         g     (type-from-name type-name)]
     (if-not (zero? g)
       (let [c (get @classes g)]
@@ -300,15 +366,15 @@
           (nil? c) (bad-declaration! type-name "a GType of that name exists already, not made here")
           (same-shape? c want) c
           :else (bad-declaration! type-name
-                                  "registered already with other properties; GLib cannot change a type, restart to redefine it")))
-      (let [parent (object-get-type)
+                                  "registered already with another parent or other properties; GLib cannot change a type, restart to redefine it")))
+      (let [parent (:parent want)
             q      (ffi/alloc abi/type-query)
             _      (type-query parent q)
             csize  (ffi/read q :uint32 (ffi/field-offset abi/type-query :class-size))
             isize  (ffi/read q :uint32 (ffi/field-offset abi/type-query :instance-size))
             _      (ffi/free q)
             g      (type-register parent type-name csize class-init isize 0 0)
-            c      (assoc want :gtype g :parent parent)]
+            c      (assoc want :gtype g :class-init (class-init-fn opts) :init-error (atom nil))]
         (when (zero? g)
           (bad-declaration! type-name "GLib refused to register the type"))
         (swap! classes assoc g c)
@@ -324,6 +390,15 @@
   atom (see the namespace doc). `opts`:
 
       :properties  {key type-or-map}, as in the namespace doc
+      :parent      the type to derive from: a GType ((box/gtype)) or a class
+                   made here; GObject by default
+      :class-init  (fn [klass] ...), run once with a pointer to the class
+                   structure, when GLib first needs the class (C's
+                   class_init), after the properties are installed
+      :actions     {prefix actions}: class actions of a widget class,
+                   installed before :class-init runs. A shortcut for
+                   (tapi.action/install-class! klass prefix actions), which
+                   says what actions may be
       :type-name   the GType name, by default the namespace and `name` in
                    CamelCase (todo/Todo -> TodoTodo)"
   [name & [doc-or-opts opts]]
@@ -339,18 +414,19 @@
   (:gtype c))
 
 (defn make
-  "A new instance of class `c`, its properties set from `init` (a map, keys
-  must be properties)."
+  "A new instance of class `c`, its properties set from `init` (a map). Keys
+  that are the class's own properties go into the state; any other is set
+  as a property of the parent (`prop/set!`, in the map's order)."
   ([c] (make c nil))
   ([c init]
-   (let [known (set (map :key (all-properties c)))]
-     (doseq [k (keys init) :when (not (known k))]
-       (let [guess (when (or (keyword? k) (string? k)) (tapi/did-you-mean known k))]
-         (throw (ex-info (str (:type-name c) " has no property " (pr-str k)
-                              (when guess (str "; did you mean " guess "?")))
-                         {:type :tapi/unknown-property :object (:type-name c) :property k})))))
-   (let [h (own/adopt (object-new (:gtype c) 0 0 0))]
-     (when (seq init) (swap! (state h) merge init))
+   (let [known (set (map :key (all-properties c)))
+         h     (own/adopt (object-new (:gtype c) 0 0 0))
+         _     (when-let [e @(:init-error c)]
+                 (throw (ex-info (str (:type-name c) " could not be initialized: " (ex-message e))
+                                 {:type :tapi/bad-class :object (:type-name c)} e)))
+         [own other] ((juxt filter remove) (comp known key) init)]
+     (when (seq own) (swap! (state h) merge (into {} own)))
+     (doseq [[k v] other] (prop/set! h k v))
      h)))
 
 (defn instance?

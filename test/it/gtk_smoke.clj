@@ -12,7 +12,7 @@
             [tapi.signal :as signal]
             [tapi.variant :as variant]
             [adw.application :as adw-app]
-            [adw.application-window :as adw-window]
+            [adw.application-window :as adw-app-window]
             [adw.header-bar :as header-bar]
             [adw.status-page :as status-page]
             [adw.toast :as toast]
@@ -514,14 +514,14 @@
            tv      (doto (toolbar-view/make)
                      (toolbar-view/add-top-bar! (header-bar/make))
                      (toolbar-view/set-content! overlay))
-           w       (doto (adw-window/make a) (adw-window/set-content! tv))
+           w       (doto (adw-app-window/make a) (adw-app-window/set-content! tv))
            t       (doto (toast/make "Message sent")
                      (toast/set-button-label! "Undo")
                      (toast/set-timeout! 0)
                      (toast/connect-button-clicked! (fn [self] (swap! seen assoc :clicked (toast/title self))))
                      (toast/connect-dismissed! (fn [_] (swap! seen update :dismissed (fnil inc 0)))))]
        (swap! seen assoc
-              :content    (identical? tv (adw-window/content w))
+              :content    (identical? tv (adw-app-window/content w))
               :overlay    (identical? page (toast-overlay/child overlay))
               :page       [(status-page/title page) (status-page/description page)]
               :window-app (identical? a (window/application w))
@@ -536,7 +536,7 @@
          (and (:content @seen) (:overlay @seen)) @seen)
   (check "StatusPage reads back its title and description"
          (= ["Title" "Description"] (:page @seen)) (:page @seen))
-  (check "adw-window/make attaches the window to the application" (:window-app @seen) @seen)
+  (check "adw-app-window/make attaches the window to the application" (:window-app @seen) @seen)
   (check "a toast's button label reads back" (= "Undo" (:button @seen)) @seen)
   (check "a toast's button-clicked reaches its handler with the toast's handle"
          (= "Message sent" (:clicked @seen)) @seen)

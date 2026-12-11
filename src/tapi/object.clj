@@ -162,3 +162,22 @@
   [x]
   (cond (instance? GIObject x) (g-type-name (.-gtype x))
         (pointer-like? x)      (g-type-name (instance-gtype x))))
+
+;; ---------------------------------------------------------------------------
+;; Classes that cannot be derived from
+
+(defonce ^:private final-types (atom #{}))   ; GType name keywords
+
+(defn final-type!
+  "Records that GType name `type-name` (a keyword, :GtkLabel) cannot be
+  derived from: its library declares it final, with no public class
+  structure, though GLib may not flag it so. Generated namespaces call this
+  when loaded."
+  [type-name]
+  (swap! final-types conj type-name)
+  nil)
+
+(defn final-type?
+  "True if `type-name` (a keyword) was recorded with `final-type!`."
+  [type-name]
+  (contains? @final-types type-name))

@@ -83,6 +83,8 @@
   []
   (c-gtk-label-get-type))
 
+(obj/final-type! :GtkLabel)
+
 (defn make
   "gtk_label_new
 

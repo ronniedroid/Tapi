@@ -8,7 +8,7 @@
       xvfb-run -a jolt run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  classes, variants, structs, or none (the tick loop and the samples alone, a control). Default: all.
+  classes, widgets, variants, structs, or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -38,6 +38,12 @@
              whose state refers back to them, appends them to a list store,
              changes them through swap! and prop/set!, and past 40 items
              removes the four oldest.
+    widgets  makes four instances of a GtkBox subclass defined in Clojure,
+             with class actions (one removes the card from its parent,
+             one is a property action), a group of its own and a Remove
+             button inside it; toggles each one's property through its
+             action, disables Remove on one; past 40 cards clicks the
+             four oldest's Remove buttons, so the class action removes them.
     variants changes a stateful action's state (a tuple, whose change-state
              handler gets the request as a handle and sets it), activates an
              action with a string parameter given as a Clojure value, sets
@@ -76,6 +82,7 @@
             [tapi.signal :as signal]
             [tapi.callback :as callback]
             [tapi.class :as class]
+            [tapi.action :as tapi-action]
             [tapi.boxed :as boxed]
             [tapi.variant :as variant]
             [glib.functions.main :as main]
@@ -327,6 +334,44 @@
       (dotimes [_ 4] (list-store/remove! notes 0)))))
 
 ;; ---------------------------------------------------------------------------
+;; Section: widgets
+
+(class/defobject Card
+  {:parent     (box/gtype)
+   :properties {:on :boolean}
+   :actions    {:card {:remove (fn [c]
+                                 (count! :class-actions)
+                                 (box/remove! (widget/parent c) c))
+                       :on     {:property :on}}}})
+
+(def ^:private max-cards 40)
+
+(defn- widgets-tick! [tick]
+  (let [{:keys [cards]} @ui]
+    (dotimes [i 4]
+      (let [c (tracked (class/make Card {:spacing 2}))
+            b (tracked (button/make-with-label "Remove"))]
+        (swap! (class/state c) assoc :self c :cards cards)   ; refers back
+        (box/append! c b)
+        (tapi-action/set-action! b c :card :remove)
+        (tapi-action/install! c :extra {:ping #(count! :class-actions)})
+        (box/append! cards c)
+        (widget/activate-action c "card.on" nil)
+        (widget/activate-action c "extra.ping" nil)
+        (count! :expected-class-actions)
+        (count! :expected-toggles)
+        (when (true? (:on @(class/state c))) (count! :toggles))
+        (when (= i (mod tick 4))
+          (tapi-action/set-enabled! c :card :remove false)
+          (tapi-action/set-enabled! c :card :remove true))))
+    (let [n (count (children cards))]
+      (when (> n max-cards)
+        (dotimes [_ 4]
+          (let [b (widget/first-child (widget/first-child cards))]
+            (count! :expected-class-actions)
+            (g-signal-emit-by-name (obj/ptr b) "clicked")))))))
+
+;; ---------------------------------------------------------------------------
 ;; Section: variants
 
 (defn- variants-tick! [_]
@@ -467,6 +512,7 @@
   (reset! row-deleters [])
   (doseq [c (children (:parked @ui))] (box/remove! (:parked @ui) c))
   (doseq [c (children (:bound @ui))] (box/remove! (:bound @ui) c))
+  (doseq [c (children (:cards @ui))] (box/remove! (:cards @ui) c))
   (window/destroy! (:window @ui))
   (reset! ui nil))
 
@@ -479,6 +525,7 @@
         parked  (tracked (box/make :horizontal 4))
         shuttle (tracked (button/make-with-label "shuttle"))
         bound   (tracked (box/make :vertical 0))
+        cards   (tracked (box/make :horizontal 2))
         store   (tracked (list-store/make (string-object/gtype)))
         notes   (tracked (list-store/make (class/gtype Note)))
         [counter say] (map tracked (variant-actions))
@@ -501,6 +548,7 @@
                            (box/append! work)
                            (box/append! parked)
                            (box/append! bound)
+                           (box/append! cards)
                            (box/append! target)
                            (box/append! text)
                            (box/append! slabel)
@@ -508,7 +556,7 @@
     (window/set-application! w app)
     (window/present! w)
     (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
-                :bound bound :store store :notes notes
+                :bound bound :cards cards :store store :notes notes
                 :counter counter :say say :target target
                 :text text :edits edits :struct-label slabel :highlight hl})))
 
@@ -520,11 +568,13 @@
   (let [end (sample)
         {:keys [clicks expected-clicks notifies expected-notifies async expected-async
                 states expected-states activations expected-activations
-                targets expected-targets structs expected-structs]
+                targets expected-targets structs expected-structs
+                class-actions expected-class-actions toggles expected-toggles]
          :or {clicks 0 expected-clicks 0 notifies 0 expected-notifies 0
               async 0 expected-async 0 states 0 expected-states 0
               activations 0 expected-activations 0 targets 0 expected-targets 0
-              structs 0 expected-structs 0}} @counts]
+              structs 0 expected-structs 0 class-actions 0 expected-class-actions 0
+              toggles 0 expected-toggles 0}} @counts]
     (println)
     (check-flat! samples)
     (doseq [k flat-keys]
@@ -546,7 +596,11 @@
     (check (format "every action target read back as set (%d)" expected-targets)
            (= targets expected-targets) [targets expected-targets])
     (check (format "every struct result was right (%d)" expected-structs)
-           (= structs expected-structs) [structs expected-structs]))
+           (= structs expected-structs) [structs expected-structs])
+    (check (format "every class and group action ran (%d)" expected-class-actions)
+           (= class-actions expected-class-actions) [class-actions expected-class-actions])
+    (check (format "every property action toggled its property (%d)" expected-toggles)
+           (= toggles expected-toggles) [toggles expected-toggles]))
   (gio-app/quit! app))
 
 (defn- run-ticks!
@@ -569,6 +623,7 @@
                         (when (sections :boxes) (boxes-tick! tick))
                         (when (sections :callbacks) (callbacks-tick! tick))
                         (when (sections :classes) (classes-tick! tick))
+                        (when (sections :widgets) (widgets-tick! tick))
                         (when (sections :variants) (variants-tick! tick))
                         (when (sections :structs) (structs-tick! tick)))
                       (swap! state update :ticks inc)
@@ -604,14 +659,14 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :variants :structs})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :widgets :variants :structs})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes callbacks classes variants structs none")
+                            "- choose from windows rows boxes callbacks classes widgets variants structs none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!

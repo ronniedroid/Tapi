@@ -23,7 +23,7 @@
                                                        :n {:type :int :min 0 :max 10 :default 3}
                                                        :ratio :double :big :int64}})))))
   (testing "with other properties it is refused: GLib cannot change a type"
-    (is (re-find #"registered already with other properties"
+    (is (re-find #"registered already with another parent or other properties"
                  (ex-message (err #(class/register! "TapiClassTestItem" {:properties {:text :string}}))))))
   (testing "property names are GObject's"
     (is (= "defobject TapiClassTestBad: property :done? is not a GObject property name (lowercase letters, digits and -, starting with a letter; :done would do)"
@@ -31,8 +31,8 @@
   (testing "types and options are checked"
     (is (re-find #"has type :text, expected one of"
                  (ex-message (err #(class/register! "TapiClassTestBad2" {:properties {:a :text}})))))
-    (is (re-find #"unknown options :parent"
-                 (ex-message (err #(class/register! "TapiClassTestBad3" {:parent 1})))))))
+    (is (re-find #"unknown options :signals"
+                 (ex-message (err #(class/register! "TapiClassTestBad3" {:signals 1})))))))
 
 (deftest state-and-properties
   (let [t (class/make Item {:text "a"})]

@@ -38,6 +38,8 @@
   []
   (c-gtk-text-tag-table-get-type))
 
+(obj/final-type! :GtkTextTagTable)
+
 (defn make
   "gtk_text_tag_table_new
 

@@ -31,6 +31,8 @@
   []
   (c-g-simple-action-get-type))
 
+(obj/final-type! :GSimpleAction)
+
 (defn make
   "g_simple_action_new
 

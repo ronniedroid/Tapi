@@ -4,6 +4,7 @@
       xvfb-run -a jolt run -m it.gtk-actions"
   (:require [jolt.ffi :as ffi]
             [tapi.action :as action]
+            [tapi.class :as class]
             [tapi.ownership :as own]
             [tapi.variant :as variant]
             [gio.action-group :as action-group]
@@ -27,6 +28,31 @@
 
 (defn thrown [f]
   (try (f) nil (catch Exception e (assoc (ex-data e) :message (ex-message e)))))
+
+(def class-ran (atom []))
+(def class-init-saw (atom nil))
+
+(class/defobject Row
+  {:parent     (box/gtype)
+   :properties {:done :boolean
+                :size {:type :int :min 0 :max 100}}
+   :actions    {:todo {:delete #(swap! class-ran conj [:delete %])
+                       :rename {:parameter :string
+                                :on-activate (fn [w s] (swap! class-ran conj [:rename w s]))}
+                       :done   {:property :done}
+                       :size   {:property :size}}}
+   :class-init (fn [klass] (reset! class-init-saw klass))})
+
+(class/defobject BigRow {:parent Row})
+
+(class/defobject NotAWidget
+  {:class-init (fn [klass] (action/install-class! klass :x {:y identity}))})
+
+(defn- class-with
+  "A Box subclass whose :class-init installs `actions` under :x."
+  [type-name actions]
+  (class/register! type-name {:parent (box/gtype) :properties {:done :boolean}
+                              :class-init #(action/install-class! % :x actions)}))
 
 (gtk-init)
 (own/claim-main-thread!)
@@ -137,6 +163,92 @@
          (false? (widget/is-sensitive? inner)))
   (action/set-enabled! outer :todo :delete true)
   (check "and enabling it again sensitive" (widget/is-sensitive? inner)))
+
+(let [stale (atom 0)]
+  (dotimes [_ 50]
+    (action/install! (box/make :vertical 0) :gone {:x identity}))
+  (dotimes [_ 4] (own/collect!))
+  (dotimes [_ 200]
+    (when-not (thrown #(action/qualify (box/make :vertical 0) :gone :x))
+      (swap! stale inc)))
+  (check "a freed widget's group is forgotten: a new widget at its address has no actions"
+         (zero? @stale) @stale))
+
+;; ---------------------------------------------------------------------------
+;; Class actions: every instance of a widget class has them
+
+(let [row  (class/make Row)
+      row2 (class/make Row)
+      del  (button/make-with-label "delete")
+      del2 (button/make-with-label "delete")
+      size (button/make-with-label "size")]
+  (box/append! row del)
+  (box/append! row size)
+  (box/append! row2 del2)
+  (check ":class-init runs too, after :actions" (some? @class-init-saw))
+  (widget/activate-action row "todo.delete" nil)
+  (check "a class action's handler gets the widget"
+         (= [[:delete row]] @class-ran) @class-ran)
+  (widget/activate-action row2 "todo.rename" "milk")
+  (check "and the parameter's value after it, for each instance"
+         (= [:rename row2 "milk"] (last @class-ran)) (last @class-ran))
+  (widget/activate-action row "todo.done" nil)
+  (check "a boolean property action toggles the property, so the state"
+         (true? (:done @(class/state row))) @(class/state row))
+  (widget/activate-action row "todo.done" nil)
+  (check "and back" (false? (:done @(class/state row))))
+  (action/set-action! size row :todo :size 7)
+  (emit-by-name (tapi.object/ptr size) "clicked")
+  (check "set-action! makes the target with GTK's type for a property action (i for an int)"
+         (= 7 (:size @(class/state row))) @(class/state row))
+  (check "qualify finds a class action" (= "todo.delete" (action/qualify row :todo :delete)))
+  (action/set-action! del row :todo :delete)
+  (action/set-action! del2 row2 :todo :delete)
+  (action/set-enabled! row :todo :delete false)
+  (check "set-enabled! on a class action: this widget's buttons are insensitive"
+         (false? (widget/is-sensitive? del)))
+  (check "and another instance's are not" (widget/is-sensitive? del2))
+  (action/set-enabled! row :todo :delete true)
+  (check "enabled again" (widget/is-sensitive? del))
+  (action/install! row :todo {:extra #(swap! class-ran conj :extra)})
+  (check "a group under the same prefix adds to the class actions"
+         (and (= "todo.extra" (action/qualify row :todo :extra))
+              (= "todo.delete" (action/qualify row :todo :delete))))
+  (widget/activate-action row "todo.delete" nil)
+  (check "and the class action still runs" (= [:delete row] (last @class-ran))))
+
+(let [big (class/make BigRow)]
+  (widget/activate-action big "todo.delete" nil)
+  (check "a subclass inherits the class actions"
+         (= [:delete big] (last @class-ran)) (last @class-ran)))
+
+(doseq [[label f pred]
+        [["a group action with a class action's name"
+          #(action/install! (class/make Row) :todo {:delete identity})
+          #(re-find #"has a class action todo.delete already" (:message %))]
+         ["class actions on a class that is not a widget's"
+          #(class/make NotAWidget)
+          #(re-find #"needs a widget class" (:message %))]
+         ["install-class! given something else than a class"
+          #(action/install-class! {:gtype 1} :x {:y identity})
+          #(re-find #"needs a widget class" (:message %))]
+         ["a property action for a property the class does not have"
+          #(class/make (class-with "ItGtkActionsNoProp" {:y {:property :gone}}))
+          #(re-find #"has no property :gone" (:message %))]
+         [":state on a class action"
+          #(class/make (class-with "ItGtkActionsState" {:y {:state true}}))
+          #(re-find #"their state is a property" (:message %))]
+         [":property with :on-activate"
+          #(class/make (class-with "ItGtkActionsBoth" {:y {:property :done :on-activate identity}}))
+          #(re-find #"takes no :on-activate or :parameter" (:message %))]
+         ["a class action with nothing to do"
+          #(class/make (class-with "ItGtkActionsNothing" {:y {:parameter :int}}))
+          #(re-find #"needs :on-activate or :property" (:message %))]
+         [":actions that is not a map of prefix -> actions"
+          #(class/register! "ItGtkActionsShape" {:parent (box/gtype) :actions {:delete identity}})
+          #(re-find #"map of prefix -> actions" (:message %))]]]
+  (let [e (thrown f)]
+    (check (str "refused: " label) (and e (pred e)) e)))
 
 ;; ---------------------------------------------------------------------------
 ;; set-action!: the action's own parameter type, and clearing
