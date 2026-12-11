@@ -356,6 +356,26 @@ A stateful action given an atom stays in step with it both ways, and the
 atom's validator can refuse a change GTK asks for. See `tapi.action` for
 every key.
 
+`tapi.action` is a convenience. The generated layer does the same as C
+does, and nothing above needs it:
+
+```clojure
+(def quit (simple-action/make "quit" nil))              ; g_simple_action_new
+(simple-action/connect-activate! quit (fn [_ _] (gio-app/quit! app)))
+(action-map/add-action! app quit)                       ; app.quit
+
+(def save (simple-action/make "save" nil))
+(simple-action/connect-activate! save (fn [_ _] (save! doc)))
+(def group (simple-action-group/make))                  ; g_simple_action_group_new
+(action-map/add-action! group save)
+(widget/insert-action-group! win "doc" group)           ; doc.save
+(actionable/set-action-name! btn "doc.save")
+```
+
+Either way the actions are freed with what holds them (see "Objects a
+widget holds"); `tapi.action` adds checked names, atoms for state, and
+shortcuts.
+
 A callback parameter takes a Clojure function, or nil where the C function
 allows NULL. user_data and the destroy notify are filled in, and the
 function lives as long as C may call it: a sort comparator for the call,
@@ -504,6 +524,58 @@ removed. Nothing has to be disconnected or disposed by hand
 that some other C owner keeps alive after its whole tree is gone loses its
 signal handlers, unless your code still holds its handle.
 
+### Objects a widget holds
+
+A widget holds more than its children: its event controllers, its layout
+manager, the action groups inserted into it, a list view's item factory, a
+text view's buffer, an Adw window's breakpoints, an overlay's toasts. A
+handler on one of those usually captures the widget:
+
+```clojure
+(widget/add-controller! row
+  (doto (gesture-click/make)
+    (gesture-click/connect-pressed! (fn [& _] (select! row)))))
+```
+
+The cycle row -> gesture -> handler -> row runs through C again. Tapi
+knows which C functions make one object hold another, from a table
+(`tapi.holds`): after `widget/add-controller!` returns, the gesture's
+handle is held by the row's handle, not globally, so once the row is
+removed both are garbage. Nothing to write: the generated function does
+it, and its docstring says so ("self keeps controller (tapi.holds)").
+`test/it/gtk_holds.clj` checks every kind, each with a handler capturing
+its holder.
+
+What the table lists:
+
+| Held | By (C functions) |
+| --- | --- |
+| an event controller | `gtk_widget_add_controller` |
+| a layout manager | `gtk_widget_set_layout_manager` |
+| a shortcut | `gtk_shortcut_controller_add_shortcut` |
+| an action | `g_action_map_add_action` (an application, a window, a group) |
+| an action group | `gtk_widget_insert_action_group`, `gtk_pad_controller_new` |
+| a list item factory | `gtk_list_view_new`, `gtk_grid_view_new`, `gtk_column_view_column_new` and every `set_factory`, `set_list_factory`, `set_header_factory`, `set_row_factory` of list views, grid views, column views, drop-downs and Adw combo rows |
+| a text buffer | `gtk_text_view_new_with_buffer`, `gtk_text_view_set_buffer` |
+| an Adw breakpoint | `add_breakpoint` of Adw windows, application windows, dialogs and breakpoint bins |
+| an Adw toast | `adw_toast_overlay_add_toast`, `adw_preferences_dialog_add_toast` |
+
+An object can have several holders (one factory for a drop-down's button
+and its popup, one group inserted into two widgets); any of them keeps it.
+
+What it does not list, on purpose: list models, adjustments, menus,
+files, textures, icons. These are shared with objects Tapi cannot see (a
+sort model wraps a list store, a scrollbar shares a scrolled window's
+adjustment). Rooting one in the holders Tapi knows of could let its
+handle go while an unknown holder still uses it, and its handlers would
+stop. So they stay held globally while C holds them: always correct, but
+a handler on one that captures its widget keeps that widget alive. If
+that matters, capture something that does not hold the widget (an atom
+you clear), or disconnect the handler when the widget goes.
+
+PyGObject and gjs know none of this: there, a wrapper C holds is a root,
+and the cycles above leak unless the program disconnects its handlers.
+
 ### What Tapi guarantees
 
 - **One handle per object.** While a handle for an object exists, every
@@ -518,13 +590,12 @@ signal handlers, unless your code still holds its handle.
   ROADMAP).
 - **Cycles through handlers are freed** when they run through the handle
   itself (a handler capturing its own widget), through the widget tree (a
-  handler capturing an ancestor), or through actions `tapi.action`
-  installed (an action capturing its window, or the widget whose group
-  holds it). A cycle through any other object C holds is not freed: an
-  event controller added with `widget/add-controller!`, or a group added
-  with `widget/insert-action-group!`, whose handler captures the widget
-  keeps that widget alive for good, and a `GListStore` whose item's
-  handler captures the store keeps the store (see ROADMAP).
+  handler capturing an ancestor), or through an object the widget holds
+  that `tapi.holds` lists (a controller, a factory, an action, a buffer:
+  see "Objects a widget holds"). A cycle through a shared object (a list
+  model, an adjustment, a menu) is not freed while that object lives: a
+  `GListStore` whose item's handler captures the store keeps the store,
+  and a model whose handler captures its view keeps the view.
 - **Exceptions in handlers never reach C.** They go to
   `tapi.signal/on-error`, and C gets a zero result.
 - **Objects are finalized on GTK's thread**, when the collector reclaims

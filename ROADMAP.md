@@ -12,7 +12,7 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt run -m runner` | 112 tests, 6802 assertions | no |
+| `jolt run -m runner` | 114 tests, 6811 assertions | no |
 | `jolt run -m it.gtk-smoke` | 158 | yes |
 | `jolt run -m it.gtk-leaks` | 41 | yes |
 | `jolt run -m it.gtk-callbacks` | 40 | yes |
@@ -21,6 +21,8 @@ need a display when there is none.
 | `jolt run -m it.gtk-structs` | 26 | yes |
 | `jolt run -m it.gtk-containers` | 20 | yes |
 | `jolt run -m it.gtk-cairo` | 43 | yes |
+| `jolt run -m it.gtk-holds` | 14 | yes |
+| `jolt run -m holds-check` | tapi.holds against the GIR files | no |
 | `jolt run -m stress [seconds] [section]` | stress application | yes |
 
 ## Next
@@ -131,21 +133,19 @@ to calls, handles or signals.
 - **Collected-handle race.** If a handle is collected and C takes a new
   reference to the object before anything acquires a new handle, the old
   handlers are lost. PyGObject has the same edge case.
-- **Cycles through objects a widget holds in C are never freed.** A
-  handle C holds is rooted globally unless Tapi knows who holds it: a
-  widget's parent, or, through `own/hold-by!`, the actions and groups
-  `tapi.action` installs. An event controller added with
-  `widget/add-controller!`, or a group added with
-  `widget/insert-action-group!`, whose handler captures the widget keeps
-  that widget alive for good (200 of 200 rows leaked in a test with a
-  click gesture). Common in applications. A fix: a hand-written table of
-  the C functions that make one argument hold another
-  (`gtk_widget_add_controller`, `gtk_widget_insert_action_group`,
-  `g_action_map_add_action`, ...), from which generated code calls
-  `own/hold-by!`, as `tapi.optional` feeds optional parameters.
-- **Cycles through other C containers** (a GListStore whose item's
-  handler captures the store, a ToastOverlay's toast) are not freed while
-  the container lives.
+- **Cycles through shared objects are not freed.** A handle C holds is
+  rooted globally unless Tapi knows every holder: a widget's parent, or
+  the holders `tapi.holds` lists (controllers, factories, actions, groups,
+  buffers, breakpoints, toasts). List models, adjustments, menus, files
+  and textures are shared with holders Tapi cannot see (a sort model
+  wrapping a store, a scrollbar sharing an adjustment), so they stay
+  global: a GListStore whose item's handler captures the store keeps the
+  store, and a model whose handler captures its view keeps the view.
+  Freeing those would need every holder known, constructors that wrap a
+  model included; not planned until an application needs it.
+- **tapi.holds is kept by hand.** GIR does not say which functions keep
+  their arguments. `jolt run -m holds-check` lists new callables taking a
+  listed kind; run it after the GIR files change.
 - **Raw pointers pin.** Connecting a signal through a raw pointer pins its
   handle for the life of the process (a raw pointer carries no lifetime).
 - **Class state off GTK's thread.** A class's state should change on
@@ -281,6 +281,10 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Generated code uses handles: object returns, arguments, signal
   arguments.
 - Ancestor capture does not leak: handles mirror the widget tree.
+- Objects a widget holds (controllers, factories, actions, groups,
+  buffers, breakpoints, toasts) are rooted in their holders, from the
+  hand-written table `tapi.holds`, so their handlers may capture the
+  widget.
 - The release dispatcher knows GTK's thread (`g_thread_self`).
 - Finalization that does work: call the explicit method (`done!`).
 - README states the lifetime guarantees.
@@ -332,9 +336,7 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Class actions (`tapi.action/install-class!`, `:actions` in
   `defclass`).
 - Actions declared as data (`tapi.action/install!`) on an application, a
-  window, a widget, or a group another object owns; actions rooted in
-  their map's handle and a widget's group in the widget's
-  (`own/hold-by!`).
+  window, a widget, or a group another object owns.
 
 ### Applications and libraries
 

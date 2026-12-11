@@ -49,7 +49,10 @@
 (defn make
   "gtk_list_view_new
 
-  (model: SelectionModel, factory: ListItemFactory) -> Widget"
+  (model: SelectionModel, factory: ListItemFactory) -> Widget
+
+  The new object keeps factory (tapi.holds): a handler on factory
+  may capture it without keeping it alive."
   [model factory]
   (let [model-ptr (obj/checked-ptr model tc-gtk-selection-model)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
@@ -57,7 +60,7 @@
       (tapi/bad-argument! "gtk.list-view/make" "model" :type "GtkSelectionModel" model))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/make" "factory" :type "GtkListItemFactory" factory))
-    (own/acquire (c-gtk-list-view-new (tapi/->ptr (some-> model-ptr own/ref!)) (tapi/->ptr (some-> factory-ptr own/ref!))))))
+    (let [held-by (own/acquire (c-gtk-list-view-new (tapi/->ptr (some-> model-ptr own/ref!)) (tapi/->ptr (some-> factory-ptr own/ref!))))] (own/hold-after! held-by factory held-by))))
 
 (defn enable-rubberband?
   "gtk_list_view_get_enable_rubberband
@@ -156,7 +159,10 @@
 (defn set-factory!
   "gtk_list_view_set_factory
 
-  (self, factory: ListItemFactory) -> none"
+  (self, factory: ListItemFactory) -> none
+
+  self keeps factory (tapi.holds): a handler on factory
+  may capture self without keeping it alive."
   [self factory]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
@@ -164,13 +170,16 @@
       (tapi/bad-argument! "gtk.list-view/set-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/set-factory!" "factory" :type "GtkListItemFactory" factory))
-    (c-gtk-list-view-set-factory self-ptr (tapi/->ptr factory-ptr))
+    (own/hold-after! (c-gtk-list-view-set-factory self-ptr (tapi/->ptr factory-ptr)) factory self)
     self))
 
 (defn set-header-factory!
   "gtk_list_view_set_header_factory
 
-  (self, factory: ListItemFactory) -> none"
+  (self, factory: ListItemFactory) -> none
+
+  self keeps factory (tapi.holds): a handler on factory
+  may capture self without keeping it alive."
   [self factory]
   (let [self-ptr (obj/checked-ptr self tc-gtk-list-view)
         factory-ptr (obj/checked-ptr factory tc-gtk-list-item-factory)]
@@ -178,7 +187,7 @@
       (tapi/bad-argument! "gtk.list-view/set-header-factory!" "self" :type "GtkListView" self))
     (when (and (some? factory) (nil? factory-ptr))
       (tapi/bad-argument! "gtk.list-view/set-header-factory!" "factory" :type "GtkListItemFactory" factory))
-    (c-gtk-list-view-set-header-factory self-ptr (tapi/->ptr factory-ptr))
+    (own/hold-after! (c-gtk-list-view-set-header-factory self-ptr (tapi/->ptr factory-ptr)) factory self)
     self))
 
 (defn set-model!

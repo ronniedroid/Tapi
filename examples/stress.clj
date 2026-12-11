@@ -47,7 +47,9 @@
              The card's own group (install! with a prefix) has a handler
              that captures the card: rooted in the card, it goes with it.
              Each card also owns a GSimpleActionGroup (in its state,
-             inserted into it as doc.), freed with the card.
+             inserted into it as doc.), freed with the card, and has a
+             click gesture whose handler captures the card (tapi.holds:
+             the card holds the gesture, so both go together).
     variants changes a stateful action's state (a tuple, whose change-state
              handler gets the request as a handle and sets it), activates an
              action with a string parameter given as a Clojure value, sets
@@ -90,6 +92,7 @@
             [tapi.boxed :as boxed]
             [tapi.variant :as variant]
             [gio.simple-action-group :as simple-action-group]
+            [gtk.gesture-click :as gesture-click]
             [glib.functions.main :as main]
             [gio.action :as action]
             [gio.simple-action :as simple-action]
@@ -141,21 +144,31 @@
   "Emits clicked on button `b` (a handle or raw pointer) and expects its
   handler to count one click. Not widget/activate: GTK 4 answers that by
   showing the button pressed and emits clicked from a 250 ms timeout."
-  [b]
+  [site b]
   (count! :expected-clicks)
+  (count! [:expected site])
   (g-signal-emit-by-name (obj/ptr b) "clicked"))
+
+(defn- clicked!
+  "Counts a click that reached its handler, at `site` (as click! names it)."
+  [site]
+  (count! :clicks)
+  (count! [:clicked site]))
 
 ;; Finalizations of the GObjects this program creates. GWeakNotify:
 ;; void (*)(gpointer data, GObject *where_the_object_was)
+(defonce ^:private unfinalized (atom {}))   ; ptr -> type name, for the final report
+
 (defonce ^:private finalize-notify
   (ffi/foreign-callable
-   (fn [_ _] (count! :finalized) nil)
+   (fn [_ p] (count! :finalized) (swap! unfinalized dissoc p) nil)
    [:pointer :pointer] :void :collect-safe))
 
 (defn- tracked
   "Counts `h` as created, and counts its finalization when it comes. Answers `h`."
   [h]
   (count! :created)
+  (swap! unfinalized assoc (obj/ptr h) (obj/type-name h))
   (g-object-weak-ref (obj/ptr h) finalize-notify 0)
   h)
 
@@ -196,19 +209,19 @@
     (gobject/connect-notify! w "title" (fn [_ _] (count! :notifies)))
     (button/connect-clicked!
      rename (fn [_]
-              (count! :clicks)
+              (clicked! :window-rename)
               (count! :expected-notifies)
               (prop/set! w :title (str "renamed " n))
               (label/set-text! text (str "renamed " n))))
     (button/connect-clicked!
-     close (fn [_] (count! :clicks) (window/destroy! w)))
+     close (fn [_] (clicked! :window-close) (window/destroy! w)))
     (window/set-child! w (doto (tracked (box/make :vertical 6))
                            (box/append! text)
                            (box/append! rename)
                            (box/append! close)))
     (window/set-application! w app)
     (window/present! w)
-    (click! rename)
+    (click! :window-rename rename)
     (obj/ptr close)))
 
 (defn- windows-tick! [app]
@@ -216,7 +229,7 @@
   (while (> (count @window-closers) max-windows)
     (let [oldest (first @window-closers)]
       (swap! window-closers subvec 1)
-      (click! oldest))))
+      (click! :window-close oldest))))
 
 ;; ---------------------------------------------------------------------------
 ;; Section: list rows
@@ -231,7 +244,7 @@
     (gobject/connect-notify! text "label" (fn [_ _] (count! :notifies)))
     (button/connect-clicked!
      del (fn [_]
-           (count! :clicks)
+           (clicked! :row-delete)
            (count! :expected-notifies)
            (label/set-text! text "deleting")
            (list-box/remove! lst row)))
@@ -250,7 +263,7 @@
         (let [oldest (first @row-deleters)]
           (swap! row-deleters subvec 1)
           (if (even? i)
-            (click! oldest)                                   ; its handler removes the row
+            (click! :row-delete oldest)                       ; its handler removes the row
             (list-box/remove! lst (list-box/get-row-at-index lst 0))))))
     (when (= tick (dec cycle-ticks))
       (list-box/remove-all! lst)
@@ -267,7 +280,7 @@
   (let [{:keys [work parked shuttle]} @ui]
     ;; the buttons parked last tick: still alive through the box, handlers too
     (doseq [c (children parked)]
-      (click! c)
+      (click! :box-parked c)
       (box/remove! parked c))
     ;; plain append + remove pairs, each a notify::parent reroot twice
     (prop/set! shuttle :label (str "shuttle " tick))
@@ -280,9 +293,10 @@
                       (button/connect-clicked!
                        (fn [self]
                          (count! :clicks)
+                         (count! [:clicked (if (identical? work (widget/parent self)) :box-new :box-parked)])
                          (widget/set-tooltip-text! work (str "clicked " (button/label self))))))))]
       (doseq [b bs] (box/append! work b))
-      (doseq [b (take 4 bs)] (click! b))
+      (doseq [b (take 4 bs)] (click! :box-new b))
       (doseq [[i b] (map-indexed vector bs)]
         (box/remove! work b)
         (when (even? i) (box/append! parked b))))))
@@ -364,6 +378,12 @@
                            {:poke #(count! :class-actions)}))]
           (swap! (class/state c) assoc :doc g)
           (widget/insert-action-group! c "doc" g))
+        (let [click (tracked (gesture-click/make))]
+          (gobject/connect-notify! click :button
+                                   (fn [& _] (when (class/state c) (count! :class-actions))))
+          (widget/add-controller! c click)
+          (prop/set! click :button 2)
+          (count! :expected-class-actions))
         (box/append! cards c)
         (widget/activate-action c "card.on" nil)
         (widget/activate-action c "extra.ping" nil)
@@ -516,7 +536,7 @@
 (defn- teardown!
   "Closes the windows, empties the list and boxes, destroys the main window."
   []
-  (doseq [c @window-closers] (click! c))
+  (doseq [c @window-closers] (click! :window-close c))
   (reset! window-closers [])
   (list-box/remove-all! (:list @ui))
   (list-store/remove-all! (:notes @ui))
@@ -591,9 +611,16 @@
     (doseq [k flat-keys]
       (check (str (name k) " back to the baseline after teardown")
              (= (k baseline) (k end)) [(k baseline) (k end)]))
-    (check "every created object was finalized" (zero? (:objects end)) (:objects end))
+    (check "every created object was finalized" (zero? (:objects end))
+           {:count (:objects end) :types (frequencies (vals @unfinalized))})
     (check (format "every click reached its handler (%d)" expected-clicks)
-           (= clicks expected-clicks) [clicks expected-clicks])
+           (= clicks expected-clicks)
+           {:clicks clicks :expected expected-clicks
+            :missing-by-site (into {} (for [[[k site] n] (filter (comp vector? key) @counts)
+                                            :when (= :expected k)
+                                            :let [got (get @counts [:clicked site] 0)]
+                                            :when (not= n got)]
+                                        [site (- n got)]))})
     ;; a notify can fire more than once per change (the shuttle's label also
     ;; counts), so at least the ones the handlers expected
     (check (format "property changes were notified (%d)" notifies)

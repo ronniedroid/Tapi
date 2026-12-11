@@ -48,6 +48,7 @@
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
             [tapi.abi :as abi]
+            [tapi.action :as action]
             [tapi.callback :as callback]
             [tapi.core :as tapi]
             [tapi.object :as obj]
@@ -343,15 +344,16 @@
                                (type-name-of parent) " is not a GtkWidget"))))))
 
 (defn- class-init-fn
-  "The class's :class-init, after installing its :actions (through
-  tapi.action, loaded only for a class that has some)."
+  "The class's :class-init, after installing its :actions through
+  tapi.action/install-class!. A plain reference, not a lookup by name at
+  run time: `jolt build --closed-world` can only drop unused code when it
+  can see every call."
   [{:keys [actions class-init]}]
   (if (empty? actions)
     class-init
     (fn [klass]
-      (let [install-class! (requiring-resolve 'tapi.action/install-class!)]
-        (doseq [[prefix as] actions]
-          (install-class! klass prefix as)))
+      (doseq [[prefix as] actions]
+        (action/install-class! klass prefix as))
       (when class-init (class-init klass)))))
 
 (defn register!

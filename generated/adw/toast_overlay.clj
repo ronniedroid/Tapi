@@ -42,7 +42,10 @@
 (defn add-toast!
   "adw_toast_overlay_add_toast
 
-  (self, toast: Toast) -> none"
+  (self, toast: Toast) -> none
+
+  self keeps toast (tapi.holds): a handler on toast
+  may capture self without keeping it alive."
   [self toast]
   (let [self-ptr (obj/checked-ptr self tc-adw-toast-overlay)
         toast-ptr (obj/checked-ptr toast tc-adw-toast)]
@@ -50,7 +53,7 @@
       (tapi/bad-argument! "adw.toast-overlay/add-toast!" "self" :type "AdwToastOverlay" self))
     (when (nil? toast-ptr)
       (tapi/bad-argument! "adw.toast-overlay/add-toast!" "toast" :type "AdwToast" toast))
-    (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr))
+    (own/hold-after! (c-adw-toast-overlay-add-toast self-ptr (own/ref! toast-ptr)) toast self)
     self))
 
 (defn dismiss-all!

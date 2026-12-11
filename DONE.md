@@ -70,6 +70,41 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   calls and emissions untouched. Checked by `it.gtk-leaks` scenarios 5-5d
   (window, grandchild, removed row, reparenting), which fail on the old
   code.
+- Objects a widget holds, from a table (`tapi.holds`). A handle C holds
+  was a global root unless it was a widget with a parent, so a click
+  gesture whose handler captured its row kept the row forever (200 of
+  200 rows leaked in a test), and so did a list view's factory, a text
+  view's buffer, an overlay's toast. PyGObject and gjs leak the same way:
+  gjs's toggle_down says wrappers are "unconditionally held alive as long
+  as the GObject has >1 references", as there is "no notion of who owns
+  the reference", and PyGObject lets Python's cycle collector see an
+  object's closures only while its ref_count is 1; their guides say to
+  disconnect handlers. GIR does not say which functions keep an argument,
+  so tapi.holds lists them by hand, as tapi.optional lists optional
+  parameters: 29 C functions (add_controller, set_layout_manager,
+  add_shortcut, g_action_map_add_action, insert_action_group, the list
+  item factory constructors and setters of list, grid and column views,
+  drop-downs and Adw combo rows, a text view's buffer, Adw breakpoints and
+  toasts). After the call, generated code runs `own/hold-after!`, which
+  takes the call's result first, so the argument's handle cannot be
+  collected before C holds the object; a method's holder is self, a
+  constructor's the new object; the docstring says so. `hold-by!` now
+  records several holders, any of which keeps the object (a factory shared
+  by a drop-down's button and popup, a group inserted into two widgets).
+  Only objects nothing else holds in practice are listed: once every
+  known holder is gone, Tapi takes the object for unreachable, so a model
+  or an adjustment, shared with holders Tapi cannot see (a sort model, a
+  scrollbar), stays a global root, leaky but never broken.
+  `jolt run -m holds-check` lists callables taking a listed kind (or a
+  subclass) that are in neither the table nor its not-holding set (35
+  callables today, all accounted for). New: gtk.event-controller,
+  gtk.gesture-click. Tested: it.gtk-holds (a controller, a factory given
+  to a constructor, a group in two widgets with the surviving one still
+  running it, a buffer, a toast; each handler captures its holder; every
+  freed check fails without hold-after!, and the two-widget check fails
+  with a single holder per object), tapi.gen-test (the emitted call and
+  docstring, refused entries), tapi.holds-test, and the widgets stress
+  section (each card has a click gesture capturing it).
 - The release dispatcher knows GTK's thread. Before, "main thread" meant
   whichever thread owned GLib's default main context at the moment, so a
   thread that acquired the context (or ran `g_main_context_iteration`
@@ -536,7 +571,10 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
 - Class actions (`tapi.action/install-class!`, gtk_widget_class_install_action
   and install_property_action), called from `:class-init`, or given as
   `:actions {prefix actions}` in `defclass`, which tapi.class turns into
-  that call (it loads tapi.action only then, through requiring-resolve).
+  that call. (At first tapi.class loaded tapi.action by name, through
+  requiring-resolve, only for a class with actions; that stopped
+  `jolt build --closed-world` from dropping any unused code, so tapi.class
+  now requires it.)
   Every instance has them, nothing is made per instance, subclasses
   inherit them. A handler gets the widget: `(f widget)`, or
   `(f widget value)`; `{:property :done}` sets a property (a boolean
@@ -610,8 +648,8 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   inserted into it). Not covered: a group inserted with
   `widget/insert-action-group!`, or an event controller added with
   `add-controller!`, is held by the widget without Tapi knowing, so a
-  handler of it that captures the widget keeps the widget (Open
-  questions).
+  handler of it that captures the widget keeps the widget (since
+  covered: see Objects a widget holds).
 
 ## Applications and libraries
 
