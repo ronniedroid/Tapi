@@ -12,7 +12,7 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 116 tests, 6819 assertions | no |
+| `jolt -A:dev run -m runner` | 119 tests, 6834 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
@@ -23,6 +23,9 @@ need a display when there is none.
 | `jolt -A:dev run -m it.gtk-cairo` | 43 | yes |
 | `jolt -A:dev run -m it.gtk-holds` | 14 | yes |
 | `jolt -A:dev run -m it.late-gtk` | 6 | yes |
+| `jolt -A:dev run -m it.make-all` | 145 | yes |
+| `jolt -A:dev run -m it.background` | 1 | yes |
+| `jolt -A:dev run -m load-check` | every generated namespace and C function | no |
 | `jolt -A:dev run -m holds-check` | tapi.holds against the GIR files | no |
 | `jolt -A:dev run -m stress [seconds] [section]` | stress application | yes |
 
@@ -95,9 +98,12 @@ to calls, handles or signals.
 - **Object data.** `g_object_set_data` is withheld. If Clojure values need
   to ride on an object, store them on the handle (like signal handlers),
   not in C.
-- **Namespace-level generation.** Constants, and one command that
-  generates a whole namespace (types and functions). Free functions are
-  done (`generate GLib functions`).
+- **Constants.** Not generated yet. Whole namespaces are done
+  (`generate all`).
+- **`:blocking` calls with string arguments.** Jolt refuses the
+  combination, so synchronous calls such as `g_dbus_connection_call_sync`
+  hold up other threads' garbage collection. The generator could pass the
+  string as C memory of its own.
 - **Sugar layer.** Conveniences over the generated layer, which stays a
   plain mirror of C. First candidate: a `run` that adds the program name to
   `-main`'s args itself (the generated `run` takes argv as C does).

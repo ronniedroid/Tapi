@@ -840,3 +840,34 @@
       (is (thrown-with-msg? Exception #"tapi.holds: no object parameter title"
                             (gen-with {"demo_thing_set_title" "title"}))))))
 
+
+(deftest blocking-calls
+  (let [blocking? @#'gen/blocking?
+        param     (fn [t] {:name "p" :type {:name t}})
+        sync-call {:c-name "g_file_delete" :throws? true :params [(param "Gio.Cancellable")]}]
+    (testing "calls that run a main loop, so futures can allocate meanwhile"
+      (is (blocking? {:c-name "g_application_run" :params []} [:pointer :int :pointer])))
+    (testing "synchronous calls, known by their cancellable"
+      (is (blocking? sync-call [:pointer :pointer :pointer])))
+    (testing "not the async ones, which return at once"
+      (is (not (blocking? (update sync-call :params conj (param "AsyncReadyCallback")) [:pointer]))))
+    (testing "not with a string argument, which Jolt refuses"
+      (is (not (blocking? sync-call [:pointer :string]))))
+    (testing "not an ordinary call"
+      (is (not (blocking? {:c-name "gtk_button_new" :params []} []))))))
+
+(deftest core-functions-are-not-shadowed
+  (let [unshadow @#'gen/unshadow]
+    (is (= "(clojure.core/double x)" (unshadow "a.b" ["double"] "(double x)")))
+    (is (= "(double x)" (unshadow "a.b" [] "(double x)")))
+    (is (= "(defn get" (unshadow "a.b" ["get"] "(defn get")) "defined, not called")
+    (is (thrown-with-msg? Exception #"a.b defines get" (unshadow "a.b" ["get"] "(get opts :x)")))))
+
+(deftest what-ships
+  (let [g {:name    "GLib"
+           :classes [{:kind :class :name "Plain"} {:kind :class :name "Old" :deprecated? true}]
+           :records [{:kind :record :name "PlainClass" :class-struct-for "Plain"}
+                     {:kind :record :name "Boxed" :get-type "g_boxed_get_type"}
+                     {:kind :record :name "Nothing"}
+                     {:kind :record :name "Mutex" :get-type "g_mutex_get_type"}]}]
+    (is (= ["Boxed" "Plain"] (gen/bindable-types g)))))

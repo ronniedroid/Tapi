@@ -186,8 +186,7 @@
   `generated` is the set of type names (\"Button\") that have a namespace
   under generated/ for this GIR namespace."
   [reg gir-ns generated]
-  (let [bindable (map :name (concat (:classes gir-ns) (:interfaces gir-ns)
-                                    (filter :get-type (:records gir-ns))))]
+  (let [bindable (gen/bindable-types gir-ns)]
     {:name      (:name gir-ns)
      :version   (:version gir-ns)
      :items     (vec (namespace-items reg gir-ns))
@@ -287,8 +286,9 @@
      "everything but unsupported: it includes understood items, which do not"
      "work yet, so it is not coverage. Properties are judged by their GIR type"
      "(`tapi.property` decides at run time by GType), so their column is a close"
-     "estimate. *Types generated* counts classes, interfaces and boxed records"
-     "with a namespace under `generated/`; the rest can be generated on demand."
+     "estimate. *Types generated* counts the types Tapi ships a namespace"
+     "for, of those not deprecated nor left out on purpose (`tapi.scope`); the rest"
+     "have nothing that can be bound yet."
      ""
      "## By namespace"
      ""]

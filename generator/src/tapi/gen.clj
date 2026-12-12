@@ -69,6 +69,7 @@
             [tapi.names :as names]
             [tapi.holds :as holds]
             [tapi.optional :as optional]
+            [tapi.scope :as scope]
             [tapi.types :as types]
             [clojure.string :as str]))
 
@@ -162,6 +163,29 @@
 
 (defn- ffi-type-of [a]
   (if (nullable-string-arg? a) :pointer (:ffi a)))
+
+(def ^:private runs-a-loop
+  "C functions that run or wait on a main loop, or just wait."
+  #{"g_application_run" "g_main_loop_run" "g_main_context_iteration"
+    "g_task_run_in_thread_sync" "g_poll" "g_usleep"
+    "gtk_print_operation_run" "gtk_print_run_page_setup_dialog"})
+
+(defn- blocking?
+  "Whether a C call must be declared :blocking, so that Jolt can collect
+  garbage on other threads while C waits. Without it, a `future` that
+  allocates stops at its first collection until the call returns: for
+  g_application_run, when the application quits.
+
+  True for `runs-a-loop`, and for synchronous calls: they take a
+  GCancellable and no callback. Not for a call with a :string argument
+  (`ffi-types`), which Jolt does not allow with :blocking."
+  [callable ffi-types]
+  (let [types (map (comp :name :type) (:params callable))]
+    (and (not-any? #{:string} ffi-types)
+         (or (contains? runs-a-loop (:c-name callable))
+             (and (some #{"Cancellable" "Gio.Cancellable"} types)
+                  (:throws? callable)
+                  (not-any? #(str/ends-with? (or % "") "Callback") types))))))
 
 (defn- gtype-label
   "How an argument's expected type is named in an error: its GType name
@@ -339,6 +363,8 @@
       "g_object_get_property"   prop
       "g_object_set_property"   prop
       "g_object_compat_control" "GLib-internal compatibility hook"
+      "g_io_module_query"       "implemented by a loadable module, not by Gio"
+      "g_main_context_pusher_new" "an inline C function, for a C scope"
       "gdk_rgba_print"          "GIR says transfer=full, but it returns its own argument"}
     ;; They take raw C memory and the GDestroyNotify that frees it. A
     ;; Clojure program has no C memory of its own to hand over, and memory
@@ -1097,7 +1123,9 @@
                ;; closing paren goes on the last body line
                #"\n\)$" ")"))
             cfn-src   (str "(ffi/defcfn ^:private " cfn " \"" (:c-name callable) "\" "
-                           (pr-str (mapv ffi-type-of args)) " " (:ffi ret) ")")]
+                           (pr-str (mapv ffi-type-of args)) " " (:ffi ret)
+                           (when (blocking? callable (map ffi-type-of args)) " :blocking")
+                           ")")]
         {:name clj-name :cfn cfn-src :defn defn-src :c-name (:c-name callable)
          :recs (rec-types (cons ret args))
          :gtypes (-> (gtype-fns ret args)
@@ -1182,7 +1210,7 @@
   "Docstring of a generated namespace: what the type is, its parent, and the
   interface namespaces whose functions also apply to its handles."
   [current type-name t]
-  (str current "." type-name " (" (:c-type t) ")"
+  (str current "." type-name " (" (or (:c-type t) (:type-name t)) ")"
        (if (= :interface (:kind t))
          (str ", an interface."
               (when (seq (:prerequisites t))
@@ -1210,8 +1238,9 @@
   generated function is already called `gtype`. A final class also records
   itself with obj/final-type!, for tapi.class's :parent."
   [t taken]
+  ;; "intern": a type GLib registers itself, without such a function
   (when-let [g (:get-type t)]
-    (when-not (taken "gtype")
+    (when-not (or (= "intern" g) (taken "gtype"))
       {:name   "gtype"
        :gtypes #{g}
        :defn   (join-lines
@@ -1224,6 +1253,31 @@
                  (when (and (final-class? t) (:type-name t))
                    [""
                     (str "(obj/final-type! :" (:type-name t) ")")])))})))
+
+;; clojure.core functions the emitted bodies call. A generated function of
+;; the same name (glib.variant/double) would be called in their place.
+(def ^:private core-calls
+  #{"double" "get" "map?" "every?" "keys" "integer?" "nil?" "some?" "fn?" "string?"})
+
+(defn- unshadow
+  "The source `body` still calling clojure.core where the namespace defines a
+  function of that name. Only `double` ever clashes; another one is an
+  error here rather than a wrong call later, since its own shorter arity
+  calls it too."
+  [ns-name clashes body]
+  (let [hit (filter #(and (core-calls %) (str/includes? body (str "(" % " "))) clashes)]
+    (when-let [other (seq (remove #{"double"} hit))]
+      (throw (ex-info (str ns-name " defines " (str/join ", " other)
+                           ", which its own generated code calls from clojure.core")
+                      {:ns ns-name :names other})))
+    (if (seq hit)
+      (str/replace body "(double " "(clojure.core/double ")
+      body)))
+
+;; Hand-written namespaces that must have been loaded before any function of
+;; a library runs.
+(def ^:private setup-ns
+  {"Gtk" "tapi.gtk", "Adw" "tapi.gtk"})
 
 (defn- unit-source
   "Source text for one generated namespace: `callables` and `signals` of
@@ -1239,6 +1293,7 @@
         ok        (concat (if (map? extra) [extra] extra) emitted-ok)
         skipped   (filter :skipped (concat emitted signals))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
+        ok        (map #(update % :defn (partial unshadow ns-name clashes)) ok)
         bodies    (str/join "\n" (map :defn ok))
         defined   (set (keep :c-name ok))
         gtypes    (apply clojure.set/union #{} (map :gtypes ok))
@@ -1266,7 +1321,8 @@
                           (when (str/includes? bodies "(own/") ["[tapi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[tapi.signal :as signal]"])
                           (when (str/includes? bodies "(variant/") ["[tapi.variant :as variant]"])
-                          (for [n (sort (distinct (map second (re-seq #"([a-z0-9-]+\.enums)/" all-src))))]
+                          (when-let [n (and (seq ok) (setup-ns current))] [(str "[" n "]")])
+                          (for [n (sort (distinct (map second (re-seq #"[( ]([a-z0-9-]+\.enums)/" all-src))))]
                             (str "[" n "]")))]
     (str/join
      "\n"
@@ -1395,6 +1451,37 @@
                   :signals   []
                   :extra     (constantly nil)}
                  opts)))
+
+;; ---------------------------------------------------------------------------
+;; What a whole GIR namespace comes to
+
+(defn bindable-types
+  "Names of the types of a GIR namespace Tapi ships bindings for, sorted:
+  every class and interface, and the records and unions that have functions
+  or a GType. Not deprecated types, nor C class structures, nor what
+  tapi.scope leaves out."
+  [gir-ns]
+  (sort
+   (for [t (concat (:classes gir-ns) (:interfaces gir-ns) (:records gir-ns) (:unions gir-ns))
+         :when (not (or (:deprecated? t)
+                        (:class-struct-for t)
+                        (scope/left-out? (:name gir-ns) (:name t))))
+         :when (or (#{:class :interface} (:kind t))
+                   (:get-type t)
+                   (some #(not (skip-callable? % true))
+                         (concat (:constructors t) (:methods t) (:functions t))))]
+     (:name t))))
+
+(defn bindable-groups
+  "The free function groups of a GIR namespace Tapi ships, sorted."
+  [gir-ns]
+  (remove #(scope/left-out? (:name gir-ns) (str "functions." %)) (function-groups gir-ns)))
+
+(defn binds-something?
+  "False for generated source without a single function: everything in it
+  was skipped."
+  [src]
+  (str/includes? src "\n(defn "))
 
 ;; ---------------------------------------------------------------------------
 ;; Enum and flags tables: one namespace per GIR namespace

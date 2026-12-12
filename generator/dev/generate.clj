@@ -8,12 +8,22 @@
   of the namespace's free functions (those of no type), grouped by C
   header: `functions.main` for one group, `functions` for all of them.
 
-      jolt -A:dev run -m generate GLib functions.main   ; -> glib.functions.main"
+      jolt -A:dev run -m generate GLib functions.main   ; -> glib.functions.main
+
+  `all` stands for everything Tapi ships of a namespace (see tapi.scope),
+  or of every namespace:
+
+      jolt -A:dev run -m generate Gtk all
+      jolt -A:dev run -m generate all
+
+  `all` also lists the files it did not write: types a newer library no
+  longer has, to delete by hand."
   (:require [tapi.gir :as gir]
             [tapi.gen :as gen]
             [tapi.names :as names]
             [tapi.output :as output]
             [tapi.types :as types]
+            [clojure.java.io :as io]
             [clojure.java.shell :as sh]
             [clojure.string :as str]
             [jolt.ffi :as ffi]))
@@ -52,39 +62,67 @@
         (when (zero? exit) (str/trim out)))
       (catch Exception _ nil))))
 
-(defn -main
-  "Writes the namespace of each type, then the enum tables (`<lib>.enums`) of
-  every GIR namespace those files refer to."
-  [ns-name & type-names]
-  (let [girs (types/with-cairo (keep load-gir dependencies))
-        reg  (types/registry girs)
-        g    (first (filter #(= ns-name (:name %)) girs))
-        target-path (partial output/path (output/folders))
-        units (mapcat (fn [tn]
-                        (cond
-                          (= "functions" tn) (map #(str "functions." %) (gen/function-groups g))
-                          :else [tn]))
-                      type-names)
-        srcs (doall
-              (for [tn units]
-                (let [ver (package-version (first (:packages g)))]
-                  (when-not ver
-                    (println "warning: no pkg-config version for" (:packages g)))
-                  (let [group  (second (re-matches #"functions\.(.+)" tn))
-                        target (target-path (if group
-                                              (gen/functions-ns ns-name group)
-                                              (names/type-ns ns-name tn)))
-                        src    (if group
-                                 (gen/functions-source g reg group {:library-version ver})
-                                 (gen/type-source g reg tn {:library-version ver}))]
-                    (write-file! target (str src "\n"))
-                    (println "wrote" target)
-                    src))))
-        used (set (mapcat #(map second (re-seq #"\[([a-z0-9-]+\.enums)\]" %)) srcs))]
-    (doseq [eg girs :when (used (gen/enums-ns (:name eg)))]
-      (let [target (target-path (gen/enums-ns (:name eg)))]
-        (write-file! target (str (gen/enums-source eg {:library-version
-                                                       (package-version (first (:packages eg)))})
-                                 "\n"))
-        (println "wrote" target)))
-    (println "\nDeclare in deps.edn :jolt/native:" (:shared-libraries g))))
+(def shipped
+  "The GIR namespaces `all` covers."
+  ["GLib" "GObject" "Gio" "Graphene" "Pango" "PangoCairo" "Gdk" "Gsk" "Gtk" "Adw"])
+
+(defn- unit
+  "[clj-ns source] of `n`, a type or a `functions.group`, of namespace `g`."
+  [g reg opts n]
+  (if-let [group (second (re-matches #"functions\.(.+)" n))]
+    [(gen/functions-ns (:name g) group) (gen/functions-source g reg group opts)]
+    [(names/type-ns (:name g) n) (gen/type-source g reg n opts)]))
+
+(defn- library-version [g]
+  (or (package-version (first (:packages g)))
+      (println "warning: no pkg-config version for" (:packages g))))
+
+(defn- left-over
+  "Generated files of namespace `g` that are not in `written`."
+  [folders g written]
+  (let [dir (str/replace (output/path folders (str (names/ns-prefix (:name g)) ".x")) #"/x\.clj$" "")]
+    (sort (remove (set written)
+                  (filter #(str/ends-with? % ".clj") (map str (file-seq (io/file dir))))))))
+
+(defn- generate!
+  "Writes the units `names` of namespace `g`, then the enum tables
+  (`<lib>.enums`) of every GIR namespace they refer to."
+  [girs reg g names]
+  (let [folders (output/folders)
+        all?    (= ["all"] names)
+        names   (if all?
+                  (concat (gen/bindable-types g) (map #(str "functions." %) (gen/bindable-groups g)))
+                  (mapcat #(if (= "functions" %)
+                             (map (partial str "functions.") (gen/function-groups g))
+                             [%])
+                          names))
+        opts    {:library-version (library-version g)}
+        units   (doall (cond->> (map #(unit g reg opts %) names)
+                         all? (filter (comp gen/binds-something? second))))
+        used    (cond-> (set (mapcat #(map second (re-seq #"\[([a-z0-9-]+\.enums)\]" (second %))) units))
+                  all? (conj (gen/enums-ns (:name g))))
+        enums   (for [eg girs :when (used (gen/enums-ns (:name eg)))]
+                  [(gen/enums-ns (:name eg))
+                   (gen/enums-source eg {:library-version (package-version (first (:packages eg)))})])
+        written (doall (for [[clj-ns src] (concat units enums)
+                             :let [target (output/path folders clj-ns)]]
+                         (do (write-file! target (str src "\n"))
+                             target)))]
+    (if all?
+      (do (println (:name g) "-" (count written) "files")
+          (doseq [f (left-over folders g written)] (println "not generated:" f)))
+      (doseq [t written] (println "wrote" t)))))
+
+(defn -main [ns-name & names]
+  (let [girs    (types/with-cairo (keep load-gir dependencies))
+        reg     (types/registry girs)
+        by-name (into {} (map (juxt :name identity)) girs)
+        targets (if (= "all" ns-name) shipped [ns-name])]
+    (doseq [n targets]
+      (if-let [g (by-name n)]
+        (generate! girs reg g (if (= "all" ns-name) ["all"] names))
+        (do (println "No GIR file for" n) (System/exit 1))))
+    (println "\nDeclare in deps.edn :jolt/native:"
+             (vec (distinct (mapcat (comp :shared-libraries by-name) targets))))
+    ;; sh leaves a thread pool that would keep the process for a minute
+    (shutdown-agents)))

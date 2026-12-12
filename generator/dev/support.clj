@@ -67,4 +67,6 @@
     (if stdout?
       (println text)
       (do (spit "SUPPORT.md" text)
-          (println "wrote SUPPORT.md")))))
+          (println "wrote SUPPORT.md")))
+    ;; sh leaves a thread pool that would keep the process for a minute
+    (shutdown-agents)))

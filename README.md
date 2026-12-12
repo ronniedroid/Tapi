@@ -42,6 +42,7 @@ core/                     the runtime, and GLib, GObject and Gio
   generated/              glib.*, gobject.*, gio.*
 gtk/                      GTK, Gdk, Pango, PangoCairo, cairo, Graphene
   src/tapi/cairo.clj          drawing with cairo
+  src/tapi/gtk.clj            makes GTK's symbols global, for GtkBuilder and templates
   generated/              gtk.*, gdk.*, pango.*, pangocairo.*, cairo.enums, graphene.*
 adw/                      libadwaita
   generated/              adw.*
@@ -53,6 +54,7 @@ generator/                GIR files -> the generated/ folders above, which are c
   src/tapi/layout.clj          C layouts of records and unions, computed from GIR fields (done)
   src/tapi/gen.clj             data -> generated .clj namespaces; objects are handles    (done)
   src/tapi/support.clj         the support matrix: status of every callable, signal, property (done)
+  src/tapi/scope.clj          what Tapi leaves out of the bindings it ships, by hand
   src/tapi/output.clj         which folder a namespace is written to
   src/tapi/optional.clj       optional parameters, by hand; optional_rules.clj checks it
   src/tapi/holds.clj          which C functions make one object hold another, by hand
@@ -64,7 +66,8 @@ generator/                GIR files -> the generated/ folders above, which are c
   dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt -A:dev run -m optional-check)
   dev/holds_check.clj     the same for tapi.holds (jolt -A:dev run -m holds-check)
 deps.edn                  all of it together, for working on Tapi: the :dev alias
-dev/                      benchmarks
+dev/                      benchmarks; load_check.clj loads every generated namespace and
+                      looks up every C function (jolt -A:dev run -m load-check)
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -103,6 +106,8 @@ jolt -A:dev run -m support                                     # rewrite SUPPORT
 ```
 jolt -A:dev run -m hello                           # examples/hello.clj, the testing ground
 jolt -A:dev run -m generate Gtk Button Window Widget   # writes gtk/generated/gtk/button.clj, ...
+jolt -A:dev run -m generate all                    # every namespace Tapi ships, a few seconds
+jolt -A:dev run -m generate Gtk all                # one library
 jolt -A:dev run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
 xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
@@ -112,6 +117,8 @@ xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (4
 xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
 xvfb-run -a jolt -A:dev run -m it.late-gtk         # GTK loaded after the first GObjects (6 checks)
+xvfb-run -a jolt -A:dev run -m it.make-all         # makes and frees one of each Gtk and Adw type (145 checks)
+xvfb-run -a jolt -A:dev run -m it.background       # a future working while the application runs
 xvfb-run -a jolt -A:dev run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -507,19 +514,34 @@ namespaces. Only the packages in use load theirs, so a GTK app runs without
 libadwaita installed, and a `core` one without GTK. A missing library fails
 that first require with an error naming it.
 
-To bind types Tapi does not ship, run the generator from your project: add
-its folder under an alias (it is a tool, not something an app needs), and it
-writes to `generated/`, which goes on your `:paths`:
+Tapi ships every type and function of these libraries that is not
+deprecated, except C plumbing a Clojure program has no use for (C's own
+collections, locks, memory, test helpers; the list is `tapi.scope`). An app
+only loads the namespaces it requires.
+
+For another library, or something left out, run the generator from your
+project: add its folder under an alias (it is a tool, not something an app
+needs). It writes to `generated/`, which goes on your `:paths`:
 
 ```clojure
  :aliases {:gen {:extra-deps {tapi/generator {:local/root "../clj-gi/generator"}}}}
 ```
 
 ```
-jolt -A:gen run -m generate Gtk Spinner
+jolt -A:gen run -m generate GLib Scanner
 ```
 
 For a library no Tapi package declares, add it to your own `:jolt/native`.
+
+### Background threads
+
+A `future` can work while the application runs; hand its result to GTK's
+thread with `glib.functions.main/idle-add`, as GTK may only be used there.
+Synchronous Gio calls are fine in a `future` too, with one limit: a call
+taking a string that may not be nil (`g_resolver_lookup_by_name`,
+`g_dbus_connection_call_sync`) cannot be declared `:blocking` in Jolt, so
+until it returns, other threads stop at their next garbage collection. Use
+its async version when it can take long.
 
 ## Native libraries
 

@@ -14,21 +14,22 @@ Only introspectable, non-deprecated items count. *Expressible* is
 everything but unsupported: it includes understood items, which do not
 work yet, so it is not coverage. Properties are judged by their GIR type
 (`tapi.property` decides at run time by GType), so their column is a close
-estimate. *Types generated* counts classes, interfaces and boxed records
-with a namespace under `generated/`; the rest can be generated on demand.
+estimate. *Types generated* counts the types Tapi ships a namespace
+for, of those not deprecated nor left out on purpose (`tapi.scope`); the rest
+have nothing that can be bound yet.
 
 ## By namespace
 
 | Namespace | Callables implemented | understood | unsupported | withheld | Expressible | Signals implemented | Properties implemented | Types generated |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Gtk-4.0 | 2938 / 2986 (98.4%) | 37 | 0 | 11 | 100.0% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 43 / 316 |
-| Gdk-4.0 | 531 / 560 (94.8%) | 15 | 0 | 14 | 100.0% | 35 / 35 (100.0%) | 128 / 128 (100.0%) | 3 / 62 |
-| Gsk-4.0 | 273 / 311 (87.8%) | 29 | 1 | 8 | 99.7% | - | 4 / 4 (100.0%) | 0 / 52 |
-| Gio-2.0 | 1624 / 1727 (94.0%) | 81 | 0 | 22 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 15 / 157 |
-| GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 3 / 34 |
-| GLib-2.0 | 1310 / 1528 (85.7%) | 123 | 0 | 95 | 100.0% | - | - | 1 / 35 |
-| Adw-1 | 1097 / 1105 (99.3%) | 6 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 7 / 94 |
-| Pango-1.0 | 402 / 446 (90.1%) | 29 | 0 | 15 | 100.0% | - | 7 / 7 (100.0%) | 3 / 26 |
+| Gtk-4.0 | 2938 / 2986 (98.4%) | 37 | 0 | 11 | 100.0% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 254 / 254 |
+| Gdk-4.0 | 531 / 560 (94.8%) | 15 | 0 | 14 | 100.0% | 35 / 35 (100.0%) | 128 / 128 (100.0%) | 61 / 61 |
+| Gsk-4.0 | 273 / 311 (87.8%) | 29 | 1 | 8 | 99.7% | - | 4 / 4 (100.0%) | 51 / 51 |
+| Gio-2.0 | 1623 / 1727 (94.0%) | 81 | 0 | 23 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 155 / 155 |
+| GObject-2.0 | 295 / 333 (88.6%) | 24 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 9 / 32 |
+| GLib-2.0 | 1309 / 1528 (85.7%) | 123 | 0 | 96 | 100.0% | - | - | 32 / 32 |
+| Adw-1 | 1097 / 1105 (99.3%) | 6 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 83 / 83 |
+| Pango-1.0 | 402 / 446 (90.1%) | 29 | 0 | 15 | 100.0% | - | 7 / 7 (100.0%) | 31 / 31 |
 | PangoCairo-1.0 | 30 / 30 (100.0%) | 0 | 0 | 0 | 100.0% | - | - | 2 / 2 |
 
 ## What keeps the rest out
@@ -85,6 +86,8 @@ columns count items (callables, signals and properties together).
 | takes a raw GValue; use tapi.property (prop/get, prop/set!) | withheld | 2 |  |  |  |  | 2 |  |  |  |  |  |  |
 | GIR says transfer=full, but it returns its own argument | withheld | 1 |  | 1 |  |  |  |  |  |  |  |  |  |
 | GLib-internal compatibility hook | withheld | 1 |  |  |  |  | 1 |  |  |  |  |  |  |
+| an inline C function, for a C scope | withheld | 1 |  |  |  |  |  | 1 |  |  |  |  |  |
+| implemented by a loadable module, not by Gio | withheld | 1 |  |  |  | 1 |  |  |  |  |  |  |  |
 | its mapping answers a raw pointer | withheld | 1 |  |  |  | 1 |  |  |  |  |  |  |  |
 | takes a C marshaller and a C function | withheld | 1 | 1 |  |  |  |  |  |  |  |  |  |  |
 

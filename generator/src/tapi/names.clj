@@ -21,11 +21,17 @@
 (defn- lower? [c] (and (char? c) (<= (int \a) (int c) (int \z))))
 (defn- digit? [c] (and (char? c) (<= (int \0) (int c) (int \9))))
 
+;; Capitals C writes as one word: g_dbus_proxy_new, g_ipv6_tclass_message_new,
+;; graphene_point3d_init, gtk_builder_cscope_new.
+(def ^:private one-word
+  [["DBus" "Dbus"] ["IPv" "Ipv"] ["3D" "3d"] ["CScope" "Cscope"] ["CClosure" "Cclosure"]])
+
 (defn camel->kebab
   "\"ToolbarView\" -> \"toolbar-view\", \"GLArea\" -> \"gl-area\",
-  \"SVGImage\" -> \"svg-image\"."
+  \"SVGImage\" -> \"svg-image\", \"DBusProxy\" -> \"dbus-proxy\"."
   [s]
-  (let [n (count s)]
+  (let [s (reduce (fn [s [from to]] (str/replace s from to)) s one-word)
+        n (count s)]
     (loop [i 0
            out []]
       (if (= i n)

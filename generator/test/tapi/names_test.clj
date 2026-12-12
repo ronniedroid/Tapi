@@ -8,7 +8,13 @@
   (is (= "gl-area" (n/camel->kebab "GLArea")))
   (is (= "svg-image" (n/camel->kebab "SVGImage")))
   (is (= "css-provider" (n/camel->kebab "CssProvider")))
-  (is (= "x11-surface" (n/camel->kebab "X11Surface"))))
+  (is (= "x11-surface" (n/camel->kebab "X11Surface")))
+  ;; as their C functions are spelled
+  (is (= "dbus-connection" (n/camel->kebab "DBusConnection")))
+  (is (= "debug-controller-dbus" (n/camel->kebab "DebugControllerDBus")))
+  (is (= "ipv6-tclass-message" (n/camel->kebab "IPv6TclassMessage")))
+  (is (= "point3d" (n/camel->kebab "Point3D")))
+  (is (= "builder-cscope" (n/camel->kebab "BuilderCScope"))))
 
 (deftest type-ns
   (is (= "adw.toolbar-view" (n/type-ns "Adw" "ToolbarView")))
