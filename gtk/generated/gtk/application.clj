@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.application
-  "Gtk.Application (GtkApplication). Parent: gio.application.
+  "Gtk.Application (GtkApplication).
+
+  Inherits from (their functions also take this type's handles):
+  gio.application, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.action-group, gio.action-map"

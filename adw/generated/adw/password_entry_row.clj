@@ -3,7 +3,11 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.password-entry-row
-  "Adw.PasswordEntryRow (AdwPasswordEntryRow). Parent: adw.entry-row.
+  "Adw.PasswordEntryRow (AdwPasswordEntryRow).
+
+  Inherits from (their functions also take this type's handles):
+  adw.entry-row, adw.preferences-row, gtk.list-box-row, gtk.widget,
+  gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.actionable, gtk.buildable, gtk.constraint-target,

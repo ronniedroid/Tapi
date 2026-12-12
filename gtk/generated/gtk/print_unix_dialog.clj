@@ -3,7 +3,11 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.print-unix-dialog
-  "Gtk.PrintUnixDialog (GtkPrintUnixDialog). Parent: gtk.dialog.
+  "Gtk.PrintUnixDialog (GtkPrintUnixDialog).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.dialog, gtk.window, gtk.widget, gobject.initially-unowned,
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target, gtk.native,

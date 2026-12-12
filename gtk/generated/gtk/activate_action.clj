@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.activate-action
-  "Gtk.ActivateAction (GtkActivateAction). Parent: gtk.shortcut-action."
+  "Gtk.ActivateAction (GtkActivateAction).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-action, gobject.object"
   (:refer-clojure :exclude [get])
   (:require [jolt.ffi :as ffi]
             [tapi.ownership :as own]

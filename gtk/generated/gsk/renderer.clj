@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gsk.renderer
-  "Gsk.Renderer (GskRenderer). Parent: gobject.object."
+  "Gsk.Renderer (GskRenderer).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

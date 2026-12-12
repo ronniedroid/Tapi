@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.display
-  "Gdk.Display (GdkDisplay). Parent: gobject.object."
+  "Gdk.Display (GdkDisplay).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [name])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

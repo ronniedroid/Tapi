@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.filter-list-model
-  "Gtk.FilterListModel (GtkFilterListModel). Parent: gobject.object.
+  "Gtk.FilterListModel (GtkFilterListModel).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.section-model"

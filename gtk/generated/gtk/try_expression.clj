@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.try-expression
-  "Gtk.TryExpression (GtkTryExpression). Parent: gtk.expression."
+  "Gtk.TryExpression (GtkTryExpression).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.expression"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.gtk]))

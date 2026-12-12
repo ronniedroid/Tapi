@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.shortcuts-section
-  "Adw.ShortcutsSection (AdwShortcutsSection). Parent: gobject.object.
+  "Adw.ShortcutsSection (AdwShortcutsSection).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.buildable"

@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.tls-connection
-  "Gio.TlsConnection (GTlsConnection). Parent: gio.io-stream."
+  "Gio.TlsConnection (GTlsConnection).
+
+  Inherits from (their functions also take this type's handles):
+  gio.io-stream, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

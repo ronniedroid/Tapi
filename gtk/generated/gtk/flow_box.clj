@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.flow-box
-  "Gtk.FlowBox (GtkFlowBox). Parent: gtk.widget.
+  "Gtk.FlowBox (GtkFlowBox).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target, gtk.orientable"

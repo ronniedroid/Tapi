@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.constraint-guide
-  "Gtk.ConstraintGuide (GtkConstraintGuide). Parent: gobject.object.
+  "Gtk.ConstraintGuide (GtkConstraintGuide).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.constraint-target"

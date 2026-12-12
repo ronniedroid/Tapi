@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.view-switcher
-  "Adw.ViewSwitcher (AdwViewSwitcher). Parent: gtk.widget.
+  "Adw.ViewSwitcher (AdwViewSwitcher).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target"

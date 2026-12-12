@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.tree-list-model
-  "Gtk.TreeListModel (GtkTreeListModel). Parent: gobject.object.
+  "Gtk.TreeListModel (GtkTreeListModel).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model"

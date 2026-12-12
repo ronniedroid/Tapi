@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.clamp-layout
-  "Adw.ClampLayout (AdwClampLayout). Parent: gtk.layout-manager.
+  "Adw.ClampLayout (AdwClampLayout).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.layout-manager, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.orientable"

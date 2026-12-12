@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.content-serializer
-  "Gdk.ContentSerializer (GdkContentSerializer). Parent: gobject.object.
+  "Gdk.ContentSerializer (GdkContentSerializer).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.async-result"

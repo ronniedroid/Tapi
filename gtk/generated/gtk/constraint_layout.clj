@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.constraint-layout
-  "Gtk.ConstraintLayout (GtkConstraintLayout). Parent: gtk.layout-manager.
+  "Gtk.ConstraintLayout (GtkConstraintLayout).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.layout-manager, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.buildable"

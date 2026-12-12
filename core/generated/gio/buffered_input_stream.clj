@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.buffered-input-stream
-  "Gio.BufferedInputStream (GBufferedInputStream). Parent: gio.filter-input-stream.
+  "Gio.BufferedInputStream (GBufferedInputStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.filter-input-stream, gio.input-stream, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.seekable"

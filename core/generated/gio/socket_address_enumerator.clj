@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.socket-address-enumerator
-  "Gio.SocketAddressEnumerator (GSocketAddressEnumerator). Parent: gobject.object."
+  "Gio.SocketAddressEnumerator (GSocketAddressEnumerator).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [next])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

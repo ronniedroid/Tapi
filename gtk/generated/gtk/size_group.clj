@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.size-group
-  "Gtk.SizeGroup (GtkSizeGroup). Parent: gobject.object.
+  "Gtk.SizeGroup (GtkSizeGroup).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.buildable"

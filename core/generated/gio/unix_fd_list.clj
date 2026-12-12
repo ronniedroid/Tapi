@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.unix-fd-list
-  "Gio.UnixFDList (GUnixFDList). Parent: gobject.object."
+  "Gio.UnixFDList (GUnixFDList).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [get peek])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

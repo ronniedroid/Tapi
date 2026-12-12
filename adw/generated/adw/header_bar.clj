@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.header-bar
-  "Adw.HeaderBar (AdwHeaderBar). Parent: gtk.widget.
+  "Adw.HeaderBar (AdwHeaderBar).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target"

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.gesture
-  "Gtk.Gesture (GtkGesture). Parent: gtk.event-controller."
+  "Gtk.Gesture (GtkGesture).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.event-controller, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

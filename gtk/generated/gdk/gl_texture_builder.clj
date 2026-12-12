@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1, libcairo-gobject.so.2 declared under :jolt/native in deps.edn.
 
 (ns gdk.gl-texture-builder
-  "Gdk.GLTextureBuilder (GdkGLTextureBuilder). Parent: gobject.object."
+  "Gdk.GLTextureBuilder (GdkGLTextureBuilder).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [format sync])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

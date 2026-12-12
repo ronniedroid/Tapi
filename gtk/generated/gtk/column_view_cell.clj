@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.column-view-cell
-  "Gtk.ColumnViewCell (GtkColumnViewCell). Parent: gtk.list-item."
+  "Gtk.ColumnViewCell (GtkColumnViewCell).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.list-item, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

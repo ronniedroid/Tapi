@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.file-icon
-  "Gio.FileIcon (GFileIcon). Parent: gobject.object.
+  "Gio.FileIcon (GFileIcon).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.icon, gio.loadable-icon"

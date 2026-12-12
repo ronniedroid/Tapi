@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.simple-io-stream
-  "Gio.SimpleIOStream (GSimpleIOStream). Parent: gio.io-stream."
+  "Gio.SimpleIOStream (GSimpleIOStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.io-stream, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

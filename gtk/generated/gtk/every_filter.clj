@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.every-filter
-  "Gtk.EveryFilter (GtkEveryFilter). Parent: gtk.multi-filter.
+  "Gtk.EveryFilter (GtkEveryFilter).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.multi-filter, gtk.filter, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.buildable"

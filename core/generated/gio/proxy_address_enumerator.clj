@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.proxy-address-enumerator
-  "Gio.ProxyAddressEnumerator (GProxyAddressEnumerator). Parent: gio.socket-address-enumerator."
+  "Gio.ProxyAddressEnumerator (GProxyAddressEnumerator).
+
+  Inherits from (their functions also take this type's handles):
+  gio.socket-address-enumerator, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 

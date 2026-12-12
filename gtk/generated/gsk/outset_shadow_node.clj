@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gsk.outset-shadow-node
-  "Gsk.OutsetShadowNode (GskOutsetShadowNode). Parent: gsk.render-node."
+  "Gsk.OutsetShadowNode (GskOutsetShadowNode).
+
+  Inherits from (their functions also take this type's handles):
+  gsk.render-node"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

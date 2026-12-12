@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.param-spec-expression
-  "Gtk.ParamSpecExpression (GtkParamSpecExpression). Parent: gobject.param-spec."
+  "Gtk.ParamSpecExpression (GtkParamSpecExpression).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.param-spec"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.gtk]))

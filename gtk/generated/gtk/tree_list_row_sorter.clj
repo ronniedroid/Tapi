@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.tree-list-row-sorter
-  "Gtk.TreeListRowSorter (GtkTreeListRowSorter). Parent: gtk.sorter."
+  "Gtk.TreeListRowSorter (GtkTreeListRowSorter).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.sorter, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

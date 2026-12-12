@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.entry-buffer
-  "Gtk.EntryBuffer (GtkEntryBuffer). Parent: gobject.object."
+  "Gtk.EntryBuffer (GtkEntryBuffer).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [bytes])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

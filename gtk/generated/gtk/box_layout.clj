@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.box-layout
-  "Gtk.BoxLayout (GtkBoxLayout). Parent: gtk.layout-manager.
+  "Gtk.BoxLayout (GtkBoxLayout).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.layout-manager, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.orientable"

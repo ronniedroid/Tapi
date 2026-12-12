@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.page-setup
-  "Gtk.PageSetup (GtkPageSetup). Parent: gobject.object."
+  "Gtk.PageSetup (GtkPageSetup).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [load-file])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

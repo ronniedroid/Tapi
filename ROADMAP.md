@@ -12,7 +12,7 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 119 tests, 6834 assertions | no |
+| `jolt -A:dev run -m runner` | 120 tests, 6835 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |

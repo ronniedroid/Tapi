@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1, libcairo-gobject.so.2 declared under :jolt/native in deps.edn.
 
 (ns gtk.snapshot
-  "Gtk.Snapshot (GtkSnapshot). Parent: gdk.snapshot."
+  "Gtk.Snapshot (GtkSnapshot).
+
+  Inherits from (their functions also take this type's handles):
+  gdk.snapshot, gobject.object"
   (:refer-clojure :exclude [pop!])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

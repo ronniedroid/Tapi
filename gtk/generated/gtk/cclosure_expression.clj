@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.cclosure-expression
-  "Gtk.CClosureExpression (GtkCClosureExpression). Parent: gtk.expression."
+  "Gtk.CClosureExpression (GtkCClosureExpression).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.expression"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.gtk]))

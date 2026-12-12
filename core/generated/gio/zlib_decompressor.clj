@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.zlib-decompressor
-  "Gio.ZlibDecompressor (GZlibDecompressor). Parent: gobject.object.
+  "Gio.ZlibDecompressor (GZlibDecompressor).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.converter"

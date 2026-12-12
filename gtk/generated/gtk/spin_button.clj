@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.spin-button
-  "Gtk.SpinButton (GtkSpinButton). Parent: gtk.widget.
+  "Gtk.SpinButton (GtkSpinButton).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.accessible-range, gtk.buildable, gtk.cell-editable,

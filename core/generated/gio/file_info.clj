@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.file-info
-  "Gio.FileInfo (GFileInfo). Parent: gobject.object."
+  "Gio.FileInfo (GFileInfo).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [name])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

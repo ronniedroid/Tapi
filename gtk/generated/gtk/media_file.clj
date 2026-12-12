@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.media-file
-  "Gtk.MediaFile (GtkMediaFile). Parent: gtk.media-stream.
+  "Gtk.MediaFile (GtkMediaFile).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.media-stream, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable"

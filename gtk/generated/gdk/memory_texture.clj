@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.memory-texture
-  "Gdk.MemoryTexture (GdkMemoryTexture). Parent: gdk.texture.
+  "Gdk.MemoryTexture (GdkMemoryTexture).
+
+  Inherits from (their functions also take this type's handles):
+  gdk.texture, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gio.icon, gio.loadable-icon"

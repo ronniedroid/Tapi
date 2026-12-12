@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.app-info-monitor
-  "Gio.AppInfoMonitor (GAppInfoMonitor). Parent: gobject.object."
+  "Gio.AppInfoMonitor (GAppInfoMonitor).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [get])
   (:require [jolt.ffi :as ffi]
             [tapi.object :as obj]

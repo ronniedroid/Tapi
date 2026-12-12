@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.cairo-context
-  "Gdk.CairoContext (GdkCairoContext). Parent: gdk.draw-context."
+  "Gdk.CairoContext (GdkCairoContext).
+
+  Inherits from (their functions also take this type's handles):
+  gdk.draw-context, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 

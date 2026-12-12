@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.emblemed-icon
-  "Gio.EmblemedIcon (GEmblemedIcon). Parent: gobject.object.
+  "Gio.EmblemedIcon (GEmblemedIcon).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.icon"

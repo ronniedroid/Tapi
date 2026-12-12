@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.application
-  "Adw.Application (AdwApplication). Parent: gtk.application.
+  "Adw.Application (AdwApplication).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.application, gio.application, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.action-group, gio.action-map"

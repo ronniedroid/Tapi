@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.file-enumerator
-  "Gio.FileEnumerator (GFileEnumerator). Parent: gobject.object."
+  "Gio.FileEnumerator (GFileEnumerator).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [iterate])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.directory-list
-  "Gtk.DirectoryList (GtkDirectoryList). Parent: gobject.object.
+  "Gtk.DirectoryList (GtkDirectoryList).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model"

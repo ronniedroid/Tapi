@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.callback-animation-target
-  "Adw.CallbackAnimationTarget (AdwCallbackAnimationTarget). Parent: adw.animation-target."
+  "Adw.CallbackAnimationTarget (AdwCallbackAnimationTarget).
+
+  Inherits from (their functions also take this type's handles):
+  adw.animation-target, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

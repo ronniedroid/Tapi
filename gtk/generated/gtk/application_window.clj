@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.application-window
-  "Gtk.ApplicationWindow (GtkApplicationWindow). Parent: gtk.window.
+  "Gtk.ApplicationWindow (GtkApplicationWindow).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.window, gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.action-group, gio.action-map, gtk.accessible, gtk.buildable,

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.im-context
-  "Gtk.IMContext (GtkIMContext). Parent: gobject.object."
+  "Gtk.IMContext (GtkIMContext).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [reset!])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

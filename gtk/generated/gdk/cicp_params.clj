@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.cicp-params
-  "Gdk.CicpParams (GdkCicpParams). Parent: gobject.object."
+  "Gdk.CicpParams (GdkCicpParams).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [range])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

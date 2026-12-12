@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.string-list
-  "Gtk.StringList (GtkStringList). Parent: gobject.object.
+  "Gtk.StringList (GtkStringList).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.buildable"

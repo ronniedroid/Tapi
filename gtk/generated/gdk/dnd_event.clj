@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.dnd-event
-  "Gdk.DNDEvent (GdkDNDEvent). Parent: gdk.event."
+  "Gdk.DNDEvent (GdkDNDEvent).
+
+  Inherits from (their functions also take this type's handles):
+  gdk.event"
   (:refer-clojure :exclude [drop])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

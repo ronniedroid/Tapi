@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.filter-output-stream
-  "Gio.FilterOutputStream (GFilterOutputStream). Parent: gio.output-stream."
+  "Gio.FilterOutputStream (GFilterOutputStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.output-stream, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

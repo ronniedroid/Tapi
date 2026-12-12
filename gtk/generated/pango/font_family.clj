@@ -3,7 +3,10 @@
 ;; Needs libpango-1.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns pango.font-family
-  "Pango.FontFamily (PangoFontFamily). Parent: gobject.object.
+  "Pango.FontFamily (PangoFontFamily).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model"

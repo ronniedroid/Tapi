@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.toggle-button
-  "Gtk.ToggleButton (GtkToggleButton). Parent: gtk.button.
+  "Gtk.ToggleButton (GtkToggleButton).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.button, gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.actionable, gtk.buildable, gtk.constraint-target"

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.alternative-trigger
-  "Gtk.AlternativeTrigger (GtkAlternativeTrigger). Parent: gtk.shortcut-trigger.
+  "Gtk.AlternativeTrigger (GtkAlternativeTrigger).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-trigger, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model"

@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.tcp-connection
-  "Gio.TcpConnection (GTcpConnection). Parent: gio.socket-connection."
+  "Gio.TcpConnection (GTcpConnection).
+
+  Inherits from (their functions also take this type's handles):
+  gio.socket-connection, gio.io-stream, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gsk.repeating-radial-gradient-node
-  "Gsk.RepeatingRadialGradientNode (GskRepeatingRadialGradientNode). Parent: gsk.render-node."
+  "Gsk.RepeatingRadialGradientNode (GskRepeatingRadialGradientNode).
+
+  Inherits from (their functions also take this type's handles):
+  gsk.render-node"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 

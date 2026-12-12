@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.custom-sorter
-  "Gtk.CustomSorter (GtkCustomSorter). Parent: gtk.sorter."
+  "Gtk.CustomSorter (GtkCustomSorter).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.sorter, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

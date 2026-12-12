@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.texture
-  "Gdk.Texture (GdkTexture). Parent: gobject.object.
+  "Gdk.Texture (GdkTexture).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gio.icon, gio.loadable-icon"

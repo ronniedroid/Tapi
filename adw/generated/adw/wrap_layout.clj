@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.wrap-layout
-  "Adw.WrapLayout (AdwWrapLayout). Parent: gtk.layout-manager.
+  "Adw.WrapLayout (AdwWrapLayout).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.layout-manager, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.orientable"

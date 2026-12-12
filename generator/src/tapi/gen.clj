@@ -1206,10 +1206,21 @@
        (map #(str "  " %))
        (str/join "\n")))
 
+(defn- ancestors-of
+  "The qualified names of the classes `t` derives from, nearest first, as
+  far up as the registry knows them."
+  [reg current t]
+  (loop [n (:parent t), seen []]
+    (let [qn (when n (if (str/includes? n ".") n (str current "." n)))]
+      (if (or (nil? qn) (some #{qn} seen))
+        seen
+        (recur (:parent (get reg qn)) (conj seen qn))))))
+
 (defn- ns-doc
-  "Docstring of a generated namespace: what the type is, its parent, and the
-  interface namespaces whose functions also apply to its handles."
-  [current type-name t]
+  "Docstring of a generated namespace: what the type is, and the namespaces
+  of its ancestors and interfaces, whose functions also apply to its
+  handles."
+  [current reg type-name t]
   (str current "." type-name " (" (or (:c-type t) (:type-name t)) ")"
        (if (= :interface (:kind t))
          (str ", an interface."
@@ -1218,7 +1229,8 @@
                      (wrap-words (related-nss current (:prerequisites t))))))
          (str "."
               (when (:parent t)
-                (str " Parent: " (first (related-nss current [(:parent t)])) "."))
+                (str "\n\n  Inherits from (their functions also take this type's handles):\n"
+                     (wrap-words (related-nss current (ancestors-of reg current t)))))
               (when (seq (:implements t))
                 (str "\n\n  Interfaces (their functions also take this type's handles):\n"
                      (wrap-words (related-nss current (:implements t)))))))))
@@ -1389,7 +1401,7 @@
         current (:name gir-ns)]
     (unit-source gir-ns reg
                  {:ns-name   (names/type-ns current type-name)
-                  :doc       (ns-doc current type-name t)
+                  :doc       (ns-doc current reg type-name t)
                   :callables (remove #(skip-callable? % skip-deprecated?)
                                      (concat (:constructors t) (:methods t) (:functions t)))
                   :signals   (:signals t)

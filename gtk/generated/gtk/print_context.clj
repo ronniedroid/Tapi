@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1, libcairo-gobject.so.2 declared under :jolt/native in deps.edn.
 
 (ns gtk.print-context
-  "Gtk.PrintContext (GtkPrintContext). Parent: gobject.object."
+  "Gtk.PrintContext (GtkPrintContext).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

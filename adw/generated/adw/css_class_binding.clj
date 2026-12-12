@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.css-class-binding
-  "Adw.CssClassBinding (AdwCssClassBinding). Parent: gobject.object."
+  "Adw.CssClassBinding (AdwCssClassBinding).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

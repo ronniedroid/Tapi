@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.dmabuf-texture
-  "Gdk.DmabufTexture (GdkDmabufTexture). Parent: gdk.texture.
+  "Gdk.DmabufTexture (GdkDmabufTexture).
+
+  Inherits from (their functions also take this type's handles):
+  gdk.texture, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gio.icon, gio.loadable-icon"

@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.file-io-stream
-  "Gio.FileIOStream (GFileIOStream). Parent: gio.io-stream.
+  "Gio.FileIOStream (GFileIOStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.io-stream, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.seekable"

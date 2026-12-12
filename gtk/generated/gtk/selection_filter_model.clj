@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.selection-filter-model
-  "Gtk.SelectionFilterModel (GtkSelectionFilterModel). Parent: gobject.object.
+  "Gtk.SelectionFilterModel (GtkSelectionFilterModel).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model"

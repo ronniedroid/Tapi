@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.flatten-list-model
-  "Gtk.FlattenListModel (GtkFlattenListModel). Parent: gobject.object.
+  "Gtk.FlattenListModel (GtkFlattenListModel).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.section-model"

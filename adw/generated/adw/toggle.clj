@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.toggle
-  "Adw.Toggle (AdwToggle). Parent: gobject.object."
+  "Adw.Toggle (AdwToggle).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [name])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

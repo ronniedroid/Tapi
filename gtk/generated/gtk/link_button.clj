@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.link-button
-  "Gtk.LinkButton (GtkLinkButton). Parent: gtk.button.
+  "Gtk.LinkButton (GtkLinkButton).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.button, gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.actionable, gtk.buildable, gtk.constraint-target"

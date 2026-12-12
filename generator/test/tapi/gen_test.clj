@@ -558,9 +558,22 @@
     (testing "its docstring names it an interface and lists prerequisites as namespaces"
       (is (str/includes? shape "Demo.Shape (DemoShape), an interface."))
       (is (str/includes? shape "Implemented only by types that are also:\n  demo.thing"))))
-  (testing "a class lists its parent and interfaces as namespaces, other GIR namespaces included"
-    (is (has? "Demo.Thing (DemoThing). Parent: gobject.object."))
+  (testing "a class lists its ancestors and interfaces as namespaces, other GIR namespaces included"
+    (is (has? "Demo.Thing (DemoThing).\n\n  Inherits from (their functions also take this type's handles):\n  gobject.object\n"))
     (is (has? "Interfaces (their functions also take this type's handles):\n  demo.shape, gio.list-model\""))))
+
+(deftest ancestors-in-the-docstring
+  (let [g   (gir/parse-string
+             "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\">
+               <namespace name=\"Demo\" version=\"1.0\">
+                 <class name=\"Base\" c:type=\"DemoBase\" parent=\"GObject.Object\"/>
+                 <class name=\"Middle\" c:type=\"DemoMiddle\" parent=\"Base\"/>
+                 <class name=\"Leaf\" c:type=\"DemoLeaf\" parent=\"Middle\"/>
+               </namespace>
+             </repository>")
+        src (gen/type-source g (types/registry [g]) "Leaf" {})]
+    (testing "every ancestor is listed, nearest first"
+      (is (str/includes? src "  demo.middle, demo.base, gobject.object\"")))))
 
 (deftest type-with-nothing-to-bind
   (let [marker (gen/type-source g reg "Marker" {})

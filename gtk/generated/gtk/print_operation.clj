@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.print-operation
-  "Gtk.PrintOperation (GtkPrintOperation). Parent: gobject.object.
+  "Gtk.PrintOperation (GtkPrintOperation).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.print-operation-preview"

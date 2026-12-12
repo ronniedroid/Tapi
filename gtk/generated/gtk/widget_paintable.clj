@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.widget-paintable
-  "Gtk.WidgetPaintable (GtkWidgetPaintable). Parent: gobject.object.
+  "Gtk.WidgetPaintable (GtkWidgetPaintable).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable"

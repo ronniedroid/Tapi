@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.text-mark
-  "Gtk.TextMark (GtkTextMark). Parent: gobject.object."
+  "Gtk.TextMark (GtkTextMark).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [name])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

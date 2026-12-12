@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.icon-paintable
-  "Gtk.IconPaintable (GtkIconPaintable). Parent: gobject.object.
+  "Gtk.IconPaintable (GtkIconPaintable).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gtk.symbolic-paintable"

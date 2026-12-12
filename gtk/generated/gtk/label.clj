@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.label
-  "Gtk.Label (GtkLabel). Parent: gtk.widget.
+  "Gtk.Label (GtkLabel).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.accessible-hypertext, gtk.accessible-text,

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.password-entry-buffer
-  "Gtk.PasswordEntryBuffer (GtkPasswordEntryBuffer). Parent: gtk.entry-buffer."
+  "Gtk.PasswordEntryBuffer (GtkPasswordEntryBuffer).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.entry-buffer, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.ownership :as own]

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.svg
-  "Gtk.Svg (GtkSvg). Parent: gobject.object.
+  "Gtk.Svg (GtkSvg).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gtk.symbolic-paintable"

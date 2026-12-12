@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.memory-input-stream
-  "Gio.MemoryInputStream (GMemoryInputStream). Parent: gio.input-stream.
+  "Gio.MemoryInputStream (GMemoryInputStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.input-stream, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.pollable-input-stream, gio.seekable"

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.keyval-trigger
-  "Gtk.KeyvalTrigger (GtkKeyvalTrigger). Parent: gtk.shortcut-trigger."
+  "Gtk.KeyvalTrigger (GtkKeyvalTrigger).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-trigger, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

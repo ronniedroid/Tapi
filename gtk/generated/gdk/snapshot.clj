@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gdk.snapshot
-  "Gdk.Snapshot (GdkSnapshot). Parent: gobject.object."
+  "Gdk.Snapshot (GdkSnapshot).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 

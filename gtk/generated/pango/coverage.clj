@@ -3,7 +3,10 @@
 ;; Needs libpango-1.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns pango.coverage
-  "Pango.Coverage (PangoCoverage). Parent: gobject.object."
+  "Pango.Coverage (PangoCoverage).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [get])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

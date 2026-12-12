@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.simple-permission
-  "Gio.SimplePermission (GSimplePermission). Parent: gio.permission."
+  "Gio.SimplePermission (GSimplePermission).
+
+  Inherits from (their functions also take this type's handles):
+  gio.permission, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

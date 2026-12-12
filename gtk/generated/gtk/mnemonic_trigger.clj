@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.mnemonic-trigger
-  "Gtk.MnemonicTrigger (GtkMnemonicTrigger). Parent: gtk.shortcut-trigger."
+  "Gtk.MnemonicTrigger (GtkMnemonicTrigger).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-trigger, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.recent-manager
-  "Gtk.RecentManager (GtkRecentManager). Parent: gobject.object."
+  "Gtk.RecentManager (GtkRecentManager).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

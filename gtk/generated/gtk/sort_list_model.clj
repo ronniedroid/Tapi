@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.sort-list-model
-  "Gtk.SortListModel (GtkSortListModel). Parent: gobject.object.
+  "Gtk.SortListModel (GtkSortListModel).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.list-model, gtk.section-model"

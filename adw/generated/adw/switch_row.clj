@@ -3,7 +3,11 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.switch-row
-  "Adw.SwitchRow (AdwSwitchRow). Parent: adw.action-row.
+  "Adw.SwitchRow (AdwSwitchRow).
+
+  Inherits from (their functions also take this type's handles):
+  adw.action-row, adw.preferences-row, gtk.list-box-row, gtk.widget,
+  gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.actionable, gtk.buildable, gtk.constraint-target"

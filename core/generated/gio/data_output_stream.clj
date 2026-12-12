@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.data-output-stream
-  "Gio.DataOutputStream (GDataOutputStream). Parent: gio.filter-output-stream.
+  "Gio.DataOutputStream (GDataOutputStream).
+
+  Inherits from (their functions also take this type's handles):
+  gio.filter-output-stream, gio.output-stream, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.seekable"

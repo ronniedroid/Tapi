@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.nothing-action
-  "Gtk.NothingAction (GtkNothingAction). Parent: gtk.shortcut-action."
+  "Gtk.NothingAction (GtkNothingAction).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-action, gobject.object"
   (:refer-clojure :exclude [get])
   (:require [jolt.ffi :as ffi]
             [tapi.ownership :as own]

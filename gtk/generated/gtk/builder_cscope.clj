@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.builder-cscope
-  "Gtk.BuilderCScope (GtkBuilderCScope). Parent: gobject.object.
+  "Gtk.BuilderCScope (GtkBuilderCScope).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.builder-scope"

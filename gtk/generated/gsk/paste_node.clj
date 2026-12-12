@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gsk.paste-node
-  "Gsk.PasteNode (GskPasteNode). Parent: gsk.render-node."
+  "Gsk.PasteNode (GskPasteNode).
+
+  Inherits from (their functions also take this type's handles):
+  gsk.render-node"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

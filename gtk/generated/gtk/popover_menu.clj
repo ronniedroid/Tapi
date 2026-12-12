@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.popover-menu
-  "Gtk.PopoverMenu (GtkPopoverMenu). Parent: gtk.popover.
+  "Gtk.PopoverMenu (GtkPopoverMenu).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.popover, gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target, gtk.native,

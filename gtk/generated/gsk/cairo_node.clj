@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1, libcairo-gobject.so.2 declared under :jolt/native in deps.edn.
 
 (ns gsk.cairo-node
-  "Gsk.CairoNode (GskCairoNode). Parent: gsk.render-node."
+  "Gsk.CairoNode (GskCairoNode).
+
+  Inherits from (their functions also take this type's handles):
+  gsk.render-node"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

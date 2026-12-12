@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.shortcuts-item
-  "Adw.ShortcutsItem (AdwShortcutsItem). Parent: gobject.object."
+  "Adw.ShortcutsItem (AdwShortcutsItem).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

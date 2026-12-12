@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.print-settings
-  "Gtk.PrintSettings (GtkPrintSettings). Parent: gobject.object."
+  "Gtk.PrintSettings (GtkPrintSettings).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [get load-file])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

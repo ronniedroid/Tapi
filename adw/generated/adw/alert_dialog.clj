@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.alert-dialog
-  "Adw.AlertDialog (AdwAlertDialog). Parent: adw.dialog.
+  "Adw.AlertDialog (AdwAlertDialog).
+
+  Inherits from (their functions also take this type's handles):
+  adw.dialog, gtk.widget, gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gtk.accessible, gtk.buildable, gtk.constraint-target,

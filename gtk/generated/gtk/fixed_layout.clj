@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.fixed-layout
-  "Gtk.FixedLayout (GtkFixedLayout). Parent: gtk.layout-manager."
+  "Gtk.FixedLayout (GtkFixedLayout).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.layout-manager, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.ownership :as own]

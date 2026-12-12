@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.never-trigger
-  "Gtk.NeverTrigger (GtkNeverTrigger). Parent: gtk.shortcut-trigger."
+  "Gtk.NeverTrigger (GtkNeverTrigger).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.shortcut-trigger, gobject.object"
   (:refer-clojure :exclude [get])
   (:require [jolt.ffi :as ffi]
             [tapi.ownership :as own]

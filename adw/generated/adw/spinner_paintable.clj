@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.spinner-paintable
-  "Adw.SpinnerPaintable (AdwSpinnerPaintable). Parent: gobject.object.
+  "Adw.SpinnerPaintable (AdwSpinnerPaintable).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gdk.paintable, gtk.symbolic-paintable"

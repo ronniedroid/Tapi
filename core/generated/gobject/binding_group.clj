@@ -3,7 +3,10 @@
 ;; Needs libgobject-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gobject.binding-group
-  "GObject.BindingGroup (GBindingGroup). Parent: gobject.object."
+  "GObject.BindingGroup (GBindingGroup).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

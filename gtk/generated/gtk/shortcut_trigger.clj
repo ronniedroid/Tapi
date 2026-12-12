@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.shortcut-trigger
-  "Gtk.ShortcutTrigger (GtkShortcutTrigger). Parent: gobject.object."
+  "Gtk.ShortcutTrigger (GtkShortcutTrigger).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [compare hash])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

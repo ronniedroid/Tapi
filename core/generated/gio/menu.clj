@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.menu
-  "Gio.Menu (GMenu). Parent: gio.menu-model."
+  "Gio.Menu (GMenu).
+
+  Inherits from (their functions also take this type's handles):
+  gio.menu-model, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

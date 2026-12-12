@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.subprocess
-  "Gio.Subprocess (GSubprocess). Parent: gobject.object.
+  "Gio.Subprocess (GSubprocess).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.initable"

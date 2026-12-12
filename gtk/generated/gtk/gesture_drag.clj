@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.gesture-drag
-  "Gtk.GestureDrag (GtkGestureDrag). Parent: gtk.gesture-single."
+  "Gtk.GestureDrag (GtkGestureDrag).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.gesture-single, gtk.gesture, gtk.event-controller, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

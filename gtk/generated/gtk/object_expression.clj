@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.object-expression
-  "Gtk.ObjectExpression (GtkObjectExpression). Parent: gtk.expression."
+  "Gtk.ObjectExpression (GtkObjectExpression).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.expression"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

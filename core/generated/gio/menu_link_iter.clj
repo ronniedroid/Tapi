@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.menu-link-iter
-  "Gio.MenuLinkIter (GMenuLinkIter). Parent: gobject.object."
+  "Gio.MenuLinkIter (GMenuLinkIter).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [name next])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

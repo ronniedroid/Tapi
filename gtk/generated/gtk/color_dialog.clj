@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.color-dialog
-  "Gtk.ColorDialog (GtkColorDialog). Parent: gobject.object."
+  "Gtk.ColorDialog (GtkColorDialog).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.native-volume-monitor
-  "Gio.NativeVolumeMonitor (GNativeVolumeMonitor). Parent: gio.volume-monitor."
+  "Gio.NativeVolumeMonitor (GNativeVolumeMonitor).
+
+  Inherits from (their functions also take this type's handles):
+  gio.volume-monitor, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.mount-operation
-  "Gtk.MountOperation (GtkMountOperation). Parent: gio.mount-operation."
+  "Gtk.MountOperation (GtkMountOperation).
+
+  Inherits from (their functions also take this type's handles):
+  gio.mount-operation, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

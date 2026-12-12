@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.ipv6-tclass-message
-  "Gio.IPv6TclassMessage (GIPv6TclassMessage). Parent: gio.socket-control-message."
+  "Gio.IPv6TclassMessage (GIPv6TclassMessage).
+
+  Inherits from (their functions also take this type's handles):
+  gio.socket-control-message, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

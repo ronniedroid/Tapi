@@ -3,7 +3,10 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.animation-target
-  "Adw.AnimationTarget (AdwAnimationTarget). Parent: gobject.object."
+  "Adw.AnimationTarget (AdwAnimationTarget).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.gtk]))

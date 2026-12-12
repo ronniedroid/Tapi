@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.gesture-rotate
-  "Gtk.GestureRotate (GtkGestureRotate). Parent: gtk.gesture."
+  "Gtk.GestureRotate (GtkGestureRotate).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.gesture, gtk.event-controller, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

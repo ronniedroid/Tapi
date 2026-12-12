@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1, libcairo-gobject.so.2 declared under :jolt/native in deps.edn.
 
 (ns gdk.memory-texture-builder
-  "Gdk.MemoryTextureBuilder (GdkMemoryTextureBuilder). Parent: gobject.object."
+  "Gdk.MemoryTextureBuilder (GdkMemoryTextureBuilder).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [bytes format])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

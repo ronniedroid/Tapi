@@ -3,7 +3,11 @@
 ;; Needs libadwaita-1.so.0 declared under :jolt/native in deps.edn.
 
 (ns adw.application-window
-  "Adw.ApplicationWindow (AdwApplicationWindow). Parent: gtk.application-window.
+  "Adw.ApplicationWindow (AdwApplicationWindow).
+
+  Inherits from (their functions also take this type's handles):
+  gtk.application-window, gtk.window, gtk.widget,
+  gobject.initially-unowned, gobject.object
 
   Interfaces (their functions also take this type's handles):
   gio.action-group, gio.action-map, gtk.accessible, gtk.buildable,

@@ -3,7 +3,10 @@
 ;; Needs libgtk-4.so.1 declared under :jolt/native in deps.edn.
 
 (ns gtk.list-item-factory
-  "Gtk.ListItemFactory (GtkListItemFactory). Parent: gobject.object."
+  "Gtk.ListItemFactory (GtkListItemFactory).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.gtk]))

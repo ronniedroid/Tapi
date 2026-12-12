@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.cancellable
-  "Gio.Cancellable (GCancellable). Parent: gobject.object."
+  "Gio.Cancellable (GCancellable).
+
+  Inherits from (their functions also take this type's handles):
+  gobject.object"
   (:refer-clojure :exclude [reset!])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]

@@ -3,7 +3,10 @@
 ;; Needs libgio-2.0.so.0 declared under :jolt/native in deps.edn.
 
 (ns gio.threaded-resolver
-  "Gio.ThreadedResolver (GThreadedResolver). Parent: gio.resolver."
+  "Gio.ThreadedResolver (GThreadedResolver).
+
+  Inherits from (their functions also take this type's handles):
+  gio.resolver, gobject.object"
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]))
 
