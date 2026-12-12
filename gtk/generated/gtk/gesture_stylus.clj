@@ -121,5 +121,5 @@
                    f))
 
 ;; Skipped (not generated yet):
-;;   gtk_gesture_stylus_get_axes -- marshalling not implemented: array
+;;   gtk_gesture_stylus_get_axes -- marshalling not implemented: array without a length
 ;;   gtk_gesture_stylus_get_backlog -- out parameter not supported: backlog

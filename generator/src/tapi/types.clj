@@ -317,7 +317,8 @@
          {:ffi :pointer :marshal :array :elem elem
           :zero-terminated? (:zero-terminated? t)
           :length-param (:length t)
-          :fixed-size (:fixed-size t)}))
+          :fixed-size (:fixed-size t)
+          :garray (:garray t)}))
 
      (contains? glib-containers (:name t))
      {:ffi :pointer :marshal :container :type (:name t)
@@ -407,15 +408,18 @@
        :unsupported nil | \"reason\"}
 
   Hidden params carry `:hidden` (:user-data, :destroy-notify, :array-length)
-  and `:for`, the index in :params they belong to, or :return for the length
-  of a returned array (an out-parameter)."
+  and `:for`, the index in :params they belong to, or, for a length C
+  writes to an out-parameter, :return (of the returned array) or [:out i]
+  (of the array in out-parameter i)."
   [reg current-ns callable]
   (let [callable (fix-callback-types callable)
         instance (when-let [i (:instance callable)]
                    (let [qn    (some-> (:type i) :name (->> (qualify current-ns)))
                          entry (get reg qn)]
                      (cond-> {:name (:name i) :ffi :pointer :marshal :object :instance? true
-                              :type qn :type-name (:type-name entry)}
+                              :type qn :type-name (:type-name entry)
+                              ;; :full for a method that consumes its instance
+                              :transfer (:transfer i)}
                        ;; a method of a record or union: the instance is a pointer
                        (#{:record :union} (:kind entry))
                        (assoc :marshal :record :get-type (:get-type entry)))))
@@ -429,6 +433,15 @@
                    (if (and i (< -1 i (count params)))
                      (update params i assoc :hidden :array-length :for :return)
                      params))
+        ;; nor that of an array in an out-parameter
+        params   (reduce (fn [ps [i a]]
+                           (let [l (when (= :array (get-in a [:inner :marshal]))
+                                     (get-in a [:inner :length-param]))]
+                             (if (and l (= :out (:marshal (get ps l))))
+                               (update ps l assoc :hidden :array-length :for [:out i])
+                               ps)))
+                         params
+                         (map-indexed vector params))
         err      (when (:throws? callable)
                    {:name "error" :ffi :pointer :marshal :gerror :hidden :error})
         all      (cond-> []

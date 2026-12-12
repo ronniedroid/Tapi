@@ -44,6 +44,7 @@
 (ffi/defcfn ^:private c-adw-tab-overview-set-show-end-title-buttons "adw_tab_overview_set_show_end_title_buttons" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-tab-overview-set-show-start-title-buttons "adw_tab_overview_set_show_start_title_buttons" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-tab-overview-set-view "adw_tab_overview_set_view" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-adw-tab-overview-setup-extra-drop-target "adw_tab_overview_setup_extra_drop_target" [:pointer :uint :pointer :size_t] :void)
 
 (def ^:private tc-adw-tab-overview (obj/type-check :AdwTabOverview "Adw.TabOverview"))
 (def ^:private tc-adw-tab-view (obj/type-check :AdwTabView "Adw.TabView"))
@@ -304,6 +305,19 @@
     (obj/keep-alive (c-adw-tab-overview-set-view self-ptr (tapi/->ptr view-ptr)) view)
     self))
 
+(defn setup-extra-drop-target!
+  "adw_tab_overview_setup_extra_drop_target
+
+  (self, actions: Gdk.DragAction, types: GType[], n_types: gsize) -> none"
+  [self actions types]
+  (let [self-ptr (obj/checked-ptr self tc-adw-tab-overview)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.tab-overview/setup-extra-drop-target!" "self" :type "AdwTabOverview" self))
+    (when-not (or (nil? types) (tapi/integers? types 0 18446744073709551615))
+      (tapi/bad-argument! "adw.tab-overview/setup-extra-drop-target!" "types" :elements-or-nil "integers from 0 to 18446744073709551615" types))
+    (tapi/call-with-array :size_t identity types (fn [types-p types-n] (c-adw-tab-overview-setup-extra-drop-target self-ptr (tapi/->flags gdk.enums/drag-action actions) types-p types-n)))
+    self))
+
 (defn connect-create-tab!
   "Connects f to the `create-tab` signal. f is called with the
   instance. Returns the handler id."
@@ -331,5 +345,3 @@
                                 :ret {:ffi :uint :marshal :flags :table gdk.enums/drag-action}})
                    f))
 
-;; Skipped (not generated yet):
-;;   adw_tab_overview_setup_extra_drop_target -- marshalling not implemented: array

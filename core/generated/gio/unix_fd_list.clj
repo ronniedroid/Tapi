@@ -15,12 +15,15 @@
 
 (ffi/defcfn ^:private c-g-unix-fd-list-get-type "g_unix_fd_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-unix-fd-list-new "g_unix_fd_list_new" [] :pointer)
+(ffi/defcfn ^:private c-g-unix-fd-list-new-from-array "g_unix_fd_list_new_from_array" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-g-unix-fd-list-append "g_unix_fd_list_append" [:pointer :int :pointer] :int)
 (ffi/defcfn ^:private c-g-unix-fd-list-append-take "g_unix_fd_list_append_take" [:pointer :int] :size_t)
 (ffi/defcfn ^:private c-g-unix-fd-list-get "g_unix_fd_list_get" [:pointer :int :pointer] :int)
 (ffi/defcfn ^:private c-g-unix-fd-list-get-length "g_unix_fd_list_get_length" [:pointer] :int)
 (ffi/defcfn ^:private c-g-unix-fd-list-lookup "g_unix_fd_list_lookup" [:pointer :size_t] :int)
 (ffi/defcfn ^:private c-g-unix-fd-list-peek "g_unix_fd_list_peek" [:pointer :size_t] :int)
+(ffi/defcfn ^:private c-g-unix-fd-list-peek-fds "g_unix_fd_list_peek_fds" [:pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-unix-fd-list-steal-fds "g_unix_fd_list_steal_fds" [:pointer :pointer] :pointer)
 
 (def ^:private tc-g-unix-fd-list (obj/type-check :GUnixFDList "Gio.UnixFDList"))
 
@@ -36,6 +39,15 @@
   () -> UnixFDList"
   []
   (own/adopt (c-g-unix-fd-list-new)))
+
+(defn make-from-array
+  "g_unix_fd_list_new_from_array
+
+  (fds: gint[], n_fds: gint) -> UnixFDList"
+  [fds]
+  (when-not (tapi/integers? fds -2147483648 2147483647)
+    (tapi/bad-argument! "gio.unix-fd-list/make-from-array" "fds" :elements "integers from -2147483648 to 2147483647" fds))
+  (own/adopt (tapi/call-with-array :int identity fds (fn [fds-p fds-n] (c-g-unix-fd-list-new-from-array fds-p fds-n)))))
 
 (defn append
   "g_unix_fd_list_append
@@ -119,7 +131,33 @@
       (tapi/bad-argument! "gio.unix-fd-list/peek" "index-" :integer "gsize" index- 0 18446744073709551615))
     (obj/keep-alive (c-g-unix-fd-list-peek self-ptr index-) self)))
 
-;; Skipped (not generated yet):
-;;   g_unix_fd_list_new_from_array -- marshalling not implemented: array
-;;   g_unix_fd_list_peek_fds -- marshalling not implemented: array
-;;   g_unix_fd_list_steal_fds -- marshalling not implemented: array
+(defn peek-fds
+  "g_unix_fd_list_peek_fds
+
+  (self, length: gint) -> gint[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-g-unix-fd-list)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.unix-fd-list/peek-fds" "self" :type "GUnixFDList" self))
+    (let [length-out (ffi/alloc :int)]
+      (try
+        (let [ret (obj/keep-alive (c-g-unix-fd-list-peek-fds self-ptr length-out) self)]
+          (tapi/take-array :int identity ret (ffi/read length-out :int) :none))
+        (finally
+          (ffi/free length-out))))))
+
+(defn steal-fds
+  "g_unix_fd_list_steal_fds
+
+  (self, length: gint) -> gint[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-g-unix-fd-list)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.unix-fd-list/steal-fds" "self" :type "GUnixFDList" self))
+    (let [length-out (ffi/alloc :int)]
+      (try
+        (let [ret (obj/keep-alive (c-g-unix-fd-list-steal-fds self-ptr length-out) self)]
+          (tapi/take-array :int identity ret (ffi/read length-out :int) :full))
+        (finally
+          (ffi/free length-out))))))
+

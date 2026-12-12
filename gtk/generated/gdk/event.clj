@@ -17,6 +17,7 @@
 (ffi/defcfn ^:private c-gdk-events-get-angle "gdk_events_get_angle" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gdk-events-get-center "gdk_events_get_center" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gdk-events-get-distance "gdk_events_get_distance" [:pointer :pointer :pointer] :int)
+(ffi/defcfn ^:private c-gdk-event-get-axes "gdk_event_get_axes" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gdk-event-get-axis "gdk_event_get_axis" [:pointer :int :pointer] :int)
 (ffi/defcfn ^:private c-gdk-event-get-device "gdk_event_get_device" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gdk-event-get-device-tool "gdk_event_get_device_tool" [:pointer] :pointer)
@@ -93,6 +94,23 @@
           [(tapi/gboolean->bool ret) (ffi/read distance-out :double)])
         (finally
           (ffi/free distance-out))))))
+
+(defn get-axes
+  "gdk_event_get_axes
+
+  (self, axes: gdouble[], n_axes: guint) -> gboolean"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gdk-event)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gdk.event/get-axes" "self" :type "GdkEvent" self))
+    (let [axes-out (ffi/alloc :pointer)
+          n-axes-out (ffi/alloc :uint)]
+      (try
+        (let [ret (obj/keep-alive (c-gdk-event-get-axes self-ptr axes-out n-axes-out) self)]
+          [(tapi/gboolean->bool ret) (tapi/take-array :double identity (ffi/read axes-out :pointer) (ffi/read n-axes-out :uint) :none)])
+        (finally
+          (ffi/free axes-out)
+          (ffi/free n-axes-out))))))
 
 (defn get-axis
   "gdk_event_get_axis
@@ -254,9 +272,8 @@
   (let [self-ptr (obj/checked-ptr self tc-gdk-event)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gdk.event/unref!" "self" :type "GdkEvent" self))
-    (c-gdk-event-unref self-ptr)
+    (c-gdk-event-unref (own/ref! self-ptr))
     self))
 
 ;; Skipped (not generated yet):
-;;   gdk_event_get_axes -- out parameter not supported: axes
 ;;   gdk_event_get_history -- marshalling not implemented: array

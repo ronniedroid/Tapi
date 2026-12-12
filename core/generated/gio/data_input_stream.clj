@@ -11,7 +11,7 @@
 
   Interfaces (their functions also take this type's handles):
   gio.seekable"
-  (:refer-clojure :exclude [])
+  (:refer-clojure :exclude [read-line])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.callback :as callback]
@@ -27,7 +27,9 @@
 (ffi/defcfn ^:private c-g-data-input-stream-read-int16 "g_data_input_stream_read_int16" [:pointer :pointer :pointer] :int16 :blocking)
 (ffi/defcfn ^:private c-g-data-input-stream-read-int32 "g_data_input_stream_read_int32" [:pointer :pointer :pointer] :int32 :blocking)
 (ffi/defcfn ^:private c-g-data-input-stream-read-int64 "g_data_input_stream_read_int64" [:pointer :pointer :pointer] :int64 :blocking)
+(ffi/defcfn ^:private c-g-data-input-stream-read-line "g_data_input_stream_read_line" [:pointer :pointer :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-data-input-stream-read-line-async "g_data_input_stream_read_line_async" [:pointer :int :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-data-input-stream-read-line-finish "g_data_input_stream_read_line_finish" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-data-input-stream-read-line-finish-utf8 "g_data_input_stream_read_line_finish_utf8" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-data-input-stream-read-line-utf8 "g_data_input_stream_read_line_utf8" [:pointer :pointer :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-data-input-stream-read-uint16 "g_data_input_stream_read_uint16" [:pointer :pointer :pointer] :uint16 :blocking)
@@ -195,6 +197,35 @@
            (finally
              (ffi/free err))))))))
 
+(defn read-line
+  "g_data_input_stream_read_line
+
+  (self, length: gsize, cancellable: Cancellable) -> guint8[]
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self]
+   (read-line self nil))
+  ([self opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.data-input-stream/read-line" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-data-input-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.data-input-stream/read-line" "self" :type "GDataInputStream" self))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.data-input-stream/read-line" "cancellable" :type "GCancellable" cancellable))
+       (let [length-out (ffi/alloc :size_t)
+             err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (c-g-data-input-stream-read-line self-ptr length-out (tapi/->ptr cancellable-ptr) err) self cancellable)]
+             (tapi/check-error! err)
+             [(tapi/take-bytes ret nil :full) (ffi/read length-out :size_t)])
+           (finally
+             (ffi/free length-out)
+             (ffi/free err))))))))
+
 (defn read-line-async!
   "g_data_input_stream_read_line_async
 
@@ -222,6 +253,27 @@
          (tapi/bad-argument! "gio.data-input-stream/read-line-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-data-input-stream-read-line-async self-ptr io-priority (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) cancellable)
        self))))
+
+(defn read-line-finish
+  "g_data_input_stream_read_line_finish
+
+  (self, result: AsyncResult, length: gsize) -> guint8[]"
+  [self result]
+  (let [self-ptr (obj/checked-ptr self tc-g-data-input-stream)
+        result-ptr (obj/checked-ptr result tc-g-async-result)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.data-input-stream/read-line-finish" "self" :type "GDataInputStream" self))
+    (when (nil? result-ptr)
+      (tapi/bad-argument! "gio.data-input-stream/read-line-finish" "result" :type "GAsyncResult" result))
+    (let [length-out (ffi/alloc :size_t)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (obj/keep-alive (c-g-data-input-stream-read-line-finish self-ptr result-ptr length-out err) self result)]
+          (tapi/check-error! err)
+          [(tapi/take-bytes ret nil :full) (ffi/read length-out :size_t)])
+        (finally
+          (ffi/free length-out)
+          (ffi/free err))))))
 
 (defn read-line-finish-utf8
   "g_data_input_stream_read_line_finish_utf8
@@ -462,6 +514,3 @@
     (c-g-data-input-stream-set-newline-type self-ptr (tapi/->enum gio.enums/data-stream-newline-type type))
     self))
 
-;; Skipped (not generated yet):
-;;   g_data_input_stream_read_line -- marshalling not implemented: array
-;;   g_data_input_stream_read_line_finish -- marshalling not implemented: array

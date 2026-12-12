@@ -20,6 +20,7 @@
 (ffi/defcfn ^:private c-adw-swipeable-get-cancel-progress "adw_swipeable_get_cancel_progress" [:pointer] :double)
 (ffi/defcfn ^:private c-adw-swipeable-get-distance "adw_swipeable_get_distance" [:pointer] :double)
 (ffi/defcfn ^:private c-adw-swipeable-get-progress "adw_swipeable_get_progress" [:pointer] :double)
+(ffi/defcfn ^:private c-adw-swipeable-get-snap-points "adw_swipeable_get_snap_points" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-adw-swipeable-get-swipe-area "adw_swipeable_get_swipe_area" [:pointer :int :int :pointer] :void)
 
 (def ^:private tc-adw-swipeable (obj/type-check :AdwSwipeable "Adw.Swipeable"))
@@ -68,6 +69,21 @@
       (tapi/bad-argument! "adw.swipeable/progress" "self" :type "AdwSwipeable" self))
     (obj/keep-alive (c-adw-swipeable-get-progress self-ptr) self)))
 
+(defn snap-points
+  "adw_swipeable_get_snap_points
+
+  (self, n_snap_points: gint) -> gdouble[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-swipeable)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.swipeable/snap-points" "self" :type "AdwSwipeable" self))
+    (let [n-snap-points-out (ffi/alloc :int)]
+      (try
+        (let [ret (obj/keep-alive (c-adw-swipeable-get-snap-points self-ptr n-snap-points-out) self)]
+          (tapi/take-array :double identity ret (ffi/read n-snap-points-out :int) :full))
+        (finally
+          (ffi/free n-snap-points-out))))))
+
 (defn get-swipe-area
   "adw_swipeable_get_swipe_area
 
@@ -80,5 +96,3 @@
       (obj/keep-alive (c-adw-swipeable-get-swipe-area self-ptr (tapi/->enum adw.enums/navigation-direction navigation-direction) (tapi/->gboolean is-drag) (boxed/ptr rect-out)) self)
       rect-out)))
 
-;; Skipped (not generated yet):
-;;   adw_swipeable_get_snap_points -- marshalling not implemented: array

@@ -18,6 +18,7 @@
 (ffi/defcfn ^:private c-g-pollable-output-stream-can-poll "g_pollable_output_stream_can_poll" [:pointer] :int)
 (ffi/defcfn ^:private c-g-pollable-output-stream-create-source "g_pollable_output_stream_create_source" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-pollable-output-stream-is-writable "g_pollable_output_stream_is_writable" [:pointer] :int)
+(ffi/defcfn ^:private c-g-pollable-output-stream-write-nonblocking "g_pollable_output_stream_write_nonblocking" [:pointer :pointer :size_t :pointer :pointer] :ssize_t :blocking)
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-pollable-output-stream (obj/type-check :GPollableOutputStream "Gio.PollableOutputStream"))
@@ -69,6 +70,34 @@
       (tapi/bad-argument! "gio.pollable-output-stream/is-writable?" "self" :type "GPollableOutputStream" self))
     (tapi/gboolean->bool (obj/keep-alive (c-g-pollable-output-stream-is-writable self-ptr) self))))
 
+(defn write-nonblocking
+  "g_pollable_output_stream_write_nonblocking
+
+  (self, buffer: guint8[], count: gsize, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self buffer]
+   (write-nonblocking self buffer nil))
+  ([self buffer opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.pollable-output-stream/write-nonblocking" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-pollable-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.pollable-output-stream/write-nonblocking" "self" :type "GPollableOutputStream" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.pollable-output-stream/write-nonblocking" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.pollable-output-stream/write-nonblocking" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-pollable-output-stream-write-nonblocking self-ptr buffer-p buffer-n (tapi/->ptr cancellable-ptr) err))) self cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
 ;; Skipped (not generated yet):
-;;   g_pollable_output_stream_write_nonblocking -- marshalling not implemented: array
 ;;   g_pollable_output_stream_writev_nonblocking -- marshalling not implemented: array

@@ -99,6 +99,8 @@
      :zero-terminated? (flag el :zero-terminated true)
      :length           (int-attr el :length)
      :fixed-size       (int-attr el :fixed-size)
+     ;; a GLib.ByteArray, Array or PtrArray: a struct, not a plain C array
+     :garray           (:name (attrs el))
      :elem             (some-> (type-element el) parse-type)}
 
     :type

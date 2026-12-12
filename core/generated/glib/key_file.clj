@@ -14,11 +14,14 @@
 (ffi/defcfn ^:private c-g-key-file-get-type "g_key_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-key-file-new "g_key_file_new" [] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-boolean "g_key_file_get_boolean" [:pointer :string :string :pointer] :int)
+(ffi/defcfn ^:private c-g-key-file-get-boolean-list "g_key_file_get_boolean_list" [:pointer :string :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-comment "g_key_file_get_comment" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-double "g_key_file_get_double" [:pointer :string :string :pointer] :double)
+(ffi/defcfn ^:private c-g-key-file-get-double-list "g_key_file_get_double_list" [:pointer :string :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-groups "g_key_file_get_groups" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-int64 "g_key_file_get_int64" [:pointer :string :string :pointer] :int64)
 (ffi/defcfn ^:private c-g-key-file-get-integer "g_key_file_get_integer" [:pointer :string :string :pointer] :int)
+(ffi/defcfn ^:private c-g-key-file-get-integer-list "g_key_file_get_integer_list" [:pointer :string :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-keys "g_key_file_get_keys" [:pointer :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-locale-for-key "g_key_file_get_locale_for_key" [:pointer :string :string :pointer] :pointer)
 (ffi/defcfn ^:private c-g-key-file-get-locale-string "g_key_file_get_locale_string" [:pointer :string :string :pointer :pointer] :pointer)
@@ -40,10 +43,13 @@
 (ffi/defcfn ^:private c-g-key-file-remove-key "g_key_file_remove_key" [:pointer :string :string :pointer] :int)
 (ffi/defcfn ^:private c-g-key-file-save-to-file "g_key_file_save_to_file" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-g-key-file-set-boolean "g_key_file_set_boolean" [:pointer :string :string :int] :void)
+(ffi/defcfn ^:private c-g-key-file-set-boolean-list "g_key_file_set_boolean_list" [:pointer :string :string :pointer :size_t] :void)
 (ffi/defcfn ^:private c-g-key-file-set-comment "g_key_file_set_comment" [:pointer :pointer :pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-g-key-file-set-double "g_key_file_set_double" [:pointer :string :string :double] :void)
+(ffi/defcfn ^:private c-g-key-file-set-double-list "g_key_file_set_double_list" [:pointer :string :string :pointer :size_t] :void)
 (ffi/defcfn ^:private c-g-key-file-set-int64 "g_key_file_set_int64" [:pointer :string :string :int64] :void)
 (ffi/defcfn ^:private c-g-key-file-set-integer "g_key_file_set_integer" [:pointer :string :string :int] :void)
+(ffi/defcfn ^:private c-g-key-file-set-integer-list "g_key_file_set_integer_list" [:pointer :string :string :pointer :size_t] :void)
 (ffi/defcfn ^:private c-g-key-file-set-list-separator "g_key_file_set_list_separator" [:pointer :char] :void)
 (ffi/defcfn ^:private c-g-key-file-set-locale-string "g_key_file_set_locale_string" [:pointer :string :string :string :string] :void)
 (ffi/defcfn ^:private c-g-key-file-set-locale-string-list "g_key_file_set_locale_string_list" [:pointer :string :string :string :pointer :size_t] :void)
@@ -86,6 +92,27 @@
       (finally
         (ffi/free err)))))
 
+(defn get-boolean-list
+  "g_key_file_get_boolean_list
+
+  (self, group_name: utf8, key: utf8, length: gsize) -> gboolean[]"
+  [self group-name key]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/get-boolean-list" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/get-boolean-list" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/get-boolean-list" "key" :string "utf8" key))
+  (let [length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (c-g-key-file-get-boolean-list (boxed/ptr self) group-name key length-out err) self)]
+        (tapi/check-error! err)
+        (tapi/take-array :int tapi/gboolean->bool ret (ffi/read length-out :size_t) :container))
+      (finally
+        (ffi/free length-out)
+        (ffi/free err)))))
+
 (defn get-comment
   "g_key_file_get_comment
 
@@ -122,6 +149,27 @@
         (tapi/check-error! err)
         ret)
       (finally
+        (ffi/free err)))))
+
+(defn get-double-list
+  "g_key_file_get_double_list
+
+  (self, group_name: utf8, key: utf8, length: gsize) -> gdouble[]"
+  [self group-name key]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/get-double-list" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/get-double-list" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/get-double-list" "key" :string "utf8" key))
+  (let [length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (c-g-key-file-get-double-list (boxed/ptr self) group-name key length-out err) self)]
+        (tapi/check-error! err)
+        (tapi/take-array :double identity ret (ffi/read length-out :size_t) :container))
+      (finally
+        (ffi/free length-out)
         (ffi/free err)))))
 
 (defn get-groups
@@ -174,6 +222,27 @@
         (tapi/check-error! err)
         ret)
       (finally
+        (ffi/free err)))))
+
+(defn get-integer-list
+  "g_key_file_get_integer_list
+
+  (self, group_name: utf8, key: utf8, length: gsize) -> gint[]"
+  [self group-name key]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/get-integer-list" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/get-integer-list" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/get-integer-list" "key" :string "utf8" key))
+  (let [length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (c-g-key-file-get-integer-list (boxed/ptr self) group-name key length-out err) self)]
+        (tapi/check-error! err)
+        (tapi/take-array :int identity ret (ffi/read length-out :size_t) :container))
+      (finally
+        (ffi/free length-out)
         (ffi/free err)))))
 
 (defn get-keys
@@ -558,6 +627,22 @@
   (c-g-key-file-set-boolean (boxed/ptr self) group-name key (tapi/->gboolean value))
   self)
 
+(defn set-boolean-list!
+  "g_key_file_set_boolean_list
+
+  (self, group_name: utf8, key: utf8, list: gboolean[], length: gsize) -> none"
+  [self group-name key list]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/set-boolean-list!" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/set-boolean-list!" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/set-boolean-list!" "key" :string "utf8" key))
+  (when-not (coll? list)
+    (tapi/bad-argument! "glib.key-file/set-boolean-list!" "list" :elements "booleans" list))
+  (tapi/call-with-array :int tapi/->gboolean list (fn [list-p list-n] (c-g-key-file-set-boolean-list (boxed/ptr self) group-name key list-p list-n)))
+  self)
+
 (defn set-comment
   "g_key_file_set_comment
 
@@ -595,6 +680,22 @@
   (c-g-key-file-set-double (boxed/ptr self) group-name key (double value))
   self)
 
+(defn set-double-list!
+  "g_key_file_set_double_list
+
+  (self, group_name: utf8, key: utf8, list: gdouble[], length: gsize) -> none"
+  [self group-name key list]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/set-double-list!" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/set-double-list!" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/set-double-list!" "key" :string "utf8" key))
+  (when-not (tapi/numbers? list)
+    (tapi/bad-argument! "glib.key-file/set-double-list!" "list" :elements "numbers" list))
+  (tapi/call-with-array :double double list (fn [list-p list-n] (c-g-key-file-set-double-list (boxed/ptr self) group-name key list-p list-n)))
+  self)
+
 (defn set-int64!
   "g_key_file_set_int64
 
@@ -625,6 +726,22 @@
   (when-not (and (integer? value) (<= -2147483648 value 2147483647))
     (tapi/bad-argument! "glib.key-file/set-integer!" "value" :integer "gint" value -2147483648 2147483647))
   (c-g-key-file-set-integer (boxed/ptr self) group-name key value)
+  self)
+
+(defn set-integer-list!
+  "g_key_file_set_integer_list
+
+  (self, group_name: utf8, key: utf8, list: gint[], length: gsize) -> none"
+  [self group-name key list]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.key-file/set-integer-list!" "self" :not-nil "GLib.KeyFile" self))
+  (when-not (string? group-name)
+    (tapi/bad-argument! "glib.key-file/set-integer-list!" "group-name" :string "utf8" group-name))
+  (when-not (string? key)
+    (tapi/bad-argument! "glib.key-file/set-integer-list!" "key" :string "utf8" key))
+  (when-not (tapi/integers? list -2147483648 2147483647)
+    (tapi/bad-argument! "glib.key-file/set-integer-list!" "list" :elements "integers from -2147483648 to 2147483647" list))
+  (tapi/call-with-array :int identity list (fn [list-p list-n] (c-g-key-file-set-integer-list (boxed/ptr self) group-name key list-p list-n)))
   self)
 
 (defn set-list-separator!
@@ -764,10 +881,4 @@
   (c-g-key-file-error-quark))
 
 ;; Skipped (not generated yet):
-;;   g_key_file_get_boolean_list -- marshalling not implemented: array
-;;   g_key_file_get_double_list -- marshalling not implemented: array
-;;   g_key_file_get_integer_list -- marshalling not implemented: array
-;;   g_key_file_set_boolean_list -- marshalling not implemented: array
-;;   g_key_file_set_double_list -- marshalling not implemented: array
-;;   g_key_file_set_integer_list -- marshalling not implemented: array
 ;;   g_key_file_unref -- the tapi.boxed handle frees its value when collected

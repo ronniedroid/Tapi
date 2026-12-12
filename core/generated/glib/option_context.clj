@@ -193,6 +193,6 @@
 
 ;; Skipped (not generated yet):
 ;;   g_option_context_add_main_entries -- marshalling not implemented: array
-;;   g_option_context_parse -- out parameter not supported: argc
+;;   g_option_context_parse -- out parameter not supported: argv
 ;;   g_option_context_parse_strv -- out parameter not supported: arguments
 ;;   g_option_context_set_translate_func -- callback marshalling not implemented: GLib.TranslateFunc result kind string

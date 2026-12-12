@@ -14,11 +14,13 @@
 (ffi/defcfn ^:private c-gsk-stroke-get-type "gsk_stroke_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gsk-stroke-new "gsk_stroke_new" [:float] :pointer)
 (ffi/defcfn ^:private c-gsk-stroke-copy "gsk_stroke_copy" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gsk-stroke-get-dash "gsk_stroke_get_dash" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gsk-stroke-get-dash-offset "gsk_stroke_get_dash_offset" [:pointer] :float)
 (ffi/defcfn ^:private c-gsk-stroke-get-line-cap "gsk_stroke_get_line_cap" [:pointer] :int)
 (ffi/defcfn ^:private c-gsk-stroke-get-line-join "gsk_stroke_get_line_join" [:pointer] :int)
 (ffi/defcfn ^:private c-gsk-stroke-get-line-width "gsk_stroke_get_line_width" [:pointer] :float)
 (ffi/defcfn ^:private c-gsk-stroke-get-miter-limit "gsk_stroke_get_miter_limit" [:pointer] :float)
+(ffi/defcfn ^:private c-gsk-stroke-set-dash "gsk_stroke_set_dash" [:pointer :pointer :size_t] :void)
 (ffi/defcfn ^:private c-gsk-stroke-set-dash-offset "gsk_stroke_set_dash_offset" [:pointer :float] :void)
 (ffi/defcfn ^:private c-gsk-stroke-set-line-cap "gsk_stroke_set_line_cap" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gsk-stroke-set-line-join "gsk_stroke_set_line_join" [:pointer :int] :void)
@@ -50,6 +52,20 @@
   (when (nil? self)
     (tapi/bad-argument! "gsk.stroke/copy" "self" :not-nil "Gsk.Stroke" self))
   (boxed/adopt (c-gsk-stroke-get-type) (obj/keep-alive (c-gsk-stroke-copy (boxed/ptr self)) self)))
+
+(defn dash
+  "gsk_stroke_get_dash
+
+  (self, n_dash: gsize) -> gfloat[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "gsk.stroke/dash" "self" :not-nil "Gsk.Stroke" self))
+  (let [n-dash-out (ffi/alloc :size_t)]
+    (try
+      (let [ret (obj/keep-alive (c-gsk-stroke-get-dash (boxed/ptr self) n-dash-out) self)]
+        (tapi/take-array :float identity ret (ffi/read n-dash-out :size_t) :none))
+      (finally
+        (ffi/free n-dash-out)))))
 
 (defn dash-offset
   "gsk_stroke_get_dash_offset
@@ -95,6 +111,18 @@
   (when (nil? self)
     (tapi/bad-argument! "gsk.stroke/miter-limit" "self" :not-nil "Gsk.Stroke" self))
   (obj/keep-alive (c-gsk-stroke-get-miter-limit (boxed/ptr self)) self))
+
+(defn set-dash!
+  "gsk_stroke_set_dash
+
+  (self, dash: gfloat[], n_dash: gsize) -> none"
+  [self dash]
+  (when (nil? self)
+    (tapi/bad-argument! "gsk.stroke/set-dash!" "self" :not-nil "Gsk.Stroke" self))
+  (when-not (or (nil? dash) (tapi/numbers? dash))
+    (tapi/bad-argument! "gsk.stroke/set-dash!" "dash" :elements-or-nil "numbers" dash))
+  (tapi/call-with-array :float double dash (fn [dash-p dash-n] (c-gsk-stroke-set-dash (boxed/ptr self) dash-p dash-n)))
+  self)
 
 (defn set-dash-offset!
   "gsk_stroke_set_dash_offset
@@ -173,5 +201,3 @@
 
 ;; Skipped (not generated yet):
 ;;   gsk_stroke_free -- the tapi.boxed handle frees its value when collected
-;;   gsk_stroke_get_dash -- marshalling not implemented: array
-;;   gsk_stroke_set_dash -- marshalling not implemented: array

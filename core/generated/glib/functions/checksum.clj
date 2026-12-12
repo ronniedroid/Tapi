@@ -13,6 +13,7 @@
 
 (ffi/defcfn ^:private c-g-checksum-type-get-length "g_checksum_type_get_length" [:int] :ssize_t)
 (ffi/defcfn ^:private c-g-compute-checksum-for-bytes "g_compute_checksum_for_bytes" [:int :pointer] :pointer)
+(ffi/defcfn ^:private c-g-compute-checksum-for-data "g_compute_checksum_for_data" [:int :pointer :size_t] :pointer)
 (ffi/defcfn ^:private c-g-compute-checksum-for-string "g_compute_checksum_for_string" [:int :string :ssize_t] :pointer)
 
 (defn checksum-type-get-length
@@ -31,6 +32,15 @@
     (tapi/bad-argument! "glib.functions.checksum/compute-checksum-for-bytes" "data" :not-nil "GLib.Bytes" data))
   (tapi/take-string (obj/keep-alive (c-g-compute-checksum-for-bytes (tapi/->enum glib.enums/checksum-type checksum-type) (boxed/ptr data)) data)))
 
+(defn compute-checksum-for-data
+  "g_compute_checksum_for_data
+
+  (checksum_type: ChecksumType, data: guint8[], length: gsize) -> utf8"
+  [checksum-type data]
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "glib.functions.checksum/compute-checksum-for-data" "data" :bytes "guint8[]" data))
+  (tapi/take-string (tapi/call-with-bytes data (fn [data-p data-n] (c-g-compute-checksum-for-data (tapi/->enum glib.enums/checksum-type checksum-type) data-p data-n)))))
+
 (defn compute-checksum-for-string
   "g_compute_checksum_for_string
 
@@ -42,5 +52,3 @@
     (tapi/bad-argument! "glib.functions.checksum/compute-checksum-for-string" "length" :integer "gssize" length -9223372036854775808 9223372036854775807))
   (tapi/take-string (c-g-compute-checksum-for-string (tapi/->enum glib.enums/checksum-type checksum-type) str length)))
 
-;; Skipped (not generated yet):
-;;   g_compute_checksum_for_data -- marshalling not implemented: array

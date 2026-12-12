@@ -16,6 +16,7 @@
 (ffi/defcfn ^:private c-gdk-content-formats-new-for-gtype "gdk_content_formats_new_for_gtype" [:size_t] :pointer)
 (ffi/defcfn ^:private c-gdk-content-formats-contain-gtype "gdk_content_formats_contain_gtype" [:pointer :size_t] :int)
 (ffi/defcfn ^:private c-gdk-content-formats-contain-mime-type "gdk_content_formats_contain_mime_type" [:pointer :string] :int)
+(ffi/defcfn ^:private c-gdk-content-formats-get-gtypes "gdk_content_formats_get_gtypes" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gdk-content-formats-get-mime-types "gdk_content_formats_get_mime_types" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gdk-content-formats-is-empty "gdk_content_formats_is_empty" [:pointer] :int)
 (ffi/defcfn ^:private c-gdk-content-formats-match "gdk_content_formats_match" [:pointer :pointer] :int)
@@ -83,6 +84,20 @@
   (when-not (string? mime-type)
     (tapi/bad-argument! "gdk.content-formats/contain-mime-type" "mime-type" :string "utf8" mime-type))
   (tapi/gboolean->bool (obj/keep-alive (c-gdk-content-formats-contain-mime-type (boxed/ptr self) mime-type) self)))
+
+(defn gtypes
+  "gdk_content_formats_get_gtypes
+
+  (self, n_gtypes: gsize) -> GType[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "gdk.content-formats/gtypes" "self" :not-nil "Gdk.ContentFormats" self))
+  (let [n-gtypes-out (ffi/alloc :size_t)]
+    (try
+      (let [ret (obj/keep-alive (c-gdk-content-formats-get-gtypes (boxed/ptr self) n-gtypes-out) self)]
+        (tapi/take-array :size_t identity ret (ffi/read n-gtypes-out :size_t) :none))
+      (finally
+        (ffi/free n-gtypes-out)))))
 
 (defn mime-types
   "gdk_content_formats_get_mime_types
@@ -179,7 +194,7 @@
     (tapi/bad-argument! "gdk.content-formats/union" "self" :not-nil "Gdk.ContentFormats" self))
   (when (nil? second)
     (tapi/bad-argument! "gdk.content-formats/union" "second" :not-nil "Gdk.ContentFormats" second))
-  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union (boxed/ptr self) (boxed/ptr second)) self second)))
+  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union (boxed/dup (c-gdk-content-formats-get-type) self) (boxed/ptr second)) self second)))
 
 (defn union-deserialize-gtypes
   "gdk_content_formats_union_deserialize_gtypes
@@ -188,7 +203,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.content-formats/union-deserialize-gtypes" "self" :not-nil "Gdk.ContentFormats" self))
-  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-deserialize-gtypes (boxed/ptr self)) self)))
+  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-deserialize-gtypes (boxed/dup (c-gdk-content-formats-get-type) self)) self)))
 
 (defn union-deserialize-mime-types
   "gdk_content_formats_union_deserialize_mime_types
@@ -197,7 +212,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.content-formats/union-deserialize-mime-types" "self" :not-nil "Gdk.ContentFormats" self))
-  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-deserialize-mime-types (boxed/ptr self)) self)))
+  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-deserialize-mime-types (boxed/dup (c-gdk-content-formats-get-type) self)) self)))
 
 (defn union-serialize-gtypes
   "gdk_content_formats_union_serialize_gtypes
@@ -206,7 +221,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.content-formats/union-serialize-gtypes" "self" :not-nil "Gdk.ContentFormats" self))
-  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-serialize-gtypes (boxed/ptr self)) self)))
+  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-serialize-gtypes (boxed/dup (c-gdk-content-formats-get-type) self)) self)))
 
 (defn union-serialize-mime-types
   "gdk_content_formats_union_serialize_mime_types
@@ -215,7 +230,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gdk.content-formats/union-serialize-mime-types" "self" :not-nil "Gdk.ContentFormats" self))
-  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-serialize-mime-types (boxed/ptr self)) self)))
+  (boxed/adopt (c-gdk-content-formats-get-type) (obj/keep-alive (c-gdk-content-formats-union-serialize-mime-types (boxed/dup (c-gdk-content-formats-get-type) self)) self)))
 
 (defn parse
   "gdk_content_formats_parse
@@ -227,5 +242,4 @@
   (boxed/adopt (c-gdk-content-formats-get-type) (c-gdk-content-formats-parse string)))
 
 ;; Skipped (not generated yet):
-;;   gdk_content_formats_get_gtypes -- marshalling not implemented: array
 ;;   gdk_content_formats_unref -- the tapi.boxed handle frees its value when collected

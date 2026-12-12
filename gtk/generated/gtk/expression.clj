@@ -10,6 +10,7 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
+            [tapi.ownership :as own]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-expression-get-type "gtk_expression_get_type" [] :size_t)
@@ -50,7 +51,7 @@
       (tapi/bad-argument! "gtk.expression/bind" "target" :type "GObject" target))
     (when (and (some? this-) (nil? this--ptr))
       (tapi/bad-argument! "gtk.expression/bind" "this-" :type "GObject" this-))
-    (boxed/copy (c-gtk-expression-watch-get-type) (obj/keep-alive (c-gtk-expression-bind self-ptr target-ptr (tapi/->name property) (tapi/->ptr this--ptr)) self target this-))))
+    (boxed/copy (c-gtk-expression-watch-get-type) (obj/keep-alive (c-gtk-expression-bind (own/ref! self-ptr) target-ptr (tapi/->name property) (tapi/->ptr this--ptr)) self target this-))))
 
 (defn evaluate
   "gtk_expression_evaluate
@@ -105,7 +106,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gtk-expression)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.expression/unref!" "self" :type "GtkExpression" self))
-    (c-gtk-expression-unref self-ptr)
+    (c-gtk-expression-unref (own/ref! self-ptr))
     self))
 
 (defn watch

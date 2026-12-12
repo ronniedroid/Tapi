@@ -19,6 +19,7 @@
 (ffi/defcfn ^:private c-g-content-type-get-mime-dirs "g_content_type_get_mime_dirs" [] :pointer)
 (ffi/defcfn ^:private c-g-content-type-get-mime-type "g_content_type_get_mime_type" [:string] :pointer)
 (ffi/defcfn ^:private c-g-content-type-get-symbolic-icon "g_content_type_get_symbolic_icon" [:string] :pointer)
+(ffi/defcfn ^:private c-g-content-type-guess "g_content_type_guess" [:pointer :pointer :size_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-content-type-guess-for-tree "g_content_type_guess_for_tree" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-content-type-is-a "g_content_type_is_a" [:string :string] :int)
 (ffi/defcfn ^:private c-g-content-type-is-mime-type "g_content_type_is_mime_type" [:string :string] :int)
@@ -109,6 +110,22 @@
     (tapi/bad-argument! "gio.functions.contenttype/content-type-get-symbolic-icon" "type" :string "utf8" type))
   (own/adopt (c-g-content-type-get-symbolic-icon type)))
 
+(defn content-type-guess
+  "g_content_type_guess
+
+  (filename: filename, data: guint8[], data_size: gsize, result_uncertain: gboolean) -> utf8"
+  [filename data]
+  (when-not (or (nil? filename) (string? filename))
+    (tapi/bad-argument! "gio.functions.contenttype/content-type-guess" "filename" :string-or-nil "filename" filename))
+  (when-not (or (nil? data) (tapi/bytes-like? data))
+    (tapi/bad-argument! "gio.functions.contenttype/content-type-guess" "data" :bytes-or-nil "guint8[]" data))
+  (let [result-uncertain-out (ffi/alloc :int)]
+    (try
+      (let [ret (tapi/call-with-cstring filename (fn [filename-p] (tapi/call-with-bytes data (fn [data-p data-n] (c-g-content-type-guess filename-p data-p data-n result-uncertain-out)))))]
+        [(tapi/take-string ret) (tapi/gboolean->bool (ffi/read result-uncertain-out :int))])
+      (finally
+        (ffi/free result-uncertain-out)))))
+
 (defn content-type-guess-for-tree
   "g_content_type_guess_for_tree
 
@@ -167,5 +184,3 @@
   []
   (tapi/take-list (c-g-content-types-get-registered) :list :full (fn [e] (tapi/take-string e))))
 
-;; Skipped (not generated yet):
-;;   g_content_type_guess -- marshalling not implemented: array

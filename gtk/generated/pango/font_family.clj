@@ -153,4 +153,4 @@
 ;; Skipped (not generated yet):
 ;;   pango_font_family_list_faces -- out parameter not supported: faces
 ;;   PangoFontFamilyClass.get_name -- virtual function not implemented: result string
-;;   PangoFontFamilyClass.list_faces -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   PangoFontFamilyClass.list_faces -- virtual function not implemented: an argument described by another

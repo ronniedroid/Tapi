@@ -26,6 +26,7 @@
 (ffi/defcfn ^:private c-g-io-channel-init "g_io_channel_init" [:pointer] :void)
 (ffi/defcfn ^:private c-g-io-channel-read-line "g_io_channel_read_line" [:pointer :pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-io-channel-read-line-string "g_io_channel_read_line_string" [:pointer :pointer :size_t :pointer] :int)
+(ffi/defcfn ^:private c-g-io-channel-read-to-end "g_io_channel_read_to_end" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-io-channel-read-unichar "g_io_channel_read_unichar" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-io-channel-ref "g_io_channel_ref" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-io-channel-seek-position "g_io_channel_seek_position" [:pointer :int64 :int :pointer] :int)
@@ -213,6 +214,25 @@
       (finally
         (ffi/free err)))))
 
+(defn read-to-end
+  "g_io_channel_read_to_end
+
+  (self, str_return: guint8[], length: gsize) -> IOStatus"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.io-channel/read-to-end" "self" :not-nil "GLib.IOChannel" self))
+  (let [str-return-out (ffi/alloc :pointer)
+        length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (c-g-io-channel-read-to-end (boxed/ptr self) str-return-out length-out err) self)]
+        (tapi/check-error! err)
+        [(tapi/enum-> glib.enums/io-status ret) (tapi/take-bytes (ffi/read str-return-out :pointer) (ffi/read length-out :size_t) :full)])
+      (finally
+        (ffi/free str-return-out)
+        (ffi/free length-out)
+        (ffi/free err)))))
+
 (defn read-unichar
   "g_io_channel_read_unichar
 
@@ -393,6 +413,5 @@
 
 ;; Skipped (not generated yet):
 ;;   g_io_channel_read_chars -- out parameter not supported: buf
-;;   g_io_channel_read_to_end -- out parameter not supported: str_return
 ;;   g_io_channel_unref -- the tapi.boxed handle frees its value when collected
-;;   g_io_channel_write_chars -- marshalling not implemented: array
+;;   g_io_channel_write_chars -- marshalling not implemented: array without a length

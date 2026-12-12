@@ -24,10 +24,12 @@
 (ffi/defcfn ^:private c-gtk-drop-target-get-actions "gtk_drop_target_get_actions" [:pointer] :uint)
 (ffi/defcfn ^:private c-gtk-drop-target-get-current-drop "gtk_drop_target_get_current_drop" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-drop-target-get-formats "gtk_drop_target_get_formats" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-drop-target-get-gtypes "gtk_drop_target_get_gtypes" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-drop-target-get-preload "gtk_drop_target_get_preload" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-drop-target-get-value "gtk_drop_target_get_value" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-drop-target-reject "gtk_drop_target_reject" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-drop-target-set-actions "gtk_drop_target_set_actions" [:pointer :uint] :void)
+(ffi/defcfn ^:private c-gtk-drop-target-set-gtypes "gtk_drop_target_set_gtypes" [:pointer :pointer :size_t] :void)
 (ffi/defcfn ^:private c-gtk-drop-target-set-preload "gtk_drop_target_set_preload" [:pointer :int] :void)
 
 (def ^:private tc-gtk-drop-target (obj/type-check :GtkDropTarget "Gtk.DropTarget"))
@@ -77,6 +79,21 @@
       (tapi/bad-argument! "gtk.drop-target/formats" "self" :type "GtkDropTarget" self))
     (boxed/copy (c-gdk-content-formats-get-type) (c-gtk-drop-target-get-formats self-ptr))))
 
+(defn gtypes
+  "gtk_drop_target_get_gtypes
+
+  (self, n_types: gsize) -> GType[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-drop-target)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.drop-target/gtypes" "self" :type "GtkDropTarget" self))
+    (let [n-types-out (ffi/alloc :size_t)]
+      (try
+        (let [ret (obj/keep-alive (c-gtk-drop-target-get-gtypes self-ptr n-types-out) self)]
+          (tapi/take-array :size_t identity ret (ffi/read n-types-out :size_t) :none))
+        (finally
+          (ffi/free n-types-out))))))
+
 (defn preload?
   "gtk_drop_target_get_preload
 
@@ -117,6 +134,19 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.drop-target/set-actions!" "self" :type "GtkDropTarget" self))
     (c-gtk-drop-target-set-actions self-ptr (tapi/->flags gdk.enums/drag-action actions))
+    self))
+
+(defn set-gtypes!
+  "gtk_drop_target_set_gtypes
+
+  (self, types: GType[], n_types: gsize) -> none"
+  [self types]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-drop-target)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.drop-target/set-gtypes!" "self" :type "GtkDropTarget" self))
+    (when-not (or (nil? types) (tapi/integers? types 0 18446744073709551615))
+      (tapi/bad-argument! "gtk.drop-target/set-gtypes!" "types" :elements-or-nil "integers from 0 to 18446744073709551615" types))
+    (tapi/call-with-array :size_t identity types (fn [types-p types-n] (c-gtk-drop-target-set-gtypes self-ptr types-p types-n)))
     self))
 
 (defn set-preload!
@@ -175,6 +205,3 @@
                                 :ret {:ffi :uint :marshal :flags :table gdk.enums/drag-action}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_drop_target_get_gtypes -- marshalling not implemented: array
-;;   gtk_drop_target_set_gtypes -- marshalling not implemented: array

@@ -21,6 +21,7 @@
 (ffi/defcfn ^:private c-pango-font-face-get-face-name "pango_font_face_get_face_name" [:pointer] :string)
 (ffi/defcfn ^:private c-pango-font-face-get-family "pango_font_face_get_family" [:pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-face-is-synthesized "pango_font_face_is_synthesized" [:pointer] :int)
+(ffi/defcfn ^:private c-pango-font-face-list-sizes "pango_font_face_list_sizes" [:pointer :pointer :pointer] :void)
 (def ^:private c-parent-pango-font-face-get-family (vfunc/parent-fn "Pango.FontFace.get_family" 168 [:pointer] :pointer))
 (def ^:private c-parent-pango-font-face-is-synthesized (vfunc/parent-fn "Pango.FontFace.is_synthesized" 160 [:pointer] :int))
 
@@ -72,6 +73,23 @@
       (tapi/bad-argument! "pango.font-face/is-synthesized?" "self" :type "PangoFontFace" self))
     (tapi/gboolean->bool (obj/keep-alive (c-pango-font-face-is-synthesized self-ptr) self))))
 
+(defn list-sizes
+  "pango_font_face_list_sizes
+
+  (self, sizes: gint[], n_sizes: gint) -> none"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-face)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-face/list-sizes" "self" :type "PangoFontFace" self))
+    (let [sizes-out (ffi/alloc :pointer)
+          n-sizes-out (ffi/alloc :int)]
+      (try
+        (let [_ (obj/keep-alive (c-pango-font-face-list-sizes self-ptr sizes-out n-sizes-out) self)]
+          (tapi/take-array :int identity (ffi/read sizes-out :pointer) (ffi/read n-sizes-out :int) :full))
+        (finally
+          (ffi/free sizes-out)
+          (ffi/free n-sizes-out))))))
+
 (defn override-get-family!
   "PangoFontFaceClass.get_family, for :class-init (see tapi.vfunc).
 
@@ -121,7 +139,6 @@
     (tapi/gboolean->bool (obj/keep-alive (c-parent-pango-font-face-is-synthesized cls self-ptr) self))))
 
 ;; Skipped (not generated yet):
-;;   pango_font_face_list_sizes -- out parameter not supported: sizes
 ;;   PangoFontFaceClass.describe -- virtual function not implemented: result record
 ;;   PangoFontFaceClass.get_face_name -- virtual function not implemented: result string
-;;   PangoFontFaceClass.list_sizes -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   PangoFontFaceClass.list_sizes -- virtual function not implemented: an argument described by another

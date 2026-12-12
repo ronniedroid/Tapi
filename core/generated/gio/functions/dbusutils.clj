@@ -13,6 +13,7 @@
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-escape-object-path "g_dbus_escape_object_path" [:string] :pointer)
+(ffi/defcfn ^:private c-g-dbus-escape-object-path-bytestring "g_dbus_escape_object_path_bytestring" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-dbus-generate-guid "g_dbus_generate_guid" [] :pointer)
 (ffi/defcfn ^:private c-g-dbus-gvalue-to-gvariant "g_dbus_gvalue_to_gvariant" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-dbus-gvariant-to-gvalue "g_dbus_gvariant_to_gvalue" [:pointer :pointer] :void)
@@ -22,6 +23,7 @@
 (ffi/defcfn ^:private c-g-dbus-is-member-name "g_dbus_is_member_name" [:string] :int)
 (ffi/defcfn ^:private c-g-dbus-is-name "g_dbus_is_name" [:string] :int)
 (ffi/defcfn ^:private c-g-dbus-is-unique-name "g_dbus_is_unique_name" [:string] :int)
+(ffi/defcfn ^:private c-g-dbus-unescape-object-path "g_dbus_unescape_object_path" [:string] :pointer)
 
 (def ^:private rec-g-object-value
   (boxed/record-type "GValue" (c-g-value-get-type)
@@ -36,6 +38,15 @@
   (when-not (string? s)
     (tapi/bad-argument! "gio.functions.dbusutils/dbus-escape-object-path" "s" :string "utf8" s))
   (tapi/take-string (c-g-dbus-escape-object-path s)))
+
+(defn dbus-escape-object-path-bytestring
+  "g_dbus_escape_object_path_bytestring
+
+  (bytes: guint8[]) -> utf8"
+  [bytes]
+  (when-not (tapi/bytes-like? bytes)
+    (tapi/bad-argument! "gio.functions.dbusutils/dbus-escape-object-path-bytestring" "bytes" :bytes "guint8[]" bytes))
+  (tapi/take-string (tapi/call-with-bytes bytes (fn [bytes-p bytes-n] (c-g-dbus-escape-object-path-bytestring bytes-p)))))
 
 (defn dbus-generate-guid
   "g_dbus_generate_guid
@@ -120,6 +131,12 @@
     (tapi/bad-argument! "gio.functions.dbusutils/dbus-is-unique-name" "string" :string "utf8" string))
   (tapi/gboolean->bool (c-g-dbus-is-unique-name string)))
 
-;; Skipped (not generated yet):
-;;   g_dbus_escape_object_path_bytestring -- marshalling not implemented: array
-;;   g_dbus_unescape_object_path -- marshalling not implemented: array
+(defn dbus-unescape-object-path
+  "g_dbus_unescape_object_path
+
+  (s: utf8) -> guint8[]"
+  [s]
+  (when-not (string? s)
+    (tapi/bad-argument! "gio.functions.dbusutils/dbus-unescape-object-path" "s" :string "utf8" s))
+  (tapi/take-bytes (c-g-dbus-unescape-object-path s) nil :none))
+

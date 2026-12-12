@@ -575,6 +575,58 @@
     (testing "every ancestor is listed, nearest first"
       (is (str/includes? src "  demo.middle, demo.base, gobject.object\"")))))
 
+(deftest arrays-of-values
+  (let [param (fn [n attrs array] (str "<parameter name=\"" n "\" " attrs ">" array "</parameter>"))
+        arr   (fn [attrs t] (str "<array " attrs "><type name=\"" t "\"/></array>"))
+        self  "<instance-parameter name=\"self\"><type name=\"Doc\"/></instance-parameter>"
+        none  "<return-value><type name=\"none\"/></return-value>"
+        size  (param "n" "" "<type name=\"gsize\"/>")
+        size-out (param "n" "direction=\"out\" transfer-ownership=\"full\"" "<type name=\"gsize\"/>")
+        fun   (fn [n ret & ps] (str "<method name=\"" n "\" c:identifier=\"demo_doc_" n "\">" ret
+                                    "<parameters>" self (apply str ps) "</parameters></method>"))
+        g (gir/parse-string
+           (str "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\"><namespace name=\"Demo\" version=\"1.0\">"
+                "<class name=\"Doc\" c:type=\"DemoDoc\" parent=\"GObject.Object\" glib:type-name=\"DemoDoc\">"
+                (fun "save" none (param "data" "" (arr "length=\"1\" zero-terminated=\"0\"" "guint8")) size)
+                (fun "load" none (param "data" "direction=\"out\" transfer-ownership=\"full\""
+                                        (arr "length=\"1\" zero-terminated=\"0\"" "guint8")) size-out)
+                (fun "set_sizes" none (param "sizes" "" (arr "length=\"1\" zero-terminated=\"0\"" "gint")) size)
+                (fun "get_sizes" (str "<return-value transfer-ownership=\"none\">"
+                                      (arr "length=\"0\" zero-terminated=\"0\"" "gint") "</return-value>") size-out)
+                (fun "set_pairs" none (param "a" "" (arr "length=\"2\" zero-terminated=\"0\"" "gint"))
+                     (param "b" "" (arr "length=\"2\" zero-terminated=\"0\"" "gint")) size)
+                (fun "take" none (param "data" "transfer-ownership=\"full\"" (arr "length=\"1\" zero-terminated=\"0\"" "guint8")) size)
+                (fun "save_async" none (param "data" "" (arr "length=\"1\" zero-terminated=\"0\"" "guint8")) size
+                     (param "done" "scope=\"async\" closure=\"3\" nullable=\"1\"" "<type name=\"Gio.AsyncReadyCallback\"/>")
+                     (param "user_data" "nullable=\"1\"" "<type name=\"gpointer\"/>"))
+                (str "<method name=\"close\" c:identifier=\"demo_doc_close\">" none
+                     "<parameters><instance-parameter name=\"self\" transfer-ownership=\"full\"><type name=\"Doc\"/></instance-parameter></parameters></method>")
+                "</class></namespace></repository>"))
+        gio (gir/parse-string
+             "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\"><namespace name=\"Gio\" version=\"2.0\">
+                <callback name=\"AsyncReadyCallback\" c:type=\"GAsyncReadyCallback\">
+                  <return-value><type name=\"none\"/></return-value>
+                  <parameters><parameter name=\"data\"><type name=\"gpointer\"/></parameter></parameters>
+                </callback></namespace></repository>")
+        src (gen/type-source g (types/registry [g gio]) "Doc" {})
+        has? #(str/includes? src %)]
+    (is (seq (read-all src)))
+    (testing "bytes: the length is not a parameter, in or out"
+      (is (has? "[self data]\n"))
+      (is (has? "(tapi/call-with-bytes data (fn [data-p data-n] (c-demo-doc-save self-ptr data-p data-n)))"))
+      (is (has? "(tapi/take-bytes (ffi/read data-out :pointer) (ffi/read n-out :size_t) :full)")))
+    (testing "numbers are checked, and come back as a vector"
+      (is (has? "(tapi/integers? sizes -2147483648 2147483647)"))
+      (is (has? "(tapi/call-with-array :int identity sizes (fn [sizes-p sizes-n] "))
+      (is (has? "(tapi/take-array :int identity ret (ffi/read n-out :size_t) :none)")))
+    (testing "bytes C reads until a callback are kept for it, around its registration"
+      (is (has? "(tapi/call-keeping-bytes data done (fn [data-p data-n done] (callback/with-callback ")))
+    (testing "two arrays with one length, and one C would free, are skipped"
+      (is (has? ";;   demo_doc_set_pairs -- marshalling not implemented: array length n shared"))
+      (is (has? ";;   demo_doc_take -- marshalling not implemented: array passed with transfer")))
+    (testing "a method that consumes its instance gets a reference of its own"
+      (is (has? "(c-demo-doc-close (own/ref! self-ptr))")))))
+
 (deftest virtual-functions
   (let [thing "<class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\"
                       glib:type-name=\"DemoThing\" glib:get-type=\"demo_thing_get_type\" STRUCT>

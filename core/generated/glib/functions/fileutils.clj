@@ -14,8 +14,11 @@
 (ffi/defcfn ^:private c-g-canonicalize-filename "g_canonicalize_filename" [:string :pointer] :pointer)
 (ffi/defcfn ^:private c-g-dir-make-tmp "g_dir_make_tmp" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-error-from-errno "g_file_error_from_errno" [:int] :int)
+(ffi/defcfn ^:private c-g-file-get-contents "g_file_get_contents" [:string :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-open-tmp "g_file_open_tmp" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-read-link "g_file_read_link" [:string :pointer] :pointer)
+(ffi/defcfn ^:private c-g-file-set-contents "g_file_set_contents" [:string :pointer :ssize_t :pointer] :int)
+(ffi/defcfn ^:private c-g-file-set-contents-full "g_file_set_contents_full" [:string :pointer :ssize_t :uint :int :pointer] :int)
 (ffi/defcfn ^:private c-g-file-test "g_file_test" [:string :uint] :int)
 (ffi/defcfn ^:private c-g-get-current-dir "g_get_current_dir" [] :pointer)
 (ffi/defcfn ^:private c-g-mkdir-with-parents "g_mkdir_with_parents" [:string :int] :int)
@@ -79,6 +82,25 @@
     (tapi/bad-argument! "glib.functions.fileutils/file-error-from-errno" "err-no" :integer "gint" err-no -2147483648 2147483647))
   (tapi/enum-> glib.enums/file-error (c-g-file-error-from-errno err-no)))
 
+(defn file-get-contents
+  "g_file_get_contents
+
+  (filename: filename, contents: guint8[], length: gsize) -> gboolean"
+  [filename]
+  (when-not (string? filename)
+    (tapi/bad-argument! "glib.functions.fileutils/file-get-contents" "filename" :string "filename" filename))
+  (let [contents-out (ffi/alloc :pointer)
+        length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-file-get-contents filename contents-out length-out err)]
+        (tapi/check-error! err)
+        [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read contents-out :pointer) (ffi/read length-out :size_t) :full)])
+      (finally
+        (ffi/free contents-out)
+        (ffi/free length-out)
+        (ffi/free err)))))
+
 (defn file-open-tmp
   "g_file_open_tmp
 
@@ -108,6 +130,42 @@
       (let [ret (c-g-file-read-link filename err)]
         (tapi/check-error! err)
         (tapi/take-string ret))
+      (finally
+        (ffi/free err)))))
+
+(defn file-set-contents
+  "g_file_set_contents
+
+  (filename: filename, contents: guint8[], length: gssize) -> gboolean"
+  [filename contents]
+  (when-not (string? filename)
+    (tapi/bad-argument! "glib.functions.fileutils/file-set-contents" "filename" :string "filename" filename))
+  (when-not (tapi/bytes-like? contents)
+    (tapi/bad-argument! "glib.functions.fileutils/file-set-contents" "contents" :bytes "guint8[]" contents))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes contents (fn [contents-p contents-n] (c-g-file-set-contents filename contents-p contents-n err)))]
+        (tapi/check-error! err)
+        (tapi/gboolean->bool ret))
+      (finally
+        (ffi/free err)))))
+
+(defn file-set-contents-full
+  "g_file_set_contents_full
+
+  (filename: filename, contents: guint8[], length: gssize, flags: FileSetContentsFlags, mode: gint) -> gboolean"
+  [filename contents flags mode]
+  (when-not (string? filename)
+    (tapi/bad-argument! "glib.functions.fileutils/file-set-contents-full" "filename" :string "filename" filename))
+  (when-not (tapi/bytes-like? contents)
+    (tapi/bad-argument! "glib.functions.fileutils/file-set-contents-full" "contents" :bytes "guint8[]" contents))
+  (when-not (and (integer? mode) (<= -2147483648 mode 2147483647))
+    (tapi/bad-argument! "glib.functions.fileutils/file-set-contents-full" "mode" :integer "gint" mode -2147483648 2147483647))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes contents (fn [contents-p contents-n] (c-g-file-set-contents-full filename contents-p contents-n (tapi/->flags glib.enums/file-set-contents-flags flags) mode err)))]
+        (tapi/check-error! err)
+        (tapi/gboolean->bool ret))
       (finally
         (ffi/free err)))))
 
@@ -174,7 +232,3 @@
     (tapi/bad-argument! "glib.functions.fileutils/path-skip-root" "file-name" :string "filename" file-name))
   (c-g-path-skip-root file-name))
 
-;; Skipped (not generated yet):
-;;   g_file_get_contents -- out parameter not supported: contents
-;;   g_file_set_contents -- marshalling not implemented: array
-;;   g_file_set_contents_full -- marshalling not implemented: array

@@ -293,4 +293,4 @@
 
 ;; Skipped (not generated yet):
 ;;   pango_font_map_list_families -- out parameter not supported: families
-;;   PangoFontMapClass.list_families -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   PangoFontMapClass.list_families -- virtual function not implemented: an argument described by another

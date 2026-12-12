@@ -9,7 +9,9 @@
             [tapi.boxed :as boxed]
             [tapi.ownership :as own]
             [tapi.property :as prop]
+            [gdk.content-formats :as content-formats]
             [gdk.rgba :as rgba]
+            [gsk.transform :as transform]
             [gtk.box :as box]
             [gtk.label :as label]
             [gtk.text-buffer :as buffer]
@@ -165,6 +167,20 @@
   (System/gc)
   (ffi/drain-auto-arenas!)
   (check "iterators made and dropped in bulk" (= 200 (example/word-count buf))))
+
+;; ---------------------------------------------------------------------------
+;; Functions that consume their instance (gsk_transform_translate): C gets a
+;; reference of its own. Without one the transform was freed under its handle.
+
+(let [a (transform/translate (transform/make) {:x 1 :y 2})]
+  (dotimes [_ 200] (transform/translate a {:x 3 :y 4}))
+  (own/collect!)
+  (check "a transform built upon 200 times is unchanged" (= "translate(1, 2)" (transform/to-string a))
+         (transform/to-string a)))
+(let [f (content-formats/make ["text/plain"])]
+  (dotimes [_ 200] (content-formats/union-serialize-gtypes f))
+  (own/collect!)
+  (check "content formats too" (= "text/plain" (content-formats/to-string f)) (content-formats/to-string f)))
 
 (own/shutdown!)
 

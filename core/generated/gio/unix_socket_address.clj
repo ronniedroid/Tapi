@@ -19,6 +19,7 @@
 
 (ffi/defcfn ^:private c-g-unix-socket-address-get-type "g_unix_socket_address_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-unix-socket-address-new "g_unix_socket_address_new" [:string] :pointer)
+(ffi/defcfn ^:private c-g-unix-socket-address-new-with-type "g_unix_socket_address_new_with_type" [:pointer :int :int] :pointer)
 (ffi/defcfn ^:private c-g-unix-socket-address-get-address-type "g_unix_socket_address_get_address_type" [:pointer] :int)
 (ffi/defcfn ^:private c-g-unix-socket-address-get-path "g_unix_socket_address_get_path" [:pointer] :string)
 (ffi/defcfn ^:private c-g-unix-socket-address-get-path-len "g_unix_socket_address_get_path_len" [:pointer] :size_t)
@@ -40,6 +41,15 @@
   (when-not (string? path)
     (tapi/bad-argument! "gio.unix-socket-address/make" "path" :string "utf8" path))
   (own/adopt (c-g-unix-socket-address-new path)))
+
+(defn make-with-type
+  "g_unix_socket_address_new_with_type
+
+  (path: gchar[], path_len: gint, type: UnixSocketAddressType) -> SocketAddress"
+  [path type]
+  (when-not (tapi/bytes-like? path)
+    (tapi/bad-argument! "gio.unix-socket-address/make-with-type" "path" :bytes "gchar[]" path))
+  (own/adopt (tapi/call-with-bytes path (fn [path-p path-n] (c-g-unix-socket-address-new-with-type path-p path-n (tapi/->enum gio.enums/unix-socket-address-type type))))))
 
 (defn address-type
   "g_unix_socket_address_get_address_type
@@ -78,5 +88,3 @@
   []
   (tapi/gboolean->bool (c-g-unix-socket-address-abstract-names-supported)))
 
-;; Skipped (not generated yet):
-;;   g_unix_socket_address_new_with_type -- marshalling not implemented: array

@@ -106,7 +106,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "gsk.transform/invert" "self" :not-nil "Gsk.Transform" self))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-invert (boxed/ptr self)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-invert (boxed/dup (c-gsk-transform-get-type) self)) self)))
 
 (defn matrix
   "gsk_transform_matrix
@@ -117,7 +117,7 @@
     (tapi/bad-argument! "gsk.transform/matrix" "self" :not-nil "Gsk.Transform" self))
   (when (nil? matrix)
     (tapi/bad-argument! "gsk.transform/matrix" "matrix" :not-nil "Graphene.Matrix" matrix))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-matrix (boxed/ptr self) (boxed/ptr matrix)) self matrix)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-matrix (boxed/dup (c-gsk-transform-get-type) self) (boxed/ptr matrix)) self matrix)))
 
 (defn matrix-2d
   "gsk_transform_matrix_2d
@@ -138,7 +138,7 @@
     (tapi/bad-argument! "gsk.transform/matrix-2d" "dx" :number "gfloat" dx))
   (when-not (number? dy)
     (tapi/bad-argument! "gsk.transform/matrix-2d" "dy" :number "gfloat" dy))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-matrix-2d (boxed/ptr self) (double xx) (double yx) (double xy) (double yy) (double dx) (double dy)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-matrix-2d (boxed/dup (c-gsk-transform-get-type) self) (double xx) (double yx) (double xy) (double yy) (double dx) (double dy)) self)))
 
 (defn perspective
   "gsk_transform_perspective
@@ -149,7 +149,7 @@
     (tapi/bad-argument! "gsk.transform/perspective" "self" :not-nil "Gsk.Transform" self))
   (when-not (number? depth)
     (tapi/bad-argument! "gsk.transform/perspective" "depth" :number "gfloat" depth))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-perspective (boxed/ptr self) (double depth)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-perspective (boxed/dup (c-gsk-transform-get-type) self) (double depth)) self)))
 
 (defn print!
   "gsk_transform_print
@@ -181,7 +181,7 @@
     (tapi/bad-argument! "gsk.transform/rotate" "self" :not-nil "Gsk.Transform" self))
   (when-not (number? angle)
     (tapi/bad-argument! "gsk.transform/rotate" "angle" :number "gfloat" angle))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-rotate (boxed/ptr self) (double angle)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-rotate (boxed/dup (c-gsk-transform-get-type) self) (double angle)) self)))
 
 (defn rotate-3d
   "gsk_transform_rotate_3d
@@ -194,7 +194,7 @@
     (tapi/bad-argument! "gsk.transform/rotate-3d" "angle" :number "gfloat" angle))
   (when (nil? axis)
     (tapi/bad-argument! "gsk.transform/rotate-3d" "axis" :not-nil "Graphene.Vec3" axis))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-rotate-3d (boxed/ptr self) (double angle) (boxed/ptr axis)) self axis)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-rotate-3d (boxed/dup (c-gsk-transform-get-type) self) (double angle) (boxed/ptr axis)) self axis)))
 
 (defn scale
   "gsk_transform_scale
@@ -207,7 +207,7 @@
     (tapi/bad-argument! "gsk.transform/scale" "factor-x" :number "gfloat" factor-x))
   (when-not (number? factor-y)
     (tapi/bad-argument! "gsk.transform/scale" "factor-y" :number "gfloat" factor-y))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-scale (boxed/ptr self) (double factor-x) (double factor-y)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-scale (boxed/dup (c-gsk-transform-get-type) self) (double factor-x) (double factor-y)) self)))
 
 (defn scale-3d
   "gsk_transform_scale_3d
@@ -222,7 +222,7 @@
     (tapi/bad-argument! "gsk.transform/scale-3d" "factor-y" :number "gfloat" factor-y))
   (when-not (number? factor-z)
     (tapi/bad-argument! "gsk.transform/scale-3d" "factor-z" :number "gfloat" factor-z))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-scale-3d (boxed/ptr self) (double factor-x) (double factor-y) (double factor-z)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-scale-3d (boxed/dup (c-gsk-transform-get-type) self) (double factor-x) (double factor-y) (double factor-z)) self)))
 
 (defn skew
   "gsk_transform_skew
@@ -235,7 +235,7 @@
     (tapi/bad-argument! "gsk.transform/skew" "skew-x" :number "gfloat" skew-x))
   (when-not (number? skew-y)
     (tapi/bad-argument! "gsk.transform/skew" "skew-y" :number "gfloat" skew-y))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-skew (boxed/ptr self) (double skew-x) (double skew-y)) self)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-skew (boxed/dup (c-gsk-transform-get-type) self) (double skew-x) (double skew-y)) self)))
 
 (defn to-2d
   "gsk_transform_to_2d
@@ -339,7 +339,7 @@
   [self other]
   (when (nil? self)
     (tapi/bad-argument! "gsk.transform/transform" "self" :not-nil "Gsk.Transform" self))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-transform (boxed/ptr self) (tapi/->ptr (boxed/ptr other))) self other)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (c-gsk-transform-transform (boxed/dup (c-gsk-transform-get-type) self) (tapi/->ptr (boxed/ptr other))) self other)))
 
 (defn transform-bounds
   "gsk_transform_transform_bounds
@@ -376,7 +376,7 @@
     (tapi/bad-argument! "gsk.transform/translate" "self" :not-nil "Gsk.Transform" self))
   (when (nil? point)
     (tapi/bad-argument! "gsk.transform/translate" "point" :not-nil "Graphene.Point" point))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (boxed/call-with rec-graphene-point point (fn [point-p] (c-gsk-transform-translate (boxed/ptr self) point-p))) self point)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (boxed/call-with rec-graphene-point point (fn [point-p] (c-gsk-transform-translate (boxed/dup (c-gsk-transform-get-type) self) point-p))) self point)))
 
 (defn translate-3d
   "gsk_transform_translate_3d
@@ -387,7 +387,7 @@
     (tapi/bad-argument! "gsk.transform/translate-3d" "self" :not-nil "Gsk.Transform" self))
   (when (nil? point)
     (tapi/bad-argument! "gsk.transform/translate-3d" "point" :not-nil "Graphene.Point3D" point))
-  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (boxed/call-with rec-graphene-point3d point (fn [point-p] (c-gsk-transform-translate-3d (boxed/ptr self) point-p))) self point)))
+  (boxed/adopt (c-gsk-transform-get-type) (obj/keep-alive (boxed/call-with rec-graphene-point3d point (fn [point-p] (c-gsk-transform-translate-3d (boxed/dup (c-gsk-transform-get-type) self) point-p))) self point)))
 
 (defn parse
   "gsk_transform_parse

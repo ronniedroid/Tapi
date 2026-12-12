@@ -8,8 +8,28 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]))
 
+(ffi/defcfn ^:private c-g-shell-parse-argv "g_shell_parse_argv" [:string :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-shell-quote "g_shell_quote" [:string] :pointer)
 (ffi/defcfn ^:private c-g-shell-unquote "g_shell_unquote" [:string :pointer] :pointer)
+
+(defn shell-parse-argv
+  "g_shell_parse_argv
+
+  (command_line: filename, argcp: gint, argvp: filename[]) -> gboolean"
+  [command-line]
+  (when-not (string? command-line)
+    (tapi/bad-argument! "glib.functions.shell/shell-parse-argv" "command-line" :string "filename" command-line))
+  (let [argcp-out (ffi/alloc :int)
+        argvp-out (ffi/alloc :pointer)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-shell-parse-argv command-line argcp-out argvp-out err)]
+        (tapi/check-error! err)
+        [(tapi/gboolean->bool ret) (tapi/take-string-array (ffi/read argvp-out :pointer) (ffi/read argcp-out :int) :full)])
+      (finally
+        (ffi/free argcp-out)
+        (ffi/free argvp-out)
+        (ffi/free err)))))
 
 (defn shell-quote
   "g_shell_quote
@@ -35,5 +55,3 @@
       (finally
         (ffi/free err)))))
 
-;; Skipped (not generated yet):
-;;   g_shell_parse_argv -- out parameter not supported: argvp

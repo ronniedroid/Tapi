@@ -11,19 +11,31 @@
             [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-bytes-new "g_bytes_new" [:pointer :size_t] :pointer)
 (ffi/defcfn ^:private c-g-bytes-new-from-bytes "g_bytes_new_from_bytes" [:pointer :size_t :size_t] :pointer)
 (ffi/defcfn ^:private c-g-bytes-compare "g_bytes_compare" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-bytes-equal "g_bytes_equal" [:pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-bytes-get-data "g_bytes_get_data" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-bytes-get-region "g_bytes_get_region" [:pointer :size_t :size_t :size_t] :pointer)
 (ffi/defcfn ^:private c-g-bytes-get-size "g_bytes_get_size" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-bytes-hash "g_bytes_hash" [:pointer] :uint)
 (ffi/defcfn ^:private c-g-bytes-ref "g_bytes_ref" [:pointer] :pointer)
+(ffi/defcfn ^:private c-g-bytes-unref-to-data "g_bytes_unref_to_data" [:pointer :pointer] :pointer)
 
 (defn gtype
   "The GType of GBytes (g_bytes_get_type),
   for functions that take one, e.g. gio.list-store/make."
   []
   (c-g-bytes-get-type))
+
+(defn make
+  "g_bytes_new
+
+  (data: guint8[], size: gsize) -> Bytes"
+  [data]
+  (when-not (or (nil? data) (tapi/bytes-like? data))
+    (tapi/bad-argument! "glib.bytes/make" "data" :bytes-or-nil "guint8[]" data))
+  (boxed/adopt (c-g-bytes-get-type) (tapi/call-with-bytes data (fn [data-p data-n] (c-g-bytes-new data-p data-n)))))
 
 (defn make-from-bytes
   "g_bytes_new_from_bytes
@@ -59,6 +71,20 @@
   (when (nil? bytes2)
     (tapi/bad-argument! "glib.bytes/equal" "bytes2" :not-nil "GLib.Bytes" bytes2))
   (tapi/gboolean->bool (obj/keep-alive (c-g-bytes-equal (boxed/ptr self) (boxed/ptr bytes2)) self bytes2)))
+
+(defn data
+  "g_bytes_get_data
+
+  (self, size: gsize) -> guint8[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.bytes/data" "self" :not-nil "GLib.Bytes" self))
+  (let [size-out (ffi/alloc :size_t)]
+    (try
+      (let [ret (obj/keep-alive (c-g-bytes-get-data (boxed/ptr self) size-out) self)]
+        (tapi/take-bytes ret (ffi/read size-out :size_t) :none))
+      (finally
+        (ffi/free size-out)))))
 
 (defn get-region
   "g_bytes_get_region
@@ -102,10 +128,21 @@
     (tapi/bad-argument! "glib.bytes/ref" "self" :not-nil "GLib.Bytes" self))
   (boxed/adopt (c-g-bytes-get-type) (obj/keep-alive (c-g-bytes-ref (boxed/ptr self)) self)))
 
+(defn unref-to-data
+  "g_bytes_unref_to_data
+
+  (self, size: gsize) -> guint8[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.bytes/unref-to-data" "self" :not-nil "GLib.Bytes" self))
+  (let [size-out (ffi/alloc :size_t)]
+    (try
+      (let [ret (obj/keep-alive (c-g-bytes-unref-to-data (boxed/dup (c-g-bytes-get-type) self) size-out) self)]
+        (tapi/take-bytes ret (ffi/read size-out :size_t) :full))
+      (finally
+        (ffi/free size-out)))))
+
 ;; Skipped (not generated yet):
-;;   g_bytes_new -- marshalling not implemented: array
-;;   g_bytes_new_take -- marshalling not implemented: array
-;;   g_bytes_get_data -- marshalling not implemented: array
+;;   g_bytes_new_take -- marshalling not implemented: array passed with transfer
 ;;   g_bytes_unref -- the tapi.boxed handle frees its value when collected
-;;   g_bytes_unref_to_array -- marshalling not implemented: array
-;;   g_bytes_unref_to_data -- marshalling not implemented: array
+;;   g_bytes_unref_to_array -- marshalling not implemented: array (GLib.ByteArray)

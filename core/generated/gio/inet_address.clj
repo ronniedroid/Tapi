@@ -256,5 +256,5 @@
     (tapi/take-string (obj/keep-alive (c-parent-g-inet-address-to-string cls self-ptr) self))))
 
 ;; Skipped (not generated yet):
-;;   g_inet_address_new_from_bytes -- marshalling not implemented: array
-;;   g_inet_address_new_from_bytes_with_ipv6_info -- marshalling not implemented: array
+;;   g_inet_address_new_from_bytes -- marshalling not implemented: array without a length
+;;   g_inet_address_new_from_bytes_with_ipv6_info -- marshalling not implemented: array without a length

@@ -8,18 +8,30 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.enums]))
 
 (ffi/defcfn ^:private c-g-hmac-get-type "g_hmac_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-hmac-new "g_hmac_new" [:int :pointer :size_t] :pointer)
 (ffi/defcfn ^:private c-g-hmac-copy "g_hmac_copy" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-hmac-get-string "g_hmac_get_string" [:pointer] :string)
 (ffi/defcfn ^:private c-g-hmac-ref "g_hmac_ref" [:pointer] :pointer)
+(ffi/defcfn ^:private c-g-hmac-update "g_hmac_update" [:pointer :pointer :ssize_t] :void)
 
 (defn gtype
   "The GType of GHmac (g_hmac_get_type),
   for functions that take one, e.g. gio.list-store/make."
   []
   (c-g-hmac-get-type))
+
+(defn make
+  "g_hmac_new
+
+  (digest_type: ChecksumType, key: guint8[], key_len: gsize) -> Hmac"
+  [digest-type key]
+  (when-not (tapi/bytes-like? key)
+    (tapi/bad-argument! "glib.hmac/make" "key" :bytes "guint8[]" key))
+  (boxed/adopt (c-g-hmac-get-type) (tapi/call-with-bytes key (fn [key-p key-n] (c-g-hmac-new (tapi/->enum glib.enums/checksum-type digest-type) key-p key-n)))))
 
 (defn copy
   "g_hmac_copy
@@ -48,8 +60,18 @@
     (tapi/bad-argument! "glib.hmac/ref" "self" :not-nil "GLib.Hmac" self))
   (boxed/adopt (c-g-hmac-get-type) (obj/keep-alive (c-g-hmac-ref (boxed/ptr self)) self)))
 
+(defn update!
+  "g_hmac_update
+
+  (self, data: guint8[], length: gssize) -> none"
+  [self data]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.hmac/update!" "self" :not-nil "GLib.Hmac" self))
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "glib.hmac/update!" "data" :bytes "guint8[]" data))
+  (tapi/call-with-bytes data (fn [data-p data-n] (c-g-hmac-update (boxed/ptr self) data-p data-n)))
+  self)
+
 ;; Skipped (not generated yet):
-;;   g_hmac_new -- marshalling not implemented: array
-;;   g_hmac_get_digest -- marshalling not implemented: array
+;;   g_hmac_get_digest -- C writes into its array; use g_hmac_get_string
 ;;   g_hmac_unref -- the tapi.boxed handle frees its value when collected
-;;   g_hmac_update -- marshalling not implemented: array

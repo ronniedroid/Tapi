@@ -62,6 +62,6 @@
     (obj/keep-alive (c-gsk-border-node-get-snap self-ptr) self)))
 
 ;; Skipped (not generated yet):
-;;   gsk_border_node_new -- marshalling not implemented: array
+;;   gsk_border_node_new -- marshalling not implemented: fixed-size array
 ;;   gsk_border_node_get_colors -- marshalling not implemented: array
-;;   gsk_border_node_get_widths -- marshalling not implemented: array
+;;   gsk_border_node_get_widths -- marshalling not implemented: fixed-size array

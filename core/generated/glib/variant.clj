@@ -17,6 +17,7 @@
 (ffi/defcfn ^:private c-g-variant-type-get-gtype "g_variant_type_get_gtype" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-new-boolean "g_variant_new_boolean" [:int] :pointer)
 (ffi/defcfn ^:private c-g-variant-new-byte "g_variant_new_byte" [:uint8] :pointer)
+(ffi/defcfn ^:private c-g-variant-new-bytestring "g_variant_new_bytestring" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-new-bytestring-array "g_variant_new_bytestring_array" [:pointer :ssize_t] :pointer)
 (ffi/defcfn ^:private c-g-variant-new-dict-entry "g_variant_new_dict_entry" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-new-double "g_variant_new_double" [:double] :pointer)
@@ -40,6 +41,7 @@
 (ffi/defcfn ^:private c-g-variant-check-format-string "g_variant_check_format_string" [:pointer :string :int] :int)
 (ffi/defcfn ^:private c-g-variant-classify "g_variant_classify" [:pointer] :int)
 (ffi/defcfn ^:private c-g-variant-compare "g_variant_compare" [:pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-variant-dup-bytestring "g_variant_dup_bytestring" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-dup-bytestring-array "g_variant_dup_bytestring_array" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-dup-objv "g_variant_dup_objv" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-dup-string "g_variant_dup_string" [:pointer :pointer] :pointer)
@@ -47,6 +49,7 @@
 (ffi/defcfn ^:private c-g-variant-equal "g_variant_equal" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-variant-get-boolean "g_variant_get_boolean" [:pointer] :int)
 (ffi/defcfn ^:private c-g-variant-get-byte "g_variant_get_byte" [:pointer] :uint8)
+(ffi/defcfn ^:private c-g-variant-get-bytestring "g_variant_get_bytestring" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-get-bytestring-array "g_variant_get_bytestring_array" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-variant-get-child-value "g_variant_get_child_value" [:pointer :size_t] :pointer)
 (ffi/defcfn ^:private c-g-variant-get-data "g_variant_get_data" [:pointer] :pointer)
@@ -109,6 +112,15 @@
   (when-not (and (integer? value) (<= 0 value 255))
     (tapi/bad-argument! "glib.variant/make-byte" "value" :integer "guint8" value 0 255))
   (variant/borrow (c-g-variant-new-byte value)))
+
+(defn make-bytestring
+  "g_variant_new_bytestring
+
+  (string: guint8[]) -> Variant"
+  [string]
+  (when-not (tapi/bytes-like? string)
+    (tapi/bad-argument! "glib.variant/make-bytestring" "string" :bytes "guint8[]" string))
+  (variant/borrow (tapi/call-with-bytes string (fn [string-p string-n] (c-g-variant-new-bytestring string-p)))))
 
 (defn make-bytestring-array
   "g_variant_new_bytestring_array
@@ -327,6 +339,20 @@
     (tapi/bad-argument! "glib.variant/compare" "two" :not-nil "GLib.Variant" two))
   (obj/keep-alive (variant/call-with two (fn [two-p] (c-g-variant-compare (boxed/ptr self) two-p))) self))
 
+(defn dup-bytestring
+  "g_variant_dup_bytestring
+
+  (self, length: gsize) -> guint8[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.variant/dup-bytestring" "self" :not-nil "GLib.Variant" self))
+  (let [length-out (ffi/alloc :size_t)]
+    (try
+      (let [ret (obj/keep-alive (c-g-variant-dup-bytestring (boxed/ptr self) length-out) self)]
+        (tapi/take-bytes ret (ffi/read length-out :size_t) :full))
+      (finally
+        (ffi/free length-out)))))
+
 (defn dup-bytestring-array
   "g_variant_dup_bytestring_array
 
@@ -411,6 +437,15 @@
   (when (nil? self)
     (tapi/bad-argument! "glib.variant/byte" "self" :not-nil "GLib.Variant" self))
   (obj/keep-alive (c-g-variant-get-byte (boxed/ptr self)) self))
+
+(defn bytestring
+  "g_variant_get_bytestring
+
+  (self) -> guint8[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.variant/bytestring" "self" :not-nil "GLib.Variant" self))
+  (tapi/take-bytes (obj/keep-alive (c-g-variant-get-bytestring (boxed/ptr self)) self) nil :none))
 
 (defn bytestring-array
   "g_variant_get_bytestring_array
@@ -803,8 +838,5 @@
 
 ;; Skipped (not generated yet):
 ;;   g_variant_new_array -- marshalling not implemented: array
-;;   g_variant_new_bytestring -- marshalling not implemented: array
 ;;   g_variant_new_from_data -- takes raw C memory and its GDestroyNotify; use g_variant_new_from_bytes
 ;;   g_variant_new_tuple -- marshalling not implemented: array
-;;   g_variant_dup_bytestring -- marshalling not implemented: array
-;;   g_variant_get_bytestring -- marshalling not implemented: array

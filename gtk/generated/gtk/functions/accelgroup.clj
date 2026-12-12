@@ -18,6 +18,7 @@
 (ffi/defcfn ^:private c-gtk-accelerator-name "gtk_accelerator_name" [:uint :uint] :pointer)
 (ffi/defcfn ^:private c-gtk-accelerator-name-with-keycode "gtk_accelerator_name_with_keycode" [:pointer :uint :uint :uint] :pointer)
 (ffi/defcfn ^:private c-gtk-accelerator-parse "gtk_accelerator_parse" [:string :pointer :pointer] :int)
+(ffi/defcfn ^:private c-gtk-accelerator-parse-with-keycode "gtk_accelerator_parse_with_keycode" [:string :pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-accelerator-valid "gtk_accelerator_valid" [:uint :uint] :int)
 
 (def ^:private tc-gdk-display (obj/type-check :GdkDisplay "Gdk.Display"))
@@ -100,6 +101,27 @@
         (ffi/free accelerator-key-out)
         (ffi/free accelerator-mods-out)))))
 
+(defn accelerator-parse-with-keycode
+  "gtk_accelerator_parse_with_keycode
+
+  (accelerator: utf8, display: Gdk.Display, accelerator_key: guint, accelerator_codes: guint[], accelerator_mods: Gdk.ModifierType) -> gboolean"
+  [accelerator display]
+  (let [display-ptr (obj/checked-ptr display tc-gdk-display)]
+    (when-not (string? accelerator)
+      (tapi/bad-argument! "gtk.functions.accelgroup/accelerator-parse-with-keycode" "accelerator" :string "utf8" accelerator))
+    (when (and (some? display) (nil? display-ptr))
+      (tapi/bad-argument! "gtk.functions.accelgroup/accelerator-parse-with-keycode" "display" :type "GdkDisplay" display))
+    (let [accelerator-key-out (ffi/alloc :uint)
+          accelerator-codes-out (ffi/alloc :pointer)
+          accelerator-mods-out (ffi/alloc :uint)]
+      (try
+        (let [ret (obj/keep-alive (c-gtk-accelerator-parse-with-keycode accelerator (tapi/->ptr display-ptr) accelerator-key-out accelerator-codes-out accelerator-mods-out) display)]
+          [(tapi/gboolean->bool ret) (ffi/read accelerator-key-out :uint) (tapi/take-array :uint identity (ffi/read accelerator-codes-out :pointer) nil :full) (tapi/flags-> gdk.enums/modifier-type (ffi/read accelerator-mods-out :uint))])
+        (finally
+          (ffi/free accelerator-key-out)
+          (ffi/free accelerator-codes-out)
+          (ffi/free accelerator-mods-out))))))
+
 (defn accelerator-valid
   "gtk_accelerator_valid
 
@@ -109,5 +131,3 @@
     (tapi/bad-argument! "gtk.functions.accelgroup/accelerator-valid" "keyval" :integer "guint" keyval 0 4294967295))
   (tapi/gboolean->bool (c-gtk-accelerator-valid keyval (tapi/->flags gdk.enums/modifier-type modifiers))))
 
-;; Skipped (not generated yet):
-;;   gtk_accelerator_parse_with_keycode -- out parameter not supported: accelerator_codes

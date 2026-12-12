@@ -23,6 +23,7 @@
 (ffi/defcfn ^:private c-g-tls-certificate-new-from-files "g_tls_certificate_new_from_files" [:string :string :pointer] :pointer)
 (ffi/defcfn ^:private c-g-tls-certificate-new-from-pem "g_tls_certificate_new_from_pem" [:string :ssize_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-tls-certificate-new-from-pkcs11-uris "g_tls_certificate_new_from_pkcs11_uris" [:string :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-tls-certificate-new-from-pkcs12 "g_tls_certificate_new_from_pkcs12" [:pointer :size_t :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-tls-certificate-get-issuer "g_tls_certificate_get_issuer" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-tls-certificate-get-issuer-name "g_tls_certificate_get_issuer_name" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-tls-certificate-get-not-valid-after "g_tls_certificate_get_not_valid_after" [:pointer] :pointer)
@@ -120,6 +121,23 @@
   (let [err (ffi/alloc :pointer)]
     (try
       (let [ret (tapi/call-with-cstring private-key-pkcs11-uri (fn [private-key-pkcs11-uri-p] (c-g-tls-certificate-new-from-pkcs11-uris pkcs11-uri private-key-pkcs11-uri-p err)))]
+        (tapi/check-error! err)
+        (own/adopt ret))
+      (finally
+        (ffi/free err)))))
+
+(defn make-from-pkcs12
+  "g_tls_certificate_new_from_pkcs12
+
+  (data: guint8[], length: gsize, password: utf8) -> TlsCertificate"
+  [data password]
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "gio.tls-certificate/make-from-pkcs12" "data" :bytes "guint8[]" data))
+  (when-not (or (nil? password) (string? password))
+    (tapi/bad-argument! "gio.tls-certificate/make-from-pkcs12" "password" :string-or-nil "utf8" password))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes data (fn [data-p data-n] (tapi/call-with-cstring password (fn [password-p] (c-g-tls-certificate-new-from-pkcs12 data-p data-n password-p err)))))]
         (tapi/check-error! err)
         (own/adopt ret))
       (finally
@@ -250,6 +268,5 @@
     (tapi/flags-> gio.enums/tls-certificate-flags (obj/keep-alive (c-parent-g-tls-certificate-verify cls self-ptr (tapi/->ptr identity-ptr) (tapi/->ptr trusted-ca-ptr)) self identity trusted-ca))))
 
 ;; Skipped (not generated yet):
-;;   g_tls_certificate_new_from_pkcs12 -- marshalling not implemented: array
-;;   g_tls_certificate_get_dns_names -- marshalling not implemented: array
-;;   g_tls_certificate_get_ip_addresses -- marshalling not implemented: array
+;;   g_tls_certificate_get_dns_names -- marshalling not implemented: array (GLib.PtrArray)
+;;   g_tls_certificate_get_ip_addresses -- marshalling not implemented: array (GLib.PtrArray)

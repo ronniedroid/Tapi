@@ -8,13 +8,66 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]))
 
+(ffi/defcfn ^:private c-g-convert "g_convert" [:pointer :ssize_t :string :string :pointer :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-convert-with-fallback "g_convert_with_fallback" [:pointer :ssize_t :string :string :string :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-filename-display-basename "g_filename_display_basename" [:string] :pointer)
 (ffi/defcfn ^:private c-g-filename-display-name "g_filename_display_name" [:string] :pointer)
 (ffi/defcfn ^:private c-g-filename-from-uri "g_filename_from_uri" [:string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-filename-from-utf8 "g_filename_from_utf8" [:string :ssize_t :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-filename-to-uri "g_filename_to_uri" [:string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-filename-to-utf8 "g_filename_to_utf8" [:string :ssize_t :pointer :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-get-filename-charsets "g_get_filename_charsets" [:pointer] :int)
+(ffi/defcfn ^:private c-g-locale-from-utf8 "g_locale_from_utf8" [:string :ssize_t :pointer :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-locale-to-utf8 "g_locale_to_utf8" [:pointer :ssize_t :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-uri-list-extract-uris "g_uri_list_extract_uris" [:string] :pointer)
+
+(defn convert
+  "g_convert
+
+  (str: guint8[], len: gssize, to_codeset: utf8, from_codeset: utf8, bytes_read: gsize, bytes_written: gsize) -> guint8[]"
+  [str to-codeset from-codeset]
+  (when-not (tapi/bytes-like? str)
+    (tapi/bad-argument! "glib.functions.convert/convert" "str" :bytes "guint8[]" str))
+  (when-not (string? to-codeset)
+    (tapi/bad-argument! "glib.functions.convert/convert" "to-codeset" :string "utf8" to-codeset))
+  (when-not (string? from-codeset)
+    (tapi/bad-argument! "glib.functions.convert/convert" "from-codeset" :string "utf8" from-codeset))
+  (let [bytes-read-out (ffi/alloc :size_t)
+        bytes-written-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes str (fn [str-p str-n] (c-g-convert str-p str-n to-codeset from-codeset bytes-read-out bytes-written-out err)))]
+        (tapi/check-error! err)
+        [(tapi/take-bytes ret (ffi/read bytes-written-out :size_t) :full) (ffi/read bytes-read-out :size_t)])
+      (finally
+        (ffi/free bytes-read-out)
+        (ffi/free bytes-written-out)
+        (ffi/free err)))))
+
+(defn convert-with-fallback
+  "g_convert_with_fallback
+
+  (str: guint8[], len: gssize, to_codeset: utf8, from_codeset: utf8, fallback: utf8, bytes_read: gsize, bytes_written: gsize) -> guint8[]"
+  [str to-codeset from-codeset fallback]
+  (when-not (tapi/bytes-like? str)
+    (tapi/bad-argument! "glib.functions.convert/convert-with-fallback" "str" :bytes "guint8[]" str))
+  (when-not (string? to-codeset)
+    (tapi/bad-argument! "glib.functions.convert/convert-with-fallback" "to-codeset" :string "utf8" to-codeset))
+  (when-not (string? from-codeset)
+    (tapi/bad-argument! "glib.functions.convert/convert-with-fallback" "from-codeset" :string "utf8" from-codeset))
+  (when-not (string? fallback)
+    (tapi/bad-argument! "glib.functions.convert/convert-with-fallback" "fallback" :string "utf8" fallback))
+  (let [bytes-read-out (ffi/alloc :size_t)
+        bytes-written-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes str (fn [str-p str-n] (c-g-convert-with-fallback str-p str-n to-codeset from-codeset fallback bytes-read-out bytes-written-out err)))]
+        (tapi/check-error! err)
+        [(tapi/take-bytes ret (ffi/read bytes-written-out :size_t) :full) (ffi/read bytes-read-out :size_t)])
+      (finally
+        (ffi/free bytes-read-out)
+        (ffi/free bytes-written-out)
+        (ffi/free err)))))
 
 (defn filename-display-basename
   "g_filename_display_basename
@@ -110,6 +163,58 @@
         (ffi/free bytes-written-out)
         (ffi/free err)))))
 
+(defn get-filename-charsets
+  "g_get_filename_charsets
+
+  (filename_charsets: utf8[]) -> gboolean"
+  []
+  (let [filename-charsets-out (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-get-filename-charsets filename-charsets-out)]
+        [(tapi/gboolean->bool ret) (tapi/read-strv (ffi/read filename-charsets-out :pointer))])
+      (finally
+        (ffi/free filename-charsets-out)))))
+
+(defn locale-from-utf8
+  "g_locale_from_utf8
+
+  (utf8string: utf8, len: gssize, bytes_read: gsize, bytes_written: gsize) -> guint8[]"
+  [utf8string len]
+  (when-not (string? utf8string)
+    (tapi/bad-argument! "glib.functions.convert/locale-from-utf8" "utf8string" :string "utf8" utf8string))
+  (when-not (and (integer? len) (<= -9223372036854775808 len 9223372036854775807))
+    (tapi/bad-argument! "glib.functions.convert/locale-from-utf8" "len" :integer "gssize" len -9223372036854775808 9223372036854775807))
+  (let [bytes-read-out (ffi/alloc :size_t)
+        bytes-written-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-locale-from-utf8 utf8string len bytes-read-out bytes-written-out err)]
+        (tapi/check-error! err)
+        [(tapi/take-bytes ret (ffi/read bytes-written-out :size_t) :full) (ffi/read bytes-read-out :size_t)])
+      (finally
+        (ffi/free bytes-read-out)
+        (ffi/free bytes-written-out)
+        (ffi/free err)))))
+
+(defn locale-to-utf8
+  "g_locale_to_utf8
+
+  (opsysstring: guint8[], len: gssize, bytes_read: gsize, bytes_written: gsize) -> utf8"
+  [opsysstring]
+  (when-not (tapi/bytes-like? opsysstring)
+    (tapi/bad-argument! "glib.functions.convert/locale-to-utf8" "opsysstring" :bytes "guint8[]" opsysstring))
+  (let [bytes-read-out (ffi/alloc :size_t)
+        bytes-written-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes opsysstring (fn [opsysstring-p opsysstring-n] (c-g-locale-to-utf8 opsysstring-p opsysstring-n bytes-read-out bytes-written-out err)))]
+        (tapi/check-error! err)
+        [(tapi/take-string ret) (ffi/read bytes-read-out :size_t) (ffi/read bytes-written-out :size_t)])
+      (finally
+        (ffi/free bytes-read-out)
+        (ffi/free bytes-written-out)
+        (ffi/free err)))))
+
 (defn uri-list-extract-uris
   "g_uri_list_extract_uris
 
@@ -119,9 +224,3 @@
     (tapi/bad-argument! "glib.functions.convert/uri-list-extract-uris" "uri-list" :string "utf8" uri-list))
   (tapi/take-strv (c-g-uri-list-extract-uris uri-list)))
 
-;; Skipped (not generated yet):
-;;   g_convert -- marshalling not implemented: array
-;;   g_convert_with_fallback -- marshalling not implemented: array
-;;   g_get_filename_charsets -- out parameter not supported: filename_charsets
-;;   g_locale_from_utf8 -- marshalling not implemented: array
-;;   g_locale_to_utf8 -- marshalling not implemented: array

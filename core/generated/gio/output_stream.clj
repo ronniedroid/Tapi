@@ -30,7 +30,11 @@
 (ffi/defcfn ^:private c-g-output-stream-splice "g_output_stream_splice" [:pointer :pointer :uint :pointer :pointer] :ssize_t :blocking)
 (ffi/defcfn ^:private c-g-output-stream-splice-async "g_output_stream_splice_async" [:pointer :pointer :uint :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-output-stream-splice-finish "g_output_stream_splice_finish" [:pointer :pointer :pointer] :ssize_t)
+(ffi/defcfn ^:private c-g-output-stream-write "g_output_stream_write" [:pointer :pointer :size_t :pointer :pointer] :ssize_t :blocking)
+(ffi/defcfn ^:private c-g-output-stream-write-all "g_output_stream_write_all" [:pointer :pointer :size_t :pointer :pointer :pointer] :int :blocking)
+(ffi/defcfn ^:private c-g-output-stream-write-all-async "g_output_stream_write_all_async" [:pointer :pointer :size_t :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-output-stream-write-all-finish "g_output_stream_write_all_finish" [:pointer :pointer :pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-output-stream-write-async "g_output_stream_write_async" [:pointer :pointer :size_t :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-output-stream-write-bytes "g_output_stream_write_bytes" [:pointer :pointer :pointer :pointer] :ssize_t :blocking)
 (ffi/defcfn ^:private c-g-output-stream-write-bytes-async "g_output_stream_write_bytes_async" [:pointer :pointer :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-output-stream-write-bytes-finish "g_output_stream_write_bytes_finish" [:pointer :pointer :pointer] :ssize_t)
@@ -341,6 +345,96 @@
         (finally
           (ffi/free err))))))
 
+(defn write
+  "g_output_stream_write
+
+  (self, buffer: guint8[], count: gsize, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self buffer]
+   (write self buffer nil))
+  ([self buffer opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.output-stream/write" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.output-stream/write" "self" :type "GOutputStream" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.output-stream/write" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.output-stream/write" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-output-stream-write self-ptr buffer-p buffer-n (tapi/->ptr cancellable-ptr) err))) self cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
+(defn write-all
+  "g_output_stream_write_all
+
+  (self, buffer: guint8[], count: gsize, bytes_written: gsize, cancellable: Cancellable) -> gboolean
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self buffer]
+   (write-all self buffer nil))
+  ([self buffer opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.output-stream/write-all" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.output-stream/write-all" "self" :type "GOutputStream" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.output-stream/write-all" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.output-stream/write-all" "cancellable" :type "GCancellable" cancellable))
+       (let [bytes-written-out (ffi/alloc :size_t)
+             err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-output-stream-write-all self-ptr buffer-p buffer-n bytes-written-out (tapi/->ptr cancellable-ptr) err))) self cancellable)]
+             (tapi/check-error! err)
+             [(tapi/gboolean->bool ret) (ffi/read bytes-written-out :size_t)])
+           (finally
+             (ffi/free bytes-written-out)
+             (ffi/free err))))))))
+
+(defn write-all-async!
+  "g_output_stream_write_all_async
+
+  (self, buffer: guint8[], count: gsize, io_priority: gint, cancellable: Cancellable, callback: AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :io-priority  default G_PRIORITY_DEFAULT (0)
+    :cancellable  default nil"
+  ([self buffer callback]
+   (write-all-async! self buffer callback nil))
+  ([self buffer callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:io-priority :cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.output-stream/write-all-async!" "opts" :options ":io-priority :cancellable" opts))
+   (let [io-priority (get opts :io-priority 0)
+         cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.output-stream/write-all-async!" "self" :type "GOutputStream" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.output-stream/write-all-async!" "buffer" :bytes "guint8[]" buffer))
+       (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
+         (tapi/bad-argument! "gio.output-stream/write-all-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.output-stream/write-all-async!" "cancellable" :type "GCancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (tapi/bad-argument! "gio.output-stream/write-all-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
+       (obj/keep-alive (tapi/call-keeping-bytes buffer callback (fn [buffer-p buffer-n callback] (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-output-stream-write-all-async self-ptr buffer-p buffer-n io-priority (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) cancellable)
+       self))))
+
 (defn write-all-finish
   "g_output_stream_write_all_finish
 
@@ -361,6 +455,36 @@
         (finally
           (ffi/free bytes-written-out)
           (ffi/free err))))))
+
+(defn write-async!
+  "g_output_stream_write_async
+
+  (self, buffer: guint8[], count: gsize, io_priority: gint, cancellable: Cancellable, callback: AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :io-priority  default G_PRIORITY_DEFAULT (0)
+    :cancellable  default nil"
+  ([self buffer callback]
+   (write-async! self buffer callback nil))
+  ([self buffer callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:io-priority :cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.output-stream/write-async!" "opts" :options ":io-priority :cancellable" opts))
+   (let [io-priority (get opts :io-priority 0)
+         cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.output-stream/write-async!" "self" :type "GOutputStream" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.output-stream/write-async!" "buffer" :bytes "guint8[]" buffer))
+       (when-not (and (integer? io-priority) (<= -2147483648 io-priority 2147483647))
+         (tapi/bad-argument! "gio.output-stream/write-async!" "io-priority" :integer "gint" io-priority -2147483648 2147483647))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.output-stream/write-async!" "cancellable" :type "GCancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (tapi/bad-argument! "gio.output-stream/write-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
+       (obj/keep-alive (tapi/call-keeping-bytes buffer callback (fn [buffer-p buffer-n callback] (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-output-stream-write-async self-ptr buffer-p buffer-n io-priority (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) cancellable)
+       self))))
 
 (defn write-bytes
   "g_output_stream_write_bytes
@@ -502,10 +626,6 @@
           (ffi/free err))))))
 
 ;; Skipped (not generated yet):
-;;   g_output_stream_write -- marshalling not implemented: array
-;;   g_output_stream_write_all -- marshalling not implemented: array
-;;   g_output_stream_write_all_async -- marshalling not implemented: array
-;;   g_output_stream_write_async -- marshalling not implemented: array
 ;;   g_output_stream_writev -- marshalling not implemented: array
 ;;   g_output_stream_writev_all -- marshalling not implemented: array
 ;;   g_output_stream_writev_all_async -- marshalling not implemented: array

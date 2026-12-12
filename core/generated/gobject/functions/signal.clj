@@ -29,6 +29,7 @@
 (ffi/defcfn ^:private c-g-signal-handlers-unblock-matched "g_signal_handlers_unblock_matched" [:pointer :uint :uint :uint32 :pointer :pointer :pointer] :uint)
 (ffi/defcfn ^:private c-g-signal-has-handler-pending "g_signal_has_handler_pending" [:pointer :uint :uint32 :int] :int)
 (ffi/defcfn ^:private c-g-signal-is-valid-name "g_signal_is_valid_name" [:string] :int)
+(ffi/defcfn ^:private c-g-signal-list-ids "g_signal_list_ids" [:size_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-signal-lookup "g_signal_lookup" [:string :size_t] :uint)
 (ffi/defcfn ^:private c-g-signal-name "g_signal_name" [:uint] :string)
 (ffi/defcfn ^:private c-g-signal-override-class-closure "g_signal_override_class_closure" [:uint :size_t :pointer] :void)
@@ -283,6 +284,20 @@
     (tapi/bad-argument! "gobject.functions.signal/signal-is-valid-name" "name" :string "utf8" name))
   (tapi/gboolean->bool (c-g-signal-is-valid-name name)))
 
+(defn signal-list-ids
+  "g_signal_list_ids
+
+  (itype: GType, n_ids: guint) -> guint[]"
+  [itype]
+  (when-not (and (integer? itype) (<= 0 itype 18446744073709551615))
+    (tapi/bad-argument! "gobject.functions.signal/signal-list-ids" "itype" :integer "GType" itype 0 18446744073709551615))
+  (let [n-ids-out (ffi/alloc :uint)]
+    (try
+      (let [ret (c-g-signal-list-ids itype n-ids-out)]
+        (tapi/take-array :uint identity ret (ffi/read n-ids-out :uint) :full))
+      (finally
+        (ffi/free n-ids-out)))))
+
 (defn signal-lookup
   "g_signal_lookup
 
@@ -390,5 +405,4 @@
 ;;   g_signal_add_emission_hook -- callback marshalling not implemented: GObject.SignalEmissionHook argument kind array
 ;;   g_signal_chain_from_overridden -- marshalling not implemented: array
 ;;   g_signal_emitv -- marshalling not implemented: array
-;;   g_signal_list_ids -- marshalling not implemented: array
 ;;   g_signal_override_class_handler -- callback marshalling not implemented: no user_data

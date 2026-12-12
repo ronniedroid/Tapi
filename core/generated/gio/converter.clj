@@ -53,4 +53,4 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   g_converter_convert -- marshalling not implemented: array
+;;   g_converter_convert -- C writes into its array; use a GConverterInputStream

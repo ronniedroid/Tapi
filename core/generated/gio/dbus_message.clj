@@ -17,6 +17,7 @@
 
 (ffi/defcfn ^:private c-g-dbus-message-get-type "g_dbus_message_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-message-new "g_dbus_message_new" [] :pointer)
+(ffi/defcfn ^:private c-g-dbus-message-new-from-blob "g_dbus_message_new_from_blob" [:pointer :size_t :uint :pointer] :pointer)
 (ffi/defcfn ^:private c-g-dbus-message-new-method-call "g_dbus_message_new_method_call" [:pointer :string :pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-dbus-message-new-signal "g_dbus_message_new_signal" [:string :string :string] :pointer)
 (ffi/defcfn ^:private c-g-dbus-message-copy "g_dbus_message_copy" [:pointer :pointer] :pointer)
@@ -28,6 +29,7 @@
 (ffi/defcfn ^:private c-g-dbus-message-get-error-name "g_dbus_message_get_error_name" [:pointer] :string)
 (ffi/defcfn ^:private c-g-dbus-message-get-flags "g_dbus_message_get_flags" [:pointer] :uint)
 (ffi/defcfn ^:private c-g-dbus-message-get-header "g_dbus_message_get_header" [:pointer :int] :pointer)
+(ffi/defcfn ^:private c-g-dbus-message-get-header-fields "g_dbus_message_get_header_fields" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-dbus-message-get-interface "g_dbus_message_get_interface" [:pointer] :string)
 (ffi/defcfn ^:private c-g-dbus-message-get-locked "g_dbus_message_get_locked" [:pointer] :int)
 (ffi/defcfn ^:private c-g-dbus-message-get-member "g_dbus_message_get_member" [:pointer] :string)
@@ -60,6 +62,7 @@
 (ffi/defcfn ^:private c-g-dbus-message-set-signature "g_dbus_message_set_signature" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-message-set-unix-fd-list "g_dbus_message_set_unix_fd_list" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-message-to-gerror "g_dbus_message_to_gerror" [:pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-dbus-message-bytes-needed "g_dbus_message_bytes_needed" [:pointer :size_t :pointer] :ssize_t)
 
 (def ^:private tc-g-dbus-message (obj/type-check :GDBusMessage "Gio.DBusMessage"))
 (def ^:private tc-g-unix-fd-list (obj/type-check :GUnixFDList "Gio.UnixFDList"))
@@ -78,6 +81,21 @@
   () -> DBusMessage"
   []
   (own/adopt (c-g-dbus-message-new)))
+
+(defn make-from-blob
+  "g_dbus_message_new_from_blob
+
+  (blob: guint8[], blob_len: gsize, capabilities: DBusCapabilityFlags) -> DBusMessage"
+  [blob capabilities]
+  (when-not (tapi/bytes-like? blob)
+    (tapi/bad-argument! "gio.dbus-message/make-from-blob" "blob" :bytes "guint8[]" blob))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes blob (fn [blob-p blob-n] (c-g-dbus-message-new-from-blob blob-p blob-n (tapi/->flags gio.enums/dbus-capability-flags capabilities) err)))]
+        (tapi/check-error! err)
+        (own/adopt ret))
+      (finally
+        (ffi/free err)))))
 
 (defn make-method-call
   "g_dbus_message_new_method_call
@@ -202,6 +220,16 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.dbus-message/get-header" "self" :type "GDBusMessage" self))
     (variant/borrow (obj/keep-alive (c-g-dbus-message-get-header self-ptr (tapi/->enum gio.enums/dbus-message-header-field header-field)) self))))
+
+(defn header-fields
+  "g_dbus_message_get_header_fields
+
+  (self) -> guint8[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-message)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-message/header-fields" "self" :type "GDBusMessage" self))
+    (tapi/take-bytes (obj/keep-alive (c-g-dbus-message-get-header-fields self-ptr) self) nil :container)))
 
 (defn interface
   "g_dbus_message_get_interface
@@ -577,8 +605,20 @@
         (finally
           (ffi/free err))))))
 
+(defn bytes-needed
+  "g_dbus_message_bytes_needed
+
+  (blob: guint8[], blob_len: gsize) -> gssize"
+  [blob]
+  (when-not (tapi/bytes-like? blob)
+    (tapi/bad-argument! "gio.dbus-message/bytes-needed" "blob" :bytes "guint8[]" blob))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-bytes blob (fn [blob-p blob-n] (c-g-dbus-message-bytes-needed blob-p blob-n err)))]
+        (tapi/check-error! err)
+        ret)
+      (finally
+        (ffi/free err)))))
+
 ;; Skipped (not generated yet):
-;;   g_dbus_message_new_from_blob -- marshalling not implemented: array
-;;   g_dbus_message_get_header_fields -- marshalling not implemented: array
-;;   g_dbus_message_to_blob -- marshalling not implemented: array
-;;   g_dbus_message_bytes_needed -- marshalling not implemented: array
+;;   g_dbus_message_to_blob -- caller-allocated out parameter not supported: out_size

@@ -364,8 +364,8 @@
     (tapi/take-string (obj/keep-alive (c-parent-g-tls-database-create-certificate-handle cls self-ptr certificate-ptr) self certificate))))
 
 ;; Skipped (not generated yet):
-;;   g_tls_database_lookup_certificates_issued_by -- marshalling not implemented: array
-;;   g_tls_database_lookup_certificates_issued_by_async -- marshalling not implemented: array
+;;   g_tls_database_lookup_certificates_issued_by -- marshalling not implemented: array (GLib.ByteArray)
+;;   g_tls_database_lookup_certificates_issued_by_async -- marshalling not implemented: array (GLib.ByteArray)
 ;;   GTlsDatabaseClass.lookup_certificate_for_handle -- virtual function not implemented: it reports a GError
 ;;   GTlsDatabaseClass.lookup_certificate_for_handle_async -- virtual function not implemented: an argument described by another
 ;;   GTlsDatabaseClass.lookup_certificate_for_handle_finish -- virtual function not implemented: it reports a GError

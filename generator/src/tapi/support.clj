@@ -87,11 +87,12 @@
       (if-let [a (first-with sig #(= (subs r (count "out parameter not supported: ")) (:name %)))]
         (out-label a)
         "out parameter")
+      (re-find #"array \(" r)                         (str "array held in a " (second (re-find #"array \((.*)\)" r)))
       (str/includes? r "fixed-size array")             "fixed-size array"
       (str/includes? r "array passed with transfer")   "string array passed with transfer"
       (str/includes? r "array without a length")       "array without a length"
       (str/includes? r "array returned with a length") "string array returned with its length"
-      (str/includes? r "array length ")                "array length that is not an integer argument"
+      (str/includes? r "array length ")                "array whose length is not an argument of its own"
       kind
       (if-let [d (first-with sig #(= kind (some-> (:marshal %) name)))]
         (cond-> (marshal-label d)

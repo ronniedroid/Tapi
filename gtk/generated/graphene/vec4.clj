@@ -228,7 +228,7 @@
 ;;   graphene_vec4_free -- the tapi.boxed handle frees its value when collected
 ;;   graphene_vec4_get_xy -- caller-allocated out parameter not supported: res (Graphene.Vec2: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec4_get_xyz -- caller-allocated out parameter not supported: res (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
-;;   graphene_vec4_init_from_float -- marshalling not implemented: array
+;;   graphene_vec4_init_from_float -- marshalling not implemented: fixed-size array
 ;;   graphene_vec4_interpolate -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec4_max -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec4_min -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))

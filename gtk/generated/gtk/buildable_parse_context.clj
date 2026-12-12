@@ -12,7 +12,6 @@
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-buildable-parse-context-get-element "gtk_buildable_parse_context_get_element" [:pointer] :string)
-(ffi/defcfn ^:private c-gtk-buildable-parse-context-get-element-stack "gtk_buildable_parse_context_get_element_stack" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-buildable-parse-context-get-position "gtk_buildable_parse_context_get_position" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-buildable-parse-context-pop "gtk_buildable_parse_context_pop" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-buildable-parse-context-push "gtk_buildable_parse_context_push" [:pointer :pointer :pointer] :void)
@@ -25,15 +24,6 @@
   (when (nil? self)
     (tapi/bad-argument! "gtk.buildable-parse-context/element" "self" :not-nil "Gtk.BuildableParseContext" self))
   (obj/keep-alive (c-gtk-buildable-parse-context-get-element (boxed/ptr self)) self))
-
-(defn element-stack
-  "gtk_buildable_parse_context_get_element_stack
-
-  (self) -> utf8[]"
-  [self]
-  (when (nil? self)
-    (tapi/bad-argument! "gtk.buildable-parse-context/element-stack" "self" :not-nil "Gtk.BuildableParseContext" self))
-  (tapi/read-strv (obj/keep-alive (c-gtk-buildable-parse-context-get-element-stack (boxed/ptr self)) self)))
 
 (defn get-position
   "gtk_buildable_parse_context_get_position
@@ -72,3 +62,5 @@
   (obj/keep-alive (c-gtk-buildable-parse-context-push (boxed/ptr self) (boxed/ptr parser) user-data) parser)
   self)
 
+;; Skipped (not generated yet):
+;;   gtk_buildable_parse_context_get_element_stack -- marshalling not implemented: array (GLib.PtrArray)

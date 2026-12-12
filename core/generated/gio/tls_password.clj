@@ -21,6 +21,7 @@
 (ffi/defcfn ^:private c-g-tls-password-get-warning "g_tls_password_get_warning" [:pointer] :string)
 (ffi/defcfn ^:private c-g-tls-password-set-description "g_tls_password_set_description" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-tls-password-set-flags "g_tls_password_set_flags" [:pointer :uint] :void)
+(ffi/defcfn ^:private c-g-tls-password-set-value "g_tls_password_set_value" [:pointer :pointer :ssize_t] :void)
 (ffi/defcfn ^:private c-g-tls-password-set-warning "g_tls_password_set_warning" [:pointer :string] :void)
 
 (def ^:private tc-g-tls-password (obj/type-check :GTlsPassword "Gio.TlsPassword"))
@@ -94,6 +95,19 @@
     (c-g-tls-password-set-flags self-ptr (tapi/->flags gio.enums/tls-password-flags flags))
     self))
 
+(defn set-value!
+  "g_tls_password_set_value
+
+  (self, value: guint8[], length: gssize) -> none"
+  [self value]
+  (let [self-ptr (obj/checked-ptr self tc-g-tls-password)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.tls-password/set-value!" "self" :type "GTlsPassword" self))
+    (when-not (tapi/bytes-like? value)
+      (tapi/bad-argument! "gio.tls-password/set-value!" "value" :bytes "guint8[]" value))
+    (tapi/call-with-bytes value (fn [value-p value-n] (c-g-tls-password-set-value self-ptr value-p value-n)))
+    self))
+
 (defn set-warning!
   "g_tls_password_set_warning
 
@@ -108,8 +122,7 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   g_tls_password_get_value -- marshalling not implemented: array
-;;   g_tls_password_set_value -- marshalling not implemented: array
+;;   g_tls_password_get_value -- caller-allocated out parameter not supported: length
 ;;   g_tls_password_set_value_full -- takes raw C memory and its GDestroyNotify
 ;;   GTlsPasswordClass.get_default_warning -- virtual function not implemented: result string
 ;;   GTlsPasswordClass.get_value -- virtual function not implemented: an argument described by another

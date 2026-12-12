@@ -687,7 +687,7 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   gtk_snapshot_append_border -- marshalling not implemented: array
+;;   gtk_snapshot_append_border -- marshalling not implemented: fixed-size array
 ;;   gtk_snapshot_append_conic_gradient -- marshalling not implemented: array
 ;;   gtk_snapshot_append_linear_gradient -- marshalling not implemented: array
 ;;   gtk_snapshot_append_radial_gradient -- marshalling not implemented: array

@@ -18,6 +18,7 @@
 (ffi/defcfn ^:private c-pango-layout-line-get-pixel-extents "pango_layout_line_get_pixel_extents" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-pango-layout-line-get-resolved-direction "pango_layout_line_get_resolved_direction" [:pointer] :int)
 (ffi/defcfn ^:private c-pango-layout-line-get-start-index "pango_layout_line_get_start_index" [:pointer] :int)
+(ffi/defcfn ^:private c-pango-layout-line-get-x-ranges "pango_layout_line_get_x_ranges" [:pointer :int :int :pointer :pointer] :void)
 (ffi/defcfn ^:private c-pango-layout-line-index-to-x "pango_layout_line_index_to_x" [:pointer :int :int :pointer] :void)
 (ffi/defcfn ^:private c-pango-layout-line-is-paragraph-start "pango_layout_line_is_paragraph_start" [:pointer] :int)
 (ffi/defcfn ^:private c-pango-layout-line-ref "pango_layout_line_ref" [:pointer] :pointer)
@@ -119,6 +120,26 @@
     (tapi/bad-argument! "pango.layout-line/start-index" "self" :not-nil "Pango.LayoutLine" self))
   (obj/keep-alive (c-pango-layout-line-get-start-index (boxed/ptr self)) self))
 
+(defn get-x-ranges
+  "pango_layout_line_get_x_ranges
+
+  (self, start_index: gint, end_index: gint, ranges: gint[], n_ranges: gint) -> none"
+  [self start-index end-index]
+  (when (nil? self)
+    (tapi/bad-argument! "pango.layout-line/get-x-ranges" "self" :not-nil "Pango.LayoutLine" self))
+  (when-not (and (integer? start-index) (<= -2147483648 start-index 2147483647))
+    (tapi/bad-argument! "pango.layout-line/get-x-ranges" "start-index" :integer "gint" start-index -2147483648 2147483647))
+  (when-not (and (integer? end-index) (<= -2147483648 end-index 2147483647))
+    (tapi/bad-argument! "pango.layout-line/get-x-ranges" "end-index" :integer "gint" end-index -2147483648 2147483647))
+  (let [ranges-out (ffi/alloc :pointer)
+        n-ranges-out (ffi/alloc :int)]
+    (try
+      (let [_ (obj/keep-alive (c-pango-layout-line-get-x-ranges (boxed/ptr self) start-index end-index ranges-out n-ranges-out) self)]
+        (tapi/take-array :int identity (ffi/read ranges-out :pointer) (ffi/read n-ranges-out :int) :full))
+      (finally
+        (ffi/free ranges-out)
+        (ffi/free n-ranges-out)))))
+
 (defn index-to-x
   "pango_layout_line_index_to_x
 
@@ -172,5 +193,4 @@
         (ffi/free trailing-out)))))
 
 ;; Skipped (not generated yet):
-;;   pango_layout_line_get_x_ranges -- out parameter not supported: ranges
 ;;   pango_layout_line_unref -- the tapi.boxed handle frees its value when collected

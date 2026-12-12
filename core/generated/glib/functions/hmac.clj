@@ -12,6 +12,8 @@
             [glib.enums]))
 
 (ffi/defcfn ^:private c-g-compute-hmac-for-bytes "g_compute_hmac_for_bytes" [:int :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-compute-hmac-for-data "g_compute_hmac_for_data" [:int :pointer :size_t :pointer :size_t] :pointer)
+(ffi/defcfn ^:private c-g-compute-hmac-for-string "g_compute_hmac_for_string" [:int :pointer :size_t :string :ssize_t] :pointer)
 
 (defn compute-hmac-for-bytes
   "g_compute_hmac_for_bytes
@@ -24,6 +26,27 @@
     (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-bytes" "data" :not-nil "GLib.Bytes" data))
   (tapi/take-string (obj/keep-alive (c-g-compute-hmac-for-bytes (tapi/->enum glib.enums/checksum-type digest-type) (boxed/ptr key) (boxed/ptr data)) key data)))
 
-;; Skipped (not generated yet):
-;;   g_compute_hmac_for_data -- marshalling not implemented: array
-;;   g_compute_hmac_for_string -- marshalling not implemented: array
+(defn compute-hmac-for-data
+  "g_compute_hmac_for_data
+
+  (digest_type: ChecksumType, key: guint8[], key_len: gsize, data: guint8[], length: gsize) -> utf8"
+  [digest-type key data]
+  (when-not (tapi/bytes-like? key)
+    (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-data" "key" :bytes "guint8[]" key))
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-data" "data" :bytes "guint8[]" data))
+  (tapi/take-string (tapi/call-with-bytes key (fn [key-p key-n] (tapi/call-with-bytes data (fn [data-p data-n] (c-g-compute-hmac-for-data (tapi/->enum glib.enums/checksum-type digest-type) key-p key-n data-p data-n)))))))
+
+(defn compute-hmac-for-string
+  "g_compute_hmac_for_string
+
+  (digest_type: ChecksumType, key: guint8[], key_len: gsize, str: utf8, length: gssize) -> utf8"
+  [digest-type key str length]
+  (when-not (tapi/bytes-like? key)
+    (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-string" "key" :bytes "guint8[]" key))
+  (when-not (string? str)
+    (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-string" "str" :string "utf8" str))
+  (when-not (and (integer? length) (<= -9223372036854775808 length 9223372036854775807))
+    (tapi/bad-argument! "glib.functions.hmac/compute-hmac-for-string" "length" :integer "gssize" length -9223372036854775808 9223372036854775807))
+  (tapi/take-string (tapi/call-with-bytes key (fn [key-p key-n] (c-g-compute-hmac-for-string (tapi/->enum glib.enums/checksum-type digest-type) key-p key-n str length)))))
+

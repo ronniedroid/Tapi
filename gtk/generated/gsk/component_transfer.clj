@@ -11,10 +11,12 @@
             [tapi.object :as obj]))
 
 (ffi/defcfn ^:private c-gsk-component-transfer-get-type "gsk_component_transfer_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gsk-component-transfer-new-discrete "gsk_component_transfer_new_discrete" [:uint :pointer] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-new-gamma "gsk_component_transfer_new_gamma" [:float :float :float] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-new-identity "gsk_component_transfer_new_identity" [] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-new-levels "gsk_component_transfer_new_levels" [:float] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-new-linear "gsk_component_transfer_new_linear" [:float :float] :pointer)
+(ffi/defcfn ^:private c-gsk-component-transfer-new-table "gsk_component_transfer_new_table" [:uint :pointer] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-copy "gsk_component_transfer_copy" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gsk-component-transfer-equal "gsk_component_transfer_equal" [:pointer :pointer] :int)
 
@@ -23,6 +25,15 @@
   for functions that take one, e.g. gio.list-store/make."
   []
   (c-gsk-component-transfer-get-type))
+
+(defn make-discrete
+  "gsk_component_transfer_new_discrete
+
+  (n: guint, values: gfloat[]) -> ComponentTransfer"
+  [values]
+  (when-not (tapi/numbers? values)
+    (tapi/bad-argument! "gsk.component-transfer/make-discrete" "values" :elements "numbers" values))
+  (boxed/adopt (c-gsk-component-transfer-get-type) (tapi/call-with-array :float double values (fn [values-p values-n] (c-gsk-component-transfer-new-discrete values-n values-p)))))
 
 (defn make-gamma
   "gsk_component_transfer_new_gamma
@@ -64,6 +75,15 @@
     (tapi/bad-argument! "gsk.component-transfer/make-linear" "b" :number "gfloat" b))
   (boxed/adopt (c-gsk-component-transfer-get-type) (c-gsk-component-transfer-new-linear (double m) (double b))))
 
+(defn make-table
+  "gsk_component_transfer_new_table
+
+  (n: guint, values: gfloat[]) -> ComponentTransfer"
+  [values]
+  (when-not (tapi/numbers? values)
+    (tapi/bad-argument! "gsk.component-transfer/make-table" "values" :elements "numbers" values))
+  (boxed/adopt (c-gsk-component-transfer-get-type) (tapi/call-with-array :float double values (fn [values-p values-n] (c-gsk-component-transfer-new-table values-n values-p)))))
+
 (defn copy
   "gsk_component_transfer_copy
 
@@ -81,6 +101,4 @@
   (tapi/gboolean->bool (c-gsk-component-transfer-equal self* other)))
 
 ;; Skipped (not generated yet):
-;;   gsk_component_transfer_new_discrete -- marshalling not implemented: array
-;;   gsk_component_transfer_new_table -- marshalling not implemented: array
 ;;   gsk_component_transfer_free -- the tapi.boxed handle frees its value when collected

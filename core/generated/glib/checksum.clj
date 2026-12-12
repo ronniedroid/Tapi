@@ -16,6 +16,7 @@
 (ffi/defcfn ^:private c-g-checksum-copy "g_checksum_copy" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-checksum-get-string "g_checksum_get_string" [:pointer] :string)
 (ffi/defcfn ^:private c-g-checksum-reset "g_checksum_reset" [:pointer] :void)
+(ffi/defcfn ^:private c-g-checksum-update "g_checksum_update" [:pointer :pointer :ssize_t] :void)
 (ffi/defcfn ^:private c-g-checksum-type-get-length "g_checksum_type_get_length" [:int] :ssize_t)
 
 (defn gtype
@@ -59,6 +60,18 @@
   (c-g-checksum-reset (boxed/ptr self))
   self)
 
+(defn update!
+  "g_checksum_update
+
+  (self, data: guint8[], length: gssize) -> none"
+  [self data]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.checksum/update!" "self" :not-nil "GLib.Checksum" self))
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "glib.checksum/update!" "data" :bytes "guint8[]" data))
+  (tapi/call-with-bytes data (fn [data-p data-n] (c-g-checksum-update (boxed/ptr self) data-p data-n)))
+  self)
+
 (defn type-get-length
   "g_checksum_type_get_length
 
@@ -68,4 +81,3 @@
 
 ;; Skipped (not generated yet):
 ;;   g_checksum_free -- the tapi.boxed handle frees its value when collected
-;;   g_checksum_update -- marshalling not implemented: array

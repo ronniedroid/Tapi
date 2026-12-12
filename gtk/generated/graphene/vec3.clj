@@ -182,7 +182,7 @@
 ;;   graphene_vec3_get_xyz0 -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec3_get_xyz1 -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec3_get_xyzw -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
-;;   graphene_vec3_init_from_float -- marshalling not implemented: array
+;;   graphene_vec3_init_from_float -- marshalling not implemented: fixed-size array
 ;;   graphene_vec3_interpolate -- caller-allocated out parameter not supported: res (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec3_max -- caller-allocated out parameter not supported: res (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_vec3_min -- caller-allocated out parameter not supported: res (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))

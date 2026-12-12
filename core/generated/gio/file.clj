@@ -61,7 +61,10 @@
 (ffi/defcfn ^:private c-g-file-load-bytes "g_file_load_bytes" [:pointer :pointer :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-file-load-bytes-async "g_file_load_bytes_async" [:pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-load-bytes-finish "g_file_load_bytes_finish" [:pointer :pointer :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-file-load-contents "g_file_load_contents" [:pointer :pointer :pointer :pointer :pointer :pointer] :int :blocking)
 (ffi/defcfn ^:private c-g-file-load-contents-async "g_file_load_contents_async" [:pointer :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-file-load-contents-finish "g_file_load_contents_finish" [:pointer :pointer :pointer :pointer :pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-file-load-partial-contents-finish "g_file_load_partial_contents_finish" [:pointer :pointer :pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-make-directory "g_file_make_directory" [:pointer :pointer :pointer] :int :blocking)
 (ffi/defcfn ^:private c-g-file-make-directory-async "g_file_make_directory_async" [:pointer :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-make-directory-finish "g_file_make_directory_finish" [:pointer :pointer :pointer] :int)
@@ -105,6 +108,8 @@
 (ffi/defcfn ^:private c-g-file-read-finish "g_file_read_finish" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-replace "g_file_replace" [:pointer :pointer :int :uint :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-file-replace-async "g_file_replace_async" [:pointer :pointer :int :uint :int :pointer :pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-file-replace-contents "g_file_replace_contents" [:pointer :pointer :size_t :pointer :int :uint :pointer :pointer :pointer] :int :blocking)
+(ffi/defcfn ^:private c-g-file-replace-contents-async "g_file_replace_contents_async" [:pointer :pointer :size_t :pointer :int :uint :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-replace-contents-bytes-async "g_file_replace_contents_bytes_async" [:pointer :pointer :pointer :int :uint :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-replace-contents-finish "g_file_replace_contents_finish" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-file-replace-finish "g_file_replace_finish" [:pointer :pointer :pointer] :pointer)
@@ -1084,6 +1089,39 @@
           (ffi/free etag-out-out)
           (ffi/free err))))))
 
+(defn load-contents
+  "g_file_load_contents
+
+  (self, cancellable: Cancellable, contents: guint8[], length: gsize, etag_out: utf8) -> gboolean
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self]
+   (load-contents self nil))
+  ([self opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.file/load-contents" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-file)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.file/load-contents" "self" :type "GFile" self))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.file/load-contents" "cancellable" :type "GCancellable" cancellable))
+       (let [contents-out (ffi/alloc :pointer)
+             length-out (ffi/alloc :size_t)
+             etag-out-out (ffi/alloc :pointer)
+             err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (c-g-file-load-contents self-ptr (tapi/->ptr cancellable-ptr) contents-out length-out etag-out-out err) self cancellable)]
+             (tapi/check-error! err)
+             [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read contents-out :pointer) (ffi/read length-out :size_t) :full) (tapi/take-string (ffi/read etag-out-out :pointer))])
+           (finally
+             (ffi/free contents-out)
+             (ffi/free length-out)
+             (ffi/free etag-out-out)
+             (ffi/free err))))))))
+
 (defn load-contents-async!
   "g_file_load_contents_async
 
@@ -1107,6 +1145,56 @@
          (tapi/bad-argument! "gio.file/load-contents-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
        (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-file-load-contents-async self-ptr (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) cancellable)
        self))))
+
+(defn load-contents-finish
+  "g_file_load_contents_finish
+
+  (self, res: AsyncResult, contents: guint8[], length: gsize, etag_out: utf8) -> gboolean"
+  [self res]
+  (let [self-ptr (obj/checked-ptr self tc-g-file)
+        res-ptr (obj/checked-ptr res tc-g-async-result)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file/load-contents-finish" "self" :type "GFile" self))
+    (when (nil? res-ptr)
+      (tapi/bad-argument! "gio.file/load-contents-finish" "res" :type "GAsyncResult" res))
+    (let [contents-out (ffi/alloc :pointer)
+          length-out (ffi/alloc :size_t)
+          etag-out-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (obj/keep-alive (c-g-file-load-contents-finish self-ptr res-ptr contents-out length-out etag-out-out err) self res)]
+          (tapi/check-error! err)
+          [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read contents-out :pointer) (ffi/read length-out :size_t) :full) (tapi/take-string (ffi/read etag-out-out :pointer))])
+        (finally
+          (ffi/free contents-out)
+          (ffi/free length-out)
+          (ffi/free etag-out-out)
+          (ffi/free err))))))
+
+(defn load-partial-contents-finish
+  "g_file_load_partial_contents_finish
+
+  (self, res: AsyncResult, contents: guint8[], length: gsize, etag_out: utf8) -> gboolean"
+  [self res]
+  (let [self-ptr (obj/checked-ptr self tc-g-file)
+        res-ptr (obj/checked-ptr res tc-g-async-result)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file/load-partial-contents-finish" "self" :type "GFile" self))
+    (when (nil? res-ptr)
+      (tapi/bad-argument! "gio.file/load-partial-contents-finish" "res" :type "GAsyncResult" res))
+    (let [contents-out (ffi/alloc :pointer)
+          length-out (ffi/alloc :size_t)
+          etag-out-out (ffi/alloc :pointer)
+          err (ffi/alloc :pointer)]
+      (try
+        (let [ret (obj/keep-alive (c-g-file-load-partial-contents-finish self-ptr res-ptr contents-out length-out etag-out-out err) self res)]
+          (tapi/check-error! err)
+          [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read contents-out :pointer) (ffi/read length-out :size_t) :full) (tapi/take-string (ffi/read etag-out-out :pointer))])
+        (finally
+          (ffi/free contents-out)
+          (ffi/free length-out)
+          (ffi/free etag-out-out)
+          (ffi/free err))))))
 
 (defn make-directory
   "g_file_make_directory
@@ -2188,6 +2276,67 @@
        (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (tapi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-async self-ptr etag-p (tapi/->gboolean make-backup) (tapi/->flags gio.enums/file-create-flags flags) io-priority (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) cancellable)
        self))))
 
+(defn replace-contents
+  "g_file_replace_contents
+
+  (self, contents: guint8[], length: gsize, etag: utf8, make_backup: gboolean, flags: FileCreateFlags, new_etag: utf8, cancellable: Cancellable) -> gboolean
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self contents etag make-backup flags]
+   (replace-contents self contents etag make-backup flags nil))
+  ([self contents etag make-backup flags opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.file/replace-contents" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-file)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.file/replace-contents" "self" :type "GFile" self))
+       (when-not (tapi/bytes-like? contents)
+         (tapi/bad-argument! "gio.file/replace-contents" "contents" :bytes "guint8[]" contents))
+       (when-not (or (nil? etag) (string? etag))
+         (tapi/bad-argument! "gio.file/replace-contents" "etag" :string-or-nil "utf8" etag))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.file/replace-contents" "cancellable" :type "GCancellable" cancellable))
+       (let [new-etag-out (ffi/alloc :pointer)
+             err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes contents (fn [contents-p contents-n] (tapi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-contents self-ptr contents-p contents-n etag-p (tapi/->gboolean make-backup) (tapi/->flags gio.enums/file-create-flags flags) new-etag-out (tapi/->ptr cancellable-ptr) err))))) self cancellable)]
+             (tapi/check-error! err)
+             [(tapi/gboolean->bool ret) (tapi/take-string (ffi/read new-etag-out :pointer))])
+           (finally
+             (ffi/free new-etag-out)
+             (ffi/free err))))))))
+
+(defn replace-contents-async!
+  "g_file_replace_contents_async
+
+  (self, contents: guint8[], length: gsize, etag: utf8, make_backup: gboolean, flags: FileCreateFlags, cancellable: Cancellable, callback: AsyncReadyCallback, user_data: gpointer) -> none
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self contents etag make-backup flags callback]
+   (replace-contents-async! self contents etag make-backup flags callback nil))
+  ([self contents etag make-backup flags callback opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.file/replace-contents-async!" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-file)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.file/replace-contents-async!" "self" :type "GFile" self))
+       (when-not (tapi/bytes-like? contents)
+         (tapi/bad-argument! "gio.file/replace-contents-async!" "contents" :bytes "guint8[]" contents))
+       (when-not (or (nil? etag) (string? etag))
+         (tapi/bad-argument! "gio.file/replace-contents-async!" "etag" :string-or-nil "utf8" etag))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.file/replace-contents-async!" "cancellable" :type "GCancellable" cancellable))
+       (when-not (or (nil? callback) (fn? callback))
+         (tapi/bad-argument! "gio.file/replace-contents-async!" "callback" :function-or-nil "AsyncReadyCallback" callback))
+       (obj/keep-alive (tapi/call-keeping-bytes contents callback (fn [contents-p contents-n callback] (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (tapi/call-with-cstring etag (fn [etag-p] (c-g-file-replace-contents-async self-ptr contents-p contents-n etag-p (tapi/->gboolean make-backup) (tapi/->flags gio.enums/file-create-flags flags) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))))) cancellable)
+       self))))
+
 (defn replace-contents-bytes-async!
   "g_file_replace_contents_bytes_async
 
@@ -3104,9 +3253,3 @@
     (tapi/bad-argument! "gio.file/parse-name" "parse-name" :string "utf8" parse-name))
   (own/adopt (c-g-file-parse-name parse-name)))
 
-;; Skipped (not generated yet):
-;;   g_file_load_contents -- out parameter not supported: contents
-;;   g_file_load_contents_finish -- out parameter not supported: contents
-;;   g_file_load_partial_contents_finish -- out parameter not supported: contents
-;;   g_file_replace_contents -- marshalling not implemented: array
-;;   g_file_replace_contents_async -- marshalling not implemented: array

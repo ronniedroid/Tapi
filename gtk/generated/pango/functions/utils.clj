@@ -130,5 +130,5 @@
   (c-pango-version-string))
 
 ;; Skipped (not generated yet):
-;;   pango_log2vis_get_embedding_levels -- marshalling not implemented: array
+;;   pango_log2vis_get_embedding_levels -- marshalling not implemented: array returned with a length
 ;;   pango_quantize_line_geometry -- out parameter not supported: thickness

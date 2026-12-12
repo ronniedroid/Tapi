@@ -16,6 +16,8 @@
 (ffi/defcfn ^:private c-g-spawn-check-wait-status "g_spawn_check_wait_status" [:int :pointer] :int)
 (ffi/defcfn ^:private c-g-spawn-close-pid "g_spawn_close_pid" [:int] :void)
 (ffi/defcfn ^:private c-g-spawn-command-line-async "g_spawn_command_line_async" [:string :pointer] :int)
+(ffi/defcfn ^:private c-g-spawn-command-line-sync "g_spawn_command_line_sync" [:string :pointer :pointer :pointer :pointer] :int)
+(ffi/defcfn ^:private c-g-spawn-sync "g_spawn_sync" [:pointer :pointer :pointer :uint :pointer :pointer :pointer :pointer :pointer :pointer] :int)
 
 (def ^:private cb-g-lib-spawn-child-setup-func
   (callback/cb {:type "GLib.SpawnChildSetupFunc"
@@ -143,7 +145,53 @@
       (finally
         (ffi/free err)))))
 
+(defn spawn-command-line-sync
+  "g_spawn_command_line_sync
+
+  (command_line: filename, standard_output: guint8[], standard_error: guint8[], wait_status: gint) -> gboolean"
+  [command-line]
+  (when-not (string? command-line)
+    (tapi/bad-argument! "glib.functions.spawn/spawn-command-line-sync" "command-line" :string "filename" command-line))
+  (let [standard-output-out (ffi/alloc :pointer)
+        standard-error-out (ffi/alloc :pointer)
+        wait-status-out (ffi/alloc :int)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (c-g-spawn-command-line-sync command-line standard-output-out standard-error-out wait-status-out err)]
+        (tapi/check-error! err)
+        [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read standard-output-out :pointer) nil :full) (tapi/take-bytes (ffi/read standard-error-out :pointer) nil :full) (ffi/read wait-status-out :int)])
+      (finally
+        (ffi/free standard-output-out)
+        (ffi/free standard-error-out)
+        (ffi/free wait-status-out)
+        (ffi/free err)))))
+
+(defn spawn-sync
+  "g_spawn_sync
+
+  (working_directory: filename, argv: filename[], envp: filename[], flags: SpawnFlags, child_setup: SpawnChildSetupFunc, user_data: gpointer, standard_output: guint8[], standard_error: guint8[], wait_status: gint) -> gboolean"
+  [working-directory argv envp flags child-setup]
+  (when-not (or (nil? working-directory) (string? working-directory))
+    (tapi/bad-argument! "glib.functions.spawn/spawn-sync" "working-directory" :string-or-nil "filename" working-directory))
+  (when-not (tapi/strings? argv)
+    (tapi/bad-argument! "glib.functions.spawn/spawn-sync" "argv" :strings "filename[]" argv))
+  (when-not (or (nil? envp) (tapi/strings? envp))
+    (tapi/bad-argument! "glib.functions.spawn/spawn-sync" "envp" :strings-or-nil "filename[]" envp))
+  (when-not (or (nil? child-setup) (fn? child-setup))
+    (tapi/bad-argument! "glib.functions.spawn/spawn-sync" "child-setup" :function-or-nil "SpawnChildSetupFunc" child-setup))
+  (let [standard-output-out (ffi/alloc :pointer)
+        standard-error-out (ffi/alloc :pointer)
+        wait-status-out (ffi/alloc :int)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (callback/with-callback cb-g-lib-spawn-child-setup-func :call child-setup nil (fn [child-setup-id] (tapi/call-with-cstring working-directory (fn [working-directory-p] (tapi/call-with-strv argv (fn [argv-p] (tapi/call-with-strv envp (fn [envp-p] (c-g-spawn-sync working-directory-p argv-p envp-p (tapi/->flags glib.enums/spawn-flags flags) (callback/pointer cb-g-lib-spawn-child-setup-func child-setup) child-setup-id standard-output-out standard-error-out wait-status-out err)))))))))]
+        (tapi/check-error! err)
+        [(tapi/gboolean->bool ret) (tapi/take-bytes (ffi/read standard-output-out :pointer) nil :full) (tapi/take-bytes (ffi/read standard-error-out :pointer) nil :full) (ffi/read wait-status-out :int)])
+      (finally
+        (ffi/free standard-output-out)
+        (ffi/free standard-error-out)
+        (ffi/free wait-status-out)
+        (ffi/free err)))))
+
 ;; Skipped (not generated yet):
-;;   g_spawn_async_with_pipes_and_fds -- marshalling not implemented: array
-;;   g_spawn_command_line_sync -- out parameter not supported: standard_output
-;;   g_spawn_sync -- out parameter not supported: standard_output
+;;   g_spawn_async_with_pipes_and_fds -- marshalling not implemented: array length n_fds shared

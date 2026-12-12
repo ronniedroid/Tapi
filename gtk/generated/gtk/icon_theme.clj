@@ -22,6 +22,7 @@
 (ffi/defcfn ^:private c-gtk-icon-theme-add-search-path "gtk_icon_theme_add_search_path" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-icon-theme-get-display "gtk_icon_theme_get_display" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-icon-theme-get-icon-names "gtk_icon_theme_get_icon_names" [:pointer] :pointer)
+(ffi/defcfn ^:private c-gtk-icon-theme-get-icon-sizes "gtk_icon_theme_get_icon_sizes" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-gtk-icon-theme-get-resource-path "gtk_icon_theme_get_resource_path" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-icon-theme-get-search-path "gtk_icon_theme_get_search_path" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-icon-theme-get-theme-name "gtk_icon_theme_get_theme_name" [:pointer] :pointer)
@@ -98,6 +99,18 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gtk.icon-theme/icon-names" "self" :type "GtkIconTheme" self))
     (tapi/take-strv (c-gtk-icon-theme-get-icon-names self-ptr))))
+
+(defn get-icon-sizes
+  "gtk_icon_theme_get_icon_sizes
+
+  (self, icon_name: utf8) -> gint[]"
+  [self icon-name]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-icon-theme)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.icon-theme/get-icon-sizes" "self" :type "GtkIconTheme" self))
+    (when-not (string? icon-name)
+      (tapi/bad-argument! "gtk.icon-theme/get-icon-sizes" "icon-name" :string "utf8" icon-name))
+    (tapi/take-array :int identity (obj/keep-alive (c-gtk-icon-theme-get-icon-sizes self-ptr icon-name) self) nil :full)))
 
 (defn resource-path
   "gtk_icon_theme_get_resource_path
@@ -247,5 +260,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   gtk_icon_theme_get_icon_sizes -- marshalling not implemented: array

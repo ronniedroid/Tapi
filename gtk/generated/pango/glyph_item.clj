@@ -48,7 +48,7 @@
     (tapi/bad-argument! "pango.glyph-item/apply-attrs" "text" :string "utf8" text))
   (when (nil? list)
     (tapi/bad-argument! "pango.glyph-item/apply-attrs" "list" :not-nil "Pango.AttrList" list))
-  (tapi/take-list (obj/keep-alive (c-pango-glyph-item-apply-attrs (boxed/ptr self) text (boxed/ptr list)) self list) :slist :full (fn [e] (boxed/adopt (c-pango-glyph-item-get-type) e))))
+  (tapi/take-list (obj/keep-alive (c-pango-glyph-item-apply-attrs (boxed/dup rec-pango-glyph-item self) text (boxed/ptr list)) self list) :slist :full (fn [e] (boxed/adopt (c-pango-glyph-item-get-type) e))))
 
 (defn copy
   "pango_glyph_item_copy

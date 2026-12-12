@@ -10,6 +10,7 @@
 
 (ffi/defcfn ^:private c-gdk-keyval-convert-case "gdk_keyval_convert_case" [:uint :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gdk-keyval-from-name "gdk_keyval_from_name" [:string] :uint)
+(ffi/defcfn ^:private c-gdk-keyval-get-aliases "gdk_keyval_get_aliases" [:uint :pointer] :pointer)
 (ffi/defcfn ^:private c-gdk-keyval-is-lower "gdk_keyval_is_lower" [:uint] :int)
 (ffi/defcfn ^:private c-gdk-keyval-is-upper "gdk_keyval_is_upper" [:uint] :int)
 (ffi/defcfn ^:private c-gdk-keyval-name "gdk_keyval_name" [:uint] :string)
@@ -42,6 +43,20 @@
   (when-not (string? keyval-name)
     (tapi/bad-argument! "gdk.functions.keys/keyval-from-name" "keyval-name" :string "utf8" keyval-name))
   (c-gdk-keyval-from-name keyval-name))
+
+(defn keyval-get-aliases
+  "gdk_keyval_get_aliases
+
+  (keyval: guint, n_aliases: guint) -> guint[]"
+  [keyval]
+  (when-not (and (integer? keyval) (<= 0 keyval 4294967295))
+    (tapi/bad-argument! "gdk.functions.keys/keyval-get-aliases" "keyval" :integer "guint" keyval 0 4294967295))
+  (let [n-aliases-out (ffi/alloc :uint)]
+    (try
+      (let [ret (c-gdk-keyval-get-aliases keyval n-aliases-out)]
+        (tapi/take-array :uint identity ret (ffi/read n-aliases-out :uint) :none))
+      (finally
+        (ffi/free n-aliases-out)))))
 
 (defn keyval-is-lower
   "gdk_keyval_is_lower
@@ -106,5 +121,3 @@
     (tapi/bad-argument! "gdk.functions.keys/unicode-to-keyval" "wc" :integer "guint32" wc 0 4294967295))
   (c-gdk-unicode-to-keyval wc))
 
-;; Skipped (not generated yet):
-;;   gdk_keyval_get_aliases -- marshalling not implemented: array

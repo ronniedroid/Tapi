@@ -12,14 +12,14 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 121 tests, 6846 assertions | no |
+| `jolt -A:dev run -m runner` | 127 tests, 6907 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
 | `jolt -A:dev run -m it.gtk-classes` | 33 | yes |
 | `jolt -A:dev run -m it.gtk-vfuncs` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
-| `jolt -A:dev run -m it.gtk-structs` | 26 | yes |
+| `jolt -A:dev run -m it.gtk-structs` | 28 | yes |
 | `jolt -A:dev run -m it.gtk-containers` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-cairo` | 43 | yes |
 | `jolt -A:dev run -m it.gtk-holds` | 14 | yes |
@@ -73,8 +73,9 @@ to calls, handles or signals.
 
 ## After that
 
-- **Arrays.** `tapi.types` recognises them; only string arrays are
-  marshalled. The largest group left in SUPPORT.md.
+- **Arrays, the rest.** Arrays of structs and of objects, fixed-size ones,
+  buffers C fills for the caller (`g_input_stream_read`; use `read-bytes`),
+  arrays in callbacks and signals, and GLib.ByteArray and PtrArray.
 - **`inout` parameters.** Rejected for now.
 - **Classes defined in Clojure, the rest:**
   - virtual functions, the rest: those that report a GError (70, nearly
@@ -345,7 +346,7 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
   fields by keyword, values from maps, caller-allocated out parameters.
 - GLib's own structures as layouts (`tapi.abi`).
 - GVariant values (`tapi.variant`).
-- String arrays.
+- Arrays of strings, bytes (byte-arrays), numbers, booleans and enums.
 - GLib lists returned as vectors, and lists of strings or objects as
   arguments.
 

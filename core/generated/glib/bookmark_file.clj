@@ -32,6 +32,7 @@
 (ffi/defcfn ^:private c-g-bookmark-file-has-application "g_bookmark_file_has_application" [:pointer :string :string :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-has-group "g_bookmark_file_has_group" [:pointer :string :string :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-has-item "g_bookmark_file_has_item" [:pointer :string] :int)
+(ffi/defcfn ^:private c-g-bookmark-file-load-from-data "g_bookmark_file_load_from_data" [:pointer :pointer :size_t :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-load-from-data-dirs "g_bookmark_file_load_from_data_dirs" [:pointer :string :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-load-from-file "g_bookmark_file_load_from_file" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-move-item "g_bookmark_file_move_item" [:pointer :string :pointer :pointer] :int)
@@ -48,6 +49,7 @@
 (ffi/defcfn ^:private c-g-bookmark-file-set-modified-date-time "g_bookmark_file_set_modified_date_time" [:pointer :string :pointer] :void)
 (ffi/defcfn ^:private c-g-bookmark-file-set-title "g_bookmark_file_set_title" [:pointer :pointer :string] :void)
 (ffi/defcfn ^:private c-g-bookmark-file-set-visited-date-time "g_bookmark_file_set_visited_date_time" [:pointer :string :pointer] :void)
+(ffi/defcfn ^:private c-g-bookmark-file-to-data "g_bookmark_file_to_data" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-bookmark-file-to-file "g_bookmark_file_to_file" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-g-bookmark-file-error-quark "g_bookmark_file_error_quark" [] :uint32)
 
@@ -378,6 +380,23 @@
     (tapi/bad-argument! "glib.bookmark-file/has-item?" "uri" :string "utf8" uri))
   (tapi/gboolean->bool (obj/keep-alive (c-g-bookmark-file-has-item (boxed/ptr self) uri) self)))
 
+(defn load-from-data
+  "g_bookmark_file_load_from_data
+
+  (self, data: guint8[], length: gsize) -> gboolean"
+  [self data]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.bookmark-file/load-from-data" "self" :not-nil "GLib.BookmarkFile" self))
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "glib.bookmark-file/load-from-data" "data" :bytes "guint8[]" data))
+  (let [err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (tapi/call-with-bytes data (fn [data-p data-n] (c-g-bookmark-file-load-from-data (boxed/ptr self) data-p data-n err))) self)]
+        (tapi/check-error! err)
+        (tapi/gboolean->bool ret))
+      (finally
+        (ffi/free err)))))
+
 (defn load-from-data-dirs
   "g_bookmark_file_load_from_data_dirs
 
@@ -637,6 +656,23 @@
   (obj/keep-alive (c-g-bookmark-file-set-visited-date-time (boxed/ptr self) uri (boxed/ptr visited)) visited)
   self)
 
+(defn to-data
+  "g_bookmark_file_to_data
+
+  (self, length: gsize) -> guint8[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "glib.bookmark-file/to-data" "self" :not-nil "GLib.BookmarkFile" self))
+  (let [length-out (ffi/alloc :size_t)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (obj/keep-alive (c-g-bookmark-file-to-data (boxed/ptr self) length-out err) self)]
+        (tapi/check-error! err)
+        (tapi/take-bytes ret (ffi/read length-out :size_t) :full))
+      (finally
+        (ffi/free length-out)
+        (ffi/free err)))))
+
 (defn to-file
   "g_bookmark_file_to_file
 
@@ -663,5 +699,3 @@
 
 ;; Skipped (not generated yet):
 ;;   g_bookmark_file_free -- the tapi.boxed handle frees its value when collected
-;;   g_bookmark_file_load_from_data -- marshalling not implemented: array
-;;   g_bookmark_file_to_data -- marshalling not implemented: array

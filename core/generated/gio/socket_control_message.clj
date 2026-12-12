@@ -11,6 +11,7 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
+            [tapi.ownership :as own]
             [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-socket-control-message-get-type "g_socket_control_message_get_type" [] :size_t)
@@ -18,6 +19,7 @@
 (ffi/defcfn ^:private c-g-socket-control-message-get-msg-type "g_socket_control_message_get_msg_type" [:pointer] :int)
 (ffi/defcfn ^:private c-g-socket-control-message-get-size "g_socket_control_message_get_size" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-socket-control-message-serialize "g_socket_control_message_serialize" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-g-socket-control-message-deserialize "g_socket_control_message_deserialize" [:int :int :size_t :pointer] :pointer)
 (def ^:private c-parent-g-socket-control-message-get-level (vfunc/parent-fn "Gio.SocketControlMessage.get_level" 144 [:pointer] :int))
 (def ^:private c-parent-g-socket-control-message-get-size (vfunc/parent-fn "Gio.SocketControlMessage.get_size" 136 [:pointer] :size_t))
 (def ^:private c-parent-g-socket-control-message-get-type (vfunc/parent-fn "Gio.SocketControlMessage.get_type" 152 [:pointer] :int))
@@ -71,6 +73,19 @@
       (tapi/bad-argument! "gio.socket-control-message/serialize!" "self" :type "GSocketControlMessage" self))
     (c-g-socket-control-message-serialize self-ptr data)
     self))
+
+(defn deserialize
+  "g_socket_control_message_deserialize
+
+  (level: gint, type: gint, size: gsize, data: guint8[]) -> SocketControlMessage"
+  [level type data]
+  (when-not (and (integer? level) (<= -2147483648 level 2147483647))
+    (tapi/bad-argument! "gio.socket-control-message/deserialize" "level" :integer "gint" level -2147483648 2147483647))
+  (when-not (and (integer? type) (<= -2147483648 type 2147483647))
+    (tapi/bad-argument! "gio.socket-control-message/deserialize" "type" :integer "gint" type -2147483648 2147483647))
+  (when-not (tapi/bytes-like? data)
+    (tapi/bad-argument! "gio.socket-control-message/deserialize" "data" :bytes "guint8[]" data))
+  (own/adopt (tapi/call-with-bytes data (fn [data-p data-n] (c-g-socket-control-message-deserialize level type data-n data-p)))))
 
 (defn override-get-level!
   "GSocketControlMessageClass.get_level, for :class-init (see tapi.vfunc).
@@ -167,5 +182,3 @@
     (c-parent-g-socket-control-message-serialize cls self-ptr data)
     self))
 
-;; Skipped (not generated yet):
-;;   g_socket_control_message_deserialize -- marshalling not implemented: array

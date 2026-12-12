@@ -49,6 +49,7 @@
 (ffi/defcfn ^:private c-adw-sidebar-set-prefix "adw_sidebar_set_prefix" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-sidebar-set-selected "adw_sidebar_set_selected" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-adw-sidebar-set-suffix "adw_sidebar_set_suffix" [:pointer :pointer] :void)
+(ffi/defcfn ^:private c-adw-sidebar-setup-drop-target "adw_sidebar_setup_drop_target" [:pointer :uint :pointer :size_t] :void)
 
 (def ^:private tc-adw-sidebar (obj/type-check :AdwSidebar "Adw.Sidebar"))
 (def ^:private tc-adw-sidebar-section (obj/type-check :AdwSidebarSection "Adw.SidebarSection"))
@@ -379,6 +380,19 @@
     (obj/keep-alive (c-adw-sidebar-set-suffix self-ptr (tapi/->ptr suffix-ptr)) suffix)
     self))
 
+(defn setup-drop-target!
+  "adw_sidebar_setup_drop_target
+
+  (self, actions: Gdk.DragAction, types: GType[], n_types: gsize) -> none"
+  [self actions types]
+  (let [self-ptr (obj/checked-ptr self tc-adw-sidebar)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.sidebar/setup-drop-target!" "self" :type "AdwSidebar" self))
+    (when-not (or (nil? types) (tapi/integers? types 0 18446744073709551615))
+      (tapi/bad-argument! "adw.sidebar/setup-drop-target!" "types" :elements-or-nil "integers from 0 to 18446744073709551615" types))
+    (tapi/call-with-array :size_t identity types (fn [types-p types-n] (c-adw-sidebar-setup-drop-target self-ptr (tapi/->flags gdk.enums/drag-action actions) types-p types-n)))
+    self))
+
 (defn connect-activated!
   "Connects f to the `activated` signal. f is called with the
   instance followed by the signal's arguments. Returns the handler id."
@@ -424,5 +438,3 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
-;; Skipped (not generated yet):
-;;   adw_sidebar_setup_drop_target -- marshalling not implemented: array

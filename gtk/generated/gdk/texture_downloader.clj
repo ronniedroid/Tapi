@@ -130,5 +130,5 @@
 
 ;; Skipped (not generated yet):
 ;;   gdk_texture_downloader_download_bytes_with_planes -- out parameter not supported: out_offsets
-;;   gdk_texture_downloader_download_into -- marshalling not implemented: array
+;;   gdk_texture_downloader_download_into -- marshalling not implemented: array without a length
 ;;   gdk_texture_downloader_free -- the tapi.boxed handle frees its value when collected

@@ -13,9 +13,12 @@
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-pollable-source-new "g_pollable_source_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-pollable-source-new-full "g_pollable_source_new_full" [:pointer :pointer :pointer] :pointer)
+(ffi/defcfn ^:private c-g-pollable-stream-write "g_pollable_stream_write" [:pointer :pointer :size_t :int :pointer :pointer] :ssize_t :blocking)
+(ffi/defcfn ^:private c-g-pollable-stream-write-all "g_pollable_stream_write_all" [:pointer :pointer :size_t :int :pointer :pointer :pointer] :int :blocking)
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+(def ^:private tc-g-output-stream (obj/type-check :GOutputStream "Gio.OutputStream"))
 
 (defn pollable-source-new
   "g_pollable_source_new
@@ -48,7 +51,65 @@
          (tapi/bad-argument! "gio.functions.pollableutils/pollable-source-new-full" "cancellable" :type "GCancellable" cancellable))
        (boxed/adopt (c-g-source-get-type) (obj/keep-alive (c-g-pollable-source-new-full pollable-stream-ptr (tapi/->ptr (boxed/ptr child-source)) (tapi/->ptr cancellable-ptr)) pollable-stream child-source cancellable))))))
 
+(defn pollable-stream-write
+  "g_pollable_stream_write
+
+  (stream: OutputStream, buffer: guint8[], count: gsize, blocking: gboolean, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([stream buffer blocking]
+   (pollable-stream-write stream buffer blocking nil))
+  ([stream buffer blocking opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [stream-ptr (obj/checked-ptr stream tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? stream-ptr)
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write" "stream" :type "GOutputStream" stream))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-pollable-stream-write stream-ptr buffer-p buffer-n (tapi/->gboolean blocking) (tapi/->ptr cancellable-ptr) err))) stream cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
+(defn pollable-stream-write-all
+  "g_pollable_stream_write_all
+
+  (stream: OutputStream, buffer: guint8[], count: gsize, blocking: gboolean, bytes_written: gsize, cancellable: Cancellable) -> gboolean
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([stream buffer blocking]
+   (pollable-stream-write-all stream buffer blocking nil))
+  ([stream buffer blocking opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write-all" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [stream-ptr (obj/checked-ptr stream tc-g-output-stream)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? stream-ptr)
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write-all" "stream" :type "GOutputStream" stream))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write-all" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.functions.pollableutils/pollable-stream-write-all" "cancellable" :type "GCancellable" cancellable))
+       (let [bytes-written-out (ffi/alloc :size_t)
+             err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-pollable-stream-write-all stream-ptr buffer-p buffer-n (tapi/->gboolean blocking) bytes-written-out (tapi/->ptr cancellable-ptr) err))) stream cancellable)]
+             (tapi/check-error! err)
+             [(tapi/gboolean->bool ret) (ffi/read bytes-written-out :size_t)])
+           (finally
+             (ffi/free bytes-written-out)
+             (ffi/free err))))))))
+
 ;; Skipped (not generated yet):
-;;   g_pollable_stream_read -- marshalling not implemented: array
-;;   g_pollable_stream_write -- marshalling not implemented: array
-;;   g_pollable_stream_write_all -- marshalling not implemented: array
+;;   g_pollable_stream_read -- C writes into its array; use g_input_stream_read_bytes

@@ -13,6 +13,7 @@
 (ffi/defcfn ^:private c-g-settings-schema-get-type "g_settings_schema_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-settings-schema-source-get-type "g_settings_schema_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-settings-schema-source-new-from-directory "g_settings_schema_source_new_from_directory" [:string :pointer :int :pointer] :pointer)
+(ffi/defcfn ^:private c-g-settings-schema-source-list-schemas "g_settings_schema_source_list_schemas" [:pointer :int :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-settings-schema-source-lookup "g_settings_schema_source_lookup" [:pointer :string :int] :pointer)
 (ffi/defcfn ^:private c-g-settings-schema-source-ref "g_settings_schema_source_ref" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-settings-schema-source-get-default "g_settings_schema_source_get_default" [] :pointer)
@@ -37,6 +38,22 @@
         (boxed/adopt (c-g-settings-schema-source-get-type) ret))
       (finally
         (ffi/free err)))))
+
+(defn list-schemas
+  "g_settings_schema_source_list_schemas
+
+  (self, recursive: gboolean, non_relocatable: utf8[], relocatable: utf8[]) -> none"
+  [self recursive]
+  (when (nil? self)
+    (tapi/bad-argument! "gio.settings-schema-source/list-schemas" "self" :not-nil "Gio.SettingsSchemaSource" self))
+  (let [non-relocatable-out (ffi/alloc :pointer)
+        relocatable-out (ffi/alloc :pointer)]
+    (try
+      (let [_ (obj/keep-alive (c-g-settings-schema-source-list-schemas (boxed/ptr self) (tapi/->gboolean recursive) non-relocatable-out relocatable-out) self)]
+        [(tapi/take-strv (ffi/read non-relocatable-out :pointer)) (tapi/take-strv (ffi/read relocatable-out :pointer))])
+      (finally
+        (ffi/free non-relocatable-out)
+        (ffi/free relocatable-out)))))
 
 (defn lookup
   "g_settings_schema_source_lookup
@@ -66,5 +83,4 @@
   (boxed/copy (c-g-settings-schema-source-get-type) (c-g-settings-schema-source-get-default)))
 
 ;; Skipped (not generated yet):
-;;   g_settings_schema_source_list_schemas -- out parameter not supported: non_relocatable
 ;;   g_settings_schema_source_unref -- the tapi.boxed handle frees its value when collected

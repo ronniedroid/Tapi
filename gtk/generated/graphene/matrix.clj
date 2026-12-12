@@ -747,7 +747,7 @@
 ;;   graphene_matrix_decompose -- caller-allocated out parameter not supported: translate (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_matrix_free -- the tapi.boxed handle frees its value when collected
 ;;   graphene_matrix_get_row -- caller-allocated out parameter not supported: res (Graphene.Vec4: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
-;;   graphene_matrix_init_from_float -- marshalling not implemented: array
+;;   graphene_matrix_init_from_float -- marshalling not implemented: fixed-size array
 ;;   graphene_matrix_interpolate -- caller-allocated out parameter not supported: res (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_matrix_inverse -- caller-allocated out parameter not supported: res (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_matrix_multiply -- caller-allocated out parameter not supported: res (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))

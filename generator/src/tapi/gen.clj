@@ -88,7 +88,7 @@
   #{:none :boolean :enum :flags :object :string-owned})
 
 (def ^:private supported-out-inner
-  #{:none :boolean :enum :flags :object :fundamental :record :string :variant})
+  #{:array :none :boolean :enum :flags :object :fundamental :record :string :variant})
 
 (def ^:private supported-signal-marshals
   #{:none :boolean :string :object :fundamental :record :enum :flags :variant})
@@ -133,7 +133,7 @@
                  (when (= :record (:marshal d)) (:get-type d))))
              (concat [ret]
                      (filter #(= :out (:marshal %)) args)
-                     (filter #(and (= :full (:transfer %)) (not (:instance? %))) args)))))
+                     (filter #(= :full (:transfer %)) args)))))
 
 (defn- checked-object?
   "An object argument whose GType generated code checks: a GObject class or
@@ -342,6 +342,19 @@
   [ds]
   (set (keep #(when (:rec %) (:type %)) (map record-d ds))))
 
+(def ^:private int-ranges
+  "The range of each integer FFI type on x86-64 Linux. Jolt's FFI wraps a
+  value just outside it (2147483648 as an :int is -2147483648)."
+  (let [s8  [-128 127]                 u8  [0 255]
+        s16 [-32768 32767]             u16 [0 65535]
+        s32 [-2147483648 2147483647]   u32 [0 4294967295]
+        s64 [-9223372036854775808 9223372036854775807]
+        u64 [0 18446744073709551615]]
+    {:int8 s8 :uint8 u8 :short s16 :int16 s16 :ushort u16 :uint16 u16
+     :int s32 :int32 s32 :uint u32 :uint32 u32
+     :long s64 :int64 s64 :ssize_t s64 :iptr s64
+     :ulong u64 :uint64 u64 :size_t u64 :uptr u64}))
+
 ;; ---------------------------------------------------------------------------
 ;; Skip decisions
 
@@ -366,6 +379,14 @@
       "g_object_compat_control" "GLib-internal compatibility hook"
       "g_io_module_query"       "implemented by a loadable module, not by Gio"
       "g_main_context_pusher_new" "an inline C function, for a C scope"
+      ;; GIR calls these arrays arguments, but C writes into them
+      "g_pollable_stream_read"       "C writes into its array; use g_input_stream_read_bytes"
+      "g_buffered_input_stream_peek" "C writes into its array; use g_buffered_input_stream_peek_buffer"
+      "g_converter_convert"          "C writes into its array; use a GConverterInputStream"
+      "g_hmac_get_digest"            "C writes into its array; use g_hmac_get_string"
+      "g_unicode_canonical_ordering" "C writes into its array"
+      "g_utf8_validate"              "answers a pointer into its argument"
+      "g_utf8_validate_len"          "answers a pointer into its argument"
       "gdk_rgba_print"          "GIR says transfer=full, but it returns its own argument"}
     ;; They take raw C memory and the GDestroyNotify that frees it. A
     ;; Clojure program has no C memory of its own to hand over, and memory
@@ -432,14 +453,46 @@
                        (= :none (get-in % [:inner :marshal])))
                  (:args sig))))
 
+(defn- byte-array-d?
+  "An array of one-byte elements: a byte-array in Clojure."
+  [a]
+  (and (= :array (:marshal a)) (not (:garray a))
+       (= :none (get-in a [:elem :marshal]))
+       (#{:uint8 :int8 :char} (get-in a [:elem :ffi]))))
+
+(defn- value-array-d?
+  "An array of numbers, booleans, enums or flags: a vector in Clojure."
+  [a]
+  (and (= :array (:marshal a)) (not (:garray a)) (not (byte-array-d? a))
+       (let [{:keys [marshal ffi]} (:elem a)]
+         (or (#{:boolean :enum :flags} marshal)
+             (and (= :none marshal) (or (int-ranges ffi) (#{:float :double} ffi)))))))
+
+(defn- async-callback
+  "The GAsyncReadyCallback parameter of signature `sig`, or nil: with one,
+  C goes on reading an array argument until it calls it."
+  [sig]
+  (first (filter #(and (= :callback (:marshal %)) (= "Gio.AsyncReadyCallback" (:type %)))
+                 (:args sig))))
+
+(defn- out-length
+  "The out-parameter holding the length of the array in out-parameter `a`
+  of `sig`, or nil."
+  [sig a]
+  (when-let [i (get-in a [:inner :length-param])]
+    (let [l (nth (remove :instance? (:args sig)) i nil)]
+      (when (and (= :out (:marshal l)) (= :none (get-in l [:inner :marshal]))) l))))
+
 (defn- unsupported-array
-  "Why array argument or return `a` can't be marshalled yet, or nil. Only
-  string arrays are: as an argument borrowed by C (transfer=none), with a
-  NULL at the end or a length argument of their own; as a return, with a
-  NULL at the end."
+  "Why array argument or return `a` can't be marshalled yet, or nil. Arrays
+  of strings, bytes, numbers, booleans and enums are: as an argument
+  borrowed by C (transfer=none), with a zero at the end or a length
+  argument of their own; as a return, with either."
   [a ret?]
   (cond
-    (not (strv-arg? a))   "marshalling not implemented: array"
+    (:garray a)           (str "marshalling not implemented: array (" (:garray a) ")")
+    (not (or (strv-arg? a) (byte-array-d? a) (value-array-d? a)))
+    "marshalling not implemented: array"
     (:fixed-size a)       "marshalling not implemented: fixed-size array"
     ret?                  nil   ; with a length: see ret-length-out
     (not= :none (:transfer a)) "marshalling not implemented: array passed with transfer"
@@ -517,9 +570,26 @@
       (unsupported-container sig)
       (when (= :array (:marshal (:ret sig))) (unsupported-array (:ret sig) true))
       (some #(when (= :array (:marshal %)) (unsupported-array % false)) (:args sig))
+      ;; one length for two arrays: they could differ, and C would read past
+      (when-let [l (some (fn [[l n]] (when (> n 1) l))
+                         (frequencies (keep #(when (= :array (:marshal %)) (:length-param %)) (:args sig))))]
+        (str "marshalling not implemented: array length " (:name (nth (remove :instance? (:args sig)) l))
+             " shared"))
+      (when-let [a (first (filter #(and (= :out (:marshal %)) (= :array (get-in % [:inner :marshal])))
+                                  (:args sig)))]
+        (let [d (:inner a)]
+          (when (or (caller-allocated? a) (:caller-allocates? a) (= :inout (:direction a))
+                    (unsupported-array d true)
+                    (not (or (:zero-terminated? d) (out-length sig a))))
+            (str "out parameter not supported: " (:name a)))))
+      ;; bytes C reads until its callback are kept for it; it copies
+      ;; strings (a clipboard's MIME types). Nothing is known of others
+      (when (and (async-callback sig)
+                 (some value-array-d? (:args sig)))
+        "marshalling not implemented: array kept until a callback")
       ;; an argument's length must be a plain in-argument
       (when-let [a (first (filter #(and (= :array-length (:hidden %))
-                                        (not= :return (:for %))
+                                        (integer? (:for %))
                                         (not= :none (:marshal %)))
                                   (:args sig)))]
         (str "marshalling not implemented: array length " (:name a)))
@@ -577,19 +647,6 @@
     (str "(tapi/->name " sym ")")
     sym))
 
-(def ^:private int-ranges
-  "The range of each integer FFI type on x86-64 Linux. Jolt's FFI wraps a
-  value just outside it (2147483648 as an :int is -2147483648)."
-  (let [s8  [-128 127]                 u8  [0 255]
-        s16 [-32768 32767]             u16 [0 65535]
-        s32 [-2147483648 2147483647]   u32 [0 4294967295]
-        s64 [-9223372036854775808 9223372036854775807]
-        u64 [0 18446744073709551615]]
-    {:int8 s8 :uint8 u8 :short s16 :int16 s16 :ushort u16 :uint16 u16
-     :int s32 :int32 s32 :uint u32 :uint32 u32
-     :long s64 :int64 s64 :ssize_t s64 :iptr s64
-     :ulong u64 :uint64 u64 :size_t u64 :uptr u64}))
-
 (defn- check-expr
   "An inline test of argument `sym` (descriptor `a`, GIR type `label`) for
   function `f`, as two source lines: the test, and the tapi/bad-argument! call
@@ -611,9 +668,26 @@
                            :integer label (str lo " " hi)))
                     (#{:float :double} t) (bad (str "(number? " sym ")") :number label)
                     (= :char t)           (bad (str "(char? " sym ")") :char label)))
-        :array  (if (:nullable? a)
+        :array
+        (cond
+          (byte-array-d? a)
+          (if (:nullable? a)
+            (bad (str "(or (nil? " sym ") (tapi/bytes-like? " sym "))") :bytes-or-nil label)
+            (bad (str "(tapi/bytes-like? " sym ")") :bytes label))
+          (value-array-d? a)
+          (let [{:keys [marshal ffi]} (:elem a)
+                [lo hi] (int-ranges ffi)
+                [test what] (cond
+                              (not= :none marshal) ["(coll? %)" (if (= :boolean marshal) "booleans" "keywords")]
+                              lo    [(str "(tapi/integers? % " lo " " hi ")") (str "integers from " lo " to " hi)]
+                              :else ["(tapi/numbers? %)" "numbers"])
+                test (str/replace test "%" sym)]
+            (if (:nullable? a)
+              (bad (str "(or (nil? " sym ") " test ")") :elements-or-nil what)
+              (bad test :elements what)))
+          :else (if (:nullable? a)
                   (bad (str "(or (nil? " sym ") (tapi/strings? " sym "))") :strings-or-nil label)
-                  (bad (str "(tapi/strings? " sym ")") :strings label))
+                  (bad (str "(tapi/strings? " sym ")") :strings label)))
         :string (when-not (property-name-params (:name a))   ; tapi/->name checks those
                   (if (:nullable? a)
                     (bad (str "(or (nil? " sym ") (string? " sym "))") :string-or-nil label)
@@ -678,6 +752,30 @@
 
 (declare convert-expr)
 
+(defn- elem-fn
+  "The function converting one element of value array `d`, to C or from it."
+  [d to-c?]
+  (let [{:keys [marshal ffi] :as e} (:elem d)]
+    (case marshal
+      :boolean (if to-c? "tapi/->gboolean" "tapi/gboolean->bool")
+      :enum    (str "(partial " (if to-c? "tapi/->enum " "tapi/enum-> ") (table-sym (:type e)) ")")
+      :flags   (str "(partial " (if to-c? "tapi/->flags " "tapi/flags-> ") (table-sym (:type e)) ")")
+      (if (and to-c? (#{:float :double} ffi)) "double" "identity"))))
+
+(defn- array-expr
+  "Expression reading array `d` at pointer `expr`; `n` the expression of its
+  length, nil for one that ends in a zero."
+  [d expr n]
+  (cond
+    (byte-array-d? d)  (str "(tapi/take-bytes " expr " " (or n "nil") " " (:transfer d) ")")
+    (value-array-d? d) (str "(tapi/take-array " (get-in d [:elem :ffi]) " " (elem-fn d false) " " expr
+                            " " (or n "nil") " " (:transfer d) ")")
+    n                  (str "(tapi/take-string-array " expr " " n " " (:transfer d) ")")
+    :else              (case (:transfer d)
+                         :full      (str "(tapi/take-strv " expr ")")
+                         :container (str "(tapi/take-strv-container " expr ")")
+                         (str "(tapi/read-strv " expr ")"))))
+
 (defn- list-elem-expr
   "Expression converting element pointer `e` of a returned GList or GSList
   `d`: with transfer=full the element is ours, otherwise borrowed."
@@ -711,10 +809,7 @@
                     (str "(variant/borrow " expr ")"))
     :enum         (str "(tapi/enum-> " (table-sym (:type d)) " " expr ")")
     :flags        (str "(tapi/flags-> " (table-sym (:type d)) " " expr ")")
-    :array        (case (:transfer d)
-                    :full      (str "(tapi/take-strv " expr ")")
-                    :container (str "(tapi/take-strv-container " expr ")")
-                    (str "(tapi/read-strv " expr ")"))
+    :array        (array-expr d expr nil)
     expr))
 
 ;; ---------------------------------------------------------------------------
@@ -848,6 +943,9 @@
             cb-args   (vec (callback-args sig))
             cb-at     (into {} (keep-indexed (fn [i a] (when (= :callback (:marshal a)) [i a]))
                                              (remove :instance? args)))
+            ;; any parameter by its index, for an array's length
+            cb-at*    (vec (remove :instance? args))
+            kept-until (when-let [c (async-callback sig)] (sym-of c))
             cb-sigs   (mapv #(types/callback-signature reg (:type %)) cb-args)
             cb-scope  (fn [a]
                         (or (:scope a)
@@ -867,6 +965,12 @@
             c-args    (map (fn [a]
                              (cond
                                (:instance? a) (cond
+                                                ;; C consumes the instance: a
+                                                ;; reference or copy of its own
+                                                (and (= :full (:transfer a)) (= :object (:marshal a)))
+                                                (str "(own/ref! " (if (checked-object? a) "self-ptr" "self") ")")
+                                                (and (= :full (:transfer a)) (= :record (:marshal a)) (:get-type a))
+                                                (str "(boxed/dup " (or (:rec a) (gtype-call a)) " self)")
                                                 (struct-arg? a)          "self-p"
                                                 (= :record (:marshal a)) "(boxed/ptr self)"
                                                 (checked-object? a)      "self-ptr"
@@ -887,7 +991,12 @@
                                  (str (sym-of a) "-p"))
                                ;; an array's length is the count of the array argument
                                (= :array-length (:hidden a))
-                               (str "(count " (local-name (:name (nth (:params callable) (:for a)))) ")")
+                               (let [of (cb-at* (:for a))]
+                                 (if (strv-arg? of)
+                                   (str "(count " (sym-of of) ")")
+                                   (str (sym-of of) "-n")))
+                               (or (byte-array-d? a) (value-array-d? a))
+                               (str (sym-of a) "-p")
                                (or (nullable-string-arg? a) (strv-arg? a) (variant-arg? a))
                                (str (sym-of a) "-p")
                                :else (arg-expr a (sym-of a))))
@@ -912,6 +1021,12 @@
                                     (variant-arg? a)
                                     (str "(variant/call-with " (sym-of a)
                                          " (fn [" (sym-of a) "-p] " e "))")
+                                    (byte-array-d? a)
+                                    (str "(tapi/call-with-bytes " (sym-of a)
+                                         " (fn [" (sym-of a) "-p " (sym-of a) "-n] " e "))")
+                                    (value-array-d? a)
+                                    (str "(tapi/call-with-array " (get-in a [:elem :ffi]) " " (elem-fn a true)
+                                         " " (sym-of a) " (fn [" (sym-of a) "-p " (sym-of a) "-n] " e "))")
                                     (list-arg? a)
                                     (let [el (:elem a) x (sym-of a)]
                                       (if (= :string (:marshal el))
@@ -931,7 +1046,8 @@
                                 (reverse (concat (when (and instance (struct-arg? instance)) [instance])
                                                  (filter #(or (nullable-string-arg? %) (strv-arg? %)
                                                               (variant-arg? %) (struct-arg? %)
-                                                              (list-arg? %))
+                                                              (list-arg? %) (value-array-d? %)
+                                                              (and (byte-array-d? %) (not kept-until)))
                                                          ins)))))
             call*     (wrap call)
             ;; register the callback around the call; a :notified one given
@@ -944,14 +1060,26 @@
                                      " " (sym-of a) " " (owner a) " (fn [" (sym-of a) "-id] " e "))"))
                               call*
                               (rseq cb-args))
+            ;; bytes C reads until its callback: around the registration, as
+            ;; what is registered also frees them
+            call*     (reduce (fn [e a]
+                                (str "(tapi/call-keeping-bytes " (sym-of a) " " kept-until
+                                     " (fn [" (sym-of a) "-p " (sym-of a) "-n " kept-until "] " e "))"))
+                              call*
+                              (when kept-until (filter byte-array-d? ins)))
             ;; results
             ;; C writes a char* into the slot: read the pointer, then the
             ;; string, freeing it when it is ours. The slot starts zeroed,
             ;; so a string C did not write (an error, a false result) is nil.
+            read-len  (fn [l] (str "(ffi/read " (out-sym l) " " (:ffi (:inner l)) ")"))
             read-out  (fn [a]
                         (cond
                           ;; C filled the handle's own memory in
                           (caller-allocated? a) (out-sym a)
+                          (= :array (get-in a [:inner :marshal]))
+                          (array-expr (assoc (:inner a) :transfer (:transfer a))
+                                      (str "(ffi/read " (out-sym a) " :pointer)")
+                                      (when-let [l (out-length sig a)] (read-len l)))
                           (= :string (get-in a [:inner :marshal]))
                           (str (if (= :full (:transfer a)) "(tapi/take-string " "(tapi/peek-string ")
                                "(ffi/read " (out-sym a) " :pointer))")
@@ -962,11 +1090,10 @@
                                         (str "(ffi/read " (out-sym a) " " (:ffi (:inner a)) ")"))))
             ret-len   (return-length sig)
             ;; the length of a returned array is the count of the vector
-            out-vals  (map read-out (remove #(= ret-len %) outs))
+            out-vals  (map read-out (remove #(= :array-length (:hidden %)) outs))
             ret-val   (when-not void?
                         (cond->> (if ret-len
-                                   (str "(tapi/take-string-array %RET% (ffi/read " (out-sym ret-len)
-                                        " " (:ffi (:inner ret-len)) ") " (:transfer ret) ")")
+                                   (array-expr ret "%RET%" (read-len ret-len))
                                    (convert-expr ret "%RET%"))
                           (and (= :string (:marshal ret))
                                (property-name-returns (:name callable)))

@@ -208,6 +208,25 @@ collection of strings or handles will do:
 (gdk.file-list/make-from-list [file-a file-b])
 ```
 
+Bytes are a `byte-array`, and a string is accepted too, written as UTF-8.
+Other arrays (numbers, booleans, strings) take any collection and come back
+as vectors. C's length argument is left out, as Tapi fills it in:
+
+```clojure
+(require '[gio.file :as file] '[glib.bytes :as bytes])
+
+(def f (file/new-for-path "/tmp/note.txt"))
+(file/replace-contents f "Buy milk" nil false #{})     ; save: [true etag]
+(let [[_ contents _] (file/load-contents f)]           ; load: [true bytes etag]
+  (String. contents "UTF-8"))                          ; => "Buy milk"
+
+(file/replace-contents-async! f "Buy bread" nil false #{}  ; without blocking the window
+  (fn [f result] (file/replace-contents-finish f result)))
+
+(bytes/data (bytes/make (byte-array [0 1 -1])))        ; a GBytes, and back
+(drop-target/set-gtypes! target [(gdk.file-list/gtype) (gdk.texture/gtype)])
+```
+
 The keywords of each enum are in its table's docstring (`gtk.enums/align`).
 An integer is accepted going in, and a value the table does not know (a
 library newer than the bindings) comes back as an integer. Property names

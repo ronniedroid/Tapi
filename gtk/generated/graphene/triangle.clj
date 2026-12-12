@@ -122,4 +122,4 @@
 ;;   graphene_triangle_get_plane -- caller-allocated out parameter not supported: res (Graphene.Plane: Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_triangle_get_uv -- caller-allocated out parameter not supported: res (Graphene.Vec2: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
 ;;   graphene_triangle_get_vertices -- caller-allocated out parameter not supported: a (Graphene.Vec3: Graphene.Simd4F: a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields))
-;;   graphene_triangle_init_from_float -- marshalling not implemented: array
+;;   graphene_triangle_init_from_float -- marshalling not implemented: fixed-size array

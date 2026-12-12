@@ -183,4 +183,4 @@
     (boxed/adopt (c-g-bytes-get-type) (obj/keep-alive (c-gdk-texture-save-to-tiff-bytes self-ptr) self))))
 
 ;; Skipped (not generated yet):
-;;   gdk_texture_download -- marshalling not implemented: array
+;;   gdk_texture_download -- marshalling not implemented: array without a length

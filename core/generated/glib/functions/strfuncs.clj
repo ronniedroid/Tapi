@@ -30,6 +30,7 @@
 (ffi/defcfn ^:private c-g-str-is-ascii "g_str_is_ascii" [:string] :int)
 (ffi/defcfn ^:private c-g-str-match-string "g_str_match_string" [:string :string :int] :int)
 (ffi/defcfn ^:private c-g-str-to-ascii "g_str_to_ascii" [:string :pointer] :pointer)
+(ffi/defcfn ^:private c-g-str-tokenize-and-fold "g_str_tokenize_and_fold" [:string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-strcanon "g_strcanon" [:string :string :char] :pointer)
 (ffi/defcfn ^:private c-g-strchomp "g_strchomp" [:string] :pointer)
 (ffi/defcfn ^:private c-g-strchug "g_strchug" [:string] :pointer)
@@ -49,6 +50,7 @@
 (ffi/defcfn ^:private c-g-strrstr-len "g_strrstr_len" [:string :ssize_t :string] :string)
 (ffi/defcfn ^:private c-g-strsignal "g_strsignal" [:int] :string)
 (ffi/defcfn ^:private c-g-strsplit "g_strsplit" [:string :string :int] :pointer)
+(ffi/defcfn ^:private c-g-strsplit-set "g_strsplit_set" [:string :pointer :int] :pointer)
 (ffi/defcfn ^:private c-g-strstr-len "g_strstr_len" [:string :ssize_t :string] :string)
 (ffi/defcfn ^:private c-g-strtod "g_strtod" [:string :pointer] :double)
 (ffi/defcfn ^:private c-g-strv-contains "g_strv_contains" [:pointer :string] :int)
@@ -330,6 +332,22 @@
     (tapi/bad-argument! "glib.functions.strfuncs/str-to-ascii" "from-locale" :string-or-nil "utf8" from-locale))
   (tapi/take-string (tapi/call-with-cstring from-locale (fn [from-locale-p] (c-g-str-to-ascii str from-locale-p)))))
 
+(defn str-tokenize-and-fold
+  "g_str_tokenize_and_fold
+
+  (string: utf8, translit_locale: utf8, ascii_alternates: utf8[]) -> utf8[]"
+  [string translit-locale]
+  (when-not (string? string)
+    (tapi/bad-argument! "glib.functions.strfuncs/str-tokenize-and-fold" "string" :string "utf8" string))
+  (when-not (or (nil? translit-locale) (string? translit-locale))
+    (tapi/bad-argument! "glib.functions.strfuncs/str-tokenize-and-fold" "translit-locale" :string-or-nil "utf8" translit-locale))
+  (let [ascii-alternates-out (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-cstring translit-locale (fn [translit-locale-p] (c-g-str-tokenize-and-fold string translit-locale-p ascii-alternates-out)))]
+        [(tapi/take-strv ret) (tapi/take-strv (ffi/read ascii-alternates-out :pointer))])
+      (finally
+        (ffi/free ascii-alternates-out)))))
+
 (defn strcanon
   "g_strcanon
 
@@ -535,6 +553,19 @@
     (tapi/bad-argument! "glib.functions.strfuncs/strsplit" "max-tokens" :integer "gint" max-tokens -2147483648 2147483647))
   (tapi/take-strv (c-g-strsplit string delimiter max-tokens)))
 
+(defn strsplit-set
+  "g_strsplit_set
+
+  (string: utf8, delimiters: guint8[], max_tokens: gint) -> utf8[]"
+  [string delimiters max-tokens]
+  (when-not (string? string)
+    (tapi/bad-argument! "glib.functions.strfuncs/strsplit-set" "string" :string "utf8" string))
+  (when-not (tapi/bytes-like? delimiters)
+    (tapi/bad-argument! "glib.functions.strfuncs/strsplit-set" "delimiters" :bytes "guint8[]" delimiters))
+  (when-not (and (integer? max-tokens) (<= -2147483648 max-tokens 2147483647))
+    (tapi/bad-argument! "glib.functions.strfuncs/strsplit-set" "max-tokens" :integer "gint" max-tokens -2147483648 2147483647))
+  (tapi/take-strv (tapi/call-with-bytes delimiters (fn [delimiters-p delimiters-n] (c-g-strsplit-set string delimiters-p max-tokens)))))
+
 (defn strstr-len
   "g_strstr_len
 
@@ -594,6 +625,4 @@
   (tapi/call-with-strv str-array (fn [str-array-p] (c-g-strv-length str-array-p))))
 
 ;; Skipped (not generated yet):
-;;   g_str_tokenize_and_fold -- out parameter not supported: ascii_alternates
 ;;   g_strfreev -- marshalling not implemented: array passed with transfer
-;;   g_strsplit_set -- marshalling not implemented: array

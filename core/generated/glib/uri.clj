@@ -30,6 +30,7 @@
 (ffi/defcfn ^:private c-g-uri-build "g_uri_build" [:uint :string :pointer :pointer :int :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-uri-build-with-user "g_uri_build_with_user" [:uint :string :pointer :pointer :pointer :pointer :int :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-uri-error-quark "g_uri_error_quark" [] :uint32)
+(ffi/defcfn ^:private c-g-uri-escape-bytes "g_uri_escape_bytes" [:pointer :size_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-uri-escape-string "g_uri_escape_string" [:string :pointer :int] :pointer)
 (ffi/defcfn ^:private c-g-uri-is-valid "g_uri_is_valid" [:string :uint :pointer] :int)
 (ffi/defcfn ^:private c-g-uri-join "g_uri_join" [:uint :pointer :pointer :pointer :int :string :pointer :pointer] :pointer)
@@ -238,6 +239,17 @@
   () -> Quark"
   []
   (c-g-uri-error-quark))
+
+(defn escape-bytes
+  "g_uri_escape_bytes
+
+  (unescaped: guint8[], length: gsize, reserved_chars_allowed: utf8) -> utf8"
+  [unescaped reserved-chars-allowed]
+  (when-not (tapi/bytes-like? unescaped)
+    (tapi/bad-argument! "glib.uri/escape-bytes" "unescaped" :bytes "guint8[]" unescaped))
+  (when-not (or (nil? reserved-chars-allowed) (string? reserved-chars-allowed))
+    (tapi/bad-argument! "glib.uri/escape-bytes" "reserved-chars-allowed" :string-or-nil "utf8" reserved-chars-allowed))
+  (tapi/take-string (tapi/call-with-bytes unescaped (fn [unescaped-p unescaped-n] (tapi/call-with-cstring reserved-chars-allowed (fn [reserved-chars-allowed-p] (c-g-uri-escape-bytes unescaped-p unescaped-n reserved-chars-allowed-p)))))))
 
 (defn escape-string
   "g_uri_escape_string
@@ -497,5 +509,4 @@
   (tapi/take-string (tapi/call-with-cstring illegal-characters (fn [illegal-characters-p] (c-g-uri-unescape-string escaped-string illegal-characters-p)))))
 
 ;; Skipped (not generated yet):
-;;   g_uri_escape_bytes -- marshalling not implemented: array
 ;;   g_uri_parse_params -- marshalling not implemented: container

@@ -8,7 +8,7 @@
       xvfb-run -a jolt -A:dev run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  classes, widgets, variants, structs, or none (the tick loop and the samples alone, a control). Default: all.
+  classes, widgets, variants, structs, arrays, or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -65,6 +65,10 @@
              structs GTK fills in: a label's bounds (graphene_rect_t), its
              preferred size (two GtkRequisitions), its colour, a
              GdkRectangle intersection of two maps. Each result is checked.
+    arrays   copies 64 KB through a GBytes and back, lists of numbers
+             through a GKeyFile, and every 20th tick writes them to a file
+             asynchronously (the copy must last until the callback) and
+             reads it back. Each result is checked.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
@@ -101,6 +105,8 @@
             [gio.simple-action :as simple-action]
             [gtk.actionable :as actionable]
             [gio.file :as file]
+            [glib.bytes :as bytes]
+            [glib.key-file :as key-file]
             [gio.list-model :as list-model]
             [gio.list-store :as list-store]
             [gtk.string-object :as string-object]
@@ -136,6 +142,8 @@
 
 ;; ---------------------------------------------------------------------------
 ;; Counters
+
+(ffi/defcfn ^:private g-get-pid "getpid" [] :int)
 
 (defonce ^:private counts (atom {}))   ; :clicks, :expected-clicks, :notifies, ...
 
@@ -464,6 +472,33 @@
     [counter say]))
 
 ;; ---------------------------------------------------------------------------
+;; Section: arrays
+
+(def ^:private block (byte-array (map #(unchecked-byte (* 7 %)) (range 65536))))
+(defn- array-file []
+  (file/new-for-path (str (System/getProperty "java.io.tmpdir") "/tapi-stress-" (g-get-pid))))
+
+(defn- arrays-tick! [tick]
+  (let [n  (swap! serial inc)
+        xs [n (- n) 0]
+        k  (key-file/make)]
+    (key-file/set-integer-list! k "g" "k" xs)
+    (count! :expected-arrays)
+    (when (and (java.util.Arrays/equals ^bytes block ^bytes (bytes/data (bytes/make block)))
+               (= xs (key-file/get-integer-list k "g" "k")))
+      (count! :arrays))
+    (when (zero? (mod tick 20))
+      (count! :expected-arrays)
+      (swap! async-pending inc)
+      (file/replace-contents-async! (array-file) block nil false #{}
+        (fn [f result]
+          (file/replace-contents-finish f result)
+          (when (java.util.Arrays/equals ^bytes block ^bytes (second (file/load-contents f)))
+            (count! :arrays))
+          (file/delete f)
+          (swap! async-pending dec))))))
+
+;; ---------------------------------------------------------------------------
 ;; Section: structs
 
 (defn- structs-tick! [_]
@@ -670,6 +705,8 @@
            (= class-actions expected-class-actions) [class-actions expected-class-actions])
     (check (format "every property action toggled its property (%d)" expected-toggles)
            (= toggles expected-toggles) [toggles expected-toggles])
+    (check (format "every array came back as it went (%d)" (:expected-arrays @counts 0))
+           (= (:expected-arrays @counts 0) (:arrays @counts 0)))
     (check (format "every virtual function found its widget's state (%d)" (:expected-vfuncs @counts 0))
            (and (<= (:asked-vfuncs @counts 0) (:expected-vfuncs @counts 0))
                 (= (:expected-vfuncs @counts 0) (:vfuncs @counts 0)))))
@@ -697,6 +734,7 @@
                         (when (sections :classes) (classes-tick! tick))
                         (when (sections :widgets) (widgets-tick! tick))
                         (when (sections :variants) (variants-tick! tick))
+                        (when (sections :arrays) (arrays-tick! tick))
                         (when (sections :structs) (structs-tick! tick)))
                       (swap! state update :ticks inc)
                       (cond
@@ -731,14 +769,14 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :widgets :variants :structs})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :widgets :variants :structs :arrays})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes callbacks classes widgets variants structs none")
+                            "- choose from windows rows boxes callbacks classes widgets variants structs arrays none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!

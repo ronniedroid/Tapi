@@ -25,6 +25,7 @@
 (ffi/defcfn ^:private c-g-buffered-input-stream-fill-finish "g_buffered_input_stream_fill_finish" [:pointer :pointer :pointer] :ssize_t)
 (ffi/defcfn ^:private c-g-buffered-input-stream-get-available "g_buffered_input_stream_get_available" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-buffered-input-stream-get-buffer-size "g_buffered_input_stream_get_buffer_size" [:pointer] :size_t)
+(ffi/defcfn ^:private c-g-buffered-input-stream-peek-buffer "g_buffered_input_stream_peek_buffer" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-buffered-input-stream-read-byte "g_buffered_input_stream_read_byte" [:pointer :pointer :pointer] :int :blocking)
 (ffi/defcfn ^:private c-g-buffered-input-stream-set-buffer-size "g_buffered_input_stream_set_buffer_size" [:pointer :size_t] :void)
 
@@ -166,6 +167,21 @@
       (tapi/bad-argument! "gio.buffered-input-stream/buffer-size" "self" :type "GBufferedInputStream" self))
     (c-g-buffered-input-stream-get-buffer-size self-ptr)))
 
+(defn peek-buffer
+  "g_buffered_input_stream_peek_buffer
+
+  (self, count: gsize) -> guint8[]"
+  [self]
+  (let [self-ptr (obj/checked-ptr self tc-g-buffered-input-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.buffered-input-stream/peek-buffer" "self" :type "GBufferedInputStream" self))
+    (let [count-out (ffi/alloc :size_t)]
+      (try
+        (let [ret (obj/keep-alive (c-g-buffered-input-stream-peek-buffer self-ptr count-out) self)]
+          (tapi/take-bytes ret (ffi/read count-out :size_t) :none))
+        (finally
+          (ffi/free count-out))))))
+
 (defn read-byte
   "g_buffered_input_stream_read_byte
 
@@ -207,8 +223,7 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   g_buffered_input_stream_peek -- marshalling not implemented: array
-;;   g_buffered_input_stream_peek_buffer -- marshalling not implemented: array
+;;   g_buffered_input_stream_peek -- C writes into its array; use g_buffered_input_stream_peek_buffer
 ;;   GBufferedInputStreamClass.fill -- virtual function not implemented: it reports a GError
 ;;   GBufferedInputStreamClass.fill_async -- virtual function not implemented: an argument described by another
 ;;   GBufferedInputStreamClass.fill_finish -- virtual function not implemented: it reports a GError

@@ -13,6 +13,7 @@
 
 (ffi/defcfn ^:private c-pango-language-get-type "pango_language_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-language-get-sample-string "pango_language_get_sample_string" [:pointer] :string)
+(ffi/defcfn ^:private c-pango-language-get-scripts "pango_language_get_scripts" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-pango-language-includes-script "pango_language_includes_script" [:pointer :int] :int)
 (ffi/defcfn ^:private c-pango-language-matches "pango_language_matches" [:pointer :string] :int)
 (ffi/defcfn ^:private c-pango-language-to-string "pango_language_to_string" [:pointer] :string)
@@ -33,6 +34,20 @@
   (when (nil? self)
     (tapi/bad-argument! "pango.language/sample-string" "self" :not-nil "Pango.Language" self))
   (obj/keep-alive (c-pango-language-get-sample-string (boxed/ptr self)) self))
+
+(defn scripts
+  "pango_language_get_scripts
+
+  (self, num_scripts: gint) -> Script[]"
+  [self]
+  (when (nil? self)
+    (tapi/bad-argument! "pango.language/scripts" "self" :not-nil "Pango.Language" self))
+  (let [num-scripts-out (ffi/alloc :int)]
+    (try
+      (let [ret (obj/keep-alive (c-pango-language-get-scripts (boxed/ptr self) num-scripts-out) self)]
+        (tapi/take-array :int (partial tapi/enum-> pango.enums/script) ret (ffi/read num-scripts-out :int) :none))
+      (finally
+        (ffi/free num-scripts-out)))))
 
 (defn includes-script
   "pango_language_includes_script
@@ -80,5 +95,4 @@
   (boxed/copy (c-pango-language-get-type) (c-pango-language-get-default)))
 
 ;; Skipped (not generated yet):
-;;   pango_language_get_scripts -- marshalling not implemented: array
 ;;   pango_language_get_preferred -- marshalling not implemented: array

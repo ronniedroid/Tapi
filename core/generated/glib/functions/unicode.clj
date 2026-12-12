@@ -9,6 +9,8 @@
             [tapi.core :as tapi]
             [glib.enums]))
 
+(ffi/defcfn ^:private c-g-ucs4-to-utf16 "g_ucs4_to_utf16" [:pointer :long :pointer :pointer :pointer] :uint16)
+(ffi/defcfn ^:private c-g-ucs4-to-utf8 "g_ucs4_to_utf8" [:pointer :long :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-unichar-break-type "g_unichar_break_type" [:uint32] :int)
 (ffi/defcfn ^:private c-g-unichar-combining-class "g_unichar_combining_class" [:uint32] :int)
 (ffi/defcfn ^:private c-g-unichar-compose "g_unichar_compose" [:uint32 :uint32 :pointer] :int)
@@ -41,6 +43,8 @@
 (ffi/defcfn ^:private c-g-unichar-xdigit-value "g_unichar_xdigit_value" [:uint32] :int)
 (ffi/defcfn ^:private c-g-unicode-script-from-iso15924 "g_unicode_script_from_iso15924" [:uint32] :int)
 (ffi/defcfn ^:private c-g-unicode-script-to-iso15924 "g_unicode_script_to_iso15924" [:int] :uint32)
+(ffi/defcfn ^:private c-g-utf16-to-ucs4 "g_utf16_to_ucs4" [:pointer :long :pointer :pointer :pointer] :uint32)
+(ffi/defcfn ^:private c-g-utf16-to-utf8 "g_utf16_to_utf8" [:pointer :long :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-utf8-casefold "g_utf8_casefold" [:string :ssize_t] :pointer)
 (ffi/defcfn ^:private c-g-utf8-collate "g_utf8_collate" [:string :string] :int)
 (ffi/defcfn ^:private c-g-utf8-collate-key "g_utf8_collate_key" [:string :ssize_t] :pointer)
@@ -66,6 +70,44 @@
 (ffi/defcfn ^:private c-g-utf8-to-ucs4-fast "g_utf8_to_ucs4_fast" [:string :long :pointer] :uint32)
 (ffi/defcfn ^:private c-g-utf8-to-utf16 "g_utf8_to_utf16" [:string :long :pointer :pointer :pointer] :uint16)
 (ffi/defcfn ^:private c-g-utf8-truncate-middle "g_utf8_truncate_middle" [:string :size_t] :pointer)
+
+(defn ucs4-to-utf16
+  "g_ucs4_to_utf16
+
+  (str: gunichar[], len: glong, items_read: glong, items_written: glong) -> guint16"
+  [str]
+  (when-not (tapi/integers? str 0 4294967295)
+    (tapi/bad-argument! "glib.functions.unicode/ucs4-to-utf16" "str" :elements "integers from 0 to 4294967295" str))
+  (let [items-read-out (ffi/alloc :long)
+        items-written-out (ffi/alloc :long)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-array :uint32 identity str (fn [str-p str-n] (c-g-ucs4-to-utf16 str-p str-n items-read-out items-written-out err)))]
+        (tapi/check-error! err)
+        [ret (ffi/read items-read-out :long) (ffi/read items-written-out :long)])
+      (finally
+        (ffi/free items-read-out)
+        (ffi/free items-written-out)
+        (ffi/free err)))))
+
+(defn ucs4-to-utf8
+  "g_ucs4_to_utf8
+
+  (str: gunichar[], len: glong, items_read: glong, items_written: glong) -> utf8"
+  [str]
+  (when-not (tapi/integers? str 0 4294967295)
+    (tapi/bad-argument! "glib.functions.unicode/ucs4-to-utf8" "str" :elements "integers from 0 to 4294967295" str))
+  (let [items-read-out (ffi/alloc :long)
+        items-written-out (ffi/alloc :long)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-array :uint32 identity str (fn [str-p str-n] (c-g-ucs4-to-utf8 str-p str-n items-read-out items-written-out err)))]
+        (tapi/check-error! err)
+        [(tapi/take-string ret) (ffi/read items-read-out :long) (ffi/read items-written-out :long)])
+      (finally
+        (ffi/free items-read-out)
+        (ffi/free items-written-out)
+        (ffi/free err)))))
 
 (defn unichar-break-type
   "g_unichar_break_type
@@ -372,6 +414,44 @@
   [script]
   (c-g-unicode-script-to-iso15924 (tapi/->enum glib.enums/unicode-script script)))
 
+(defn utf16-to-ucs4
+  "g_utf16_to_ucs4
+
+  (str: guint16[], len: glong, items_read: glong, items_written: glong) -> gunichar"
+  [str]
+  (when-not (tapi/integers? str 0 65535)
+    (tapi/bad-argument! "glib.functions.unicode/utf16-to-ucs4" "str" :elements "integers from 0 to 65535" str))
+  (let [items-read-out (ffi/alloc :long)
+        items-written-out (ffi/alloc :long)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-array :uint16 identity str (fn [str-p str-n] (c-g-utf16-to-ucs4 str-p str-n items-read-out items-written-out err)))]
+        (tapi/check-error! err)
+        [ret (ffi/read items-read-out :long) (ffi/read items-written-out :long)])
+      (finally
+        (ffi/free items-read-out)
+        (ffi/free items-written-out)
+        (ffi/free err)))))
+
+(defn utf16-to-utf8
+  "g_utf16_to_utf8
+
+  (str: guint16[], len: glong, items_read: glong, items_written: glong) -> utf8"
+  [str]
+  (when-not (tapi/integers? str 0 65535)
+    (tapi/bad-argument! "glib.functions.unicode/utf16-to-utf8" "str" :elements "integers from 0 to 65535" str))
+  (let [items-read-out (ffi/alloc :long)
+        items-written-out (ffi/alloc :long)
+        err (ffi/alloc :pointer)]
+    (try
+      (let [ret (tapi/call-with-array :uint16 identity str (fn [str-p str-n] (c-g-utf16-to-utf8 str-p str-n items-read-out items-written-out err)))]
+        (tapi/check-error! err)
+        [(tapi/take-string ret) (ffi/read items-read-out :long) (ffi/read items-written-out :long)])
+      (finally
+        (ffi/free items-read-out)
+        (ffi/free items-written-out)
+        (ffi/free err)))))
+
 (defn utf8-casefold
   "g_utf8_casefold
 
@@ -677,12 +757,8 @@
   (tapi/take-string (c-g-utf8-truncate-middle string truncate-length)))
 
 ;; Skipped (not generated yet):
-;;   g_ucs4_to_utf16 -- marshalling not implemented: array
-;;   g_ucs4_to_utf8 -- marshalling not implemented: array
 ;;   g_unichar_fully_decompose -- caller-allocated out parameter not supported: result
 ;;   g_unichar_to_utf8 -- caller-allocated out parameter not supported: outbuf
-;;   g_unicode_canonical_ordering -- marshalling not implemented: array
-;;   g_utf16_to_ucs4 -- marshalling not implemented: array
-;;   g_utf16_to_utf8 -- marshalling not implemented: array
-;;   g_utf8_validate -- marshalling not implemented: array
-;;   g_utf8_validate_len -- marshalling not implemented: array
+;;   g_unicode_canonical_ordering -- C writes into its array
+;;   g_utf8_validate -- answers a pointer into its argument
+;;   g_utf8_validate_len -- answers a pointer into its argument

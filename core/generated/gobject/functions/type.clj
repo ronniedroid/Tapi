@@ -23,6 +23,7 @@
 (ffi/defcfn ^:private c-g-type-check-is-value-type "g_type_check_is_value_type" [:size_t] :int)
 (ffi/defcfn ^:private c-g-type-check-value "g_type_check_value" [:pointer] :int)
 (ffi/defcfn ^:private c-g-type-check-value-holds "g_type_check_value_holds" [:pointer :size_t] :int)
+(ffi/defcfn ^:private c-g-type-children "g_type_children" [:size_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-type-class-adjust-private-offset "g_type_class_adjust_private_offset" [:pointer :int] :void)
 (ffi/defcfn ^:private c-g-type-class-get "g_type_class_get" [:size_t] :pointer)
 (ffi/defcfn ^:private c-g-type-class-peek "g_type_class_peek" [:size_t] :pointer)
@@ -43,6 +44,8 @@
 (ffi/defcfn ^:private c-g-type-interface-get-plugin "g_type_interface_get_plugin" [:size_t :size_t] :pointer)
 (ffi/defcfn ^:private c-g-type-interface-instantiatable-prerequisite "g_type_interface_instantiatable_prerequisite" [:size_t] :size_t)
 (ffi/defcfn ^:private c-g-type-interface-peek "g_type_interface_peek" [:pointer :size_t] :pointer)
+(ffi/defcfn ^:private c-g-type-interface-prerequisites "g_type_interface_prerequisites" [:size_t :pointer] :pointer)
+(ffi/defcfn ^:private c-g-type-interfaces "g_type_interfaces" [:size_t :pointer] :pointer)
 (ffi/defcfn ^:private c-g-type-is-a "g_type_is_a" [:size_t :size_t] :int)
 (ffi/defcfn ^:private c-g-type-name "g_type_name" [:size_t] :string)
 (ffi/defcfn ^:private c-g-type-name-from-class "g_type_name_from_class" [:pointer] :string)
@@ -201,6 +204,20 @@
   (when-not (and (integer? type) (<= 0 type 18446744073709551615))
     (tapi/bad-argument! "gobject.functions.type/type-check-value-holds" "type" :integer "GType" type 0 18446744073709551615))
   (tapi/gboolean->bool (obj/keep-alive (c-g-type-check-value-holds (boxed/ptr value) type) value)))
+
+(defn type-children
+  "g_type_children
+
+  (type: GType, n_children: guint) -> GType[]"
+  [type]
+  (when-not (and (integer? type) (<= 0 type 18446744073709551615))
+    (tapi/bad-argument! "gobject.functions.type/type-children" "type" :integer "GType" type 0 18446744073709551615))
+  (let [n-children-out (ffi/alloc :uint)]
+    (try
+      (let [ret (c-g-type-children type n-children-out)]
+        (tapi/take-array :size_t identity ret (ffi/read n-children-out :uint) :full))
+      (finally
+        (ffi/free n-children-out)))))
 
 (defn type-class-adjust-private-offset!
   "g_type_class_adjust_private_offset
@@ -390,6 +407,34 @@
     (tapi/bad-argument! "gobject.functions.type/type-interface-peek" "iface-type" :integer "GType" iface-type 0 18446744073709551615))
   (tapi/ptr->obj (obj/keep-alive (c-g-type-interface-peek (boxed/ptr instance-class) iface-type) instance-class)))
 
+(defn type-interface-prerequisites
+  "g_type_interface_prerequisites
+
+  (interface_type: GType, n_prerequisites: guint) -> GType[]"
+  [interface-type]
+  (when-not (and (integer? interface-type) (<= 0 interface-type 18446744073709551615))
+    (tapi/bad-argument! "gobject.functions.type/type-interface-prerequisites" "interface-type" :integer "GType" interface-type 0 18446744073709551615))
+  (let [n-prerequisites-out (ffi/alloc :uint)]
+    (try
+      (let [ret (c-g-type-interface-prerequisites interface-type n-prerequisites-out)]
+        (tapi/take-array :size_t identity ret (ffi/read n-prerequisites-out :uint) :full))
+      (finally
+        (ffi/free n-prerequisites-out)))))
+
+(defn type-interfaces
+  "g_type_interfaces
+
+  (type: GType, n_interfaces: guint) -> GType[]"
+  [type]
+  (when-not (and (integer? type) (<= 0 type 18446744073709551615))
+    (tapi/bad-argument! "gobject.functions.type/type-interfaces" "type" :integer "GType" type 0 18446744073709551615))
+  (let [n-interfaces-out (ffi/alloc :uint)]
+    (try
+      (let [ret (c-g-type-interfaces type n-interfaces-out)]
+        (tapi/take-array :size_t identity ret (ffi/read n-interfaces-out :uint) :full))
+      (finally
+        (ffi/free n-interfaces-out)))))
+
 (defn type-is-a
   "g_type_is_a
 
@@ -533,7 +578,3 @@
     (tapi/bad-argument! "gobject.functions.type/type-test-flags" "flags" :integer "guint" flags 0 4294967295))
   (tapi/gboolean->bool (c-g-type-test-flags type flags)))
 
-;; Skipped (not generated yet):
-;;   g_type_children -- marshalling not implemented: array
-;;   g_type_interface_prerequisites -- marshalling not implemented: array
-;;   g_type_interfaces -- marshalling not implemented: array

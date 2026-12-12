@@ -10,7 +10,7 @@
 
   Interfaces (their functions also take this type's handles):
   gio.datagram-based, gio.initable"
-  (:refer-clojure :exclude [])
+  (:refer-clojure :exclude [send])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
@@ -58,6 +58,9 @@
 (ffi/defcfn ^:private c-g-socket-listen "g_socket_listen" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-socket-receive-bytes "g_socket_receive_bytes" [:pointer :size_t :int64 :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-socket-receive-bytes-from "g_socket_receive_bytes_from" [:pointer :pointer :size_t :int64 :pointer :pointer] :pointer :blocking)
+(ffi/defcfn ^:private c-g-socket-send "g_socket_send" [:pointer :pointer :size_t :pointer :pointer] :ssize_t :blocking)
+(ffi/defcfn ^:private c-g-socket-send-to "g_socket_send_to" [:pointer :pointer :pointer :size_t :pointer :pointer] :ssize_t :blocking)
+(ffi/defcfn ^:private c-g-socket-send-with-blocking "g_socket_send_with_blocking" [:pointer :pointer :size_t :int :pointer :pointer] :ssize_t :blocking)
 (ffi/defcfn ^:private c-g-socket-set-blocking "g_socket_set_blocking" [:pointer :int] :void)
 (ffi/defcfn ^:private c-g-socket-set-broadcast "g_socket_set_broadcast" [:pointer :int] :void)
 (ffi/defcfn ^:private c-g-socket-set-keepalive "g_socket_set_keepalive" [:pointer :int] :void)
@@ -683,6 +686,96 @@
              (ffi/free address-out)
              (ffi/free err))))))))
 
+(defn send
+  "g_socket_send
+
+  (self, buffer: guint8[], size: gsize, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self buffer]
+   (send self buffer nil))
+  ([self buffer opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.socket/send" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-socket)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.socket/send" "self" :type "GSocket" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.socket/send" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.socket/send" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-socket-send self-ptr buffer-p buffer-n (tapi/->ptr cancellable-ptr) err))) self cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
+(defn send-to
+  "g_socket_send_to
+
+  (self, address: SocketAddress, buffer: guint8[], size: gsize, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self address buffer]
+   (send-to self address buffer nil))
+  ([self address buffer opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.socket/send-to" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-socket)
+           address-ptr (obj/checked-ptr address tc-g-socket-address)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.socket/send-to" "self" :type "GSocket" self))
+       (when (and (some? address) (nil? address-ptr))
+         (tapi/bad-argument! "gio.socket/send-to" "address" :type "GSocketAddress" address))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.socket/send-to" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.socket/send-to" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-socket-send-to self-ptr (tapi/->ptr address-ptr) buffer-p buffer-n (tapi/->ptr cancellable-ptr) err))) self address cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
+(defn send-with-blocking
+  "g_socket_send_with_blocking
+
+  (self, buffer: guint8[], size: gsize, blocking: gboolean, cancellable: Cancellable) -> gssize
+
+  opts, a map, optional:
+    :cancellable  default nil"
+  ([self buffer blocking]
+   (send-with-blocking self buffer blocking nil))
+  ([self buffer blocking opts]
+   (when-not (or (nil? opts) (and (map? opts) (every? #{:cancellable} (keys opts))))
+     (tapi/bad-argument! "gio.socket/send-with-blocking" "opts" :options ":cancellable" opts))
+   (let [cancellable (get opts :cancellable nil)]
+     (let [self-ptr (obj/checked-ptr self tc-g-socket)
+           cancellable-ptr (obj/checked-ptr cancellable tc-g-cancellable)]
+       (when (nil? self-ptr)
+         (tapi/bad-argument! "gio.socket/send-with-blocking" "self" :type "GSocket" self))
+       (when-not (tapi/bytes-like? buffer)
+         (tapi/bad-argument! "gio.socket/send-with-blocking" "buffer" :bytes "guint8[]" buffer))
+       (when (and (some? cancellable) (nil? cancellable-ptr))
+         (tapi/bad-argument! "gio.socket/send-with-blocking" "cancellable" :type "GCancellable" cancellable))
+       (let [err (ffi/alloc :pointer)]
+         (try
+           (let [ret (obj/keep-alive (tapi/call-with-bytes buffer (fn [buffer-p buffer-n] (c-g-socket-send-with-blocking self-ptr buffer-p buffer-n (tapi/->gboolean blocking) (tapi/->ptr cancellable-ptr) err))) self cancellable)]
+             (tapi/check-error! err)
+             ret)
+           (finally
+             (ffi/free err))))))))
+
 (defn set-blocking!
   "g_socket_set_blocking
 
@@ -833,9 +926,6 @@
 ;;   g_socket_receive_message -- marshalling not implemented: array
 ;;   g_socket_receive_messages -- marshalling not implemented: array
 ;;   g_socket_receive_with_blocking -- out parameter not supported: buffer
-;;   g_socket_send -- marshalling not implemented: array
 ;;   g_socket_send_message -- marshalling not implemented: array
 ;;   g_socket_send_message_with_timeout -- marshalling not implemented: array
 ;;   g_socket_send_messages -- marshalling not implemented: array
-;;   g_socket_send_to -- marshalling not implemented: array
-;;   g_socket_send_with_blocking -- marshalling not implemented: array

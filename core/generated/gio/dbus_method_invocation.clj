@@ -169,7 +169,7 @@
       (tapi/bad-argument! "gio.dbus-method-invocation/return-dbus-error!" "error-name" :string "utf8" error-name))
     (when-not (string? error-message)
       (tapi/bad-argument! "gio.dbus-method-invocation/return-dbus-error!" "error-message" :string "utf8" error-message))
-    (c-g-dbus-method-invocation-return-dbus-error self-ptr error-name error-message)
+    (c-g-dbus-method-invocation-return-dbus-error (own/ref! self-ptr) error-name error-message)
     self))
 
 (defn return-error-literal!
@@ -186,7 +186,7 @@
       (tapi/bad-argument! "gio.dbus-method-invocation/return-error-literal!" "code" :integer "gint" code -2147483648 2147483647))
     (when-not (string? message)
       (tapi/bad-argument! "gio.dbus-method-invocation/return-error-literal!" "message" :string "utf8" message))
-    (c-g-dbus-method-invocation-return-error-literal self-ptr domain code message)
+    (c-g-dbus-method-invocation-return-error-literal (own/ref! self-ptr) domain code message)
     self))
 
 (defn return-gerror!
@@ -199,7 +199,7 @@
       (tapi/bad-argument! "gio.dbus-method-invocation/return-gerror!" "self" :type "GDBusMethodInvocation" self))
     (when (nil? error)
       (tapi/bad-argument! "gio.dbus-method-invocation/return-gerror!" "error" :not-nil "GLib.Error" error))
-    (obj/keep-alive (boxed/call-with rec-g-lib-error error (fn [error-p] (c-g-dbus-method-invocation-return-gerror self-ptr error-p))) error)
+    (obj/keep-alive (boxed/call-with rec-g-lib-error error (fn [error-p] (c-g-dbus-method-invocation-return-gerror (own/ref! self-ptr) error-p))) error)
     self))
 
 (defn return-value!
@@ -210,7 +210,7 @@
   (let [self-ptr (obj/checked-ptr self tc-g-dbus-method-invocation)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.dbus-method-invocation/return-value!" "self" :type "GDBusMethodInvocation" self))
-    (variant/call-with parameters (fn [parameters-p] (c-g-dbus-method-invocation-return-value self-ptr parameters-p)))
+    (variant/call-with parameters (fn [parameters-p] (c-g-dbus-method-invocation-return-value (own/ref! self-ptr) parameters-p)))
     self))
 
 (defn return-value-with-unix-fd-list!
@@ -224,6 +224,6 @@
       (tapi/bad-argument! "gio.dbus-method-invocation/return-value-with-unix-fd-list!" "self" :type "GDBusMethodInvocation" self))
     (when (and (some? fd-list) (nil? fd-list-ptr))
       (tapi/bad-argument! "gio.dbus-method-invocation/return-value-with-unix-fd-list!" "fd-list" :type "GUnixFDList" fd-list))
-    (obj/keep-alive (variant/call-with parameters (fn [parameters-p] (c-g-dbus-method-invocation-return-value-with-unix-fd-list self-ptr parameters-p (tapi/->ptr fd-list-ptr)))) fd-list)
+    (obj/keep-alive (variant/call-with parameters (fn [parameters-p] (c-g-dbus-method-invocation-return-value-with-unix-fd-list (own/ref! self-ptr) parameters-p (tapi/->ptr fd-list-ptr)))) fd-list)
     self))
 

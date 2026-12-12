@@ -48,7 +48,7 @@
   [self]
   (when (nil? self)
     (tapi/bad-argument! "glib.dir/close!" "self" :not-nil "GLib.Dir" self))
-  (c-g-dir-close (boxed/ptr self))
+  (c-g-dir-close (boxed/dup (c-g-dir-get-type) self))
   self)
 
 (defn read-name

@@ -506,6 +506,24 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   property, an out parameter), and a `variants` stress section: 27,500
   state changes, activations and target round trips in 60 s, live
   handles (`variant/live-count`, now a stress flat key) and RSS flat.
+- Arrays of bytes, numbers, booleans and enums (84 functions: loading and
+  saving files, streams, GBytes, checksums, a drop target's types). Bytes
+  are byte-arrays both ways, and a string goes in as UTF-8; the others
+  take a collection and answer a vector. A length parameter, in or out, is
+  not a Clojure one. No bytes are an empty array, also when C gives NULL.
+  - With a GAsyncReadyCallback C reads the bytes until it calls it
+    (g_file_replace_contents_async makes no copy), so they are freed then
+    (`tapi.core/call-keeping-bytes`), also when no callback is given.
+  - GIR calls some arrays arguments that C writes into
+    (g_converter_convert), and g_utf8_validate answers a pointer into its
+    own argument: withheld by hand. Two arrays with one length are skipped,
+    as they could differ.
+  - Found on the way: methods that consume their instance
+    (gsk_transform_translate, g_dbus_method_invocation_return_value,
+    gdk_content_formats_union; 29 calls) got the handle's own reference,
+    and the value was freed twice. They get one of their own now.
+  - Tested in tapi.array-test, it.gtk-structs, and the stress application's
+    arrays section.
 - String arrays in generated code: a `utf8[]`/`filename[]` argument takes a
   collection of strings (nil where GIR allows NULL), passed as a
   NULL-terminated `char**` that C borrows; a length argument of its own

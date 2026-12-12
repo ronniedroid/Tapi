@@ -10,6 +10,7 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
+            [tapi.ownership :as own]
             [gsk.enums]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
@@ -123,7 +124,7 @@
   (let [self-ptr (obj/checked-ptr self tc-gsk-render-node)]
     (when (nil? self-ptr)
       (tapi/bad-argument! "gsk.render-node/unref!" "self" :type "GskRenderNode" self))
-    (c-gsk-render-node-unref self-ptr)
+    (c-gsk-render-node-unref (own/ref! self-ptr))
     self))
 
 (defn write-to-file

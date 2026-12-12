@@ -200,6 +200,110 @@
           (ffi/free arr))))))
 
 ;; ---------------------------------------------------------------------------
+;; Arrays of bytes: a byte-array on both sides; a string goes in as UTF-8
+
+(defn bytes-like?
+  "Whether `x` can be given to C as bytes: a byte-array or a string."
+  [x]
+  (or (bytes? x) (string? x)))
+
+(defn- copy-bytes
+  "[pointer count] of a C copy of `x`, with a zero after it that is not
+  counted (for C that wants the end marked); NULL and 0 for nil. The
+  caller frees it."
+  [x]
+  (if (nil? x)
+    [0 0]
+    (let [b (if (string? x) (.getBytes ^String x "UTF-8") x)
+          n (count b)
+          p (ffi/alloc (inc n))]
+      (when (pos? n) (ffi/write-array p b))
+      [p n])))
+
+(defn call-with-bytes
+  "Calls (f ptr n) with the bytes of `x` (see bytes-like?) in C memory,
+  freed when f returns, so C must not keep them."
+  [x f]
+  (let [[p n] (copy-bytes x)]
+    (try
+      (f p n)
+      (finally (when-not (ffi/null? p) (ffi/free p))))))
+
+(defn call-keeping-bytes
+  "Calls (f ptr n done) as call-with-bytes does, for a C function that
+  reads the bytes until it calls its GAsyncReadyCallback: they are freed
+  after that. `done` is `callback` with the freeing added, to give to C in
+  its place; also when `callback` is nil, as C must tell when it is done."
+  [x callback f]
+  (let [[p n] (copy-bytes x)
+        free! #(when-not (ffi/null? p) (ffi/free p))]
+    (try
+      (f p n (fn [& args]
+               (try (when callback (apply callback args))
+                    (finally (free!)))))
+      (catch Throwable e
+        (free!)          ; C was not called, or reported an error at once
+        (throw e)))))
+
+(defn take-bytes
+  "`n` bytes at `p` as a byte-array, or those before the first zero when n
+  is nil. Frees them unless `transfer` is :none. No bytes are an empty
+  array, also from NULL; without a length, NULL is nil."
+  [p n transfer]
+  (if (ffi/null? p)
+    (when n (byte-array 0))
+    (try
+      (let [n (or n (loop [i 0] (if (zero? (ffi/read p :uint8 i)) i (recur (inc i)))))]
+        (if (zero? n) (byte-array 0) (ffi/read-array p n)))
+      (finally (when-not (= :none transfer) (g-free p))))))
+
+;; ---------------------------------------------------------------------------
+;; Arrays of numbers, booleans, enums: any collection in, a vector out
+
+(defn integers?
+  "Whether `xs` is a collection of integers from `lo` to `hi`."
+  [xs lo hi]
+  (and (coll? xs) (every? #(and (integer? %) (<= lo % hi)) xs)))
+
+(defn numbers?
+  "Whether `xs` is a collection of numbers."
+  [xs]
+  (and (coll? xs) (every? number? xs)))
+
+(defn call-with-array
+  "Calls (f ptr n) with `xs`, each converted by `convert`, as a C array of
+  `type`, with a zero after it that is not counted; NULL and 0 for nil.
+  Freed when f returns, so C must not keep it."
+  [type convert xs f]
+  (if (nil? xs)
+    (f 0 0)
+    (let [vs   (mapv convert xs)
+          n    (count vs)
+          size (ffi/sizeof type)
+          p    (ffi/alloc (* size (inc n)))]
+      (try
+        (dotimes [i n] (ffi/write p type (nth vs i) (* size i)))
+        (f p n)
+        (finally (ffi/free p))))))
+
+(defn take-array
+  "`n` elements of `type` at `p`, each converted by `convert`, as a vector,
+  or those before the first zero when n is nil. Frees the array unless
+  `transfer` is :none. No elements are [], also from NULL."
+  [type convert p n transfer]
+  (if (ffi/null? p)
+    []
+    (let [size (ffi/sizeof type)
+          at   #(ffi/read p type (* size %))]
+      (try
+        (if n
+          (mapv #(convert (at %)) (range n))
+          (loop [i 0 acc []]
+            (let [x (at i)]
+              (if (zero? x) acc (recur (inc i) (conj acc (convert x)))))))
+        (finally (when-not (= :none transfer) (g-free p)))))))
+
+;; ---------------------------------------------------------------------------
 ;; Argument errors
 
 (defn- describe-value
@@ -234,6 +338,9 @@
                       (also nil, a raw pointer of another type, a string ...)
       :strings        ... must be a collection of strings, got the string \"-v\"
       :strings-or-nil ... must be a collection of strings or nil, got 5
+      :bytes          ... must be a byte-array or a string, got [1 2]
+      :elements       ... must be a collection of integers from 0 to 255, got [\"a\"]
+                      (both also -or-nil)
       :objects        ... must be a collection of GFile handles, got [\"a.txt\"]
       :function       ... must be a function (Gio.AsyncReadyCallback), got nil
       :function-or-nil ... must be a function (...) or nil, got 5
@@ -259,6 +366,10 @@
                     :function-or-nil (str "a function (" label ") or nil")
                     :options        (str "nil or a map with the keys " label)
                     :strings-or-nil "a collection of strings or nil"
+                    :bytes          "a byte-array or a string"
+                    :bytes-or-nil   "a byte-array, a string or nil"
+                    :elements       (str "a collection of " label)
+                    :elements-or-nil (str "a collection of " label ", or nil")
                     :objects        (str "a collection of " label " handles")
                     (:not-nil :type) (str "a " label))
          x*       (if (and (= :type check) (integer? x) (obj/type-name x))
