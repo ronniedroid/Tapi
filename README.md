@@ -81,6 +81,8 @@ examples/counters.clj          tally counters: GtkBox subclasses with class acti
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
 examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
+examples/editor.clj            a text editor: opens and saves files without blocking, asks about
+                               unsaved changes, several windows, files from the command line
 examples/gauge.clj             a widget of one's own: measure, size_allocate and snapshot
                                overridden, a label inside
 examples/stress.clj            churns windows, list rows and box children; checks the
@@ -115,6 +117,7 @@ xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
+xvfb-run -a jolt -A:dev run -m it.editor           # the editor example, driven step by step (18 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-vfuncs       # virtual functions: measuring, drawing, layout managers (20 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (49 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
@@ -233,6 +236,21 @@ library newer than the bindings) comes back as an integer. Property names
 (`bind-property`, `notify!`, a `notify` detail) take a keyword or a string,
 and come back as keywords (a `notify` handler's second argument,
 `binding/source-property`).
+
+Keyword or string? Names a library defines are keywords: enums, flags and
+properties. They are a fixed set, so a wrong one is caught, with a
+suggestion. Names you invent are strings, both ways: dialog responses, page
+names and tags, CSS classes, icon names, the groups and keys of a key file or
+of GSettings. They are often written in a UI, CSS or other file too, and stay
+the same text there and in the code:
+
+```clojure
+(alert/add-response! dialog "save" "Save")   ; <response id="save"> in a UI file
+(alert/choose-finish dialog result)          ; => "save"
+```
+
+Actions installed with `tapi.action` are the exception: `:save` on a window
+is `win.save` in a UI file.
 
 Any property can be read and written by name, with the same conversions:
 

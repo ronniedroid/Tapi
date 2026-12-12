@@ -186,6 +186,43 @@
                #(if (integer? %) % (bad-return! signal "an integer" %)))
     identity))
 
+(defn- array-reader
+  "For an :array argument {:elem descr :length i}: a function of all the
+  signal's C arguments answering a vector. Without :length the array ends
+  in NULL. The array and its elements are C's, borrowed for the emission."
+  [i {:keys [elem length]}]
+  (let [conv (if (= :string (:marshal elem)) tapi/peek-string (arg-converter elem))
+        at   (fn [p k] (ffi/read p :pointer (* (ffi/sizeof :pointer) k)))]
+    (fn [cargs]
+      (let [p (nth cargs i)]
+        (cond
+          (ffi/null? p) []
+          length        (mapv #(conv (at p %)) (range (nth cargs length)))
+          :else         (loop [k 0 acc []]
+                          (let [e (at p k)]
+                            (if (ffi/null? e) acc (recur (inc k) (conj acc (conv e)))))))))))
+
+(defn- array-handler-fn
+  "handler-fn for a signal with an :array argument, whose length is another
+  argument, marked :hidden, that `f` does not get."
+  [h signal descrs ret f]
+  (let [out   (result-converter signal ret)
+        zero  (zero-for (:ffi ret))
+        reads (into [] (keep-indexed
+                        (fn [i d]
+                          (case (:marshal d)
+                            :hidden nil
+                            :array  (array-reader i d)
+                            (let [c (arg-converter d)] (fn [cargs] (c (nth cargs i)))))))
+                    descrs)]
+    (fn [_ & more]
+      (try
+        (let [cargs (vec more)]
+          (out (apply f h (mapv #(% cargs) reads))))
+        (catch Exception e
+          (try (@on-error signal e) (catch Exception _ nil))
+          zero)))))
+
 (defn- handler-fn
   "The function the callable calls: takes the instance and the signal's C
   arguments, calls `f` with handle `h` and the converted arguments, and
@@ -220,7 +257,9 @@
   (enum and flags descriptors also carry `:table`, see tapi.core/enum-table;
   instance and user_data are implicit). f is called with the instance's
   handle followed by the signal's arguments; GObject arguments arrive as
-  handles too (borrowed from C, so through `acquire`), and a `:param-name`
+  handles too (borrowed from C, so through `acquire`), an array of objects
+  or strings as a vector (`{:ffi :pointer :marshal :array :elem {...}
+  :length i}`, argument i being its length, marked `:hidden`), and a `:param-name`
   argument (notify's GParamSpec) as the property's name, a keyword. f's
   result goes back to C converted by `:ret`; for a void signal it is
   ignored. If f throws, or returns something C cannot take (nil for a gint
@@ -233,7 +272,8 @@
                     {:type :tapi/bad-signal-descriptor :signal signal})))
   (let [h        (own/handle-of obj)
         id       (swap! next-id inc)
-        handler  {:id id :fn (handler-fn h signal (vec args) ret f)}]
+        make     (if (some #(= :array (:marshal %)) args) array-handler-fn handler-fn)
+        handler  {:id id :fn (make h signal (vec args) ret f)}]
     (swap! (obj/handlers h) conj handler)           ; the handle owns the handler
     (swap! registry assoc id {:ref (java.lang.ref.WeakReference. handler)
                               :owner (java.lang.ref.WeakReference. h)})

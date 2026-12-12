@@ -834,7 +834,13 @@
   "Source of the descriptor map of one argument or result C passes to a
   handler (a signal's or a callback's): what tapi.signal's converters need."
   [a]
-  (str "{:ffi " (:ffi a) " :marshal " (if (param-spec? a) :param-name (:marshal a))
+  (str "{:ffi " (:ffi a) " :marshal " (cond (param-spec? a) :param-name
+                                            (= :array-length (:hidden a)) :hidden
+                                            :else (:marshal a))
+       ;; only a signal's arguments have arrays (signal-array?)
+       (when (= :array (:marshal a))
+         (str " :elem {:ffi :pointer :marshal " (get-in a [:elem :marshal]) "}"
+              (when (:length-param a) (str " :length " (:length-param a)))))
        (when (#{:enum :flags} (:marshal a))
          (str " :table " (table-sym (:type a))))
        (when (and (= :record (:marshal a)) (:get-type a))
@@ -892,10 +898,19 @@
   [reg current-ns callable]
   (status-of reg callable (types/signature reg current-ns callable)))
 
+(defn- signal-array?
+  "An array argument of a signal that a handler can get as a vector: of
+  objects or strings, with its length or a NULL at the end."
+  [a]
+  (and (= :array (:marshal a)) (not (:garray a)) (= :none (:transfer a))
+       (#{:object :string} (get-in a [:elem :marshal]))
+       (or (:length-param a) (:zero-terminated? a))))
+
 (defn- signal-status-of [sig]
   (if-let [r (:unsupported sig)]
     {:status :unsupported :reason r}
-    (if-let [a (first (filter #(not (supported-signal-marshals (:marshal %)))
+    (if-let [a (first (filter #(not (or (supported-signal-marshals (:marshal %))
+                                        (and (not (identical? % (:ret sig))) (signal-array? %))))
                               (cons (:ret sig) (:args sig))))]
       {:status :understood :reason (str "signal marshalling not implemented: " (name (:marshal a)))}
       (if (some :by-value? (cons (:ret sig) (:args sig)))

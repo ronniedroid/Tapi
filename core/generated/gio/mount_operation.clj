@@ -285,6 +285,15 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn connect-ask-question!
+  "Connects f to the `ask-question` signal. f is called with the
+  instance followed by the signal's arguments. Returns the handler id."
+  [self f]
+  (signal/connect! self "ask-question"
+                   (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :array :elem {:ffi :pointer :marshal :string}}]
+                                :ret {:ffi :void :marshal :none}})
+                   f))
+
 (defn connect-reply!
   "Connects f to the `reply` signal. f is called with the
   instance followed by the signal's arguments. Returns the handler id."
@@ -408,7 +417,6 @@
     self))
 
 ;; Skipped (not generated yet):
-;;   connect-ask-question! -- signal marshalling not implemented: array
 ;;   connect-show-processes! -- signal marshalling not implemented: array
 ;;   GMountOperationClass.ask_question -- virtual function not implemented: argument array
 ;;   GMountOperationClass.show_processes -- virtual function not implemented: argument array

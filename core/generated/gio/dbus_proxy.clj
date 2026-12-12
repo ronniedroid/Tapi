@@ -530,6 +530,15 @@
        (obj/keep-alive (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-dbus-proxy-new-for-bus (tapi/->enum gio.enums/bus-type bus-type) (tapi/->flags gio.enums/dbus-proxy-flags flags) (tapi/->ptr (boxed/ptr info)) name object-path interface-name (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))) info cancellable)
        nil))))
 
+(defn connect-g-properties-changed!
+  "Connects f to the `g-properties-changed` signal. f is called with the
+  instance followed by the signal's arguments. Returns the handler id."
+  [self f]
+  (signal/connect! self "g-properties-changed"
+                   (signal/sig {:args [{:ffi :pointer :marshal :variant} {:ffi :pointer :marshal :array :elem {:ffi :pointer :marshal :string}}]
+                                :ret {:ffi :void :marshal :none}})
+                   f))
+
 (defn connect-g-signal!
   "Connects f to the `g-signal` signal. f is called with the
   instance followed by the signal's arguments. Returns the handler id.
@@ -598,5 +607,3 @@
     (variant/call-with parameters (fn [parameters-p] (c-parent-g-dbus-proxy-g-signal cls self-ptr sender-name signal-name parameters-p)))
     self))
 
-;; Skipped (not generated yet):
-;;   connect-g-properties-changed! -- signal marshalling not implemented: array

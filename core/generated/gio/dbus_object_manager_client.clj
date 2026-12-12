@@ -255,6 +255,15 @@
        (obj/keep-alive (callback/with-callback cb-gio-dbus-proxy-type-func :notified get-proxy-type-func nil (fn [get-proxy-type-func-id] (callback/with-callback cb-gio-async-ready-callback :async callback nil (fn [callback-id] (c-g-dbus-object-manager-client-new-for-bus (tapi/->enum gio.enums/bus-type bus-type) (tapi/->flags gio.enums/dbus-object-manager-client-flags flags) name object-path (callback/pointer cb-gio-dbus-proxy-type-func get-proxy-type-func) get-proxy-type-func-id (callback/destroy get-proxy-type-func) (tapi/->ptr cancellable-ptr) (callback/pointer cb-gio-async-ready-callback callback) callback-id))))) cancellable)
        nil))))
 
+(defn connect-interface-proxy-properties-changed!
+  "Connects f to the `interface-proxy-properties-changed` signal. f is called with the
+  instance followed by the signal's arguments. Returns the handler id."
+  [self f]
+  (signal/connect! self "interface-proxy-properties-changed"
+                   (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :variant} {:ffi :pointer :marshal :array :elem {:ffi :pointer :marshal :string}}]
+                                :ret {:ffi :void :marshal :none}})
+                   f))
+
 (defn connect-interface-proxy-signal!
   "Connects f to the `interface-proxy-signal` signal. f is called with the
   instance followed by the signal's arguments. Returns the handler id."
@@ -332,5 +341,3 @@
     (obj/keep-alive (variant/call-with parameters (fn [parameters-p] (c-parent-g-dbus-object-manager-client-interface-proxy-signal cls self-ptr object-proxy-ptr interface-proxy-ptr sender-name signal-name parameters-p))) object-proxy interface-proxy)
     self))
 
-;; Skipped (not generated yet):
-;;   connect-interface-proxy-properties-changed! -- signal marshalling not implemented: array

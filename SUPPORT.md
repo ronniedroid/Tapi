@@ -25,7 +25,7 @@ have nothing that can be bound yet.
 | Gtk-4.0 | 2942 / 2986 (98.5%) | 33 | 0 | 11 | 100.0% | 333 / 337 (98.8%) | 1242 / 1247 (99.6%) | 254 / 254 |
 | Gdk-4.0 | 534 / 560 (95.4%) | 12 | 0 | 14 | 100.0% | 35 / 35 (100.0%) | 128 / 128 (100.0%) | 61 / 61 |
 | Gsk-4.0 | 277 / 311 (89.1%) | 25 | 1 | 8 | 99.7% | - | 4 / 4 (100.0%) | 51 / 51 |
-| Gio-2.0 | 1655 / 1727 (95.8%) | 46 | 0 | 26 | 100.0% | 73 / 79 (92.4%) | 257 / 265 (97.0%) | 155 / 155 |
+| Gio-2.0 | 1655 / 1727 (95.8%) | 46 | 0 | 26 | 100.0% | 77 / 79 (97.5%) | 257 / 265 (97.0%) | 155 / 155 |
 | GObject-2.0 | 300 / 333 (90.1%) | 19 | 0 | 14 | 100.0% | 3 / 3 (100.0%) | 8 / 8 (100.0%) | 9 / 32 |
 | GLib-2.0 | 1352 / 1528 (88.5%) | 76 | 0 | 100 | 100.0% | - | - | 32 / 32 |
 | Adw-1 | 1101 / 1105 (99.6%) | 2 | 0 | 2 | 100.0% | 52 / 53 (98.1%) | 444 / 446 (99.6%) | 83 / 83 |
@@ -60,7 +60,6 @@ columns count items (callables, signals and properties together).
 | fixed-size array | understood | 3 | 1 |  | 2 |  |  |  |  |  |  |  | After that: arrays |
 | out parameter holding array of numbers or pointers | understood | 3 |  |  |  |  |  | 2 |  | 1 |  |  | After that: arrays |
 | out parameter holding array of objects | understood | 3 |  |  |  |  |  |  |  | 3 |  |  | After that: arrays |
-| signal argument: array of strings | understood | 3 |  |  |  | 3 |  |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding number or pointer | understood | 3 | 2 |  |  |  |  |  | 1 |  |  |  |  |
 | GLib container (HashTable) | understood | 2 |  |  |  |  |  | 2 |  |  |  |  | Next: GLib containers |
 | GLib container (Tree) | understood | 2 |  |  |  | 2 |  |  |  |  |  |  | Next: GLib containers |
@@ -74,7 +73,6 @@ columns count items (callables, signals and properties together).
 | callback type: result fundamental | understood | 1 |  |  | 1 |  |  |  |  |  |  |  | Next: callbacks, the rest |
 | out parameter holding GLib container (SList) | understood | 1 |  |  |  |  |  |  |  | 1 |  |  | Next: GLib containers |
 | property: ParamSpec | understood | 1 |  |  |  |  |  |  | 1 |  |  |  | Next: ParamSpec values |
-| signal argument: array of objects | understood | 1 |  |  |  | 1 |  |  |  |  |  |  | After that: arrays |
 | signal argument: out parameter holding struct | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |  |
 | signal argument: string | understood | 1 | 1 |  |  |  |  |  |  |  |  |  |  |
 | string array returned with its length | understood | 1 |  |  |  |  |  |  |  | 1 |  |  | After that: arrays |

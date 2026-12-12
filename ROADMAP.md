@@ -17,6 +17,7 @@ need a display when there is none.
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
 | `jolt -A:dev run -m it.gtk-classes` | 33 | yes |
+| `jolt -A:dev run -m it.editor` | 18 | yes |
 | `jolt -A:dev run -m it.gtk-vfuncs` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
 | `jolt -A:dev run -m it.gtk-structs` | 28 | yes |
@@ -75,7 +76,8 @@ to calls, handles or signals.
 
 - **Arrays, the rest.** Arrays of structs and of objects, fixed-size ones,
   buffers C fills for the caller (`g_input_stream_read`; use `read-bytes`),
-  arrays in callbacks and signals, and GLib.ByteArray and PtrArray.
+  arrays in callbacks, a signal's arrays of numbers, and GLib.ByteArray
+  and PtrArray.
 - **`inout` parameters.** Rejected for now.
 - **Classes defined in Clojure, the rest:**
   - virtual functions, the rest: those that report a GError (70, nearly
@@ -233,6 +235,10 @@ to calls, handles or signals.
 - Commands return their first argument, so both `doto` and `->` work. The
   README builds widgets with `doto`: it does not depend on what each call
   returns (`connect-clicked!` returns a handler id).
+- Names the library defines (enums, flags, properties) are keywords; names
+  the program invents (responses, pages, CSS classes, key file keys) are
+  strings both ways, as they also appear in UI, CSS and other files, and as
+  a keyword some could not be written (`text/html`, `Default Applications`).
 - Out parameters become return values (one bare, several as a vector).
 - Enums are keywords, flags sets of keywords; integers pass through.
 - Property names are keywords, going in (strings work too) and coming

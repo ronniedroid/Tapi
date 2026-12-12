@@ -556,6 +556,15 @@
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
 
+(defn connect-open!
+  "Connects f to the `open` signal. f is called with the
+  instance followed by the signal's arguments. Returns the handler id."
+  [self f]
+  (signal/connect! self "open"
+                   (signal/sig {:args [{:ffi :pointer :marshal :array :elem {:ffi :pointer :marshal :object} :length 1} {:ffi :int :marshal :hidden} {:ffi :string :marshal :string}]
+                                :ret {:ffi :void :marshal :none}})
+                   f))
+
 (defn connect-shutdown!
   "Connects f to the `shutdown` signal. f is called with the
   instance. Returns the handler id."
@@ -872,7 +881,6 @@
 ;; Skipped (not generated yet):
 ;;   g_application_add_main_option_entries -- marshalling not implemented: array
 ;;   g_application_open -- marshalling not implemented: array
-;;   connect-open! -- signal marshalling not implemented: array
 ;;   GApplicationClass.dbus_register -- virtual function not implemented: it reports a GError
 ;;   GApplicationClass.local_command_line -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
 ;;   GApplicationClass.open -- virtual function not implemented: an argument described by another

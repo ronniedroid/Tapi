@@ -524,6 +524,10 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
     and the value was freed twice. They get one of their own now.
   - Tested in tapi.array-test, it.gtk-structs, and the stress application's
     arrays section.
+- Arrays of objects and strings in signals arrive as vectors, without their
+  length: `gio.application/connect-open!` (the files of the command line or
+  a file manager). Found missing by examples/editor.clj, whose it.editor
+  (18 checks) drives the application step by step.
 - String arrays in generated code: a `utf8[]`/`filename[]` argument takes a
   collection of strings (nil where GIR allows NULL), passed as a
   NULL-terminated `char**` that C borrows; a length argument of its own
