@@ -2,7 +2,8 @@
 
  ;; Tapi's own tools, tests and examples, kept off the classpath of a
  ;; project that depends on Tapi: jolt -A:dev run -m runner
- :aliases {:dev {:extra-paths ["dev" "test" "examples"]}}
+ :aliases {:dev {:extra-paths ["generator/src" "generator/dev" "generator/test"
+                               "dev" "test" "examples"]}}
 
  ;; Jolt loads these before the bindings resolve their C symbols: at
  ;; startup when Tapi is the project, and on the first require of a Tapi

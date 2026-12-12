@@ -1,6 +1,6 @@
 # Support matrix
 
-Made by `jolt -A:dev run -m support` (dev/support.clj) from the GIR files of gtk4 4.24.2, gio-2.0 2.90.2, gobject-2.0 2.90.2, glib-2.0 2.90.2, libadwaita-1 1.10.0, pango 1.58.2, pangocairo 1.58.2.
+Made by `jolt -A:dev run -m support` (generator/dev/support.clj) from the GIR files of gtk4 4.24.2, gio-2.0 2.90.2, gobject-2.0 2.90.2, glib-2.0 2.90.2, libadwaita-1 1.10.0, pango 1.58.2, pangocairo 1.58.2.
 
 Generated; do not edit. Each callable, signal and property of these GIR
 namespaces has one status:

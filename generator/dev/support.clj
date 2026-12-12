@@ -59,7 +59,7 @@
                    (str pkg " " v))
         text     (support/markdown
                   (vec reports)
-                  [(str "Made by `jolt -A:dev run -m support` (dev/support.clj) from the GIR files of "
+                  [(str "Made by `jolt -A:dev run -m support` (generator/dev/support.clj) from the GIR files of "
                         (str/join ", " (distinct versions)) ".")])]
     (if stdout?
       (println text)
