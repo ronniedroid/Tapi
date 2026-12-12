@@ -11,7 +11,8 @@
             [tapi.object :as obj]
             [tapi.variant :as variant]
             [tapi.gtk]
-            [gtk.enums]))
+            [gtk.enums]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-paper-size-get-type "gtk_paper_size_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-paper-size-new "gtk_paper_size_new" [:pointer] :pointer)

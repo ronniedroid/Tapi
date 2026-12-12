@@ -17,7 +17,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [gio.enums]
-            [glib.enums]))
+            [glib.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-get-type "g_socket_get_type" [] :size_t)

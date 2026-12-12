@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-icon-get-type "g_icon_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-icon-equal "g_icon_equal" [:pointer :pointer] :int)

@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-settings-schema-get-type "g_settings_schema_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-settings-schema-source-get-type "g_settings_schema_source_get_type" [] :size_t)

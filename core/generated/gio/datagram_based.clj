@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-datagram-based-get-type "g_datagram_based_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)

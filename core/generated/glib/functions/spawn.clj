@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.callback :as callback]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-spawn-async "g_spawn_async" [:pointer :pointer :pointer :uint :pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-spawn-async-with-fds "g_spawn_async_with_fds" [:pointer :pointer :pointer :uint :pointer :pointer :pointer :int :int :int :pointer] :int)

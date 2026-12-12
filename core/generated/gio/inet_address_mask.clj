@@ -15,7 +15,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-inet-address-mask-get-type "g_inet_address_mask_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-inet-address-mask-new "g_inet_address_mask_new" [:pointer :uint :pointer] :pointer)

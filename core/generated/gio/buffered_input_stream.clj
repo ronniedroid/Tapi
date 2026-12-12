@@ -15,7 +15,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-buffered-input-stream-get-type "g_buffered_input_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-buffered-input-stream-new "g_buffered_input_stream_new" [:pointer] :pointer)

@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-ucs4-to-utf16 "g_ucs4_to_utf16" [:pointer :long :pointer :pointer :pointer] :uint16)
 (ffi/defcfn ^:private c-g-ucs4-to-utf8 "g_ucs4_to_utf8" [:pointer :long :pointer :pointer :pointer] :pointer)

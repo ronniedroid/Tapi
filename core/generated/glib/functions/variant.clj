@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-is-object-path "g_variant_is_object_path" [:string] :int)

@@ -14,7 +14,8 @@
   `jolt build` puts the file into the binary, which needs nothing beside
   it. Run from source, it is read each time: compile it again and restart."
   (:require [jolt.ffi :as ffi]
-            [tapi.core :as tapi]))
+            [tapi.core :as tapi]
+            [gio.errors]))
 
 (ffi/defcfn ^:private bytes-new "g_bytes_new" [:pointer :size_t] :pointer)
 (ffi/defcfn ^:private bytes-unref "g_bytes_unref" [:pointer] :void)

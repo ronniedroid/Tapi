@@ -52,7 +52,8 @@
   (:require [clojure.string :as str]
             [jolt.ffi :as ffi]
             [tapi.abi :as abi]
-            [tapi.core :as tapi]))
+            [tapi.core :as tapi]
+            [glib.errors]))
 
 ;; ---------------------------------------------------------------------------
 ;; C functions

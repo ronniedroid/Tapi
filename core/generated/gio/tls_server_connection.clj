@@ -11,7 +11,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-tls-server-connection-get-type "g_tls_server_connection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-server-connection-new "g_tls_server_connection_new" [:pointer :pointer :pointer] :pointer)

@@ -13,7 +13,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.variant :as variant]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dbus-message-get-type "g_dbus_message_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-message-new "g_dbus_message_new" [] :pointer)

@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gdk.enums]))
+            [gdk.enums]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-gdk-display-get-type "gdk_display_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-dmabuf-formats-get-type "gdk_dmabuf_formats_get_type" [] :size_t)

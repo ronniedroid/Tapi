@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gdk-rgba-get-type "gdk_rgba_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-color-dialog-get-type "gtk_color_dialog_get_type" [] :size_t)

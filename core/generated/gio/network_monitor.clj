@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-network-monitor-get-type "g_network_monitor_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-network-monitor-can-reach "g_network_monitor_can_reach" [:pointer :pointer :pointer :pointer] :int :blocking)

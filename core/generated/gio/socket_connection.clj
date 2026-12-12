@@ -13,7 +13,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-socket-connection-get-type "g_socket_connection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-connection-connect "g_socket_connection_connect" [:pointer :pointer :pointer :pointer] :int :blocking)

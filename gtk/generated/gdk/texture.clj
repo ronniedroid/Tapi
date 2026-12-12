@@ -16,7 +16,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gdk.enums]))
+            [gdk.enums]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-color-state-get-type "gdk_color_state_get_type" [] :size_t)

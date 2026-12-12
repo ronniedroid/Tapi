@@ -13,7 +13,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [pango.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)

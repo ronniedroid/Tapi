@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-markup-parse-context-get-type "g_markup_parse_context_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-markup-parse-context-end-parse "g_markup_parse_context_end_parse" [:pointer :pointer] :int)

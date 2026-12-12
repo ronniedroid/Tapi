@@ -15,7 +15,8 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-tls-connection-get-type "g_tls_connection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-connection-emit-accept-certificate "g_tls_connection_emit_accept_certificate" [:pointer :pointer :uint] :int)

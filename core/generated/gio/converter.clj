@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-converter-get-type "g_converter_get_type" [] :size_t)

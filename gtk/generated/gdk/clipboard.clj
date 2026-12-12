@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-clipboard-get-type "gdk_clipboard_get_type" [] :size_t)

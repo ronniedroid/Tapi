@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-key-file-get-type "g_key_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-key-file-new "g_key_file_new" [] :pointer)

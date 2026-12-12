@@ -18,7 +18,8 @@
             [tapi.signal :as signal]
             [tapi.vfunc :as vfunc]
             [tapi.gtk]
-            [gtk.enums]))
+            [gtk.enums]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-print-operation-get-type "gtk_print_operation_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-print-operation-new "gtk_print_operation_new" [] :pointer)

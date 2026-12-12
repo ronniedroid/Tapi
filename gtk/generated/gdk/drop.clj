@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gdk.enums]))
+            [gdk.enums]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-content-formats-get-type "gdk_content_formats_get_type" [] :size_t)

@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-content-deserialize-async "gdk_content_deserialize_async" [:pointer :string :size_t :int :pointer :pointer :pointer] :void)

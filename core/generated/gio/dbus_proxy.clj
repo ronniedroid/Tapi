@@ -20,7 +20,8 @@
             [tapi.signal :as signal]
             [tapi.variant :as variant]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dbus-interface-info-get-type "g_dbus_interface_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-proxy-get-type "g_dbus_proxy_get_type" [] :size_t)

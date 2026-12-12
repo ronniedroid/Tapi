@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-credentials-get-type "g_credentials_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-credentials-new "g_credentials_new" [] :pointer)

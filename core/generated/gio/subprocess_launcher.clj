@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-subprocess-launcher-get-type "g_subprocess_launcher_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-subprocess-launcher-new "g_subprocess_launcher_new" [:uint] :pointer)

@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.ownership :as own]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-icon-deserialize "g_icon_deserialize" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-icon-new-for-string "g_icon_new_for_string" [:string :pointer] :pointer)

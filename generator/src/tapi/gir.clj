@@ -275,6 +275,7 @@
      :c-type    (:c:type a)
      :get-type  (:glib:get-type a)
      :type-name (:glib:type-name a)
+     :error-domain (:glib:error-domain a)
      :deprecated? (flag el :deprecated)
      :members   (mapv parse-member (children el :member))
      :functions (parse-callables el :function :function)}))

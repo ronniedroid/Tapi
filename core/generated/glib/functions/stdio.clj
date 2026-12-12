@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-access "g_access" [:string :int] :int)
 (ffi/defcfn ^:private c-g-chdir "g_chdir" [:string] :int)

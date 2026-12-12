@@ -6,7 +6,8 @@
   "Functions of GLib that belong to no type, from gconvert.h."
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
-            [tapi.core :as tapi]))
+            [tapi.core :as tapi]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-convert "g_convert" [:pointer :ssize_t :string :string :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-convert-with-fallback "g_convert_with_fallback" [:pointer :ssize_t :string :string :string :pointer :pointer :pointer] :pointer)

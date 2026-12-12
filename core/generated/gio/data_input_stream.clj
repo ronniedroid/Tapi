@@ -17,7 +17,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-data-input-stream-get-type "g_data_input_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-data-input-stream-new "g_data_input_stream_new" [:pointer] :pointer)

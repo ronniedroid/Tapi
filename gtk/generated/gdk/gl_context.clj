@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gdk.enums]))
+            [gdk.enums]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-gdk-gl-context-get-type "gdk_gl_context_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-gl-context-get-allowed-apis "gdk_gl_context_get_allowed_apis" [:pointer] :uint)

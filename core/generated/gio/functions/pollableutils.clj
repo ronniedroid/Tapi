@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-source-get-type "g_source_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-pollable-source-new "g_pollable_source_new" [:pointer] :pointer)

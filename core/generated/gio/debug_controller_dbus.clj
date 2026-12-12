@@ -16,7 +16,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-debug-controller-dbus-get-type "g_debug_controller_dbus_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-debug-controller-dbus-new "g_debug_controller_dbus_new" [:pointer :pointer :pointer] :pointer :blocking)

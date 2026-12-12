@@ -16,7 +16,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-file-output-stream-get-type "g_file_output_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-output-stream-get-etag "g_file_output_stream_get_etag" [:pointer] :pointer)

@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-seekable-get-type "g_seekable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-seekable-can-seek "g_seekable_can_seek" [:pointer] :int)

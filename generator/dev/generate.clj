@@ -84,6 +84,21 @@
     (sort (remove (set written)
                   (filter #(str/ends-with? % ".clj") (map str (file-seq (io/file dir))))))))
 
+(defn- errors-unit
+  "[clj-ns source] naming the errors of namespace `g` (`<lib>.errors`), or
+  nil if it has none."
+  [girs g]
+  (when (seq (gen/error-enums g))
+    (let [by-name  (into {} (map (juxt :name identity)) girs)
+          included (loop [seen #{} [n & more] (map :name (:includes g))]
+                     (cond (nil? n)  seen
+                           (seen n)  (recur seen more)
+                           :else     (recur (conj seen n) (concat more (map :name (:includes (by-name n)))))))]
+      [(gen/errors-ns (:name g))
+       (gen/errors-source g
+                          (filter #(and (included %) (seq (gen/error-enums (by-name %)))) shipped)
+                          {:library-version (library-version g)})])))
+
 (defn- generate!
   "Writes the units `names` of namespace `g`, then the enum tables
   (`<lib>.enums`) of every GIR namespace they refer to."
@@ -104,7 +119,8 @@
         enums   (for [eg girs :when (used (gen/enums-ns (:name eg)))]
                   [(gen/enums-ns (:name eg))
                    (gen/enums-source eg {:library-version (package-version (first (:packages eg)))})])
-        written (doall (for [[clj-ns src] (concat units enums)
+        errors  (when all? (errors-unit girs g))
+        written (doall (for [[clj-ns src] (concat units enums (when errors [errors]))
                              :let [target (output/path folders clj-ns)]]
                          (do (write-file! target (str src "\n"))
                              target)))]

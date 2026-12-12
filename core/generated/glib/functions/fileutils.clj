@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-build-filenamev "g_build_filenamev" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-build-pathv "g_build_pathv" [:string :pointer] :pointer)

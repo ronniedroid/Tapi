@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-font-dialog-get-type "gtk_font_dialog_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)

@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gdk.enums]))
+            [gdk.enums]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-cairo-gobject-region-get-type "cairo_gobject_region_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-surface-get-type "gdk_surface_get_type" [] :size_t)

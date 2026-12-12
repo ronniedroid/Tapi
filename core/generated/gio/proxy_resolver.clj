@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-proxy-resolver-get-type "g_proxy_resolver_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-proxy-resolver-is-supported "g_proxy_resolver_is_supported" [:pointer] :int)

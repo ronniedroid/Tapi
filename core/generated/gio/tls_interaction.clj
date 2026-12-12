@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-tls-interaction-get-type "g_tls_interaction_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-interaction-ask-password "g_tls_interaction_ask_password" [:pointer :pointer :pointer :pointer] :int :blocking)

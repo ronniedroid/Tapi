@@ -74,6 +74,11 @@
       (fn [] (check "and the document stays" (= "new during Zażółć\nline 2" (editor/text (d))))
              (editor/open! app (d) (path "a.txt"))
              (check "a file open already gets no second window" (= 1 (count (gtk-app/windows app))))
+             (java.nio.file.Files/createSymbolicLink (java.nio.file.Paths/get (str dir "-link.txt") (into-array String []))
+                                                     (java.nio.file.Paths/get (str dir "-a.txt") (into-array String []))
+                                                     (into-array java.nio.file.attribute.FileAttribute []))
+             (editor/open! app nil (path "link.txt"))
+             (check "nor through a symbolic link" (= 1 (count (gtk-app/windows app))))
              (write! "a.txt" "from elsewhere")
              (type! (d) "mine ")
              (act! (d) "save"))]
@@ -135,7 +140,7 @@
       status (gio-app/run app ["editor" (str dir "-a.txt")])]
   (check "quit ends the application" (zero? status))
   (check "no handler threw" (empty? @errors) @errors)
-  (doseq [n ["a.txt" "b.bin" "c.txt"]] (try (file/delete (path n)) (catch Exception _ nil)))
+  (doseq [n ["link.txt" "a.txt" "b.bin" "c.txt"]] (try (file/delete (path n)) (catch Exception _ nil)))
   (let [n (count @results) bad (count (remove true? @results))]
     (println (format "\n%d checks, %d failed" n bad))
     (System/exit (if (zero? bad) 0 1))))

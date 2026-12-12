@@ -25,7 +25,6 @@
   user's configuration folder."
   (:require [tapi.action :as action]
             [tapi.class :as class]
-            [tapi.core :as tapi]
             [tapi.ownership :as own]
             [tapi.resource :as resource]
             [adw.alert-dialog :as alert]
@@ -35,8 +34,8 @@
             [adw.toast-overlay :as toast-overlay]
             [adw.window-title :as window-title]
             [gio.application :as gio-app]
-            [gio.enums :as enums]
             [gio.file :as file]
+            [gio.file-info :as file-info]
             [glib.functions.utils :as utils]
             [glib.key-file :as key-file]
             [gtk.application :as gtk-app]
@@ -76,8 +75,8 @@
 
 (defn save-text!
   "Writes `text` to `f`, then calls (done etag) or (failed exception). With
-  the `etag` of the version it replaces, it fails if the file has changed
-  since (`changed-on-disk?`); with nil it overwrites whatever is there."
+  the `etag` of the version it replaces, it fails with
+  :g-io-error/wrong-etag if the file has changed since; with nil it overwrites whatever is there."
   [f text etag done failed]
   (file/replace-contents-async! f text etag false #{}
     (fn [f result]
@@ -85,12 +84,11 @@
                                (catch Exception e (failed e) nil))]
         (done etag)))))
 
-(defn- changed-on-disk?
-  "Whether exception `e` is G_IO_ERROR_WRONG_ETAG."
+(defn- error
+  "Which C error exception `e` is: G_IO_ERROR_WRONG_ETAG is
+  :g-io-error/wrong-etag."
   [e]
-  (let [{:keys [domain code]} (ex-data e)]
-    (and (= "g-io-error-quark" domain)
-         (= :wrong-etag (tapi/enum-> enums/io-error-enum code)))))
+  (:error (ex-data e)))
 
 ;; ---------------------------------------------------------------------------
 ;; The window's size, in a key file
@@ -182,7 +180,7 @@
       (fn [e]
         (swap! state assoc :saving nil)
         (buffer/set-modified! buffer true)
-        (if (changed-on-disk? e)
+        (if (= :g-io-error/wrong-etag (error e))
           (ask-before-overwriting! self f saved)
           (tell! self (str "Could not save: " (ex-message e))))))))
 
@@ -195,7 +193,8 @@
   [finish dialog result]
   (try (finish dialog result)
        (catch Exception e
-         (when-not (= "gtk-dialog-error-quark" (:domain (ex-data e))) (throw e)))))
+         (when-not (#{:gtk-dialog-error/dismissed :gtk-dialog-error/cancelled} (error e))
+           (throw e)))))
 
 (defn- ask-where-to-save! [self saved]
   (doto (file-dialog/make)
@@ -245,13 +244,24 @@
 
 (declare EditorWindow)
 
+(defn- file-id
+  "What identifies `f` on disk, whichever path leads to it (a symbolic
+  link); nil if it does not exist."
+  [f]
+  (try (file-info/get-attribute-string (file/query-info f "id::file" #{}) "id::file")
+       (catch Exception _ nil)))
+
+(defn- same-file? [a b]
+  (or (file/equal a b)
+      (let [id (file-id a)] (and (some? id) (= id (file-id b))))))
+
 (defn- window-with
   "The window that has file `f`, or is opening it; nil if none."
   [app f]
   (first (for [w (gtk-app/windows app)
                :when (class/instance? EditorWindow w)
                :let [{:keys [file opening]} @(class/state w)]
-               :when (some #(file/equal f %) (remove nil? [file opening]))]
+               :when (some #(same-file? f %) (remove nil? [file opening]))]
            w)))
 
 (defn open!

@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-dir-get-type "g_dir_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dir-open "g_dir_open" [:string :uint :pointer] :pointer)

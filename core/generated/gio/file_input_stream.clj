@@ -16,7 +16,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-file-input-stream-get-type "g_file_input_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-input-stream-query-info "g_file_input_stream_query_info" [:pointer :string :pointer :pointer] :pointer)

@@ -19,7 +19,8 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-closure-get-type "g_closure_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-connection-get-type "g_dbus_connection_get_type" [] :size_t)

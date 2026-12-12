@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-unix-connection-get-type "g_unix_connection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-unix-connection-receive-credentials "g_unix_connection_receive_credentials" [:pointer :pointer :pointer] :pointer :blocking)

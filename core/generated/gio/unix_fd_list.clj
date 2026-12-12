@@ -11,7 +11,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-unix-fd-list-get-type "g_unix_fd_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-unix-fd-list-new "g_unix_fd_list_new" [] :pointer)

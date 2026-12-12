@@ -16,7 +16,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dbus-server-get-type "g_dbus_server_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-server-new-sync "g_dbus_server_new_sync" [:string :uint :string :pointer :pointer :pointer] :pointer)

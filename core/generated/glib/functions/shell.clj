@@ -6,7 +6,8 @@
   "Functions of GLib that belong to no type, from gshell.h."
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
-            [tapi.core :as tapi]))
+            [tapi.core :as tapi]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-shell-parse-argv "g_shell_parse_argv" [:string :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-shell-quote "g_shell_quote" [:string] :pointer)

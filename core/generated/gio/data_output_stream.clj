@@ -15,7 +15,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-data-output-stream-get-type "g_data_output_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-data-output-stream-new "g_data_output_stream_new" [:pointer] :pointer)

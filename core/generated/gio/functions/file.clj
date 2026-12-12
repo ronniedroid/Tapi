@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-file-new-build-filenamev "g_file_new_build_filenamev" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-new-for-commandline-arg "g_file_new_for_commandline_arg" [:string] :pointer)

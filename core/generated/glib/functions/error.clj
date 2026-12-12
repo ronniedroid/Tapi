@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-clear-error "g_clear_error" [:pointer] :void)

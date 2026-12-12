@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-tls-database-get-type "g_tls_database_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-database-create-certificate-handle "g_tls_database_create_certificate_handle" [:pointer :pointer] :pointer)

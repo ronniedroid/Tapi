@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-action-name-is-valid "g_action_name_is_valid" [:string] :int)
 (ffi/defcfn ^:private c-g-action-parse-detailed-name "g_action_parse_detailed_name" [:string :pointer :pointer :pointer] :int)

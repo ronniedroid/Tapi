@@ -16,7 +16,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-socket-address-get-type "g_socket_address_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-address-new-from-native "g_socket_address_new_from_native" [:pointer :size_t] :pointer)

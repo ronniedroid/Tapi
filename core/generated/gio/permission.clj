@@ -11,7 +11,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.callback :as callback]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-permission-get-type "g_permission_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-permission-acquire "g_permission_acquire" [:pointer :pointer :pointer] :int :blocking)

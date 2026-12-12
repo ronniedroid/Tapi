@@ -241,6 +241,23 @@ library newer than the bindings) comes back as an integer. Property names
 and come back as keywords (a `notify` handler's second argument,
 `binding/source-property`).
 
+A C function that fails with a GError throws. `:error` in the ex-data is the
+C constant as a keyword: G_IO_ERROR_NOT_FOUND is `:g-io-error/not-found`.
+
+```clojure
+(try (file/load-contents f)
+     (catch Exception e
+       (case (:error (ex-data e))
+         :g-io-error/not-found         "There is no such file"
+         :g-io-error/permission-denied "You may not read it"
+         (throw e))))
+```
+
+`glib.errors`, `gio.errors`, `gtk.errors` and so on list them. The rest is
+there too, for an error Tapi has no name for:
+`{:type :tapi/gerror :domain "g-io-error-quark" :code 1}`, and `ex-message`
+is GLib's message.
+
 Keyword or string? Names a library defines are keywords: enums, flags and
 properties. They are a fixed set, so a wrong one is caught, with a
 suggestion. Names you invent are strings, both ways: dialog responses, page

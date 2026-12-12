@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-print-dialog-get-type "gtk_print_dialog_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-print-setup-get-type "gtk_print_setup_get_type" [] :size_t)

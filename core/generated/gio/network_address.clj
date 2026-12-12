@@ -14,7 +14,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-network-address-get-type "g_network_address_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-network-address-new "g_network_address_new" [:string :uint16] :pointer)

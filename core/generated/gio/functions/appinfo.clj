@@ -10,7 +10,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-app-info-create-from-commandline "g_app_info_create_from_commandline" [:string :pointer :uint :pointer] :pointer)
 (ffi/defcfn ^:private c-g-app-info-get-all "g_app_info_get_all" [] :pointer)

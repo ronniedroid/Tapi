@@ -11,7 +11,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-drive-get-type "g_drive_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-drive-can-eject "g_drive_can_eject" [:pointer] :int)

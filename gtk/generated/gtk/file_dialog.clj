@@ -13,7 +13,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-file-dialog-get-type "gtk_file_dialog_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-file-dialog-new "gtk_file_dialog_new" [] :pointer)

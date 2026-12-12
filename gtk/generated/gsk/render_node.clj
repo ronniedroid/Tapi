@@ -11,7 +11,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gsk.enums]))
+            [gsk.enums]
+            [gsk.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)

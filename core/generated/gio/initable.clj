@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-initable-get-type "g_initable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-initable-init "g_initable_init" [:pointer :pointer :pointer] :int :blocking)

@@ -982,3 +982,23 @@
                      {:kind :record :name "Nothing"}
                      {:kind :record :name "Mutex" :get-type "g_mutex_get_type"}]}]
     (is (= ["Boxed" "Plain"] (gen/bindable-types g)))))
+
+(deftest errors
+  (let [g   (gir/parse-string
+             "<repository xmlns=\"http://www.gtk.org/introspection/core/1.0\" xmlns:c=\"http://www.gtk.org/introspection/c/1.0\" xmlns:glib=\"http://www.gtk.org/introspection/glib/1.0\" version=\"1.2\">
+               <namespace name=\"Demo\" version=\"1.0\">
+                 <enumeration name=\"SpawnError\" c:type=\"DemoSpawnError\" glib:error-domain=\"demo-exec-error-quark\">
+                   <member name=\"too_big\" value=\"0\" c:identifier=\"DEMO_SPAWN_ERROR_TOO_BIG\"/>
+                   <member name=\"2big\" value=\"0\" c:identifier=\"DEMO_SPAWN_ERROR_2BIG\"/>
+                   <member name=\"fork\" value=\"1\" c:identifier=\"DEMO_SPAWN_ERROR_FORK\"/>
+                 </enumeration>
+                 <enumeration name=\"Plain\" c:type=\"DemoPlain\"><member name=\"a\" value=\"0\" c:identifier=\"DEMO_PLAIN_A\"/></enumeration>
+               </namespace></repository>")
+        src (gen/errors-source g ["Gio"] {})]
+    (is (= 2 (count (read-all src))) "the namespace and one domain; Plain is no error")
+    (testing "the prefix is the constants', not the domain's"
+      (is (str/includes? src "(tapi/error-domain! \"demo-exec-error-quark\" \"demo-spawn-error\" enums/spawn-error)")))
+    (testing "the docstring has one name for a code"
+      (is (str/includes? src "  :demo-spawn-error/too-big, :demo-spawn-error/fork"))
+      (is (not (str/includes? src "2big"))))
+    (is (str/includes? src "[gio.errors]"))))

@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-gstring-get-type "g_gstring_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-io-channel-get-type "g_io_channel_get_type" [] :size_t)

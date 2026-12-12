@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-match-info-get-type "g_match_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-regex-get-type "g_regex_get_type" [] :size_t)

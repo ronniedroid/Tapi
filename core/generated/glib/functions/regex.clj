@@ -7,7 +7,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-regex-check-replacement "g_regex_check_replacement" [:string :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-regex-escape-nul "g_regex_escape_nul" [:string :int] :pointer)

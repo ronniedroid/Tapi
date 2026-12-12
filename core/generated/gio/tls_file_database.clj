@@ -10,7 +10,8 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-tls-file-database-get-type "g_tls_file_database_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-file-database-new "g_tls_file_database_new" [:string :pointer] :pointer)

@@ -14,7 +14,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-charset-converter-get-type "g_charset_converter_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-charset-converter-new "g_charset_converter_new" [:string :string :pointer] :pointer)

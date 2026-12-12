@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-io-stream-get-type "g_io_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-io-stream-clear-pending "g_io_stream_clear_pending" [:pointer] :void)

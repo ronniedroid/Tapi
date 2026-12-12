@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-loadable-icon-get-type "g_loadable_icon_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-loadable-icon-load "g_loadable_icon_load" [:pointer :int :pointer :pointer :pointer] :pointer :blocking)

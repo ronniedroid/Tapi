@@ -6,7 +6,8 @@
   "Functions of GLib that belong to no type, from gstrfuncs.h."
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
-            [tapi.core :as tapi]))
+            [tapi.core :as tapi]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-ascii-digit-value "g_ascii_digit_value" [:char] :int)
 (ffi/defcfn ^:private c-g-ascii-dtostr "g_ascii_dtostr" [:string :int :double] :pointer)

@@ -10,7 +10,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.variant :as variant]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)

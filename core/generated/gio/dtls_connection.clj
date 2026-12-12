@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dtls-connection-get-type "g_dtls_connection_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dtls-connection-close "g_dtls_connection_close" [:pointer :pointer :pointer] :int :blocking)

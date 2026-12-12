@@ -13,7 +13,8 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-output-stream-get-type "g_output_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-output-stream-clear-pending "g_output_stream_clear_pending" [:pointer] :void)

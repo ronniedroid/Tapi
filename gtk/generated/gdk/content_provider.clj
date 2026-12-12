@@ -15,7 +15,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-content-formats-get-type "gdk_content_formats_get_type" [] :size_t)

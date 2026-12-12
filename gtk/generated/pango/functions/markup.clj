@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [pango.errors]))
 
 (ffi/defcfn ^:private c-g-markup-parse-context-get-type "g_markup_parse_context_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-attr-list-get-type "pango_attr_list_get_type" [] :size_t)

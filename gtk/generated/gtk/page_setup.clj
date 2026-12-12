@@ -15,7 +15,8 @@
             [tapi.ownership :as own]
             [tapi.variant :as variant]
             [tapi.gtk]
-            [gtk.enums]))
+            [gtk.enums]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-page-setup-get-type "gtk_page_setup_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-paper-size-get-type "gtk_paper_size_get_type" [] :size_t)

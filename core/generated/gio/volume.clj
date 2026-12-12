@@ -11,7 +11,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-volume-get-type "g_volume_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-volume-can-eject "g_volume_can_eject" [:pointer] :int)

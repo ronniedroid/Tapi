@@ -20,7 +20,8 @@
             [tapi.variant :as variant]
             [tapi.vfunc :as vfunc]
             [gio.enums]
-            [glib.enums]))
+            [glib.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-application-get-type "g_application_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-option-group-get-type "g_option_group_get_type" [] :size_t)

@@ -16,7 +16,8 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-main-context-get-type "g_main_context_get_type" [] :size_t)

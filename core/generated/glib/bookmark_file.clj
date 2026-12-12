@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-bookmark-file-get-type "g_bookmark_file_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-date-time-get-type "g_date_time_get_type" [] :size_t)

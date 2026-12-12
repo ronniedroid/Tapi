@@ -17,7 +17,8 @@
             [tapi.signal :as signal]
             [tapi.variant :as variant]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-resolver-get-type "g_resolver_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-srv-target-get-type "g_srv_target_get_type" [] :size_t)

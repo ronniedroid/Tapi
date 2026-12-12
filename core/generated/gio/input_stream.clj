@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-input-stream-get-type "g_input_stream_get_type" [] :size_t)

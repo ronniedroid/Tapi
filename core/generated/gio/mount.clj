@@ -11,7 +11,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-mount-get-type "g_mount_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-mount-can-eject "g_mount_can_eject" [:pointer] :int)

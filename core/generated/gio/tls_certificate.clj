@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-date-time-get-type "g_date_time_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-tls-certificate-get-type "g_tls_certificate_get_type" [] :size_t)

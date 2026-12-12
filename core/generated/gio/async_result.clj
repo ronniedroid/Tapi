@@ -8,7 +8,8 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-async-result-get-type "g_async_result_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-async-result-get-source-object "g_async_result_get_source_object" [:pointer] :pointer)

@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gsk.errors]))
 
 (ffi/defcfn ^:private c-graphene-rect-get-type "graphene_rect_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gsk-renderer-get-type "gsk_renderer_get_type" [] :size_t)

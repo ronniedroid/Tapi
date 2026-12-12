@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [gdk.errors]))
 
 (ffi/defcfn ^:private c-gdk-content-serialize-async "gdk_content_serialize_async" [:pointer :string :pointer :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gdk-content-serialize-finish "gdk_content_serialize_finish" [:pointer :pointer] :int)

@@ -10,7 +10,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dbus-address-escape-value "g_dbus_address_escape_value" [:string] :pointer)
 (ffi/defcfn ^:private c-g-dbus-address-get-for-bus-sync "g_dbus_address_get_for_bus_sync" [:int :pointer :pointer] :pointer :blocking)

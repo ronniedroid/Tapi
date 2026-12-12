@@ -19,7 +19,8 @@
             [tapi.signal :as signal]
             [tapi.variant :as variant]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-get-type "g_dbus_object_manager_client_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-new-finish "g_dbus_object_manager_client_new_finish" [:pointer :pointer] :pointer)

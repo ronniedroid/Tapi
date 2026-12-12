@@ -10,7 +10,8 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-gstring-get-type "g_gstring_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-match-info-get-type "g_match_info_get_type" [] :size_t)

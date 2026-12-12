@@ -10,7 +10,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-g-date-time-get-type "g_date_time_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-recent-info-get-type "gtk_recent_info_get_type" [] :size_t)

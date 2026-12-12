@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-alert-dialog-get-type "gtk_alert_dialog_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-alert-dialog-choose "gtk_alert_dialog_choose" [:pointer :pointer :pointer :pointer :pointer] :void)

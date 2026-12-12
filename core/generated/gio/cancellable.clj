@@ -15,7 +15,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [tapi.vfunc :as vfunc]))
+            [tapi.vfunc :as vfunc]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-cancellable-get-type "g_cancellable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-pollfd-get-type "g_pollfd_get_type" [] :size_t)

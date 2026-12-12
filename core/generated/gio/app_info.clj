@@ -10,7 +10,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-app-info-get-type "g_app_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-app-info-add-supports-type "g_app_info_add_supports_type" [:pointer :string :pointer] :int)

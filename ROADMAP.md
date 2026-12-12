@@ -12,7 +12,7 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 127 tests, 6907 assertions | no |
+| `jolt -A:dev run -m runner` | 129 tests, 6919 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
@@ -248,7 +248,7 @@ to calls, handles or signals.
 - Property names are keywords, going in (strings work too) and coming
   back (`notify` handlers, `binding/source-property`).
 - `GError**` becomes an exception: `ex-data` is
-  `{:type :tapi/gerror :domain .. :code ..}`.
+  `{:type :tapi/gerror :error :g-io-error/not-found :domain .. :code ..}`.
 - Errors say what failed and what would work: an unknown enum keyword
   lists the members (`:expected`) and suggests a near miss
   (`:did-you-mean`); property errors carry `:property` (always a keyword)

@@ -18,7 +18,8 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.gtk]
-            [gtk.enums]))
+            [gtk.enums]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)

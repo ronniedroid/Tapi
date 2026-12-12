@@ -13,7 +13,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-uri-launcher-get-type "gtk_uri_launcher_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-uri-launcher-new "gtk_uri_launcher_new" [:pointer] :pointer)

@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-socket-address-enumerator-get-type "g_socket_address_enumerator_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-address-enumerator-next "g_socket_address_enumerator_next" [:pointer :pointer :pointer] :pointer :blocking)

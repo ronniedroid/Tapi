@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-async-initable-get-type "g_async_initable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-async-initable-init-async "g_async_initable_init_async" [:pointer :int :pointer :pointer :pointer] :void)

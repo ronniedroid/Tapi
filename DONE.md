@@ -524,6 +524,17 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
     and the value was freed twice. They get one of their own now.
   - Tested in tapi.array-test, it.gtk-structs, and the stress application's
     arrays section.
+- Named errors (2026-12-12): a thrown GError has :error, its C constant as
+  a keyword (`:g-io-error/wrong-etag`). `<lib>.errors`, generated from the
+  GIR files' glib:error-domain, ties each domain (35) to its enum table,
+  and every generated namespace that can throw requires its library's. All
+  35 domain strings were compared with what the libraries report. The
+  domain is part of the name, as :failed and :not-found are in many; it is
+  the constant's prefix, not the domain string, which can differ
+  (G_SPAWN_ERROR is "g-exec-error-quark"). Where two constants share a
+  code, the first names it (:g-io-error/broken-pipe, not
+  connection-closed). Not named: g-spawn-exit-error-quark, whose codes are
+  exit statuses. Tested in tapi.error-test.
 - Templates (`tapi.template`, 2026-12-12): `defclass` takes :template (a
   resource path), :children {id type} and :callbacks {name f}.
   - `(:greeting self)` is a child: handles answer keyword lookup

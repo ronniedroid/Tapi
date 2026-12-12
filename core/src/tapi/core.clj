@@ -383,10 +383,26 @@
 ;; ---------------------------------------------------------------------------
 ;; GError
 
+(defonce ^:private error-domains (atom {}))   ; domain string -> {code :g-io-error/cancelled}
+
+(defn error-domain!
+  "Names the errors of GError domain `domain` (\"g-io-error-quark\"): those
+  of enum table `table`, as keywords in the namespace `prefix`
+  (\"g-io-error\"). The generated `<lib>.errors` namespaces call this."
+  [domain prefix table]
+  (swap! error-domains assoc domain
+         (update-vals (:<-c table) #(keyword prefix (name %))))
+  nil)
+
 (defn check-error!
   "`slot` is the GError** we passed to C. Throws ex-info when C set it.
 
-      (ex-data e) => {:type :tapi/gerror :domain \"g-file-error-quark\" :code 4}"
+      (ex-data e) => {:type :tapi/gerror :error :g-file-error/noent
+                      :domain \"g-file-error-quark\" :code 4}
+
+  :error is the C constant, G_FILE_ERROR_NOENT, with its prefix as the
+  keyword's namespace. It is missing for a domain or a code Tapi has no
+  name for, which still has :domain and :code. `<lib>.errors` lists them."
   [slot]
   (let [e (ffi/read slot :pointer)]
     (when-not (ffi/null? e)
@@ -394,7 +410,10 @@
             domain  (g-quark-to-string domain)
             message (ffi/ptr->string message)]
         (g-error-free e)
-        (throw (ex-info message {:type :tapi/gerror :domain domain :code code}))))))
+        (throw (ex-info message
+                        (let [error (get-in @error-domains [domain code])]
+                          (cond-> {:type :tapi/gerror :domain domain :code code}
+                            error (assoc :error error)))))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Names

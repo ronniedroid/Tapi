@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.gtk]
-            [gtk.enums]))
+            [gtk.enums]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-g-closure-get-type "g_closure_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)

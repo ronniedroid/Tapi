@@ -15,7 +15,8 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.vfunc :as vfunc]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-socket-client-get-type "g_socket_client_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-client-new "g_socket_client_new" [] :pointer)

@@ -10,7 +10,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [gio.enums]))
+            [gio.enums]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-bus-get "g_bus_get" [:int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-bus-get-finish "g_bus_get_finish" [:pointer :pointer] :pointer)

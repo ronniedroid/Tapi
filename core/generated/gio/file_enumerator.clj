@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [gio.errors]))
 
 (ffi/defcfn ^:private c-g-file-enumerator-get-type "g_file_enumerator_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-enumerator-close "g_file_enumerator_close" [:pointer :pointer :pointer] :int :blocking)

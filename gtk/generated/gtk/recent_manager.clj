@@ -15,7 +15,8 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.vfunc :as vfunc]
-            [tapi.gtk]))
+            [tapi.gtk]
+            [gtk.errors]))
 
 (ffi/defcfn ^:private c-gtk-recent-info-get-type "gtk_recent_info_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-recent-manager-get-type "gtk_recent_manager_get_type" [] :size_t)

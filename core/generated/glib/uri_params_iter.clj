@@ -9,7 +9,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [glib.enums]))
+            [glib.enums]
+            [glib.errors]))
 
 (ffi/defcfn ^:private c-g-uri-params-iter-init "g_uri_params_iter_init" [:pointer :string :ssize_t :string :uint] :void)
 (ffi/defcfn ^:private c-g-uri-params-iter-next "g_uri_params_iter_next" [:pointer :pointer :pointer :pointer] :int)

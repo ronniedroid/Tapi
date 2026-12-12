@@ -13,7 +13,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [pango.enums]))
+            [pango.enums]
+            [pango.errors]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-attr-list-get-type "pango_attr_list_get_type" [] :size_t)
