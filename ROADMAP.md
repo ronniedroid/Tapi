@@ -1,6 +1,6 @@
 # Tapi roadmap
 
-Status as of widget subclasses and class actions. What is left comes
+Status as of templates. What is left comes
 first; what is done is summed up at the end, with the details (how, what
 was measured, what was rejected) in [DONE.md](DONE.md). Coverage numbers
 are in [SUPPORT.md](SUPPORT.md).
@@ -17,7 +17,8 @@ need a display when there is none.
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
 | `jolt -A:dev run -m it.gtk-classes` | 33 | yes |
-| `jolt -A:dev run -m it.editor` | 18 | yes |
+| `jolt -A:dev run -m it.editor` | 29 | yes |
+| `jolt -A:dev run -m it.gtk-templates` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-vfuncs` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
 | `jolt -A:dev run -m it.gtk-structs` | 28 | yes |
@@ -45,8 +46,8 @@ generated namespaces. In order:
    - a fundamental-type result (`gsk_render_replay_set_node_filter`)
 
    The 10 callbacks without user_data still listed wait on other work:
-   - widget subclasses: template callbacks,
-     `gtk_builder_cscope_add_callback_symbol`,
+   - widget subclasses: `gtk_builder_cscope_add_callback_symbol` (not
+     needed for templates, which have :callbacks),
      `g_signal_override_class_handler`, `gtk_custom_layout_new`
    - a thread question: `g_task_run_in_thread`
    - user data handed over another way: `gdk_content_register_serializer`
@@ -57,12 +58,16 @@ generated namespaces. In order:
    `connect_closure`.
 2. **ParamSpec values.** One property still throws
    `:tapi/unsupported-property-type`.
-3. **GLib containers, the rest.** None common in applications:
+3. **Slow growth under load.** The stress application with every section
+   grows by about 1 MB a minute (344 to 351 MB in 8 minutes), with every
+   count flat; no section or pair with templates does it alone. Not known
+   yet whether it is the allocator or a leak in C.
+4. **GLib containers, the rest.** None common in applications:
    - a returned GHashTable of strings (`g_uri_parse_params`)
    - lists of raw pointers or ParamSpecs
    - a list of Pango items as an argument
    - out parameters and properties holding a list
-4. **Performance: widget tree changes.** Box append + remove costs 6.4 µs,
+5. **Performance: widget tree changes.** Box append + remove costs 6.4 µs,
    against 2.4-2.9 µs in gjs and PyGObject. The `notify::parent` rooting
    (`reroot!` in `tapi.ownership`) runs twice per pair; profile it and cut
    what it costs on top of the callback itself.
@@ -84,7 +89,6 @@ to calls, handles or signals.
     all Gio's), take arrays or lists, or answer a string, record, variant
     or list; each generated file lists its own. SUPPORT.md does not count
     virtual functions yet
-  - templates
   - signals of their own
   - implementing interfaces (a Gio.ListModel of your own)
   - enum, flags and boxed properties; read-only and construct-only

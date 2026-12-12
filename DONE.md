@@ -524,10 +524,32 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
     and the value was freed twice. They get one of their own now.
   - Tested in tapi.array-test, it.gtk-structs, and the stress application's
     arrays section.
+- Templates (`tapi.template`, 2026-12-12): `defclass` takes :template (a
+  resource path), :children {id type} and :callbacks {name f}.
+  - `(:greeting self)` is a child: handles answer keyword lookup
+    (`ILookup`), and a name that is no child throws, so typos show.
+  - Handlers: a GtkBuilderScope derived from GtkBuilderCScope, one per
+    class, answers GClosures with one generic marshaller, which reads each
+    GValue by its type. Nothing is looked up by name at run time, so
+    --closed-world works. Callbacks are found at each call, so reloading a
+    namespace replaces them in live widgets.
+  - GTK only warns about a template it cannot build, so the UI file is
+    checked against the class in class_init and `make` throws. What only
+    GTK can tell (a wrong property) shows as missing children; a class
+    without :children gets GTK's warning alone.
+  - In a parent's instance_init an object is still of the parent's type;
+    a handle made then is given the type being made (`obj/initializing`).
+  - `tapi.resource/register!` builds the GResource into the binary, but
+    reads the file when run from source: Jolt caches compiled code, and a
+    UI file that changed would not be noticed.
+  - Rejected: a macro that makes children bare symbols (linters see
+    undefined names) and `defcallback` (which class is it for?).
+  - Tested in it.gtk-templates (42 checks), it.editor, and the stress
+    application's templates section.
 - Arrays of objects and strings in signals arrive as vectors, without their
   length: `gio.application/connect-open!` (the files of the command line or
   a file manager). Found missing by examples/editor.clj, whose it.editor
-  (18 checks) drives the application step by step.
+  (29 checks now) drives the application step by step.
 - String arrays in generated code: a `utf8[]`/`filename[]` argument takes a
   collection of strings (nil where GIR allows NULL), passed as a
   NULL-terminated `char**` that C borrows; a length argument of its own

@@ -86,6 +86,7 @@
 (ffi/defcfn ^:private get-string "g_value_get_string" [:pointer] :pointer)
 (ffi/defcfn ^:private get-pointer "g_value_get_pointer" [:pointer] :pointer)
 (ffi/defcfn ^:private get-object "g_value_get_object" [:pointer] :pointer)
+(ffi/defcfn ^:private get-param "g_value_get_param" [:pointer] :pointer)
 (ffi/defcfn ^:private get-boxed "g_value_get_boxed" [:pointer] :pointer)
 (ffi/defcfn ^:private dup-boxed "g_value_dup_boxed" [:pointer] :pointer)       ; a copy of our own
 (ffi/defcfn ^:private get-variant "g_value_get_variant" [:pointer] :pointer)    ; borrowed
@@ -189,6 +190,8 @@
     :strv    (tapi/read-strv (get-boxed v))
     :boxed   (boxed/adopt t (dup-boxed v))
     :variant (variant/borrow (get-variant v))
+    ;; a ParamSpec, notify's argument: the property's name
+    :param   (let [p (get-param v)] (when-not (ffi/null? p) (keyword (pspec-get-name p))))
     ;; the GValue holds a reference until it is unset; acquire takes our own
     :object  (own/acquire (get-object v))))
 

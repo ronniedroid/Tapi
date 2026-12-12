@@ -176,3 +176,18 @@
   name: [type minimum-offset maximum-offset]."
   (into {} (for [[n [layout t]] numeric-param-specs]
              [n [t (ffi/field-offset layout :minimum) (ffi/field-offset layout :maximum)]])))
+
+;; ---------------------------------------------------------------------------
+;; Closures, interfaces and GtkBuilderScope (tapi.template)
+
+;; struct GClosure { bit-fields (32 bits); marshal; gpointer data; notifiers; }
+(def closure-size "sizeof (GClosure)" 32)
+(def closure-data "GClosure.data, a :pointer" 16)
+
+;; struct GInterfaceInfo { interface_init; interface_finalize; gpointer interface_data; }
+(def interface-info (ffi/layout [:struct [[:init :pointer] [:finalize :pointer] [:data :pointer]]]))
+
+;; struct GtkBuilderScopeInterface { GTypeInterface (two GTypes);
+;;   get_type_from_name; get_type_from_function; create_closure; }
+(def builder-scope-type-from-name "get_type_from_name, a :pointer" 16)
+(def builder-scope-create-closure "create_closure, a :pointer" 32)

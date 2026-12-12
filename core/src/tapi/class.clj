@@ -24,6 +24,28 @@
   does by hand in dispose. So a child given with `widget/set-parent!`
   needs no cleaning up.
 
+  A widget class can have a template, a UI file in a GResource that says
+  what is inside each instance:
+
+      (defn- on-greet [_button self]
+        (label/set-label! (:greeting self)
+                          (str \"Hello \" (editable/text (:name-entry self)))))
+
+      (class/defclass HelloWindow
+        {:parent    (adw-app-window/gtype)
+         :type-name \"HelloWindow\"                 ; <template class=\"HelloWindow\">
+         :template  \"/org/example/Hello/window.ui\" ; see tapi.resource
+         :children  {:name-entry (entry/gtype)     ; <object class=\"GtkEntry\" id=\"name-entry\">
+                     :greeting   (label/gtype)}
+         :callbacks {:on-greet on-greet}})         ; <signal name=\"clicked\" handler=\"on-greet\"/>
+
+  `(:greeting self)` is that instance's child, and so is `greeting` after
+  `{:keys [greeting]} self`; a name not in :children throws. The template
+  is built before `make` sets anything. A handler gets C's arguments: the
+  emitter, the signal's own, then the instance, which comes first with
+  `swapped=\"yes\"`. A UI file that does not fit the class (a handler, an id
+  or a class it does not have) makes `make` throw.
+
   Each instance is a real GObject of a type registered with GLib, so GTK
   can hold it in a list store, bind its properties and watch them. Its
   properties are views onto the keys of one atom:
@@ -59,6 +81,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.property :as prop]
+            [tapi.template :as template]
             [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private type-register "g_type_register_static_simple"
@@ -343,8 +366,31 @@
       (let [ps (param-spec p)]
         (reset! (:pspec p) ps)
         (install-property klass (inc i) ps)))
+    (when (:template c)
+      (template/install! klass c))
     (when-let [f (:class-init c)]
       (f klass))))
+
+;; What went wrong in the templates of the instances `make` is making, the
+;; widgets inside included. Nothing can be thrown through C.
+(def ^:private ^:dynamic *template-errors* nil)
+
+(defonce ^:private instance-init
+  ;; GInstanceInitFunc, for classes with a template. The instance's class is
+  ;; the one whose instance_init this is; `klass` the one being made.
+  (ffi/foreign-callable
+   (fn [o klass]
+     (let [c (get @classes (obj/current-gtype o))]
+       (when-not @(:init-error c)
+         (swap! obj/initializing assoc o (ffi/read klass :size_t abi/class-type))
+         (try (template/init! o c)
+              (catch Exception e
+                (if *template-errors*
+                  (swap! *template-errors* conj e)
+                  (report! (str (:type-name c) " template") e)))
+              (finally (swap! obj/initializing dissoc o)))))
+     nil)
+   [:pointer :pointer] :void :collect-safe))
 
 (defonce ^:private class-init
   (ffi/foreign-callable
@@ -388,7 +434,7 @@
 ;; Options only a widget class can take, checked against :parent when the
 ;; class is defined, not when GLib first runs class_init. GTK is found at
 ;; run time, so tapi.class works without it.
-(def ^:private widget-only #{:actions})
+(def ^:private widget-only #{:actions :template})
 
 (def ^:private call-get-type (ffi/pointer-fn [] :size_t))
 (defonce ^:private widget-type-found (atom nil))
@@ -401,7 +447,7 @@
         (reset! widget-type-found (call-get-type t)))))
 
 (defn- check-widget-only! [type-name parent opts]
-  (when-let [ks (seq (filter #(seq (get opts %)) (sort widget-only)))]
+  (when-let [ks (seq (filter #(not-empty (get opts %)) (sort widget-only)))]
     (let [w (widget-type)]
       (when-not (and w (not (zero? (type-is-a parent w))))
         (bad-declaration! type-name
@@ -421,16 +467,43 @@
         (action/install-class! klass prefix as))
       (when class-init (class-init klass)))))
 
+(defn- named-map
+  "Option `k` of a template class: a map with simple keywords as keys and
+  values `ok?` accepts."
+  [type-name opts k ok? what]
+  (let [m (get opts k)]
+    (when-not (and (or (nil? m) (map? m))
+                   (every? (fn [[n v]] (and (keyword? n) (nil? (namespace n)) (ok? v))) m))
+      (bad-declaration! type-name (str k " must be a map of keyword -> " what ", got " (pr-str m))))
+    (when (and (seq m) (nil? (:template opts)))
+      (bad-declaration! type-name (str k " needs a :template")))
+    (or m {})))
+
+(defn- template-options
+  "The :template, :children and :callbacks of `opts`, checked."
+  [type-name opts]
+  (when-let [t (:template opts)]
+    (when-not (and (string? t) (str/starts-with? t "/"))
+      (bad-declaration! type-name (str ":template must be the path of a UI file in a GResource, "
+                                       "\"/org/example/window.ui\", got " (pr-str t)))))
+  (let [children  (named-map type-name opts :children #(pos-int? (gtype-of %))
+                             "GType or class ((label/gtype))")
+        callbacks (named-map type-name opts :callbacks #(or (fn? %) (var? %)) "function")]
+    {:template  (:template opts)
+     :children  (update-vals children gtype-of)
+     :callbacks callbacks}))
+
 (defn register!
   "Registers the GObject type `type-name` with `opts` (as `defclass` takes
   them), once per process, and answers the class. `defclass` calls this.
   Registering the same name again with the same parent and properties
-  (reloading a namespace) answers the class already registered; its
-  :class-init stays the one GLib ran."
+  (reloading a namespace) answers the class already registered, with its
+  :callbacks replaced; its :class-init and template stay the ones GLib has."
   [type-name {:keys [properties parent] :as opts}]
   (when-not (re-matches #"[A-Za-z_][A-Za-z0-9_+-]{2,}" type-name)
     (bad-declaration! type-name "not a GType name (letters, digits, _ + -, at least 3)"))
-  (when-let [bad (seq (remove #{:properties :parent :class-init :actions :type-name :doc} (keys opts)))]
+  (when-let [bad (seq (remove #{:properties :parent :class-init :actions :type-name :doc
+                                   :template :children :callbacks} (keys opts)))]
     (bad-declaration! type-name (str "unknown options " (str/join " " bad))))
   (when-not (or (nil? (:class-init opts)) (fn? (:class-init opts)))
     (bad-declaration! type-name (str ":class-init must be a function of the class, got "
@@ -443,13 +516,14 @@
                     properties)
         want  {:type-name type-name :properties props
                :parent (parent-type type-name parent)}
+        templ (template-options type-name opts)
         g     (type-from-name type-name)]
     (check-widget-only! type-name (:parent want) opts)
     (if-not (zero? g)
       (let [c (get @classes g)]
         (cond
           (nil? c) (bad-declaration! type-name "a GType of that name exists already, not made here")
-          (same-shape? c want) c
+          (same-shape? c want) (do (reset! (:callbacks c) (:callbacks templ)) c)
           :else (bad-declaration! type-name
                                   "registered already with another parent or other properties; GLib cannot change a type, restart to redefine it")))
       (let [parent (:parent want)
@@ -458,8 +532,11 @@
             csize  (ffi/read q :uint32 (ffi/field-offset abi/type-query :class-size))
             isize  (ffi/read q :uint32 (ffi/field-offset abi/type-query :instance-size))
             _      (ffi/free q)
-            g      (type-register parent type-name csize class-init isize 0 0)
-            c      (assoc want :gtype g :class-init (class-init-fn opts) :init-error (atom nil))]
+            g      (type-register parent type-name csize class-init isize
+                                  (if (:template templ) instance-init 0) 0)
+            c      (assoc want :template (:template templ) :children (:children templ)
+                               :callbacks (atom (:callbacks templ))
+                               :gtype g :class-init (class-init-fn opts) :init-error (atom nil))]
         (when (zero? g)
           (bad-declaration! type-name "GLib refused to register the type"))
         (swap! classes assoc g c)
@@ -485,6 +562,12 @@
                    :parent is not a GtkWidget. A shortcut for
                    (tapi.action/install-class! klass prefix actions), which
                    says what actions may be
+      :template    the path of a UI file in a registered GResource, whose
+                   <template> is of this class; a widget class only
+      :children    {name type}: objects of the template to have as
+                   `(:name self)`, the name being the object's id. A type
+                   as for :parent; the UI file must agree
+      :callbacks   {name function}: the handlers the UI file names
       :type-name   the GType name, by default the namespace and `name` in
                    CamelCase (todo/Todo -> TodoTodo)"
   [name & [doc-or-opts opts]]
@@ -506,7 +589,8 @@
   ([c] (make c nil))
   ([c init]
    (let [known (set (map :key (all-properties c)))
-         p     (object-new (:gtype c) 0 0 0)
+         errors (atom [])
+         p     (binding [*template-errors* errors] (object-new (:gtype c) 0 0 0))
          ;; a floating object (a widget) is not ours yet. Its reference may
          ;; have been sunk already, for the handle of a function C called
          ;; while making it; adopt would then drop it.
@@ -517,6 +601,7 @@
          _     (when-let [e @(:init-error c)]
                  (throw (ex-info (str (:type-name c) " could not be initialized: " (ex-message e))
                                  {:type :tapi/bad-class :object (:type-name c)} e)))
+         _     (when-let [e (first @errors)] (throw e))
          [own other] ((juxt filter remove) (comp known key) init)]
      (when (seq own) (swap! (state h) merge (into {} own)))
      (doseq [[k v] other] (prop/set! h k v))
@@ -527,3 +612,21 @@
   [c x]
   (and (obj/object? x)
        (not (zero? (type-is-a (obj/instance-gtype (obj/ptr x)) (:gtype c))))))
+
+;; ---------------------------------------------------------------------------
+;; Template children: (:greeting self)
+
+(defn- find-child [h k not-found throw?]
+  (let [chain (some-> (class-of-type (obj/instance-gtype (obj/ptr h))) class-chain)
+        c     (first (filter #(contains? (:children %) k) chain))]
+    (cond
+      c      (template/child (obj/ptr h) c k)
+      throw? (let [ks (mapcat (comp keys :children) chain)]
+               (throw (ex-info (str (obj/type-name h) " has no child " (pr-str k)
+                                    (if (seq ks)
+                                      (str "; its :children are " (str/join ", " (sort ks)))
+                                      " (only a class with a :template has children by name)"))
+                               {:type :tapi/no-child :object (obj/type-name h) :child k})))
+      :else  not-found)))
+
+(reset! obj/find-child find-child)

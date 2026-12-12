@@ -19,6 +19,10 @@
   (:require [jolt.ffi :as ffi]
             [tapi.abi :as abi]))
 
+;; (f handle key not-found throw?): a template child by name. tapi.class
+;; sets it, as only it knows the classes.
+(defonce ^:no-doc find-child (atom nil))
+
 (defprotocol ^:private Stateful
   (-state [h] "The state atom, or nil.")
   (-state! [h make] "The state atom, made with (make) the first time."))
@@ -27,11 +31,17 @@
 ;; (tapi.class), made when first asked for. Like `handlers`, it lives in the
 ;; handle, so a state that refers back to its own object is collected with
 ;; it instead of being rooted by a global table.
+;;
+;; `(:greeting self)` is the child `greeting` of an instance whose class has
+;; a template, and throws for a name that is none, a typo.
 (deftype GIObject [ptr arena id handlers kids gtype ^:volatile-mutable state]
   Stateful
   (-state [_] state)
   (-state! [_ make]
     (or state (let [a (make)] (set! state a) a)))
+  clojure.lang.ILookup
+  (valAt [this k] (when-let [f @find-child] (f this k nil true)))
+  (valAt [this k not-found] (if-let [f @find-child] (f this k not-found false) not-found))
   Object
   (equals [this o] (and (instance? GIObject o) (= ptr (.-ptr o))))
   (hashCode [this] (hash ptr))
@@ -92,11 +102,21 @@
 (defn- pointer-like? [x]
   (and (integer? x) (>= x min-pointer)))
 
-(defn instance-gtype
-  "The GType of the GObject at raw pointer `p`: G_TYPE_FROM_INSTANCE, the
-  first field of its class, which is the instance's first field."
+(defn current-gtype
+  "The GType the GObject at raw pointer `p` has now: G_TYPE_FROM_INSTANCE,
+  the first field of its class, which is the instance's first field. While
+  GLib runs the instance_init of a parent class, that is the parent."
   [p]
   (ffi/read (ffi/read p :pointer abi/instance-class) :size_t abi/class-type))
+
+;; instance pointer -> the GType it is being made as. A handle made while a
+;; parent class builds its template is of that type already.
+(defonce ^:no-doc initializing (atom {}))
+
+(defn instance-gtype
+  "The GType of the GObject at raw pointer `p`."
+  [p]
+  (or (get @initializing p) (current-gtype p)))
 
 (defprotocol ^:private Remember
   (remember! [c g ok?] "Records the answer for GType g."))

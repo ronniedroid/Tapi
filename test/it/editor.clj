@@ -8,6 +8,8 @@
             [jolt.ffi :as ffi]
             [clojure.string :as str]
             [tapi.callback :as callback]
+            [tapi.class :as class]
+            [tapi.object :as obj]
             [tapi.signal :as signal]
             [adw.application-window :as adw-app-window]
             [adw.alert-dialog :as alert]
@@ -16,10 +18,12 @@
             [gio.file :as file]
             [glib.functions.main :as main]
             [gtk.application :as gtk-app]
+            [gtk.button :as button]
             [gtk.text-buffer :as buffer]
             [gtk.widget :as widget]
             [gtk.window :as window]))
 
+(ffi/defcfn emit "g_signal_emit_by_name" [:pointer :string] :void)
 (ffi/defcfn set-env "g_setenv" [:string :string :int] :int)
 
 (def results (atom []))
@@ -36,14 +40,21 @@
 (defn write! [n contents] (file/replace-contents (path n) contents nil false #{}) (path n))
 (defn contents [n] (String. (second (file/load-contents (path n))) "UTF-8"))
 
-(def docs (atom []))          ; every document the editor makes
+(def docs (atom []))          ; every window the editor opens
 (alter-var-root #'editor/new-window! (fn [f] (fn [app] (let [d (f app)] (swap! docs conj d) d))))
 
-(defn title [d] (window/title (:win d)))
+(def mine (atom nil))         ; the text of the first window
+(defn title [d] (window/title d))
 (defn type! [d s] (buffer/insert-at-cursor! (:buffer d) s -1))
-(defn act! [d n] (widget/activate-action (:win d) (str "win." n) nil))
-(defn dialog [d] (adw-app-window/visible-dialog (:win d)))
-(defn open? [app d] (some #(identical? (:win d) %) (gtk-app/windows app)))
+(defn act! [d n] (widget/activate-action d (str "win." n) nil))
+(defn dialog [d] (adw-app-window/visible-dialog d))
+(defn answer!
+  "Clicks the button labelled `label` in the dialog of window `d`."
+  [d label]
+  (let [below (fn below [w] (cons w (mapcat below (take-while some? (iterate widget/next-sibling (widget/first-child w))))))
+        b     (first (filter #(and (= "GtkButton" (obj/type-name %)) (= label (button/label %))) (below (dialog d))))]
+    (if b (emit (obj/ptr b) "clicked") (check (str "the dialog has a button " label) false))))
+(defn open? [app d] (some #(identical? d %) (gtk-app/windows app)))
 
 ;; [what ready? then]: each step waits for the one before to show its effect
 (defn steps [app]
@@ -61,21 +72,45 @@
       (fn [] (editor/open-in! (d) (write! "b.bin" (byte-array [72 -1 0 105]))))]
      ["a file that is not text is refused" #(some? (widget/last-child (:toasts (d))))
       (fn [] (check "and the document stays" (= "new during Zażółć\nline 2" (editor/text (d))))
-             (editor/new-window! app))]
+             (editor/open! app (d) (path "a.txt"))
+             (check "a file open already gets no second window" (= 1 (count (gtk-app/windows app))))
+             (write! "a.txt" "from elsewhere")
+             (type! (d) "mine ")
+             (act! (d) "save"))]
+     ["saving a file changed on disk asks" #(some? (dialog (d)))
+      (fn [] (check "and writes nothing" (= "from elsewhere" (contents "a.txt")))
+             (check "the text is still unsaved" (buffer/modified? (:buffer (d))))
+             (reset! mine (editor/text (d)))
+             (answer! (d) "Overwrite"))]
+     ["told to overwrite, it does" #(= @mine (contents "a.txt"))
+      (fn [] (type! (d) "more ") (act! (d) "save"))]
+     ["and the next save does not ask" #(and (not (buffer/modified? (:buffer (d)))) (= (editor/text (d)) (contents "a.txt")))
+      (fn [] (editor/new-window! app))]
      ["a second window" #(= 2 (count (gtk-app/windows app)))
-      (fn [] (type! (e) "draft") (window/close! (:win (e))))]
+      (fn [] (type! (e) "draft") (window/close! (e)))]
      ["closing it with unsaved changes asks" #(some? (dialog (e)))
       (fn [] (check "and it stays open" (open? app (e)))
              (alert/connect-response! (dialog (e)) (fn [& _] nil))
              (adw.dialog/close (dialog (e))))]
      ["cancelled: still open, still unsaved" #(and (nil? (dialog (e))) (open? app (e)))
-      (fn [] (editor/save-as! (e) (file/new-for-path "/nonexistent/x.txt") #(check "never saved" false)))]
-     ["a save that fails leaves it unsaved" #(and (nil? @(:saving (e))) (buffer/modified? (:buffer (e))))
-      (fn [] (editor/save-as! (e) (path "c.txt") (fn []))
-             (window/close! (:win (e))))]
+      (fn [] (editor/save-as! (e) (file/new-for-path "/nonexistent/x.txt") nil #(check "never saved" false)))]
+     ["a save that fails leaves it unsaved" #(and (nil? (:saving @(class/state (e)))) (buffer/modified? (:buffer (e))))
+      (fn [] (editor/save-as! (e) (path "c.txt") nil (fn []))
+             (window/close! (e)))]
      ["closed while saving: written, then closed" #(not (open? app (e)))
       (fn [] (check "the file is complete" (= "draft" (contents "c.txt")))
-             (widget/activate-action (:win (d)) "app.quit" nil))]]))
+             (editor/new-window! app))]
+     ["a third window" #(= 3 (count @docs))
+      (fn [] (type! (last @docs) "thrown away") (window/close! (last @docs)))]
+     ["asked about it" #(some? (dialog (last @docs)))
+      (fn [] (answer! (last @docs) "Discard"))]
+     ["Discard closes it" #(not (open? app (last @docs)))
+      (fn [] (type! (d) "last ") (reset! mine (editor/text (d))) (window/close! (d)))]
+     ["asked about the first one" #(some? (dialog (d)))
+      ;; the application ends with its last window, so keep one to look from
+      (fn [] (editor/new-window! app) (answer! (d) "Save"))]
+     ["Save writes it, then closes" #(and (= @mine (contents "a.txt")) (not (open? app (d))))
+      (fn [] (widget/activate-action (last @docs) "app.quit" nil))]]))
 
 (defn run-steps! [app]
   (let [todo (atom (steps app)) since (atom 0)]

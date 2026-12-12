@@ -8,7 +8,8 @@
       xvfb-run -a jolt -A:dev run -m stress 120 rows   # only some sections
 
   Sections are named after the seconds: windows, rows, boxes, callbacks,
-  classes, widgets, variants, structs, arrays, or none (the tick loop and the samples alone, a control). Default: all.
+  classes, widgets, variants, structs, arrays, templates,
+  or none (the tick loop and the samples alone, a control). Default: all.
 
   Work runs in ticks on GTK's thread (a g_timeout_add every 2 ms), in
   cycles of 20 ticks. Each tick runs every section:
@@ -69,6 +70,12 @@
              through a GKeyFile, and every 20th tick writes them to a file
              asynchronously (the copy must last until the callback) and
              reads it back. Each result is checked.
+    templates
+             makes four instances of a class with a template (a UI file it
+             compiles itself, with glib-compile-resources), whose state
+             refers back to them, clicks a button whose handler the file
+             names, and past 40 removes the four oldest. The template's
+             closures are counted with the rest.
 
   Properties change along the way (window titles, label texts, a button's
   label), and notify handlers count the changes.
@@ -87,13 +94,16 @@
 
   Exits 0 when every check passes, 1 otherwise. A new item on the roadmap
   adds its own section here."
-  (:require [clojure.string :as str]
+  (:require [clojure.java.shell :as sh]
+            [clojure.string :as str]
             [jolt.ffi :as ffi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.property :as prop]
             [tapi.signal :as signal]
             [tapi.callback :as callback]
+            [tapi.resource :as resource]
+            [tapi.template :as template]
             [tapi.class :as class]
             [tapi.action :as tapi-action]
             [tapi.boxed :as boxed]
@@ -499,6 +509,51 @@
           (swap! async-pending dec))))))
 
 ;; ---------------------------------------------------------------------------
+;; Section: templates
+
+(def ^:private panel-ui
+  "<interface><template class=\"StressPanel\" parent=\"GtkBox\">
+     <child><object class=\"GtkLabel\" id=\"greeting\"/></child>
+     <child><object class=\"GtkButton\" id=\"ok\">
+       <signal name=\"clicked\" handler=\"on-ok\"/></object></child>
+   </template></interface>")
+
+(defn- register-panel-ui! []
+  (let [base (str (System/getProperty "java.io.tmpdir") "/tapi-stress-ui-" (g-get-pid))
+        [ui xml out :as files] (map #(str base %) [".ui" ".xml" ".gresource"])]
+    (spit ui panel-ui)
+    (spit xml (str "<gresources><gresource prefix=\"/org/tapi/stress\"><file alias=\"panel.ui\">"
+                   ui "</file></gresource></gresources>"))
+    (try
+      (let [{:keys [exit err]} (sh/sh "glib-compile-resources" (str "--target=" out) xml)]
+        (when-not (zero? exit) (throw (ex-info (str "glib-compile-resources: " err) {}))))
+      (with-open [in (java.io.FileInputStream. ^String out)]
+        (resource/register-bytes! "stress" (.readAllBytes in)))
+      (finally (doseq [f files] (.delete (java.io.File. ^String f)))))))
+
+(class/defclass Panel
+  {:parent    (box/gtype)
+   :type-name "StressPanel"
+   :template  "/org/tapi/stress/panel.ui"
+   :children  {:greeting (label/gtype) :ok (button/gtype)}
+   :callbacks {:on-ok (fn [_ self]
+                        (label/set-label! (:greeting self) (:text @(class/state self)))
+                        (count! :panel-clicks))}})
+
+(defn- templates-tick! [_]
+  (let [{:keys [panels]} @ui]
+    (dotimes [_ 4]
+      (let [p    (tracked (class/make Panel))
+            text (str "panel " (swap! serial inc))]
+        (swap! (class/state p) assoc :self p :text text)
+        (box/append! panels p)
+        (count! :expected-panels)
+        (g-signal-emit-by-name (obj/ptr (:ok p)) "clicked")
+        (when (= text (label/label (:greeting p))) (count! :panels))))
+    (when (> (count (children panels)) max-cards)
+      (dotimes [_ 4] (box/remove! panels (widget/first-child panels))))))
+
+;; ---------------------------------------------------------------------------
 ;; Section: structs
 
 (defn- structs-tick! [_]
@@ -549,7 +604,7 @@
 
 (def ^:private flat-keys
   [:handles :toggles :held :global :in-parent :hosts :pinned :pending :handlers :callbacks :variants
-   :boxed :objects])
+   :boxed :objects :closures])
 
 (defn- settle!
   "Collects until a collection releases nothing. Releases can chain: a
@@ -568,6 +623,7 @@
             :callbacks (callback/callback-count)
             :variants  (variant/live-count)
             :boxed     (boxed/live-count)
+            :closures  (template/closure-count)
             :objects  (- created finalized)
             :rss      (rss-mb)})))
 
@@ -610,6 +666,7 @@
   (doseq [c (children (:parked @ui))] (box/remove! (:parked @ui) c))
   (doseq [c (children (:bound @ui))] (box/remove! (:bound @ui) c))
   (doseq [c (children (:cards @ui))] (box/remove! (:cards @ui) c))
+  (doseq [c (children (:panels @ui))] (box/remove! (:panels @ui) c))
   (window/destroy! (:window @ui))
   (reset! ui nil))
 
@@ -623,6 +680,7 @@
         shuttle (tracked (button/make-with-label "shuttle"))
         bound   (tracked (box/make :vertical 0))
         cards   (tracked (box/make :horizontal 2))
+        panels  (tracked (box/make :horizontal 2))
         store   (tracked (list-store/make (string-object/gtype)))
         notes   (tracked (list-store/make (class/gtype Note)))
         [counter say] (map tracked (variant-actions))
@@ -646,6 +704,7 @@
                            (box/append! parked)
                            (box/append! bound)
                            (box/append! cards)
+                           (box/append! panels)
                            (box/append! target)
                            (box/append! text)
                            (box/append! slabel)
@@ -653,7 +712,7 @@
     (window/set-application! w app)
     (window/present! w)
     (reset! ui {:window w :list lst :work work :parked parked :shuttle shuttle
-                :bound bound :cards cards :store store :notes notes
+                :bound bound :cards cards :panels panels :store store :notes notes
                 :counter counter :say say :target target
                 :text text :edits edits :struct-label slabel :highlight hl})))
 
@@ -705,6 +764,8 @@
            (= class-actions expected-class-actions) [class-actions expected-class-actions])
     (check (format "every property action toggled its property (%d)" expected-toggles)
            (= toggles expected-toggles) [toggles expected-toggles])
+    (check (format "every template's handler found its children (%d)" (:expected-panels @counts 0))
+           (= (:expected-panels @counts 0) (:panels @counts 0) (:panel-clicks @counts 0)))
     (check (format "every array came back as it went (%d)" (:expected-arrays @counts 0))
            (= (:expected-arrays @counts 0) (:arrays @counts 0)))
     (check (format "every virtual function found its widget's state (%d)" (:expected-vfuncs @counts 0))
@@ -735,6 +796,7 @@
                         (when (sections :widgets) (widgets-tick! tick))
                         (when (sections :variants) (variants-tick! tick))
                         (when (sections :arrays) (arrays-tick! tick))
+                        (when (sections :templates) (templates-tick! tick))
                         (when (sections :structs) (structs-tick! tick)))
                       (swap! state update :ticks inc)
                       (cond
@@ -769,14 +831,15 @@
     ;; runs while tick returns true; GLib then drops it (destroy notify)
     (main/timeout-add tick-ms tick)))
 
-(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :widgets :variants :structs :arrays})
+(def ^:private all-sections #{:windows :rows :boxes :callbacks :classes :widgets :variants :structs :arrays :templates})
 
 (defn -main [& [seconds & names]]
   (let [seconds  (or (some-> seconds parse-long) 600)
         sections (if (seq names) (disj (set (map keyword names)) :none) all-sections)
+        _        (when (sections :templates) (register-panel-ui!))
         _        (when-let [bad (seq (remove (conj all-sections :none) (map keyword names)))]
                    (println "unknown sections:" (str/join " " (map name bad))
-                            "- choose from windows rows boxes callbacks classes widgets variants structs arrays none")
+                            "- choose from windows rows boxes callbacks classes widgets variants structs arrays templates none")
                    (System/exit 2))
         app     (gtk-app/make "org.cljgi.Stress" #{:non-unique})]
     (gio-app/connect-activate!

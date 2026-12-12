@@ -34,6 +34,8 @@ core/                     the runtime, and GLib, GObject and Gio
   src/tapi/signal.clj          connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
   src/tapi/callback.clj        Clojure functions as C callbacks, lifetime by GIR scope    (done)
   src/tapi/class.clj           GObject classes defined in Clojure, state in an atom        (done)
+  src/tapi/template.clj        templates: UI files for widget classes                      (done)
+  src/tapi/resource.clj        GResource files, built into the binary                      (done)
   src/tapi/property.clj        prop/get, prop/set! on any handle; GValue marshalling     (done)
   src/tapi/boxed.clj           GIBoxed: owns a struct, reads its fields; built from maps   (done)
   src/tapi/variant.clj         GIVariant: GVariant values to and from Clojure            (done)
@@ -81,7 +83,8 @@ examples/counters.clj          tally counters: GtkBox subclasses with class acti
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
 examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
-examples/editor.clj            a text editor: opens and saves files without blocking, asks about
+examples/editor.clj            a text editor, its window a UI file (compile it first, see the file):
+                               opens and saves files without blocking, asks about
                                unsaved changes, several windows, files from the command line
 examples/gauge.clj             a widget of one's own: measure, size_allocate and snapshot
                                overridden, a label inside
@@ -117,7 +120,8 @@ xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
-xvfb-run -a jolt -A:dev run -m it.editor           # the editor example, driven step by step (18 checks)
+xvfb-run -a jolt -A:dev run -m it.editor           # the editor example, driven step by step (29 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-templates    # widget classes with a UI file (42 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-vfuncs       # virtual functions: measuring, drawing, layout managers (20 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (49 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
@@ -534,6 +538,67 @@ its measure and size_allocate: derive from GtkWidget, or override
 GtkLayoutManager's (`gtk.layout-manager/override-measure!`). Clean up in
 `unrealize`, which runs when a shown widget's window closes; there is no
 override of dispose. examples/gauge.clj is a whole widget.
+
+### Templates: the window in a UI file
+
+What is inside a widget can come from a UI file, as GNOME applications do it.
+The class names the children it uses, with their types, and the functions
+the file calls:
+
+```xml
+<interface>
+  <template class="HelloWindow" parent="AdwApplicationWindow">
+    <property name="content">
+      <object class="GtkBox">
+        <child><object class="GtkEntry" id="name-entry"/></child>
+        <child><object class="GtkLabel" id="greeting"/></child>
+        <child>
+          <object class="GtkButton">
+            <property name="label">Greet</property>
+            <signal name="clicked" handler="on-greet"/>
+          </object>
+        </child>
+      </object>
+    </property>
+  </template>
+</interface>
+```
+
+```clojure
+(resource/register! "data/hello.gresource")          ; tapi.resource
+
+(defn- on-greet [_button self]                       ; C's arguments, then the window
+  (label/set-label! (:greeting self)                 ; this window's child
+                    (str "Hello " (editable/text (:name-entry self)))))
+
+(class/defclass HelloWindow
+  {:parent    (adw-app-window/gtype)
+   :type-name "HelloWindow"                          ; the same as in the file
+   :template  "/org/example/Hello/window.ui"         ; its path in the GResource
+   :children  {:name-entry (entry/gtype)
+               :greeting   (label/gtype)}
+   :callbacks {:on-greet on-greet}})
+
+(class/make HelloWindow)
+```
+
+`{:keys [greeting name-entry]}` in a function's arguments works on `self`
+too. A child can be a class of your own (`:sidebar Sidebar`). A typo is an
+error that says what would be right: in `(:greting self)`, and in the UI file
+(an unknown handler, id or class, a child of another type) when the first
+window is made.
+
+The UI file goes into a GResource, listed in `data/hello.gresource.xml` and
+compiled after each change:
+
+```
+glib-compile-resources --sourcedir=data data/hello.gresource.xml
+```
+
+`jolt build` puts the GResource into the binary. A UI file without
+a class of its own is loaded with GTK's builder:
+`gtk.builder/make-from-resource` and `gtk.builder/get-object`.
+examples/editor.clj is a whole application with a template.
 
 Children given to a widget of yours with
 `widget/set-parent!` are unparented for you when it is disposed. Widgets GTK declares final (GtkLabel, GtkListBox: no

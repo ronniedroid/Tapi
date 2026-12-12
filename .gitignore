@@ -3,3 +3,7 @@
 .lsp/
 .nrepl-port
 .jolt/
+*.gresource
+# what jolt build writes
+*.build/
+/editor
