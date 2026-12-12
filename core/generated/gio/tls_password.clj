@@ -111,3 +111,6 @@
 ;;   g_tls_password_get_value -- marshalling not implemented: array
 ;;   g_tls_password_set_value -- marshalling not implemented: array
 ;;   g_tls_password_set_value_full -- takes raw C memory and its GDestroyNotify
+;;   GTlsPasswordClass.get_default_warning -- virtual function not implemented: result string
+;;   GTlsPasswordClass.get_value -- virtual function not implemented: an argument described by another
+;;   GTlsPasswordClass.set_value -- virtual function not implemented: an argument described by another

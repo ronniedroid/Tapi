@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-list-box-row-get-type "gtk_list_box_row_get_type" [] :size_t)
@@ -31,6 +32,7 @@
 (ffi/defcfn ^:private c-gtk-list-box-row-set-child "gtk_list_box_row_set_child" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-row-set-header "gtk_list_box_row_set_header" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-list-box-row-set-selectable "gtk_list_box_row_set_selectable" [:pointer :int] :void)
+(def ^:private c-parent-gtk-list-box-row-activate (vfunc/parent-fn "Gtk.ListBoxRow.activate" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-list-box-row (obj/type-check :GtkListBoxRow "Gtk.ListBoxRow"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -177,4 +179,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "GtkListBoxRowClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-list-box-row-get-type)
+                   (vfunc/descr {:name "Gtk.ListBoxRow.activate" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GtkListBoxRowClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-list-box-row)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.list-box-row/parent-activate!" "self" :type "GtkListBoxRow" self))
+    (c-parent-gtk-list-box-row-activate cls self-ptr)
+    self))
 

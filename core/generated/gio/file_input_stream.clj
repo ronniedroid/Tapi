@@ -15,12 +15,15 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-file-input-stream-get-type "g_file_input_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-input-stream-query-info "g_file_input_stream_query_info" [:pointer :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-input-stream-query-info-async "g_file_input_stream_query_info_async" [:pointer :string :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-input-stream-query-info-finish "g_file_input_stream_query_info_finish" [:pointer :pointer :pointer] :pointer)
+(def ^:private c-parent-g-file-input-stream-can-seek (vfunc/parent-fn "Gio.FileInputStream.can_seek" 256 [:pointer] :int))
+(def ^:private c-parent-g-file-input-stream-tell (vfunc/parent-fn "Gio.FileInputStream.tell" 248 [:pointer] :int64))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -117,3 +120,56 @@
         (finally
           (ffi/free err))))))
 
+(defn override-can-seek!
+  "GFileInputStreamClass.can_seek, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-file-input-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileInputStream.can_seek" :offset 256
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-can-seek
+  "GFileInputStreamClass.can_seek of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-input-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-input-stream/parent-can-seek" "self" :type "GFileInputStream" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-file-input-stream-can-seek cls self-ptr) self))))
+
+(defn override-tell!
+  "GFileInputStreamClass.tell, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gint64."
+  [klass f]
+  (vfunc/override! klass (c-g-file-input-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileInputStream.tell" :offset 248
+                                 :args []
+                                 :ret {:ffi :int64 :marshal :none}})
+                   f))
+
+(defn parent-tell
+  "GFileInputStreamClass.tell of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gint64"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-input-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-input-stream/parent-tell" "self" :type "GFileInputStream" self))
+    (obj/keep-alive (c-parent-g-file-input-stream-tell cls self-ptr) self)))
+
+;; Skipped (not generated yet):
+;;   GFileInputStreamClass.query_info -- virtual function not implemented: it reports a GError
+;;   GFileInputStreamClass.query_info_async -- virtual function not implemented: an argument described by another
+;;   GFileInputStreamClass.query_info_finish -- virtual function not implemented: it reports a GError
+;;   GFileInputStreamClass.seek -- virtual function not implemented: it reports a GError

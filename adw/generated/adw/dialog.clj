@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [adw.enums]))
 
@@ -45,6 +46,8 @@
 (ffi/defcfn ^:private c-adw-dialog-set-follows-content-size "adw_dialog_set_follows_content_size" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-dialog-set-presentation-mode "adw_dialog_set_presentation_mode" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-dialog-set-title "adw_dialog_set_title" [:pointer :string] :void)
+(def ^:private c-parent-adw-dialog-close-attempt (vfunc/parent-fn "Adw.Dialog.close_attempt" 408 [:pointer] :void))
+(def ^:private c-parent-adw-dialog-closed (vfunc/parent-fn "Adw.Dialog.closed" 416 [:pointer] :void))
 
 (def ^:private tc-adw-breakpoint (obj/type-check :AdwBreakpoint "Adw.Breakpoint"))
 (def ^:private tc-adw-dialog (obj/type-check :AdwDialog "Adw.Dialog"))
@@ -346,4 +349,50 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-close-attempt!
+  "AdwDialogClass.close_attempt, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-dialog-get-type)
+                   (vfunc/descr {:name "Adw.Dialog.close_attempt" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-close-attempt!
+  "AdwDialogClass.close_attempt of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.dialog/parent-close-attempt!" "self" :type "AdwDialog" self))
+    (c-parent-adw-dialog-close-attempt cls self-ptr)
+    self))
+
+(defn override-closed!
+  "AdwDialogClass.closed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-dialog-get-type)
+                   (vfunc/descr {:name "Adw.Dialog.closed" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-closed!
+  "AdwDialogClass.closed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.dialog/parent-closed!" "self" :type "AdwDialog" self))
+    (c-parent-adw-dialog-closed cls self-ptr)
+    self))
 

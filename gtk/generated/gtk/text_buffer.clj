@@ -15,6 +15,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -90,6 +91,21 @@
 (ffi/defcfn ^:private c-gtk-text-buffer-set-modified "gtk_text_buffer_set_modified" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-text-buffer-set-text "gtk_text_buffer_set_text" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-gtk-text-buffer-undo "gtk_text_buffer_undo" [:pointer] :void)
+(def ^:private c-parent-gtk-text-buffer-apply-tag (vfunc/parent-fn "Gtk.TextBuffer.apply_tag" 200 [:pointer :pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-begin-user-action (vfunc/parent-fn "Gtk.TextBuffer.begin_user_action" 216 [:pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-changed (vfunc/parent-fn "Gtk.TextBuffer.changed" 168 [:pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-delete-range (vfunc/parent-fn "Gtk.TextBuffer.delete_range" 160 [:pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-end-user-action (vfunc/parent-fn "Gtk.TextBuffer.end_user_action" 224 [:pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-insert-child-anchor (vfunc/parent-fn "Gtk.TextBuffer.insert_child_anchor" 152 [:pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-insert-paintable (vfunc/parent-fn "Gtk.TextBuffer.insert_paintable" 144 [:pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-insert-text (vfunc/parent-fn "Gtk.TextBuffer.insert_text" 136 [:pointer :pointer :string :int] :void))
+(def ^:private c-parent-gtk-text-buffer-mark-deleted (vfunc/parent-fn "Gtk.TextBuffer.mark_deleted" 192 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-mark-set (vfunc/parent-fn "Gtk.TextBuffer.mark_set" 184 [:pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-modified-changed (vfunc/parent-fn "Gtk.TextBuffer.modified_changed" 176 [:pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-paste-done (vfunc/parent-fn "Gtk.TextBuffer.paste_done" 232 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-redo (vfunc/parent-fn "Gtk.TextBuffer.redo" 248 [:pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-remove-tag (vfunc/parent-fn "Gtk.TextBuffer.remove_tag" 208 [:pointer :pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-text-buffer-undo (vfunc/parent-fn "Gtk.TextBuffer.undo" 240 [:pointer] :void))
 
 (def ^:private tc-gdk-clipboard (obj/type-check :GdkClipboard "Gdk.Clipboard"))
 (def ^:private tc-gdk-paintable (obj/type-check :GdkPaintable "Gdk.Paintable"))
@@ -1182,4 +1198,394 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-apply-tag!
+  "GtkTextBufferClass.apply_tag, for :class-init (see tapi.vfunc).
+
+  f: (self, tag: TextTag, start: TextIter, end: TextIter)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.apply_tag" :offset 200
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-apply-tag!
+  "GtkTextBufferClass.apply_tag of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, tag: TextTag, start: TextIter, end: TextIter) -> none"
+  [cls self tag start end]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        tag-ptr (obj/checked-ptr tag tc-gtk-text-tag)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-apply-tag!" "self" :type "GtkTextBuffer" self))
+    (when (nil? tag-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-apply-tag!" "tag" :type "GtkTextTag" tag))
+    (when (nil? start)
+      (tapi/bad-argument! "gtk.text-buffer/parent-apply-tag!" "start" :not-nil "Gtk.TextIter" start))
+    (when (nil? end)
+      (tapi/bad-argument! "gtk.text-buffer/parent-apply-tag!" "end" :not-nil "Gtk.TextIter" end))
+    (obj/keep-alive (c-parent-gtk-text-buffer-apply-tag cls self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end)) tag start end)
+    self))
+
+(defn override-begin-user-action!
+  "GtkTextBufferClass.begin_user_action, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.begin_user_action" :offset 216
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-begin-user-action!
+  "GtkTextBufferClass.begin_user_action of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-begin-user-action!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-begin-user-action cls self-ptr)
+    self))
+
+(defn override-changed!
+  "GtkTextBufferClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.changed" :offset 168
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GtkTextBufferClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-changed!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-changed cls self-ptr)
+    self))
+
+(defn override-delete-range!
+  "GtkTextBufferClass.delete_range, for :class-init (see tapi.vfunc).
+
+  f: (self, start: TextIter, end: TextIter)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.delete_range" :offset 160
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-delete-range!
+  "GtkTextBufferClass.delete_range of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, start: TextIter, end: TextIter) -> none"
+  [cls self start end]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-delete-range!" "self" :type "GtkTextBuffer" self))
+    (when (nil? start)
+      (tapi/bad-argument! "gtk.text-buffer/parent-delete-range!" "start" :not-nil "Gtk.TextIter" start))
+    (when (nil? end)
+      (tapi/bad-argument! "gtk.text-buffer/parent-delete-range!" "end" :not-nil "Gtk.TextIter" end))
+    (obj/keep-alive (c-parent-gtk-text-buffer-delete-range cls self-ptr (boxed/ptr start) (boxed/ptr end)) start end)
+    self))
+
+(defn override-end-user-action!
+  "GtkTextBufferClass.end_user_action, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.end_user_action" :offset 224
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-end-user-action!
+  "GtkTextBufferClass.end_user_action of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-end-user-action!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-end-user-action cls self-ptr)
+    self))
+
+(defn override-insert-child-anchor!
+  "GtkTextBufferClass.insert_child_anchor, for :class-init (see tapi.vfunc).
+
+  f: (self, iter: TextIter, anchor: TextChildAnchor)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.insert_child_anchor" :offset 152
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-insert-child-anchor!
+  "GtkTextBufferClass.insert_child_anchor of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, iter: TextIter, anchor: TextChildAnchor) -> none"
+  [cls self iter anchor]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        anchor-ptr (obj/checked-ptr anchor tc-gtk-text-child-anchor)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-child-anchor!" "self" :type "GtkTextBuffer" self))
+    (when (nil? iter)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-child-anchor!" "iter" :not-nil "Gtk.TextIter" iter))
+    (when (nil? anchor-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-child-anchor!" "anchor" :type "GtkTextChildAnchor" anchor))
+    (obj/keep-alive (c-parent-gtk-text-buffer-insert-child-anchor cls self-ptr (boxed/ptr iter) anchor-ptr) iter anchor)
+    self))
+
+(defn override-insert-paintable!
+  "GtkTextBufferClass.insert_paintable, for :class-init (see tapi.vfunc).
+
+  f: (self, iter: TextIter, paintable: Gdk.Paintable)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.insert_paintable" :offset 144
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-insert-paintable!
+  "GtkTextBufferClass.insert_paintable of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, iter: TextIter, paintable: Gdk.Paintable) -> none"
+  [cls self iter paintable]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        paintable-ptr (obj/checked-ptr paintable tc-gdk-paintable)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-paintable!" "self" :type "GtkTextBuffer" self))
+    (when (nil? iter)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-paintable!" "iter" :not-nil "Gtk.TextIter" iter))
+    (when (nil? paintable-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-paintable!" "paintable" :type "GdkPaintable" paintable))
+    (obj/keep-alive (c-parent-gtk-text-buffer-insert-paintable cls self-ptr (boxed/ptr iter) paintable-ptr) iter paintable)
+    self))
+
+(defn override-insert-text!
+  "GtkTextBufferClass.insert_text, for :class-init (see tapi.vfunc).
+
+  f: (self, pos: TextIter, new_text: utf8, new_text_length: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.insert_text" :offset 136
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :string :marshal :string} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-insert-text!
+  "GtkTextBufferClass.insert_text of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, pos: TextIter, new_text: utf8, new_text_length: gint) -> none"
+  [cls self pos new-text new-text-length]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-text!" "self" :type "GtkTextBuffer" self))
+    (when (nil? pos)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-text!" "pos" :not-nil "Gtk.TextIter" pos))
+    (when-not (string? new-text)
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-text!" "new-text" :string "utf8" new-text))
+    (when-not (and (integer? new-text-length) (<= -2147483648 new-text-length 2147483647))
+      (tapi/bad-argument! "gtk.text-buffer/parent-insert-text!" "new-text-length" :integer "gint" new-text-length -2147483648 2147483647))
+    (obj/keep-alive (c-parent-gtk-text-buffer-insert-text cls self-ptr (boxed/ptr pos) new-text new-text-length) pos)
+    self))
+
+(defn override-mark-deleted!
+  "GtkTextBufferClass.mark_deleted, for :class-init (see tapi.vfunc).
+
+  f: (self, mark: TextMark)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.mark_deleted" :offset 192
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mark-deleted!
+  "GtkTextBufferClass.mark_deleted of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, mark: TextMark) -> none"
+  [cls self mark]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        mark-ptr (obj/checked-ptr mark tc-gtk-text-mark)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-mark-deleted!" "self" :type "GtkTextBuffer" self))
+    (when (nil? mark-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-mark-deleted!" "mark" :type "GtkTextMark" mark))
+    (obj/keep-alive (c-parent-gtk-text-buffer-mark-deleted cls self-ptr mark-ptr) mark)
+    self))
+
+(defn override-mark-set!
+  "GtkTextBufferClass.mark_set, for :class-init (see tapi.vfunc).
+
+  f: (self, location: TextIter, mark: TextMark)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.mark_set" :offset 184
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mark-set!
+  "GtkTextBufferClass.mark_set of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, location: TextIter, mark: TextMark) -> none"
+  [cls self location mark]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        mark-ptr (obj/checked-ptr mark tc-gtk-text-mark)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-mark-set!" "self" :type "GtkTextBuffer" self))
+    (when (nil? location)
+      (tapi/bad-argument! "gtk.text-buffer/parent-mark-set!" "location" :not-nil "Gtk.TextIter" location))
+    (when (nil? mark-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-mark-set!" "mark" :type "GtkTextMark" mark))
+    (obj/keep-alive (c-parent-gtk-text-buffer-mark-set cls self-ptr (boxed/ptr location) mark-ptr) location mark)
+    self))
+
+(defn override-modified-changed!
+  "GtkTextBufferClass.modified_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.modified_changed" :offset 176
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-modified-changed!
+  "GtkTextBufferClass.modified_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-modified-changed!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-modified-changed cls self-ptr)
+    self))
+
+(defn override-paste-done!
+  "GtkTextBufferClass.paste_done, for :class-init (see tapi.vfunc).
+
+  f: (self, clipboard: Gdk.Clipboard)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.paste_done" :offset 232
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-paste-done!
+  "GtkTextBufferClass.paste_done of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, clipboard: Gdk.Clipboard) -> none"
+  [cls self clipboard]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        clipboard-ptr (obj/checked-ptr clipboard tc-gdk-clipboard)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-paste-done!" "self" :type "GtkTextBuffer" self))
+    (when (nil? clipboard-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-paste-done!" "clipboard" :type "GdkClipboard" clipboard))
+    (obj/keep-alive (c-parent-gtk-text-buffer-paste-done cls self-ptr clipboard-ptr) clipboard)
+    self))
+
+(defn override-redo!
+  "GtkTextBufferClass.redo, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.redo" :offset 248
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-redo!
+  "GtkTextBufferClass.redo of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-redo!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-redo cls self-ptr)
+    self))
+
+(defn override-remove-tag!
+  "GtkTextBufferClass.remove_tag, for :class-init (see tapi.vfunc).
+
+  f: (self, tag: TextTag, start: TextIter, end: TextIter)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.remove_tag" :offset 208
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-remove-tag!
+  "GtkTextBufferClass.remove_tag of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, tag: TextTag, start: TextIter, end: TextIter) -> none"
+  [cls self tag start end]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)
+        tag-ptr (obj/checked-ptr tag tc-gtk-text-tag)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-remove-tag!" "self" :type "GtkTextBuffer" self))
+    (when (nil? tag-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-remove-tag!" "tag" :type "GtkTextTag" tag))
+    (when (nil? start)
+      (tapi/bad-argument! "gtk.text-buffer/parent-remove-tag!" "start" :not-nil "Gtk.TextIter" start))
+    (when (nil? end)
+      (tapi/bad-argument! "gtk.text-buffer/parent-remove-tag!" "end" :not-nil "Gtk.TextIter" end))
+    (obj/keep-alive (c-parent-gtk-text-buffer-remove-tag cls self-ptr tag-ptr (boxed/ptr start) (boxed/ptr end)) tag start end)
+    self))
+
+(defn override-undo!
+  "GtkTextBufferClass.undo, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.TextBuffer.undo" :offset 240
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-undo!
+  "GtkTextBufferClass.undo of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-buffer/parent-undo!" "self" :type "GtkTextBuffer" self))
+    (c-parent-gtk-text-buffer-undo cls self-ptr)
+    self))
 

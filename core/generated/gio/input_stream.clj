@@ -371,3 +371,12 @@
 ;;   g_input_stream_read_all -- out parameter not supported: buffer
 ;;   g_input_stream_read_all_async -- out parameter not supported: buffer
 ;;   g_input_stream_read_async -- out parameter not supported: buffer
+;;   GInputStreamClass.close_async -- virtual function not implemented: an argument described by another
+;;   GInputStreamClass.close_finish -- virtual function not implemented: it reports a GError
+;;   GInputStreamClass.close_fn -- virtual function not implemented: it reports a GError
+;;   GInputStreamClass.read_async -- virtual function not implemented: an argument described by another
+;;   GInputStreamClass.read_finish -- virtual function not implemented: it reports a GError
+;;   GInputStreamClass.read_fn -- virtual function not implemented: it reports a GError
+;;   GInputStreamClass.skip -- virtual function not implemented: it reports a GError
+;;   GInputStreamClass.skip_async -- virtual function not implemented: an argument described by another
+;;   GInputStreamClass.skip_finish -- virtual function not implemented: it reports a GError

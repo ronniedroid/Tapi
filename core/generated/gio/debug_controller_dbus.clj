@@ -15,14 +15,17 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-debug-controller-dbus-get-type "g_debug_controller_dbus_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-debug-controller-dbus-new "g_debug_controller_dbus_new" [:pointer :pointer :pointer] :pointer :blocking)
 (ffi/defcfn ^:private c-g-debug-controller-dbus-stop "g_debug_controller_dbus_stop" [:pointer] :void)
+(def ^:private c-parent-g-debug-controller-dbus-authorize (vfunc/parent-fn "Gio.DebugControllerDBus.authorize" 136 [:pointer :pointer] :int))
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-dbus-connection (obj/type-check :GDBusConnection "Gio.DBusConnection"))
+(def ^:private tc-g-dbus-method-invocation (obj/type-check :GDBusMethodInvocation "Gio.DBusMethodInvocation"))
 (def ^:private tc-g-debug-controller-dbus (obj/type-check :GDebugControllerDBus "Gio.DebugControllerDBus"))
 
 (defn gtype
@@ -77,4 +80,31 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object}]
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
+
+(defn override-authorize!
+  "GDebugControllerDBusClass.authorize, for :class-init (see tapi.vfunc).
+
+  f: (self, invocation: DBusMethodInvocation)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-debug-controller-dbus-get-type)
+                   (vfunc/descr {:name "Gio.DebugControllerDBus.authorize" :offset 136
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-authorize
+  "GDebugControllerDBusClass.authorize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, invocation: DBusMethodInvocation) -> gboolean"
+  [cls self invocation]
+  (let [self-ptr (obj/checked-ptr self tc-g-debug-controller-dbus)
+        invocation-ptr (obj/checked-ptr invocation tc-g-dbus-method-invocation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.debug-controller-dbus/parent-authorize" "self" :type "GDebugControllerDBus" self))
+    (when (nil? invocation-ptr)
+      (tapi/bad-argument! "gio.debug-controller-dbus/parent-authorize" "invocation" :type "GDBusMethodInvocation" invocation))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-debug-controller-dbus-authorize cls self-ptr invocation-ptr) self invocation))))
 

@@ -13,6 +13,7 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-tls-database-get-type "g_tls_database_get_type" [] :size_t)
@@ -27,6 +28,7 @@
 (ffi/defcfn ^:private c-g-tls-database-verify-chain "g_tls_database_verify_chain" [:pointer :pointer :string :pointer :pointer :uint :pointer :pointer] :uint)
 (ffi/defcfn ^:private c-g-tls-database-verify-chain-async "g_tls_database_verify_chain_async" [:pointer :pointer :string :pointer :pointer :uint :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-tls-database-verify-chain-finish "g_tls_database_verify_chain_finish" [:pointer :pointer :pointer] :uint)
+(def ^:private c-parent-g-tls-database-create-certificate-handle (vfunc/parent-fn "Gio.TlsDatabase.create_certificate_handle" 160 [:pointer :pointer] :pointer))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -334,6 +336,45 @@
         (finally
           (ffi/free err))))))
 
+(defn override-create-certificate-handle!
+  "GTlsDatabaseClass.create_certificate_handle, for :class-init (see tapi.vfunc).
+
+  f: (self, certificate: TlsCertificate)
+
+  f answers a utf8."
+  [klass f]
+  (vfunc/override! klass (c-g-tls-database-get-type)
+                   (vfunc/descr {:name "Gio.TlsDatabase.create_certificate_handle" :offset 160
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :pointer :marshal :string-owned}})
+                   f))
+
+(defn parent-create-certificate-handle
+  "GTlsDatabaseClass.create_certificate_handle of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, certificate: TlsCertificate) -> utf8"
+  [cls self certificate]
+  (let [self-ptr (obj/checked-ptr self tc-g-tls-database)
+        certificate-ptr (obj/checked-ptr certificate tc-g-tls-certificate)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.tls-database/parent-create-certificate-handle" "self" :type "GTlsDatabase" self))
+    (when (nil? certificate-ptr)
+      (tapi/bad-argument! "gio.tls-database/parent-create-certificate-handle" "certificate" :type "GTlsCertificate" certificate))
+    (tapi/take-string (obj/keep-alive (c-parent-g-tls-database-create-certificate-handle cls self-ptr certificate-ptr) self certificate))))
+
 ;; Skipped (not generated yet):
 ;;   g_tls_database_lookup_certificates_issued_by -- marshalling not implemented: array
 ;;   g_tls_database_lookup_certificates_issued_by_async -- marshalling not implemented: array
+;;   GTlsDatabaseClass.lookup_certificate_for_handle -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.lookup_certificate_for_handle_async -- virtual function not implemented: an argument described by another
+;;   GTlsDatabaseClass.lookup_certificate_for_handle_finish -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.lookup_certificate_issuer -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.lookup_certificate_issuer_async -- virtual function not implemented: an argument described by another
+;;   GTlsDatabaseClass.lookup_certificate_issuer_finish -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.lookup_certificates_issued_by -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.lookup_certificates_issued_by_async -- virtual function not implemented: an argument described by another
+;;   GTlsDatabaseClass.lookup_certificates_issued_by_finish -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.verify_chain -- virtual function not implemented: it reports a GError
+;;   GTlsDatabaseClass.verify_chain_async -- virtual function not implemented: an argument described by another
+;;   GTlsDatabaseClass.verify_chain_finish -- virtual function not implemented: it reports a GError

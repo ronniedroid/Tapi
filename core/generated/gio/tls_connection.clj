@@ -14,6 +14,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-tls-connection-get-type "g_tls_connection_get_type" [] :size_t)
@@ -35,6 +36,7 @@
 (ffi/defcfn ^:private c-g-tls-connection-set-database "g_tls_connection_set_database" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-tls-connection-set-interaction "g_tls_connection_set_interaction" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-tls-connection-set-require-close-notify "g_tls_connection_set_require_close_notify" [:pointer :int] :void)
+(def ^:private c-parent-g-tls-connection-accept-certificate (vfunc/parent-fn "Gio.TlsConnection.accept_certificate" 256 [:pointer :pointer :uint] :int))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -308,5 +310,37 @@
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
 
+(defn override-accept-certificate!
+  "GTlsConnectionClass.accept_certificate, for :class-init (see tapi.vfunc).
+
+  f: (self, peer_cert: TlsCertificate, errors: TlsCertificateFlags)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-tls-connection-get-type)
+                   (vfunc/descr {:name "Gio.TlsConnection.accept_certificate" :offset 256
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :uint :marshal :flags :table gio.enums/tls-certificate-flags}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-accept-certificate
+  "GTlsConnectionClass.accept_certificate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, peer_cert: TlsCertificate, errors: TlsCertificateFlags) -> gboolean"
+  [cls self peer-cert errors]
+  (let [self-ptr (obj/checked-ptr self tc-g-tls-connection)
+        peer-cert-ptr (obj/checked-ptr peer-cert tc-g-tls-certificate)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.tls-connection/parent-accept-certificate" "self" :type "GTlsConnection" self))
+    (when (nil? peer-cert-ptr)
+      (tapi/bad-argument! "gio.tls-connection/parent-accept-certificate" "peer-cert" :type "GTlsCertificate" peer-cert))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-tls-connection-accept-certificate cls self-ptr peer-cert-ptr (tapi/->flags gio.enums/tls-certificate-flags errors)) self peer-cert))))
+
 ;; Skipped (not generated yet):
 ;;   g_tls_connection_get_channel_binding_data -- out parameter not supported: data
+;;   GTlsConnectionClass.get_binding_data -- virtual function not implemented: it reports a GError
+;;   GTlsConnectionClass.get_negotiated_protocol -- virtual function not implemented: result string
+;;   GTlsConnectionClass.handshake -- virtual function not implemented: it reports a GError
+;;   GTlsConnectionClass.handshake_async -- virtual function not implemented: an argument described by another
+;;   GTlsConnectionClass.handshake_finish -- virtual function not implemented: it reports a GError

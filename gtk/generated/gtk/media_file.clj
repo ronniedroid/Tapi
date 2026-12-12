@@ -15,6 +15,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-media-file-get-type "gtk_media_file_get_type" [] :size_t)
@@ -30,6 +31,8 @@
 (ffi/defcfn ^:private c-gtk-media-file-set-filename "gtk_media_file_set_filename" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-media-file-set-input-stream "gtk_media_file_set_input_stream" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-media-file-set-resource "gtk_media_file_set_resource" [:pointer :pointer] :void)
+(def ^:private c-parent-gtk-media-file-close (vfunc/parent-fn "Gtk.MediaFile.close" 256 [:pointer] :void))
+(def ^:private c-parent-gtk-media-file-open (vfunc/parent-fn "Gtk.MediaFile.open" 248 [:pointer] :void))
 
 (def ^:private tc-g-file (obj/type-check :GFile "Gio.File"))
 (def ^:private tc-g-input-stream (obj/type-check :GInputStream "Gio.InputStream"))
@@ -169,5 +172,51 @@
     (when-not (or (nil? resource-path) (string? resource-path))
       (tapi/bad-argument! "gtk.media-file/set-resource!" "resource-path" :string-or-nil "utf8" resource-path))
     (tapi/call-with-cstring resource-path (fn [resource-path-p] (c-gtk-media-file-set-resource self-ptr resource-path-p)))
+    self))
+
+(defn override-close!
+  "GtkMediaFileClass.close, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-file-get-type)
+                   (vfunc/descr {:name "Gtk.MediaFile.close" :offset 256
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-close!
+  "GtkMediaFileClass.close of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-file)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-file/parent-close!" "self" :type "GtkMediaFile" self))
+    (c-parent-gtk-media-file-close cls self-ptr)
+    self))
+
+(defn override-open!
+  "GtkMediaFileClass.open, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-file-get-type)
+                   (vfunc/descr {:name "Gtk.MediaFile.open" :offset 248
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-open!
+  "GtkMediaFileClass.open of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-file)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-file/parent-open!" "self" :type "GtkMediaFile" self))
+    (c-parent-gtk-media-file-open cls self-ptr)
     self))
 

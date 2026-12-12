@@ -10,10 +10,13 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
+            [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
+(ffi/defcfn ^:private c-g-file-attribute-info-list-get-type "g_file_attribute_info_list_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-vfs-get-type "g_vfs_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-vfs-get-file-for-path "g_vfs_get_file_for_path" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-vfs-get-file-for-uri "g_vfs_get_file_for_uri" [:pointer :string] :pointer)
@@ -24,8 +27,20 @@
 (ffi/defcfn ^:private c-g-vfs-unregister-uri-scheme "g_vfs_unregister_uri_scheme" [:pointer :string] :int)
 (ffi/defcfn ^:private c-g-vfs-get-default "g_vfs_get_default" [] :pointer)
 (ffi/defcfn ^:private c-g-vfs-get-local "g_vfs_get_local" [] :pointer)
+(def ^:private c-parent-g-vfs-add-writable-namespaces (vfunc/parent-fn "Gio.Vfs.add_writable_namespaces" 184 [:pointer :pointer] :void))
+(def ^:private c-parent-g-vfs-get-file-for-path (vfunc/parent-fn "Gio.Vfs.get_file_for_path" 144 [:pointer :string] :pointer))
+(def ^:private c-parent-g-vfs-get-file-for-uri (vfunc/parent-fn "Gio.Vfs.get_file_for_uri" 152 [:pointer :string] :pointer))
+(def ^:private c-parent-g-vfs-is-active (vfunc/parent-fn "Gio.Vfs.is_active" 136 [:pointer] :int))
+(def ^:private c-parent-g-vfs-local-file-moved (vfunc/parent-fn "Gio.Vfs.local_file_moved" 208 [:pointer :string :string] :void))
+(def ^:private c-parent-g-vfs-local-file-removed (vfunc/parent-fn "Gio.Vfs.local_file_removed" 200 [:pointer :string] :void))
+(def ^:private c-parent-g-vfs-parse-name (vfunc/parent-fn "Gio.Vfs.parse_name" 168 [:pointer :string] :pointer))
 
 (def ^:private tc-g-vfs (obj/type-check :GVfs "Gio.Vfs"))
+
+(def ^:private rec-gio-file-attribute-info-list
+  (boxed/record-type "GFileAttributeInfoList" (c-g-file-attribute-info-list-get-type)
+                     (ffi/layout [:struct [[:infos :pointer] [:n-infos :int]]])
+                     {:n-infos {:kind :number :ffi :int :path :n-infos :writable? true}}))
 
 (def ^:private cb-gio-vfs-file-lookup-func
   (callback/cb {:type "Gio.VfsFileLookupFunc"
@@ -138,3 +153,186 @@
   []
   (own/acquire (c-g-vfs-get-local)))
 
+(defn override-add-writable-namespaces!
+  "GVfsClass.add_writable_namespaces, for :class-init (see tapi.vfunc).
+
+  f: (self, list: FileAttributeInfoList)"
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.add_writable_namespaces" :offset 184
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-g-file-attribute-info-list-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-add-writable-namespaces!
+  "GVfsClass.add_writable_namespaces of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, list: FileAttributeInfoList) -> none"
+  [cls self list]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-add-writable-namespaces!" "self" :type "GVfs" self))
+    (when (nil? list)
+      (tapi/bad-argument! "gio.vfs/parent-add-writable-namespaces!" "list" :not-nil "Gio.FileAttributeInfoList" list))
+    (obj/keep-alive (c-parent-g-vfs-add-writable-namespaces cls self-ptr (boxed/ptr list)) list)
+    self))
+
+(defn override-get-file-for-path!
+  "GVfsClass.get_file_for_path, for :class-init (see tapi.vfunc).
+
+  f: (self, path: filename)
+
+  f answers a File."
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.get_file_for_path" :offset 144
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-file-for-path
+  "GVfsClass.get_file_for_path of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, path: filename) -> File"
+  [cls self path]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-get-file-for-path" "self" :type "GVfs" self))
+    (when-not (string? path)
+      (tapi/bad-argument! "gio.vfs/parent-get-file-for-path" "path" :string "filename" path))
+    (own/adopt (obj/keep-alive (c-parent-g-vfs-get-file-for-path cls self-ptr path) self))))
+
+(defn override-get-file-for-uri!
+  "GVfsClass.get_file_for_uri, for :class-init (see tapi.vfunc).
+
+  f: (self, uri: utf8)
+
+  f answers a File."
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.get_file_for_uri" :offset 152
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-file-for-uri
+  "GVfsClass.get_file_for_uri of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, uri: utf8) -> File"
+  [cls self uri]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-get-file-for-uri" "self" :type "GVfs" self))
+    (when-not (string? uri)
+      (tapi/bad-argument! "gio.vfs/parent-get-file-for-uri" "uri" :string "utf8" uri))
+    (own/adopt (obj/keep-alive (c-parent-g-vfs-get-file-for-uri cls self-ptr uri) self))))
+
+(defn override-is-active!
+  "GVfsClass.is_active, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.is_active" :offset 136
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-is-active
+  "GVfsClass.is_active of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-is-active" "self" :type "GVfs" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-vfs-is-active cls self-ptr) self))))
+
+(defn override-local-file-moved!
+  "GVfsClass.local_file_moved, for :class-init (see tapi.vfunc).
+
+  f: (self, source: utf8, dest: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.local_file_moved" :offset 208
+                                 :args [{:ffi :string :marshal :string} {:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-local-file-moved!
+  "GVfsClass.local_file_moved of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, source: utf8, dest: utf8) -> none"
+  [cls self source dest]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-local-file-moved!" "self" :type "GVfs" self))
+    (when-not (string? source)
+      (tapi/bad-argument! "gio.vfs/parent-local-file-moved!" "source" :string "utf8" source))
+    (when-not (string? dest)
+      (tapi/bad-argument! "gio.vfs/parent-local-file-moved!" "dest" :string "utf8" dest))
+    (c-parent-g-vfs-local-file-moved cls self-ptr source dest)
+    self))
+
+(defn override-local-file-removed!
+  "GVfsClass.local_file_removed, for :class-init (see tapi.vfunc).
+
+  f: (self, filename: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.local_file_removed" :offset 200
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-local-file-removed!
+  "GVfsClass.local_file_removed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, filename: utf8) -> none"
+  [cls self filename]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-local-file-removed!" "self" :type "GVfs" self))
+    (when-not (string? filename)
+      (tapi/bad-argument! "gio.vfs/parent-local-file-removed!" "filename" :string "utf8" filename))
+    (c-parent-g-vfs-local-file-removed cls self-ptr filename)
+    self))
+
+(defn override-parse-name!
+  "GVfsClass.parse_name, for :class-init (see tapi.vfunc).
+
+  f: (self, parse_name: utf8)
+
+  f answers a File."
+  [klass f]
+  (vfunc/override! klass (c-g-vfs-get-type)
+                   (vfunc/descr {:name "Gio.Vfs.parse_name" :offset 168
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-parse-name
+  "GVfsClass.parse_name of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, parse_name: utf8) -> File"
+  [cls self parse-name]
+  (let [self-ptr (obj/checked-ptr self tc-g-vfs)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.vfs/parent-parse-name" "self" :type "GVfs" self))
+    (when-not (string? parse-name)
+      (tapi/bad-argument! "gio.vfs/parent-parse-name" "parse-name" :string "utf8" parse-name))
+    (own/adopt (obj/keep-alive (c-parent-g-vfs-parse-name cls self-ptr parse-name) self))))
+
+;; Skipped (not generated yet):
+;;   GVfsClass.get_supported_uri_schemes -- virtual function not implemented: result array
+;;   GVfsClass.local_file_add_info -- virtual function not implemented: argument callback
+;;   GVfsClass.local_file_set_attributes -- virtual function not implemented: it reports a GError

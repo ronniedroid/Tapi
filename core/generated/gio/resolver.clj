@@ -16,6 +16,7 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-resolver-get-type "g_resolver_get_type" [] :size_t)
@@ -39,6 +40,7 @@
 (ffi/defcfn ^:private c-g-resolver-set-default "g_resolver_set_default" [:pointer] :void)
 (ffi/defcfn ^:private c-g-resolver-set-timeout "g_resolver_set_timeout" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-g-resolver-get-default "g_resolver_get_default" [] :pointer)
+(def ^:private c-parent-g-resolver-reload (vfunc/parent-fn "Gio.Resolver.reload" 136 [:pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -488,3 +490,41 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-reload!
+  "GResolverClass.reload, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-resolver-get-type)
+                   (vfunc/descr {:name "Gio.Resolver.reload" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-reload!
+  "GResolverClass.reload of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-resolver)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.resolver/parent-reload!" "self" :type "GResolver" self))
+    (c-parent-g-resolver-reload cls self-ptr)
+    self))
+
+;; Skipped (not generated yet):
+;;   GResolverClass.lookup_by_address -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_by_address_async -- virtual function not implemented: an argument described by another
+;;   GResolverClass.lookup_by_address_finish -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_by_name -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_by_name_async -- virtual function not implemented: an argument described by another
+;;   GResolverClass.lookup_by_name_finish -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_by_name_with_flags -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_by_name_with_flags_async -- virtual function not implemented: an argument described by another
+;;   GResolverClass.lookup_by_name_with_flags_finish -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_records -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_records_async -- virtual function not implemented: an argument described by another
+;;   GResolverClass.lookup_records_finish -- virtual function not implemented: it reports a GError
+;;   GResolverClass.lookup_service_async -- virtual function not implemented: an argument described by another
+;;   GResolverClass.lookup_service_finish -- virtual function not implemented: it reports a GError

@@ -18,6 +18,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -99,8 +100,21 @@
 (ffi/defcfn ^:private c-gtk-text-view-set-wrap-mode "gtk_text_view_set_wrap_mode" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-text-view-starts-display-line "gtk_text_view_starts_display_line" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-text-view-window-to-buffer-coords "gtk_text_view_window_to_buffer_coords" [:pointer :int :int :int :pointer :pointer] :void)
+(def ^:private c-parent-gtk-text-view-backspace (vfunc/parent-fn "Gtk.TextView.backspace" 440 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-copy-clipboard (vfunc/parent-fn "Gtk.TextView.copy_clipboard" 456 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-cut-clipboard (vfunc/parent-fn "Gtk.TextView.cut_clipboard" 448 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-delete-from-cursor (vfunc/parent-fn "Gtk.TextView.delete_from_cursor" 432 [:pointer :int :int] :void))
+(def ^:private c-parent-gtk-text-view-extend-selection (vfunc/parent-fn "Gtk.TextView.extend_selection" 496 [:pointer :int :pointer :pointer :pointer] :int))
+(def ^:private c-parent-gtk-text-view-insert-at-cursor (vfunc/parent-fn "Gtk.TextView.insert_at_cursor" 424 [:pointer :string] :void))
+(def ^:private c-parent-gtk-text-view-insert-emoji (vfunc/parent-fn "Gtk.TextView.insert_emoji" 504 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-move-cursor (vfunc/parent-fn "Gtk.TextView.move_cursor" 408 [:pointer :int :int :int] :void))
+(def ^:private c-parent-gtk-text-view-paste-clipboard (vfunc/parent-fn "Gtk.TextView.paste_clipboard" 464 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-set-anchor (vfunc/parent-fn "Gtk.TextView.set_anchor" 416 [:pointer] :void))
+(def ^:private c-parent-gtk-text-view-snapshot-layer (vfunc/parent-fn "Gtk.TextView.snapshot_layer" 488 [:pointer :int :pointer] :void))
+(def ^:private c-parent-gtk-text-view-toggle-overwrite (vfunc/parent-fn "Gtk.TextView.toggle_overwrite" 472 [:pointer] :void))
 
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
+(def ^:private tc-gtk-snapshot (obj/type-check :GtkSnapshot "Gtk.Snapshot"))
 (def ^:private tc-gtk-text-buffer (obj/type-check :GtkTextBuffer "Gtk.TextBuffer"))
 (def ^:private tc-gtk-text-child-anchor (obj/type-check :GtkTextChildAnchor "Gtk.TextChildAnchor"))
 (def ^:private tc-gtk-text-mark (obj/type-check :GtkTextMark "Gtk.TextMark"))
@@ -1192,4 +1206,296 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-backspace!
+  "GtkTextViewClass.backspace, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.backspace" :offset 440
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-backspace!
+  "GtkTextViewClass.backspace of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-backspace!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-backspace cls self-ptr)
+    self))
+
+(defn override-copy-clipboard!
+  "GtkTextViewClass.copy_clipboard, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.copy_clipboard" :offset 456
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-copy-clipboard!
+  "GtkTextViewClass.copy_clipboard of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-copy-clipboard!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-copy-clipboard cls self-ptr)
+    self))
+
+(defn override-cut-clipboard!
+  "GtkTextViewClass.cut_clipboard, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.cut_clipboard" :offset 448
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-cut-clipboard!
+  "GtkTextViewClass.cut_clipboard of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-cut-clipboard!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-cut-clipboard cls self-ptr)
+    self))
+
+(defn override-delete-from-cursor!
+  "GtkTextViewClass.delete_from_cursor, for :class-init (see tapi.vfunc).
+
+  f: (self, type: DeleteType, count: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.delete_from_cursor" :offset 432
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/delete-type} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-delete-from-cursor!
+  "GtkTextViewClass.delete_from_cursor of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, type: DeleteType, count: gint) -> none"
+  [cls self type count]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-delete-from-cursor!" "self" :type "GtkTextView" self))
+    (when-not (and (integer? count) (<= -2147483648 count 2147483647))
+      (tapi/bad-argument! "gtk.text-view/parent-delete-from-cursor!" "count" :integer "gint" count -2147483648 2147483647))
+    (c-parent-gtk-text-view-delete-from-cursor cls self-ptr (tapi/->enum gtk.enums/delete-type type) count)
+    self))
+
+(defn override-extend-selection!
+  "GtkTextViewClass.extend_selection, for :class-init (see tapi.vfunc).
+
+  f: (self, granularity: TextExtendSelection, location: TextIter, start: TextIter, end: TextIter)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.extend_selection" :offset 496
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/text-extend-selection} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)} {:ffi :pointer :marshal :record :gtype (c-gtk-text-iter-get-type)}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-extend-selection
+  "GtkTextViewClass.extend_selection of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, granularity: TextExtendSelection, location: TextIter, start: TextIter, end: TextIter) -> gboolean"
+  [cls self granularity location start end]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-extend-selection" "self" :type "GtkTextView" self))
+    (when (nil? location)
+      (tapi/bad-argument! "gtk.text-view/parent-extend-selection" "location" :not-nil "Gtk.TextIter" location))
+    (when (nil? start)
+      (tapi/bad-argument! "gtk.text-view/parent-extend-selection" "start" :not-nil "Gtk.TextIter" start))
+    (when (nil? end)
+      (tapi/bad-argument! "gtk.text-view/parent-extend-selection" "end" :not-nil "Gtk.TextIter" end))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-text-view-extend-selection cls self-ptr (tapi/->enum gtk.enums/text-extend-selection granularity) (boxed/ptr location) (boxed/ptr start) (boxed/ptr end)) self location start end))))
+
+(defn override-insert-at-cursor!
+  "GtkTextViewClass.insert_at_cursor, for :class-init (see tapi.vfunc).
+
+  f: (self, str: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.insert_at_cursor" :offset 424
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-insert-at-cursor!
+  "GtkTextViewClass.insert_at_cursor of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, str: utf8) -> none"
+  [cls self str]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-insert-at-cursor!" "self" :type "GtkTextView" self))
+    (when-not (string? str)
+      (tapi/bad-argument! "gtk.text-view/parent-insert-at-cursor!" "str" :string "utf8" str))
+    (c-parent-gtk-text-view-insert-at-cursor cls self-ptr str)
+    self))
+
+(defn override-insert-emoji!
+  "GtkTextViewClass.insert_emoji, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.insert_emoji" :offset 504
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-insert-emoji!
+  "GtkTextViewClass.insert_emoji of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-insert-emoji!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-insert-emoji cls self-ptr)
+    self))
+
+(defn override-move-cursor!
+  "GtkTextViewClass.move_cursor, for :class-init (see tapi.vfunc).
+
+  f: (self, step: MovementStep, count: gint, extend_selection: gboolean)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.move_cursor" :offset 408
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/movement-step} {:ffi :int :marshal :none} {:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-move-cursor!
+  "GtkTextViewClass.move_cursor of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, step: MovementStep, count: gint, extend_selection: gboolean) -> none"
+  [cls self step count extend-selection]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-move-cursor!" "self" :type "GtkTextView" self))
+    (when-not (and (integer? count) (<= -2147483648 count 2147483647))
+      (tapi/bad-argument! "gtk.text-view/parent-move-cursor!" "count" :integer "gint" count -2147483648 2147483647))
+    (c-parent-gtk-text-view-move-cursor cls self-ptr (tapi/->enum gtk.enums/movement-step step) count (tapi/->gboolean extend-selection))
+    self))
+
+(defn override-paste-clipboard!
+  "GtkTextViewClass.paste_clipboard, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.paste_clipboard" :offset 464
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-paste-clipboard!
+  "GtkTextViewClass.paste_clipboard of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-paste-clipboard!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-paste-clipboard cls self-ptr)
+    self))
+
+(defn override-set-anchor!
+  "GtkTextViewClass.set_anchor, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.set_anchor" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-anchor!
+  "GtkTextViewClass.set_anchor of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-set-anchor!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-set-anchor cls self-ptr)
+    self))
+
+(defn override-snapshot-layer!
+  "GtkTextViewClass.snapshot_layer, for :class-init (see tapi.vfunc).
+
+  f: (self, layer: TextViewLayer, snapshot: Snapshot)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.snapshot_layer" :offset 488
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/text-view-layer} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-snapshot-layer!
+  "GtkTextViewClass.snapshot_layer of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, layer: TextViewLayer, snapshot: Snapshot) -> none"
+  [cls self layer snapshot]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)
+        snapshot-ptr (obj/checked-ptr snapshot tc-gtk-snapshot)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-snapshot-layer!" "self" :type "GtkTextView" self))
+    (when (nil? snapshot-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-snapshot-layer!" "snapshot" :type "GtkSnapshot" snapshot))
+    (obj/keep-alive (c-parent-gtk-text-view-snapshot-layer cls self-ptr (tapi/->enum gtk.enums/text-view-layer layer) snapshot-ptr) snapshot)
+    self))
+
+(defn override-toggle-overwrite!
+  "GtkTextViewClass.toggle_overwrite, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-text-view-get-type)
+                   (vfunc/descr {:name "Gtk.TextView.toggle_overwrite" :offset 472
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-toggle-overwrite!
+  "GtkTextViewClass.toggle_overwrite of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-text-view)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.text-view/parent-toggle-overwrite!" "self" :type "GtkTextView" self))
+    (c-parent-gtk-text-view-toggle-overwrite cls self-ptr)
+    self))
 

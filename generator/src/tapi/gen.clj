@@ -64,6 +64,7 @@
       gets `from-map`. Unions are passed by pointer only: Jolt passes none
       by value."
   (:require [clojure.set]
+            [jolt.ffi :as ffi]
             [tapi.gir :as gir]
             [tapi.layout :as layout]
             [tapi.names :as names]
@@ -1179,11 +1180,135 @@
              "                   f))"]))}))))
 
 ;; ---------------------------------------------------------------------------
-;; One type -> one namespace
+;; Virtual functions (tapi.vfunc): override-x! and parent-x
 
 (defn- skip-callable? [c skip-deprecated?]
   (or (not (gir/usable? c))
       (and skip-deprecated? (:deprecated? c))))
+
+(defn final-class?
+  "True for a class that cannot be derived from: GIR marks it final, or it
+  has no public class structure (G_DECLARE_FINAL_TYPE, which GLib does not
+  always flag)."
+  [t]
+  (and (= :class (:kind t))
+       (not (:fundamental? t))
+       (boolean (or (:final? t) (nil? (:type-struct t))))))
+
+(def ^:private withheld-vfuncs
+  "Virtual functions no class may override from Clojure, by GIR type."
+  {"GObject.Object" "GObject's own; tapi.class sets what a class needs"})
+
+(def ^:private class-offsets
+  "{field key -> offset} of class structure `qn`, or nil without a layout.
+  Evaluates the layout, as ffi/layout wants a literal."
+  (memoize
+   (fn [reg qn]
+     (let [d (layout/describe reg qn)]
+       (when-not (:unsupported d)
+         (let [l (eval (list 'jolt.ffi/layout (:descriptor d)))]
+           (into {} (for [[k _] (second (:descriptor d))] [k (ffi/field-offset l k)]))))))))
+
+(defn- vfunc-reason
+  "Why virtual function `v` can't be overridden yet, or nil."
+  [reg qn offset v sig]
+  (let [no    #(str "virtual function not implemented: " %)
+        args  (remove :instance? (:args sig))
+        outs  (filter #(= :out (:marshal %)) args)
+        ins   (remove #(= :out (:marshal %)) args)
+        ret   (:ret sig)
+        plain #{:none :boolean :enum :flags}]
+    (cond
+      (withheld-vfuncs qn)      (withheld-vfuncs qn)
+      (nil? offset)             (no "not in the class structure")
+      (:unsupported sig)        (:unsupported sig)
+      (:throws? v)              (no "it reports a GError")
+      (some :hidden args)       (no "an argument described by another")
+      (some :by-value? (cons ret args)) (no "struct by value")
+      (some #(not ((disj callback-arg-marshals :user-data) (:marshal %))) ins)
+      (no (str "argument " (name (:marshal (first (remove #((disj callback-arg-marshals :user-data) (:marshal %)) ins))))))
+      (some #(= :full (:transfer %)) ins) (no "an argument passed with transfer")
+      (some #(or (caller-allocated? %) (not (plain (get-in % [:inner :marshal])))) outs)
+      (no "out parameter other than a number, boolean, enum or flags")
+      (not (callback-ret-marshals (:marshal ret))) (no (str "result " (name (:marshal ret))))
+      :else (:reason (status-of reg v sig)))))
+
+(defn- vfunc-descr [a]
+  (if (= :out (:marshal a))
+    (str "{:ffi :pointer :marshal :out :inner " (descr-src (:inner a)) "}")
+    (descr-src a)))
+
+(defn- emit-vfunc
+  "The two functions of virtual function `v` of class `t`, as emitted
+  results, or one {:skipped reason}."
+  [reg current-ns clj-ns t v]
+  (let [qn      (str current-ns "." (:name t))
+        vf      (str qn "." (:name v))
+        c-class (str (:c-type t) "Class")
+        kebab   (names/snake->kebab (:name v))
+        offset  (get (class-offsets reg (str current-ns "." (:type-struct t)))
+                     (layout/field-key (:name v) 0))
+        ;; the C name only labels errors and names the private var
+        v       (assoc (types/fix-callback-types v)
+                       :c-name (str "parent_" (names/camel->kebab (:c-type t)) "_" (:name v)))
+        sig     (types/signature reg current-ns v)]
+    (if-let [r (vfunc-reason reg qn offset v sig)]
+      [{:skipped r :name (str "override-" kebab "!") :c-name (str c-class "." (:name v))}]
+      (let [args    (remove :instance? (:args sig))
+            ins     (remove #(= :out (:marshal %)) args)
+            outs    (filter #(= :out (:marshal %)) args)
+            ret     (:ret sig)
+            results (concat (when-not (= :void (:ffi ret)) ["C's result"])
+                            (map #(local-name (:name %)) outs))
+            params  (str/join ", " (cons "self" (map (fn [p] (str (:name p) ": " (type-label (:type p))))
+                                                     (filter #(= :in (:direction %)) (:params v)))))
+            answer  (cond
+                      (seq outs) (str "\n\n  f answers " (if (next results)
+                                                         (str "[" (str/join " " results) "]")
+                                                         (first results)) ".")
+                      (= :void (:ffi ret)) ""
+                      :else (str "\n\n  f answers a " (type-label (get-in v [:return :type])) "."))
+            parent  (names/base-name (assoc v :kind :method :name (str "parent_" (:name v))))
+            e       (emit-callable reg current-ns clj-ns (assoc v :kind :method) parent)
+            cfn     (cfn-name (:c-name v))
+            [_ types ret-ffi] (re-find #"\" (\[.*?\]) (:\S+?)(?: :blocking)?\)$" (:cfn e))
+            gtypes  (cond-> (set (keep #(when (= :record (:marshal %)) (:get-type %)) args))
+                      true (conj (:get-type t)))]
+        [{:name   (str "override-" kebab "!")
+          :gtypes gtypes
+          :defn   (join-lines
+                   [(str "(defn override-" kebab "!")
+                    (str "  \"" c-class "." (:name v) ", for :class-init (see tapi.vfunc).")
+                    ""
+                    (str "  f: (" params ")" (escape-doc answer) "\"")
+                    "  [klass f]"
+                    (str "  (vfunc/override! klass (" (cfn-name (:get-type t)) ")")
+                    (str "                   (vfunc/descr {:name \"" vf "\" :offset " offset)
+                    (str "                                 :args [" (str/join " " (map vfunc-descr args)) "]")
+                    (str "                                 :ret " (descr-src ret) "})")
+                    "                   f))"])}
+         (-> e
+             (assoc :cfn (str "(def ^:private " cfn " (vfunc/parent-fn \"" vf "\" " offset " " types " " ret-ffi "))"))
+             (dissoc :c-name)
+             (update :defn #(-> %
+                                (str/replace (str "(" cfn " ") (str "(" cfn " cls "))
+                                (str/replace-first "\n  [self" "\n  [cls self")
+                                (str/replace-first (str "  \"" (:c-name v) "\n\n  (self")
+                                                   (str "  \"" c-class "." (:name v) " of the parent of class cls, the one\n"
+                                                        "  whose function calls this.\n\n  (cls, self")))))]))))
+
+(defn- emit-vfuncs
+  "Every virtual function class `t` declares, unless it is final."
+  [reg current-ns clj-ns t skip-deprecated?]
+  (when (and (= :class (:kind t)) (:get-type t) (not (final-class? t))
+             (types/gobject-class? reg (str current-ns "." (:name t))))
+    (mapcat #(emit-vfunc reg current-ns clj-ns t %)
+            ;; no C symbol of its own, which skip-callable? asks for
+            (remove #(skip-callable? (assoc % :c-name (:name %)) skip-deprecated?)
+                    (:virtual-methods t)))))
+
+;; ---------------------------------------------------------------------------
+;; One type -> one namespace
 
 (defn- related-nss
   "Clojure namespaces for GIR type names as they appear in <implements> or
@@ -1235,15 +1360,6 @@
                 (str "\n\n  Interfaces (their functions also take this type's handles):\n"
                      (wrap-words (related-nss current (:implements t)))))))))
 
-(defn final-class?
-  "True for a class that cannot be derived from: GIR marks it final, or it
-  has no public class structure (G_DECLARE_FINAL_TYPE, which GLib does not
-  always flag)."
-  [t]
-  (and (= :class (:kind t))
-       (not (:fundamental? t))
-       (boolean (or (:final? t) (nil? (:type-struct t))))))
-
 (defn- gtype-fn
   "The public `gtype` of a type's namespace: its GType, from the C function
   GIR names in glib:get-type. Nil for a type without one, or when a
@@ -1294,16 +1410,20 @@
 (defn- unit-source
   "Source text for one generated namespace: `callables` and `signals` of
   GIR namespace `gir-ns`, as `ns-name` with docstring `doc`. `extra` are
-  emitted results added as they are (gtype-fn)."
-  [gir-ns reg {:keys [ns-name doc callables signals extra]} {:keys [library-version]}]
+  emitted results added as they are (gtype-fn), `vfuncs` those of its
+  virtual functions."
+  [gir-ns reg {:keys [ns-name doc callables signals vfuncs extra]} {:keys [library-version]}]
   (let [current   (:name gir-ns)
         nm        (names/assign-names callables)
         emitted   (map #(emit-callable reg current ns-name % (nm (:c-name %))) callables)
         signals   (map #(emit-signal reg current %) signals)
-        emitted-ok (remove :skipped (concat emitted signals))
+        emitted-ok (remove :skipped (concat emitted signals vfuncs))
+        _         (when-let [twice (seq (filter (set (map :name (remove :skipped vfuncs)))
+                                                (map :name (remove :skipped (concat emitted signals)))))]
+                    (throw (ex-info (str ns-name " defines twice: " (str/join ", " twice)) {:ns ns-name})))
         extra     (extra (set (map :name emitted-ok)))
         ok        (concat (if (map? extra) [extra] extra) emitted-ok)
-        skipped   (filter :skipped (concat emitted signals))
+        skipped   (filter :skipped (concat emitted signals vfuncs))
         clashes   (sort (distinct (filter names/core-clash? (map :name ok))))
         ok        (map #(update % :defn (partial unshadow ns-name clashes)) ok)
         bodies    (str/join "\n" (map :defn ok))
@@ -1333,6 +1453,7 @@
                           (when (str/includes? bodies "(own/") ["[tapi.ownership :as own]"])
                           (when (str/includes? bodies "(signal/") ["[tapi.signal :as signal]"])
                           (when (str/includes? bodies "(variant/") ["[tapi.variant :as variant]"])
+                          (when (str/includes? bodies "(vfunc/") ["[tapi.vfunc :as vfunc]"])
                           (when-let [n (and (seq ok) (setup-ns current))] [(str "[" n "]")])
                           (for [n (sort (distinct (map second (re-seq #"[( ]([a-z0-9-]+\.enums)/" all-src))))]
                             (str "[" n "]")))]
@@ -1405,6 +1526,7 @@
                   :callables (remove #(skip-callable? % skip-deprecated?)
                                      (concat (:constructors t) (:methods t) (:functions t)))
                   :signals   (:signals t)
+                  :vfuncs    (emit-vfuncs reg current (names/type-ns current type-name) t skip-deprecated?)
                   :extra     #(keep identity [(gtype-fn t %)
                                               (when (#{:record :union} (:kind t))
                                                 (from-map-fn reg (str current "." type-name) t %))])}

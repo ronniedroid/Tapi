@@ -200,3 +200,10 @@
 ;;   g_object_unref -- reference counting belongs to tapi.ownership; use handles
 ;;   g_object_compat_control -- GLib-internal compatibility hook
 ;;   g_object_interface_list_properties -- marshalling not implemented: array
+;;   GObjectClass.constructed -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.dispatch_properties_changed -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.dispose -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.finalize -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.get_property -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.notify -- GObject's own; tapi.class sets what a class needs
+;;   GObjectClass.set_property -- GObject's own; tapi.class sets what a class needs

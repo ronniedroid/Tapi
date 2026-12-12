@@ -15,6 +15,7 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-closure-get-type "g_closure_get_type" [] :size_t)
@@ -62,6 +63,10 @@
 (ffi/defcfn ^:private c-g-settings-set-value "g_settings_set_value" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-g-settings-sync "g_settings_sync" [] :void)
 (ffi/defcfn ^:private c-g-settings-unbind "g_settings_unbind" [:pointer :string] :void)
+(def ^:private c-parent-g-settings-change-event (vfunc/parent-fn "Gio.Settings.change_event" 160 [:pointer :uint32 :int] :int))
+(def ^:private c-parent-g-settings-changed (vfunc/parent-fn "Gio.Settings.changed" 144 [:pointer :string] :void))
+(def ^:private c-parent-g-settings-writable-change-event (vfunc/parent-fn "Gio.Settings.writable_change_event" 152 [:pointer :uint32] :int))
+(def ^:private c-parent-g-settings-writable-changed (vfunc/parent-fn "Gio.Settings.writable_changed" 136 [:pointer :string] :void))
 
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
 (def ^:private tc-g-settings (obj/type-check :GSettings "Gio.Settings"))
@@ -648,6 +653,110 @@
                     (signal/sig {:args [{:ffi :string :marshal :string}]
                                  :ret {:ffi :void :marshal :none}})
                     f)))
+
+(defn override-change-event!
+  "GSettingsClass.change_event, for :class-init (see tapi.vfunc).
+
+  f: (self, keys: GLib.Quark, n_keys: gint)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-settings-get-type)
+                   (vfunc/descr {:name "Gio.Settings.change_event" :offset 160
+                                 :args [{:ffi :uint32 :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-change-event
+  "GSettingsClass.change_event of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, keys: GLib.Quark, n_keys: gint) -> gboolean"
+  [cls self keys n-keys]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings/parent-change-event" "self" :type "GSettings" self))
+    (when-not (and (integer? keys) (<= 0 keys 4294967295))
+      (tapi/bad-argument! "gio.settings/parent-change-event" "keys" :integer "GLib.Quark" keys 0 4294967295))
+    (when-not (and (integer? n-keys) (<= -2147483648 n-keys 2147483647))
+      (tapi/bad-argument! "gio.settings/parent-change-event" "n-keys" :integer "gint" n-keys -2147483648 2147483647))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-settings-change-event cls self-ptr keys n-keys) self))))
+
+(defn override-changed!
+  "GSettingsClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self, key: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-get-type)
+                   (vfunc/descr {:name "Gio.Settings.changed" :offset 144
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GSettingsClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: utf8) -> none"
+  [cls self key]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings/parent-changed!" "self" :type "GSettings" self))
+    (when-not (string? key)
+      (tapi/bad-argument! "gio.settings/parent-changed!" "key" :string "utf8" key))
+    (c-parent-g-settings-changed cls self-ptr key)
+    self))
+
+(defn override-writable-change-event!
+  "GSettingsClass.writable_change_event, for :class-init (see tapi.vfunc).
+
+  f: (self, key: GLib.Quark)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-settings-get-type)
+                   (vfunc/descr {:name "Gio.Settings.writable_change_event" :offset 152
+                                 :args [{:ffi :uint32 :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-writable-change-event
+  "GSettingsClass.writable_change_event of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: GLib.Quark) -> gboolean"
+  [cls self key]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings/parent-writable-change-event" "self" :type "GSettings" self))
+    (when-not (and (integer? key) (<= 0 key 4294967295))
+      (tapi/bad-argument! "gio.settings/parent-writable-change-event" "key" :integer "GLib.Quark" key 0 4294967295))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-settings-writable-change-event cls self-ptr key) self))))
+
+(defn override-writable-changed!
+  "GSettingsClass.writable_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, key: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-get-type)
+                   (vfunc/descr {:name "Gio.Settings.writable_changed" :offset 136
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-writable-changed!
+  "GSettingsClass.writable_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: utf8) -> none"
+  [cls self key]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings/parent-writable-changed!" "self" :type "GSettings" self))
+    (when-not (string? key)
+      (tapi/bad-argument! "gio.settings/parent-writable-changed!" "key" :string "utf8" key))
+    (c-parent-g-settings-writable-changed cls self-ptr key)
+    self))
 
 ;; Skipped (not generated yet):
 ;;   g_settings_get_mapped -- its mapping answers a raw pointer; use g_settings_get_value

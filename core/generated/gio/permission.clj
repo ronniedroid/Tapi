@@ -223,3 +223,10 @@
         (finally
           (ffi/free err))))))
 
+;; Skipped (not generated yet):
+;;   GPermissionClass.acquire -- virtual function not implemented: it reports a GError
+;;   GPermissionClass.acquire_async -- virtual function not implemented: an argument described by another
+;;   GPermissionClass.acquire_finish -- virtual function not implemented: it reports a GError
+;;   GPermissionClass.release -- virtual function not implemented: it reports a GError
+;;   GPermissionClass.release_async -- virtual function not implemented: an argument described by another
+;;   GPermissionClass.release_finish -- virtual function not implemented: it reports a GError

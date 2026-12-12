@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-flow-box-child-get-type "gtk_flow_box_child_get_type" [] :size_t)
@@ -25,6 +26,7 @@
 (ffi/defcfn ^:private c-gtk-flow-box-child-get-index "gtk_flow_box_child_get_index" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-flow-box-child-is-selected "gtk_flow_box_child_is_selected" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-flow-box-child-set-child "gtk_flow_box_child_set_child" [:pointer :pointer] :void)
+(def ^:private c-parent-gtk-flow-box-child-activate (vfunc/parent-fn "Gtk.FlowBoxChild.activate" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-flow-box-child (obj/type-check :GtkFlowBoxChild "Gtk.FlowBoxChild"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -105,4 +107,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "GtkFlowBoxChildClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-flow-box-child-get-type)
+                   (vfunc/descr {:name "Gtk.FlowBoxChild.activate" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GtkFlowBoxChildClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-flow-box-child)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.flow-box-child/parent-activate!" "self" :type "GtkFlowBoxChild" self))
+    (c-parent-gtk-flow-box-child-activate cls self-ptr)
+    self))
 

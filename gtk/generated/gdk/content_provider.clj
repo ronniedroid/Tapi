@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-value-get-type "g_value_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gdk-content-formats-get-type "gdk_content_formats_get_type" [] :size_t)
@@ -27,10 +28,14 @@
 (ffi/defcfn ^:private c-gdk-content-provider-ref-storable-formats "gdk_content_provider_ref_storable_formats" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gdk-content-provider-write-mime-type-async "gdk_content_provider_write_mime_type_async" [:pointer :string :pointer :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gdk-content-provider-write-mime-type-finish "gdk_content_provider_write_mime_type_finish" [:pointer :pointer :pointer] :int)
+(def ^:private c-parent-gdk-content-provider-attach-clipboard (vfunc/parent-fn "Gdk.ContentProvider.attach_clipboard" 144 [:pointer :pointer] :void))
+(def ^:private c-parent-gdk-content-provider-content-changed (vfunc/parent-fn "Gdk.ContentProvider.content_changed" 136 [:pointer] :void))
+(def ^:private c-parent-gdk-content-provider-detach-clipboard (vfunc/parent-fn "Gdk.ContentProvider.detach_clipboard" 152 [:pointer :pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-output-stream (obj/type-check :GOutputStream "Gio.OutputStream"))
+(def ^:private tc-gdk-clipboard (obj/type-check :GdkClipboard "Gdk.Clipboard"))
 (def ^:private tc-gdk-content-provider (obj/type-check :GdkContentProvider "Gdk.ContentProvider"))
 
 (def ^:private rec-g-object-value
@@ -180,5 +185,85 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-attach-clipboard!
+  "GdkContentProviderClass.attach_clipboard, for :class-init (see tapi.vfunc).
+
+  f: (self, clipboard: Clipboard)"
+  [klass f]
+  (vfunc/override! klass (c-gdk-content-provider-get-type)
+                   (vfunc/descr {:name "Gdk.ContentProvider.attach_clipboard" :offset 144
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-attach-clipboard!
+  "GdkContentProviderClass.attach_clipboard of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, clipboard: Clipboard) -> none"
+  [cls self clipboard]
+  (let [self-ptr (obj/checked-ptr self tc-gdk-content-provider)
+        clipboard-ptr (obj/checked-ptr clipboard tc-gdk-clipboard)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gdk.content-provider/parent-attach-clipboard!" "self" :type "GdkContentProvider" self))
+    (when (nil? clipboard-ptr)
+      (tapi/bad-argument! "gdk.content-provider/parent-attach-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
+    (obj/keep-alive (c-parent-gdk-content-provider-attach-clipboard cls self-ptr clipboard-ptr) clipboard)
+    self))
+
+(defn override-content-changed!
+  "GdkContentProviderClass.content_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gdk-content-provider-get-type)
+                   (vfunc/descr {:name "Gdk.ContentProvider.content_changed" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-content-changed!
+  "GdkContentProviderClass.content_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gdk-content-provider)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gdk.content-provider/parent-content-changed!" "self" :type "GdkContentProvider" self))
+    (c-parent-gdk-content-provider-content-changed cls self-ptr)
+    self))
+
+(defn override-detach-clipboard!
+  "GdkContentProviderClass.detach_clipboard, for :class-init (see tapi.vfunc).
+
+  f: (self, clipboard: Clipboard)"
+  [klass f]
+  (vfunc/override! klass (c-gdk-content-provider-get-type)
+                   (vfunc/descr {:name "Gdk.ContentProvider.detach_clipboard" :offset 152
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-detach-clipboard!
+  "GdkContentProviderClass.detach_clipboard of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, clipboard: Clipboard) -> none"
+  [cls self clipboard]
+  (let [self-ptr (obj/checked-ptr self tc-gdk-content-provider)
+        clipboard-ptr (obj/checked-ptr clipboard tc-gdk-clipboard)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gdk.content-provider/parent-detach-clipboard!" "self" :type "GdkContentProvider" self))
+    (when (nil? clipboard-ptr)
+      (tapi/bad-argument! "gdk.content-provider/parent-detach-clipboard!" "clipboard" :type "GdkClipboard" clipboard))
+    (obj/keep-alive (c-parent-gdk-content-provider-detach-clipboard cls self-ptr clipboard-ptr) clipboard)
+    self))
+
 ;; Skipped (not generated yet):
 ;;   gdk_content_provider_new_union -- marshalling not implemented: array
+;;   GdkContentProviderClass.get_value -- virtual function not implemented: it reports a GError
+;;   GdkContentProviderClass.ref_formats -- virtual function not implemented: result record
+;;   GdkContentProviderClass.ref_storable_formats -- virtual function not implemented: result record
+;;   GdkContentProviderClass.write_mime_type_async -- virtual function not implemented: an argument described by another
+;;   GdkContentProviderClass.write_mime_type_finish -- virtual function not implemented: it reports a GError

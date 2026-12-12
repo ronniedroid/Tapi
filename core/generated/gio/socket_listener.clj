@@ -14,6 +14,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-socket-listener-get-type "g_socket_listener_get_type" [] :size_t)
@@ -30,6 +31,8 @@
 (ffi/defcfn ^:private c-g-socket-listener-add-socket "g_socket_listener_add_socket" [:pointer :pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-socket-listener-close "g_socket_listener_close" [:pointer] :void)
 (ffi/defcfn ^:private c-g-socket-listener-set-backlog "g_socket_listener_set_backlog" [:pointer :int] :void)
+(def ^:private c-parent-g-socket-listener-changed (vfunc/parent-fn "Gio.SocketListener.changed" 136 [:pointer] :void))
+(def ^:private c-parent-g-socket-listener-event (vfunc/parent-fn "Gio.SocketListener.event" 144 [:pointer :int :pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -324,4 +327,53 @@
                    (signal/sig {:args [{:ffi :int :marshal :enum :table gio.enums/socket-listener-event} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-changed!
+  "GSocketListenerClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-socket-listener-get-type)
+                   (vfunc/descr {:name "Gio.SocketListener.changed" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GSocketListenerClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-listener)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-listener/parent-changed!" "self" :type "GSocketListener" self))
+    (c-parent-g-socket-listener-changed cls self-ptr)
+    self))
+
+(defn override-event!
+  "GSocketListenerClass.event, for :class-init (see tapi.vfunc).
+
+  f: (self, event: SocketListenerEvent, socket: Socket)"
+  [klass f]
+  (vfunc/override! klass (c-g-socket-listener-get-type)
+                   (vfunc/descr {:name "Gio.SocketListener.event" :offset 144
+                                 :args [{:ffi :int :marshal :enum :table gio.enums/socket-listener-event} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-event!
+  "GSocketListenerClass.event of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, event: SocketListenerEvent, socket: Socket) -> none"
+  [cls self event socket]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-listener)
+        socket-ptr (obj/checked-ptr socket tc-g-socket)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-listener/parent-event!" "self" :type "GSocketListener" self))
+    (when (nil? socket-ptr)
+      (tapi/bad-argument! "gio.socket-listener/parent-event!" "socket" :type "GSocket" socket))
+    (obj/keep-alive (c-parent-g-socket-listener-event cls self-ptr (tapi/->enum gio.enums/socket-listener-event event) socket-ptr) socket)
+    self))
 

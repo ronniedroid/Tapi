@@ -15,6 +15,7 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-g-error-get-type "g_error_get_type" [] :size_t)
@@ -48,6 +49,12 @@
 (ffi/defcfn ^:private c-gtk-media-stream-stream-unprepared "gtk_media_stream_stream_unprepared" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-media-stream-unrealize "gtk_media_stream_unrealize" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-media-stream-update "gtk_media_stream_update" [:pointer :int64] :void)
+(def ^:private c-parent-gtk-media-stream-pause (vfunc/parent-fn "Gtk.MediaStream.pause" 144 [:pointer] :void))
+(def ^:private c-parent-gtk-media-stream-play (vfunc/parent-fn "Gtk.MediaStream.play" 136 [:pointer] :int))
+(def ^:private c-parent-gtk-media-stream-realize (vfunc/parent-fn "Gtk.MediaStream.realize" 168 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-media-stream-seek (vfunc/parent-fn "Gtk.MediaStream.seek" 152 [:pointer :int64] :void))
+(def ^:private c-parent-gtk-media-stream-unrealize (vfunc/parent-fn "Gtk.MediaStream.unrealize" 176 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-media-stream-update-audio (vfunc/parent-fn "Gtk.MediaStream.update_audio" 160 [:pointer :int :double] :void))
 
 (def ^:private tc-gdk-surface (obj/type-check :GdkSurface "Gdk.Surface"))
 (def ^:private tc-gtk-media-stream (obj/type-check :GtkMediaStream "Gtk.MediaStream"))
@@ -385,5 +392,154 @@
     (when-not (and (integer? timestamp) (<= -9223372036854775808 timestamp 9223372036854775807))
       (tapi/bad-argument! "gtk.media-stream/update!" "timestamp" :integer "gint64" timestamp -9223372036854775808 9223372036854775807))
     (c-gtk-media-stream-update self-ptr timestamp)
+    self))
+
+(defn override-pause!
+  "GtkMediaStreamClass.pause, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.pause" :offset 144
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-pause!
+  "GtkMediaStreamClass.pause of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-pause!" "self" :type "GtkMediaStream" self))
+    (c-parent-gtk-media-stream-pause cls self-ptr)
+    self))
+
+(defn override-play!
+  "GtkMediaStreamClass.play, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.play" :offset 136
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-play
+  "GtkMediaStreamClass.play of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-play" "self" :type "GtkMediaStream" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-media-stream-play cls self-ptr) self))))
+
+(defn override-realize!
+  "GtkMediaStreamClass.realize, for :class-init (see tapi.vfunc).
+
+  f: (self, surface: Gdk.Surface)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.realize" :offset 168
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-realize!
+  "GtkMediaStreamClass.realize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, surface: Gdk.Surface) -> none"
+  [cls self surface]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)
+        surface-ptr (obj/checked-ptr surface tc-gdk-surface)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-realize!" "self" :type "GtkMediaStream" self))
+    (when (nil? surface-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-realize!" "surface" :type "GdkSurface" surface))
+    (obj/keep-alive (c-parent-gtk-media-stream-realize cls self-ptr surface-ptr) surface)
+    self))
+
+(defn override-seek!
+  "GtkMediaStreamClass.seek, for :class-init (see tapi.vfunc).
+
+  f: (self, timestamp: gint64)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.seek" :offset 152
+                                 :args [{:ffi :int64 :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-seek!
+  "GtkMediaStreamClass.seek of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, timestamp: gint64) -> none"
+  [cls self timestamp]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-seek!" "self" :type "GtkMediaStream" self))
+    (when-not (and (integer? timestamp) (<= -9223372036854775808 timestamp 9223372036854775807))
+      (tapi/bad-argument! "gtk.media-stream/parent-seek!" "timestamp" :integer "gint64" timestamp -9223372036854775808 9223372036854775807))
+    (c-parent-gtk-media-stream-seek cls self-ptr timestamp)
+    self))
+
+(defn override-unrealize!
+  "GtkMediaStreamClass.unrealize, for :class-init (see tapi.vfunc).
+
+  f: (self, surface: Gdk.Surface)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.unrealize" :offset 176
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unrealize!
+  "GtkMediaStreamClass.unrealize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, surface: Gdk.Surface) -> none"
+  [cls self surface]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)
+        surface-ptr (obj/checked-ptr surface tc-gdk-surface)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-unrealize!" "self" :type "GtkMediaStream" self))
+    (when (nil? surface-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-unrealize!" "surface" :type "GdkSurface" surface))
+    (obj/keep-alive (c-parent-gtk-media-stream-unrealize cls self-ptr surface-ptr) surface)
+    self))
+
+(defn override-update-audio!
+  "GtkMediaStreamClass.update_audio, for :class-init (see tapi.vfunc).
+
+  f: (self, muted: gboolean, volume: gdouble)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-media-stream-get-type)
+                   (vfunc/descr {:name "Gtk.MediaStream.update_audio" :offset 160
+                                 :args [{:ffi :int :marshal :boolean} {:ffi :double :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-update-audio!
+  "GtkMediaStreamClass.update_audio of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, muted: gboolean, volume: gdouble) -> none"
+  [cls self muted volume]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-media-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.media-stream/parent-update-audio!" "self" :type "GtkMediaStream" self))
+    (when-not (number? volume)
+      (tapi/bad-argument! "gtk.media-stream/parent-update-audio!" "volume" :number "gdouble" volume))
+    (c-parent-gtk-media-stream-update-audio cls self-ptr (tapi/->gboolean muted) (double volume))
     self))
 

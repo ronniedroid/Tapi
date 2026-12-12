@@ -13,6 +13,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-entry-buffer-get-type "gtk_entry_buffer_get_type" [] :size_t)
@@ -27,6 +28,11 @@
 (ffi/defcfn ^:private c-gtk-entry-buffer-insert-text "gtk_entry_buffer_insert_text" [:pointer :uint :string :int] :uint)
 (ffi/defcfn ^:private c-gtk-entry-buffer-set-max-length "gtk_entry_buffer_set_max_length" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-entry-buffer-set-text "gtk_entry_buffer_set_text" [:pointer :string :int] :void)
+(def ^:private c-parent-gtk-entry-buffer-delete-text (vfunc/parent-fn "Gtk.EntryBuffer.delete_text" 176 [:pointer :uint :uint] :uint))
+(def ^:private c-parent-gtk-entry-buffer-deleted-text (vfunc/parent-fn "Gtk.EntryBuffer.deleted_text" 144 [:pointer :uint :uint] :void))
+(def ^:private c-parent-gtk-entry-buffer-get-length (vfunc/parent-fn "Gtk.EntryBuffer.get_length" 160 [:pointer] :uint))
+(def ^:private c-parent-gtk-entry-buffer-insert-text (vfunc/parent-fn "Gtk.EntryBuffer.insert_text" 168 [:pointer :uint :string :uint] :uint))
+(def ^:private c-parent-gtk-entry-buffer-inserted-text (vfunc/parent-fn "Gtk.EntryBuffer.inserted_text" 136 [:pointer :uint :string :uint] :void))
 
 (def ^:private tc-gtk-entry-buffer (obj/type-check :GtkEntryBuffer "Gtk.EntryBuffer"))
 
@@ -195,3 +201,143 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-delete-text!
+  "GtkEntryBufferClass.delete_text, for :class-init (see tapi.vfunc).
+
+  f: (self, position: guint, n_chars: guint)
+
+  f answers a guint."
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.EntryBuffer.delete_text" :offset 176
+                                 :args [{:ffi :uint :marshal :none} {:ffi :uint :marshal :none}]
+                                 :ret {:ffi :uint :marshal :none}})
+                   f))
+
+(defn parent-delete-text
+  "GtkEntryBufferClass.delete_text of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, position: guint, n_chars: guint) -> guint"
+  [cls self position n-chars]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-delete-text" "self" :type "GtkEntryBuffer" self))
+    (when-not (and (integer? position) (<= 0 position 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-delete-text" "position" :integer "guint" position 0 4294967295))
+    (when-not (and (integer? n-chars) (<= 0 n-chars 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-delete-text" "n-chars" :integer "guint" n-chars 0 4294967295))
+    (obj/keep-alive (c-parent-gtk-entry-buffer-delete-text cls self-ptr position n-chars) self)))
+
+(defn override-deleted-text!
+  "GtkEntryBufferClass.deleted_text, for :class-init (see tapi.vfunc).
+
+  f: (self, position: guint, n_chars: guint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.EntryBuffer.deleted_text" :offset 144
+                                 :args [{:ffi :uint :marshal :none} {:ffi :uint :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-deleted-text!
+  "GtkEntryBufferClass.deleted_text of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, position: guint, n_chars: guint) -> none"
+  [cls self position n-chars]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-deleted-text!" "self" :type "GtkEntryBuffer" self))
+    (when-not (and (integer? position) (<= 0 position 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-deleted-text!" "position" :integer "guint" position 0 4294967295))
+    (when-not (and (integer? n-chars) (<= 0 n-chars 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-deleted-text!" "n-chars" :integer "guint" n-chars 0 4294967295))
+    (c-parent-gtk-entry-buffer-deleted-text cls self-ptr position n-chars)
+    self))
+
+(defn override-get-length!
+  "GtkEntryBufferClass.get_length, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a guint."
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.EntryBuffer.get_length" :offset 160
+                                 :args []
+                                 :ret {:ffi :uint :marshal :none}})
+                   f))
+
+(defn parent-get-length
+  "GtkEntryBufferClass.get_length of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> guint"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-get-length" "self" :type "GtkEntryBuffer" self))
+    (obj/keep-alive (c-parent-gtk-entry-buffer-get-length cls self-ptr) self)))
+
+(defn override-insert-text!
+  "GtkEntryBufferClass.insert_text, for :class-init (see tapi.vfunc).
+
+  f: (self, position: guint, chars: utf8, n_chars: guint)
+
+  f answers a guint."
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.EntryBuffer.insert_text" :offset 168
+                                 :args [{:ffi :uint :marshal :none} {:ffi :string :marshal :string} {:ffi :uint :marshal :none}]
+                                 :ret {:ffi :uint :marshal :none}})
+                   f))
+
+(defn parent-insert-text
+  "GtkEntryBufferClass.insert_text of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, position: guint, chars: utf8, n_chars: guint) -> guint"
+  [cls self position chars n-chars]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-insert-text" "self" :type "GtkEntryBuffer" self))
+    (when-not (and (integer? position) (<= 0 position 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-insert-text" "position" :integer "guint" position 0 4294967295))
+    (when-not (string? chars)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-insert-text" "chars" :string "utf8" chars))
+    (when-not (and (integer? n-chars) (<= 0 n-chars 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-insert-text" "n-chars" :integer "guint" n-chars 0 4294967295))
+    (obj/keep-alive (c-parent-gtk-entry-buffer-insert-text cls self-ptr position chars n-chars) self)))
+
+(defn override-inserted-text!
+  "GtkEntryBufferClass.inserted_text, for :class-init (see tapi.vfunc).
+
+  f: (self, position: guint, chars: utf8, n_chars: guint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-buffer-get-type)
+                   (vfunc/descr {:name "Gtk.EntryBuffer.inserted_text" :offset 136
+                                 :args [{:ffi :uint :marshal :none} {:ffi :string :marshal :string} {:ffi :uint :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-inserted-text!
+  "GtkEntryBufferClass.inserted_text of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, position: guint, chars: utf8, n_chars: guint) -> none"
+  [cls self position chars n-chars]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry-buffer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-inserted-text!" "self" :type "GtkEntryBuffer" self))
+    (when-not (and (integer? position) (<= 0 position 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-inserted-text!" "position" :integer "guint" position 0 4294967295))
+    (when-not (string? chars)
+      (tapi/bad-argument! "gtk.entry-buffer/parent-inserted-text!" "chars" :string "utf8" chars))
+    (when-not (and (integer? n-chars) (<= 0 n-chars 4294967295))
+      (tapi/bad-argument! "gtk.entry-buffer/parent-inserted-text!" "n-chars" :integer "guint" n-chars 0 4294967295))
+    (c-parent-gtk-entry-buffer-inserted-text cls self-ptr position chars n-chars)
+    self))
+
+;; Skipped (not generated yet):
+;;   GtkEntryBufferClass.get_text -- virtual function not implemented: result string

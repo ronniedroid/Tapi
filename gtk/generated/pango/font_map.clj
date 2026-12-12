@@ -15,9 +15,12 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
+(ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-map-get-type "pango_font_map_get_type" [] :size_t)
+(ffi/defcfn ^:private c-pango-language-get-type "pango_language_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-map-add-font-file "pango_font_map_add_font_file" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-pango-font-map-changed "pango_font_map_changed" [:pointer] :void)
 (ffi/defcfn ^:private c-pango-font-map-create-context "pango_font_map_create_context" [:pointer] :pointer)
@@ -26,6 +29,11 @@
 (ffi/defcfn ^:private c-pango-font-map-load-font "pango_font_map_load_font" [:pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-map-load-fontset "pango_font_map_load_fontset" [:pointer :pointer :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-map-reload-font "pango_font_map_reload_font" [:pointer :pointer :double :pointer :pointer] :pointer)
+(def ^:private c-parent-pango-font-map-changed (vfunc/parent-fn "Pango.FontMap.changed" 176 [:pointer] :void))
+(def ^:private c-parent-pango-font-map-get-family (vfunc/parent-fn "Pango.FontMap.get_family" 184 [:pointer :string] :pointer))
+(def ^:private c-parent-pango-font-map-get-serial (vfunc/parent-fn "Pango.FontMap.get_serial" 168 [:pointer] :uint))
+(def ^:private c-parent-pango-font-map-load-font (vfunc/parent-fn "Pango.FontMap.load_font" 136 [:pointer :pointer :pointer] :pointer))
+(def ^:private c-parent-pango-font-map-load-fontset (vfunc/parent-fn "Pango.FontMap.load_fontset" 152 [:pointer :pointer :pointer :pointer] :pointer))
 
 (def ^:private tc-pango-context (obj/type-check :PangoContext "Pango.Context"))
 (def ^:private tc-pango-font (obj/type-check :PangoFont "Pango.Font"))
@@ -150,5 +158,139 @@
       (tapi/bad-argument! "pango.font-map/reload-font" "variations" :string-or-nil "utf8" variations))
     (own/adopt (obj/keep-alive (tapi/call-with-cstring variations (fn [variations-p] (c-pango-font-map-reload-font self-ptr font-ptr (double scale) (tapi/->ptr context-ptr) variations-p))) self font context))))
 
+(defn override-changed!
+  "PangoFontMapClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-pango-font-map-get-type)
+                   (vfunc/descr {:name "Pango.FontMap.changed" :offset 176
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "PangoFontMapClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-map)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-changed!" "self" :type "PangoFontMap" self))
+    (c-parent-pango-font-map-changed cls self-ptr)
+    self))
+
+(defn override-get-family!
+  "PangoFontMapClass.get_family, for :class-init (see tapi.vfunc).
+
+  f: (self, name: utf8)
+
+  f answers a FontFamily."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-map-get-type)
+                   (vfunc/descr {:name "Pango.FontMap.get_family" :offset 184
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-family
+  "PangoFontMapClass.get_family of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, name: utf8) -> FontFamily"
+  [cls self name]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-map)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-get-family" "self" :type "PangoFontMap" self))
+    (when-not (string? name)
+      (tapi/bad-argument! "pango.font-map/parent-get-family" "name" :string "utf8" name))
+    (own/acquire (obj/keep-alive (c-parent-pango-font-map-get-family cls self-ptr name) self))))
+
+(defn override-get-serial!
+  "PangoFontMapClass.get_serial, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a guint."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-map-get-type)
+                   (vfunc/descr {:name "Pango.FontMap.get_serial" :offset 168
+                                 :args []
+                                 :ret {:ffi :uint :marshal :none}})
+                   f))
+
+(defn parent-get-serial
+  "PangoFontMapClass.get_serial of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> guint"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-map)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-get-serial" "self" :type "PangoFontMap" self))
+    (obj/keep-alive (c-parent-pango-font-map-get-serial cls self-ptr) self)))
+
+(defn override-load-font!
+  "PangoFontMapClass.load_font, for :class-init (see tapi.vfunc).
+
+  f: (self, context: Context, desc: FontDescription)
+
+  f answers a Font."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-map-get-type)
+                   (vfunc/descr {:name "Pango.FontMap.load_font" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :record :gtype (c-pango-font-description-get-type)}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-load-font
+  "PangoFontMapClass.load_font of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: Context, desc: FontDescription) -> Font"
+  [cls self context desc]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-map)
+        context-ptr (obj/checked-ptr context tc-pango-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-load-font" "self" :type "PangoFontMap" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-load-font" "context" :type "PangoContext" context))
+    (when (nil? desc)
+      (tapi/bad-argument! "pango.font-map/parent-load-font" "desc" :not-nil "Pango.FontDescription" desc))
+    (own/adopt (obj/keep-alive (c-parent-pango-font-map-load-font cls self-ptr context-ptr (boxed/ptr desc)) self context desc))))
+
+(defn override-load-fontset!
+  "PangoFontMapClass.load_fontset, for :class-init (see tapi.vfunc).
+
+  f: (self, context: Context, desc: FontDescription, language: Language)
+
+  f answers a Fontset."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-map-get-type)
+                   (vfunc/descr {:name "Pango.FontMap.load_fontset" :offset 152
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :record :gtype (c-pango-font-description-get-type)} {:ffi :pointer :marshal :record :gtype (c-pango-language-get-type)}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-load-fontset
+  "PangoFontMapClass.load_fontset of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: Context, desc: FontDescription, language: Language) -> Fontset"
+  [cls self context desc language]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-map)
+        context-ptr (obj/checked-ptr context tc-pango-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-load-fontset" "self" :type "PangoFontMap" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "pango.font-map/parent-load-fontset" "context" :type "PangoContext" context))
+    (when (nil? desc)
+      (tapi/bad-argument! "pango.font-map/parent-load-fontset" "desc" :not-nil "Pango.FontDescription" desc))
+    (when (nil? language)
+      (tapi/bad-argument! "pango.font-map/parent-load-fontset" "language" :not-nil "Pango.Language" language))
+    (own/adopt (obj/keep-alive (c-parent-pango-font-map-load-fontset cls self-ptr context-ptr (boxed/ptr desc) (boxed/ptr language)) self context desc language))))
+
 ;; Skipped (not generated yet):
 ;;   pango_font_map_list_families -- out parameter not supported: families
+;;   PangoFontMapClass.list_families -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

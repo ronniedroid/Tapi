@@ -19,6 +19,7 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -183,12 +184,36 @@
 (ffi/defcfn ^:private c-gtk-widget-unset-state-flags "gtk_widget_unset_state_flags" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-gtk-widget-get-default-direction "gtk_widget_get_default_direction" [] :int)
 (ffi/defcfn ^:private c-gtk-widget-set-default-direction "gtk_widget_set_default_direction" [:int] :void)
+(def ^:private c-parent-gtk-widget-compute-expand (vfunc/parent-fn "Gtk.Widget.compute_expand" 296 [:pointer :int :int] :void))
+(def ^:private c-parent-gtk-widget-contains (vfunc/parent-fn "Gtk.Widget.contains" 328 [:pointer :double :double] :int))
+(def ^:private c-parent-gtk-widget-css-changed (vfunc/parent-fn "Gtk.Widget.css_changed" 304 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-widget-direction-changed (vfunc/parent-fn "Gtk.Widget.direction_changed" 216 [:pointer :int] :void))
+(def ^:private c-parent-gtk-widget-focus (vfunc/parent-fn "Gtk.Widget.focus" 256 [:pointer :int] :int))
+(def ^:private c-parent-gtk-widget-get-request-mode (vfunc/parent-fn "Gtk.Widget.get_request_mode" 224 [:pointer] :int))
+(def ^:private c-parent-gtk-widget-grab-focus (vfunc/parent-fn "Gtk.Widget.grab_focus" 248 [:pointer] :int))
+(def ^:private c-parent-gtk-widget-keynav-failed (vfunc/parent-fn "Gtk.Widget.keynav_failed" 280 [:pointer :int] :int))
+(def ^:private c-parent-gtk-widget-map (vfunc/parent-fn "Gtk.Widget.map" 152 [:pointer] :void))
+(def ^:private c-parent-gtk-widget-measure (vfunc/parent-fn "Gtk.Widget.measure" 232 [:pointer :int :int :pointer :pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-widget-mnemonic-activate (vfunc/parent-fn "Gtk.Widget.mnemonic_activate" 240 [:pointer :int] :int))
+(def ^:private c-parent-gtk-widget-move-focus (vfunc/parent-fn "Gtk.Widget.move_focus" 272 [:pointer :int] :void))
+(def ^:private c-parent-gtk-widget-query-tooltip (vfunc/parent-fn "Gtk.Widget.query_tooltip" 288 [:pointer :int :int :int :pointer] :int))
+(def ^:private c-parent-gtk-widget-realize (vfunc/parent-fn "Gtk.Widget.realize" 168 [:pointer] :void))
+(def ^:private c-parent-gtk-widget-root (vfunc/parent-fn "Gtk.Widget.root" 184 [:pointer] :void))
+(def ^:private c-parent-gtk-widget-set-focus-child (vfunc/parent-fn "Gtk.Widget.set_focus_child" 264 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-widget-size-allocate (vfunc/parent-fn "Gtk.Widget.size_allocate" 200 [:pointer :int :int :int] :void))
+(def ^:private c-parent-gtk-widget-snapshot (vfunc/parent-fn "Gtk.Widget.snapshot" 320 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-widget-state-flags-changed (vfunc/parent-fn "Gtk.Widget.state_flags_changed" 208 [:pointer :uint] :void))
+(def ^:private c-parent-gtk-widget-system-setting-changed (vfunc/parent-fn "Gtk.Widget.system_setting_changed" 312 [:pointer :int] :void))
+(def ^:private c-parent-gtk-widget-unmap (vfunc/parent-fn "Gtk.Widget.unmap" 160 [:pointer] :void))
+(def ^:private c-parent-gtk-widget-unrealize (vfunc/parent-fn "Gtk.Widget.unrealize" 176 [:pointer] :void))
+(def ^:private c-parent-gtk-widget-unroot (vfunc/parent-fn "Gtk.Widget.unroot" 192 [:pointer] :void))
 
 (def ^:private tc-g-action-group (obj/type-check :GActionGroup "Gio.ActionGroup"))
 (def ^:private tc-gdk-cursor (obj/type-check :GdkCursor "Gdk.Cursor"))
 (def ^:private tc-gtk-event-controller (obj/type-check :GtkEventController "Gtk.EventController"))
 (def ^:private tc-gtk-layout-manager (obj/type-check :GtkLayoutManager "Gtk.LayoutManager"))
 (def ^:private tc-gtk-snapshot (obj/type-check :GtkSnapshot "Gtk.Snapshot"))
+(def ^:private tc-gtk-tooltip (obj/type-check :GtkTooltip "Gtk.Tooltip"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
 (def ^:private tc-pango-font-map (obj/type-check :PangoFontMap "Pango.FontMap"))
 
@@ -2126,6 +2151,581 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-compute-expand!
+  "GtkWidgetClass.compute_expand, for :class-init (see tapi.vfunc).
+
+  f: (self, hexpand_p: gboolean, vexpand_p: gboolean)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.compute_expand" :offset 296
+                                 :args [{:ffi :int :marshal :boolean} {:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-compute-expand!
+  "GtkWidgetClass.compute_expand of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, hexpand_p: gboolean, vexpand_p: gboolean) -> none"
+  [cls self hexpand-p vexpand-p]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-compute-expand!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-compute-expand cls self-ptr (tapi/->gboolean hexpand-p) (tapi/->gboolean vexpand-p))
+    self))
+
+(defn override-contains!
+  "GtkWidgetClass.contains, for :class-init (see tapi.vfunc).
+
+  f: (self, x: gdouble, y: gdouble)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.contains" :offset 328
+                                 :args [{:ffi :double :marshal :none} {:ffi :double :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-contains
+  "GtkWidgetClass.contains of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, x: gdouble, y: gdouble) -> gboolean"
+  [cls self x y]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-contains" "self" :type "GtkWidget" self))
+    (when-not (number? x)
+      (tapi/bad-argument! "gtk.widget/parent-contains" "x" :number "gdouble" x))
+    (when-not (number? y)
+      (tapi/bad-argument! "gtk.widget/parent-contains" "y" :number "gdouble" y))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-contains cls self-ptr (double x) (double y)) self))))
+
+(defn override-css-changed!
+  "GtkWidgetClass.css_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, change: CssStyleChange)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.css_changed" :offset 304
+                                 :args [{:ffi :pointer :marshal :record}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-css-changed!
+  "GtkWidgetClass.css_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, change: CssStyleChange) -> none"
+  [cls self change]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-css-changed!" "self" :type "GtkWidget" self))
+    (when (nil? change)
+      (tapi/bad-argument! "gtk.widget/parent-css-changed!" "change" :not-nil "Gtk.CssStyleChange" change))
+    (obj/keep-alive (c-parent-gtk-widget-css-changed cls self-ptr (boxed/ptr change)) change)
+    self))
+
+(defn override-direction-changed!
+  "GtkWidgetClass.direction_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, previous_direction: TextDirection)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.direction_changed" :offset 216
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/text-direction}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-direction-changed!
+  "GtkWidgetClass.direction_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, previous_direction: TextDirection) -> none"
+  [cls self previous-direction]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-direction-changed!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-direction-changed cls self-ptr (tapi/->enum gtk.enums/text-direction previous-direction))
+    self))
+
+(defn override-focus!
+  "GtkWidgetClass.focus, for :class-init (see tapi.vfunc).
+
+  f: (self, direction: DirectionType)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.focus" :offset 256
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-focus
+  "GtkWidgetClass.focus of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, direction: DirectionType) -> gboolean"
+  [cls self direction]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-focus" "self" :type "GtkWidget" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-focus cls self-ptr (tapi/->enum gtk.enums/direction-type direction)) self))))
+
+(defn override-get-request-mode!
+  "GtkWidgetClass.get_request_mode, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a SizeRequestMode."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.get_request_mode" :offset 224
+                                 :args []
+                                 :ret {:ffi :int :marshal :enum :table gtk.enums/size-request-mode}})
+                   f))
+
+(defn parent-get-request-mode
+  "GtkWidgetClass.get_request_mode of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> SizeRequestMode"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-get-request-mode" "self" :type "GtkWidget" self))
+    (tapi/enum-> gtk.enums/size-request-mode (obj/keep-alive (c-parent-gtk-widget-get-request-mode cls self-ptr) self))))
+
+(defn override-grab-focus!
+  "GtkWidgetClass.grab_focus, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.grab_focus" :offset 248
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-grab-focus
+  "GtkWidgetClass.grab_focus of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-grab-focus" "self" :type "GtkWidget" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-grab-focus cls self-ptr) self))))
+
+(defn override-keynav-failed!
+  "GtkWidgetClass.keynav_failed, for :class-init (see tapi.vfunc).
+
+  f: (self, direction: DirectionType)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.keynav_failed" :offset 280
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-keynav-failed
+  "GtkWidgetClass.keynav_failed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, direction: DirectionType) -> gboolean"
+  [cls self direction]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-keynav-failed" "self" :type "GtkWidget" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-keynav-failed cls self-ptr (tapi/->enum gtk.enums/direction-type direction)) self))))
+
+(defn override-map!
+  "GtkWidgetClass.map, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.map" :offset 152
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-map!
+  "GtkWidgetClass.map of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-map!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-map cls self-ptr)
+    self))
+
+(defn override-measure!
+  "GtkWidgetClass.measure, for :class-init (see tapi.vfunc).
+
+  f: (self, orientation: Orientation, for_size: gint)
+
+  f answers [minimum natural minimum-baseline natural-baseline]."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.measure" :offset 232
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/orientation} {:ffi :int :marshal :none} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-measure
+  "GtkWidgetClass.measure of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, orientation: Orientation, for_size: gint, minimum: gint, natural: gint, minimum_baseline: gint, natural_baseline: gint) -> none"
+  [cls self orientation for-size]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-measure" "self" :type "GtkWidget" self))
+    (when-not (and (integer? for-size) (<= -2147483648 for-size 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-measure" "for-size" :integer "gint" for-size -2147483648 2147483647))
+    (let [minimum-out (ffi/alloc :int)
+          natural-out (ffi/alloc :int)
+          minimum-baseline-out (ffi/alloc :int)
+          natural-baseline-out (ffi/alloc :int)]
+      (try
+        (let [_ (obj/keep-alive (c-parent-gtk-widget-measure cls self-ptr (tapi/->enum gtk.enums/orientation orientation) for-size minimum-out natural-out minimum-baseline-out natural-baseline-out) self)]
+          [(ffi/read minimum-out :int) (ffi/read natural-out :int) (ffi/read minimum-baseline-out :int) (ffi/read natural-baseline-out :int)])
+        (finally
+          (ffi/free minimum-out)
+          (ffi/free natural-out)
+          (ffi/free minimum-baseline-out)
+          (ffi/free natural-baseline-out))))))
+
+(defn override-mnemonic-activate!
+  "GtkWidgetClass.mnemonic_activate, for :class-init (see tapi.vfunc).
+
+  f: (self, group_cycling: gboolean)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.mnemonic_activate" :offset 240
+                                 :args [{:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-mnemonic-activate
+  "GtkWidgetClass.mnemonic_activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, group_cycling: gboolean) -> gboolean"
+  [cls self group-cycling]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-mnemonic-activate" "self" :type "GtkWidget" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-mnemonic-activate cls self-ptr (tapi/->gboolean group-cycling)) self))))
+
+(defn override-move-focus!
+  "GtkWidgetClass.move_focus, for :class-init (see tapi.vfunc).
+
+  f: (self, direction: DirectionType)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.move_focus" :offset 272
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/direction-type}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-move-focus!
+  "GtkWidgetClass.move_focus of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, direction: DirectionType) -> none"
+  [cls self direction]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-move-focus!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-move-focus cls self-ptr (tapi/->enum gtk.enums/direction-type direction))
+    self))
+
+(defn override-query-tooltip!
+  "GtkWidgetClass.query_tooltip, for :class-init (see tapi.vfunc).
+
+  f: (self, x: gint, y: gint, keyboard_tooltip: gboolean, tooltip: Tooltip)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.query_tooltip" :offset 288
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :boolean} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-query-tooltip
+  "GtkWidgetClass.query_tooltip of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, x: gint, y: gint, keyboard_tooltip: gboolean, tooltip: Tooltip) -> gboolean"
+  [cls self x y keyboard-tooltip tooltip]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)
+        tooltip-ptr (obj/checked-ptr tooltip tc-gtk-tooltip)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-query-tooltip" "self" :type "GtkWidget" self))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-query-tooltip" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-query-tooltip" "y" :integer "gint" y -2147483648 2147483647))
+    (when (nil? tooltip-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-query-tooltip" "tooltip" :type "GtkTooltip" tooltip))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-widget-query-tooltip cls self-ptr x y (tapi/->gboolean keyboard-tooltip) tooltip-ptr) self tooltip))))
+
+(defn override-realize!
+  "GtkWidgetClass.realize, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.realize" :offset 168
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-realize!
+  "GtkWidgetClass.realize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-realize!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-realize cls self-ptr)
+    self))
+
+(defn override-root!
+  "GtkWidgetClass.root, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.root" :offset 184
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-root!
+  "GtkWidgetClass.root of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-root!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-root cls self-ptr)
+    self))
+
+(defn override-set-focus-child!
+  "GtkWidgetClass.set_focus_child, for :class-init (see tapi.vfunc).
+
+  f: (self, child: Widget)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.set_focus_child" :offset 264
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-focus-child!
+  "GtkWidgetClass.set_focus_child of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, child: Widget) -> none"
+  [cls self child]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)
+        child-ptr (obj/checked-ptr child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-set-focus-child!" "self" :type "GtkWidget" self))
+    (when (and (some? child) (nil? child-ptr))
+      (tapi/bad-argument! "gtk.widget/parent-set-focus-child!" "child" :type "GtkWidget" child))
+    (obj/keep-alive (c-parent-gtk-widget-set-focus-child cls self-ptr (tapi/->ptr child-ptr)) child)
+    self))
+
+(defn override-size-allocate!
+  "GtkWidgetClass.size_allocate, for :class-init (see tapi.vfunc).
+
+  f: (self, width: gint, height: gint, baseline: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.size_allocate" :offset 200
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-size-allocate!
+  "GtkWidgetClass.size_allocate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, width: gint, height: gint, baseline: gint) -> none"
+  [cls self width height baseline]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-size-allocate!" "self" :type "GtkWidget" self))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-size-allocate!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-size-allocate!" "height" :integer "gint" height -2147483648 2147483647))
+    (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
+      (tapi/bad-argument! "gtk.widget/parent-size-allocate!" "baseline" :integer "gint" baseline -2147483648 2147483647))
+    (c-parent-gtk-widget-size-allocate cls self-ptr width height baseline)
+    self))
+
+(defn override-snapshot!
+  "GtkWidgetClass.snapshot, for :class-init (see tapi.vfunc).
+
+  f: (self, snapshot: Snapshot)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.snapshot" :offset 320
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-snapshot!
+  "GtkWidgetClass.snapshot of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, snapshot: Snapshot) -> none"
+  [cls self snapshot]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)
+        snapshot-ptr (obj/checked-ptr snapshot tc-gtk-snapshot)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-snapshot!" "self" :type "GtkWidget" self))
+    (when (nil? snapshot-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-snapshot!" "snapshot" :type "GtkSnapshot" snapshot))
+    (obj/keep-alive (c-parent-gtk-widget-snapshot cls self-ptr snapshot-ptr) snapshot)
+    self))
+
+(defn override-state-flags-changed!
+  "GtkWidgetClass.state_flags_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, previous_state_flags: StateFlags)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.state_flags_changed" :offset 208
+                                 :args [{:ffi :uint :marshal :flags :table gtk.enums/state-flags}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-state-flags-changed!
+  "GtkWidgetClass.state_flags_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, previous_state_flags: StateFlags) -> none"
+  [cls self previous-state-flags]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-state-flags-changed!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-state-flags-changed cls self-ptr (tapi/->flags gtk.enums/state-flags previous-state-flags))
+    self))
+
+(defn override-system-setting-changed!
+  "GtkWidgetClass.system_setting_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, settings: SystemSetting)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.system_setting_changed" :offset 312
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/system-setting}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-system-setting-changed!
+  "GtkWidgetClass.system_setting_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, settings: SystemSetting) -> none"
+  [cls self settings]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-system-setting-changed!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-system-setting-changed cls self-ptr (tapi/->enum gtk.enums/system-setting settings))
+    self))
+
+(defn override-unmap!
+  "GtkWidgetClass.unmap, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.unmap" :offset 160
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unmap!
+  "GtkWidgetClass.unmap of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-unmap!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-unmap cls self-ptr)
+    self))
+
+(defn override-unrealize!
+  "GtkWidgetClass.unrealize, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.unrealize" :offset 176
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unrealize!
+  "GtkWidgetClass.unrealize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-unrealize!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-unrealize cls self-ptr)
+    self))
+
+(defn override-unroot!
+  "GtkWidgetClass.unroot, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-widget-get-type)
+                   (vfunc/descr {:name "Gtk.Widget.unroot" :offset 192
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unroot!
+  "GtkWidgetClass.unroot of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.widget/parent-unroot!" "self" :type "GtkWidget" self))
+    (c-parent-gtk-widget-unroot cls self-ptr)
+    self))
 
 ;; Skipped (not generated yet):
 ;;   gtk_widget_compute_transform -- caller-allocated out parameter not supported: out_transform (Graphene.Matrix: Graphene.Simd4X4F: SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields))

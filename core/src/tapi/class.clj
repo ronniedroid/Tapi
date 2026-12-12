@@ -58,7 +58,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.property :as prop]))
+            [tapi.property :as prop]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private type-register "g_type_register_static_simple"
   [:size_t :string :uint :pointer :uint :pointer :uint] :size_t)
@@ -70,6 +71,7 @@
 (ffi/defcfn ^:private type-test-flags "g_type_test_flags" [:size_t :uint] :int)
 (ffi/defcfn ^:private find-property "g_object_class_find_property" [:pointer :string] :pointer)
 (ffi/defcfn ^:private object-get-type "g_object_get_type" [] :size_t)
+(ffi/defcfn ^:private initially-unowned-get-type "g_initially_unowned_get_type" [] :size_t)
 (ffi/defcfn ^:private object-new "g_object_new_with_properties"
   [:size_t :uint :pointer :pointer] :pointer)
 (ffi/defcfn ^:private install-property "g_object_class_install_property"
@@ -207,6 +209,7 @@
   (let [props (vec (all-properties c))
         tn    (:type-name c)
         a     (atom (into {} (map (juxt :key :default)) props))]
+    (vfunc/mark! p)
     (set-validator! a (fn [m]
                         (doseq [pr props] (check-value! tn pr (get m (:key pr))))
                         true))
@@ -503,7 +506,14 @@
   ([c] (make c nil))
   ([c init]
    (let [known (set (map :key (all-properties c)))
-         h     (own/adopt (object-new (:gtype c) 0 0 0))
+         p     (object-new (:gtype c) 0 0 0)
+         ;; a floating object (a widget) is not ours yet. Its reference may
+         ;; have been sunk already, for the handle of a function C called
+         ;; while making it; adopt would then drop it.
+         h     (if (zero? (type-is-a (:gtype c) (initially-unowned-get-type)))
+                 (own/adopt p)
+                 (own/acquire p))
+         _     (vfunc/mark! (obj/ptr h))
          _     (when-let [e @(:init-error c)]
                  (throw (ex-info (str (:type-name c) " could not be initialized: " (ex-message e))
                                  {:type :tapi/bad-class :object (:type-name c)} e)))

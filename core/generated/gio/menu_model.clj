@@ -14,7 +14,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-menu-model-get-type "g_menu_model_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-menu-model-get-item-attribute-value "g_menu_model_get_item_attribute_value" [:pointer :int :string :pointer] :pointer)
@@ -24,6 +25,11 @@
 (ffi/defcfn ^:private c-g-menu-model-items-changed "g_menu_model_items_changed" [:pointer :int :int :int] :void)
 (ffi/defcfn ^:private c-g-menu-model-iterate-item-attributes "g_menu_model_iterate_item_attributes" [:pointer :int] :pointer)
 (ffi/defcfn ^:private c-g-menu-model-iterate-item-links "g_menu_model_iterate_item_links" [:pointer :int] :pointer)
+(def ^:private c-parent-g-menu-model-get-item-link (vfunc/parent-fn "Gio.MenuModel.get_item_link" 192 [:pointer :int :string] :pointer))
+(def ^:private c-parent-g-menu-model-get-n-items (vfunc/parent-fn "Gio.MenuModel.get_n_items" 144 [:pointer] :int))
+(def ^:private c-parent-g-menu-model-is-mutable (vfunc/parent-fn "Gio.MenuModel.is_mutable" 136 [:pointer] :int))
+(def ^:private c-parent-g-menu-model-iterate-item-attributes (vfunc/parent-fn "Gio.MenuModel.iterate_item_attributes" 160 [:pointer :int] :pointer))
+(def ^:private c-parent-g-menu-model-iterate-item-links (vfunc/parent-fn "Gio.MenuModel.iterate_item_links" 184 [:pointer :int] :pointer))
 
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
 
@@ -131,3 +137,135 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-get-item-link!
+  "GMenuModelClass.get_item_link, for :class-init (see tapi.vfunc).
+
+  f: (self, item_index: gint, link: utf8)
+
+  f answers a MenuModel."
+  [klass f]
+  (vfunc/override! klass (c-g-menu-model-get-type)
+                   (vfunc/descr {:name "Gio.MenuModel.get_item_link" :offset 192
+                                 :args [{:ffi :int :marshal :none} {:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-item-link
+  "GMenuModelClass.get_item_link of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, item_index: gint, link: utf8) -> MenuModel"
+  [cls self item-index link]
+  (let [self-ptr (obj/checked-ptr self tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.menu-model/parent-get-item-link" "self" :type "GMenuModel" self))
+    (when-not (and (integer? item-index) (<= -2147483648 item-index 2147483647))
+      (tapi/bad-argument! "gio.menu-model/parent-get-item-link" "item-index" :integer "gint" item-index -2147483648 2147483647))
+    (when-not (string? link)
+      (tapi/bad-argument! "gio.menu-model/parent-get-item-link" "link" :string "utf8" link))
+    (own/adopt (obj/keep-alive (c-parent-g-menu-model-get-item-link cls self-ptr item-index link) self))))
+
+(defn override-get-n-items!
+  "GMenuModelClass.get_n_items, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gint."
+  [klass f]
+  (vfunc/override! klass (c-g-menu-model-get-type)
+                   (vfunc/descr {:name "Gio.MenuModel.get_n_items" :offset 144
+                                 :args []
+                                 :ret {:ffi :int :marshal :none}})
+                   f))
+
+(defn parent-get-n-items
+  "GMenuModelClass.get_n_items of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gint"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.menu-model/parent-get-n-items" "self" :type "GMenuModel" self))
+    (obj/keep-alive (c-parent-g-menu-model-get-n-items cls self-ptr) self)))
+
+(defn override-is-mutable!
+  "GMenuModelClass.is_mutable, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-menu-model-get-type)
+                   (vfunc/descr {:name "Gio.MenuModel.is_mutable" :offset 136
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-is-mutable
+  "GMenuModelClass.is_mutable of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.menu-model/parent-is-mutable" "self" :type "GMenuModel" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-menu-model-is-mutable cls self-ptr) self))))
+
+(defn override-iterate-item-attributes!
+  "GMenuModelClass.iterate_item_attributes, for :class-init (see tapi.vfunc).
+
+  f: (self, item_index: gint)
+
+  f answers a MenuAttributeIter."
+  [klass f]
+  (vfunc/override! klass (c-g-menu-model-get-type)
+                   (vfunc/descr {:name "Gio.MenuModel.iterate_item_attributes" :offset 160
+                                 :args [{:ffi :int :marshal :none}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-iterate-item-attributes
+  "GMenuModelClass.iterate_item_attributes of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, item_index: gint) -> MenuAttributeIter"
+  [cls self item-index]
+  (let [self-ptr (obj/checked-ptr self tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.menu-model/parent-iterate-item-attributes" "self" :type "GMenuModel" self))
+    (when-not (and (integer? item-index) (<= -2147483648 item-index 2147483647))
+      (tapi/bad-argument! "gio.menu-model/parent-iterate-item-attributes" "item-index" :integer "gint" item-index -2147483648 2147483647))
+    (own/adopt (obj/keep-alive (c-parent-g-menu-model-iterate-item-attributes cls self-ptr item-index) self))))
+
+(defn override-iterate-item-links!
+  "GMenuModelClass.iterate_item_links, for :class-init (see tapi.vfunc).
+
+  f: (self, item_index: gint)
+
+  f answers a MenuLinkIter."
+  [klass f]
+  (vfunc/override! klass (c-g-menu-model-get-type)
+                   (vfunc/descr {:name "Gio.MenuModel.iterate_item_links" :offset 184
+                                 :args [{:ffi :int :marshal :none}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-iterate-item-links
+  "GMenuModelClass.iterate_item_links of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, item_index: gint) -> MenuLinkIter"
+  [cls self item-index]
+  (let [self-ptr (obj/checked-ptr self tc-g-menu-model)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.menu-model/parent-iterate-item-links" "self" :type "GMenuModel" self))
+    (when-not (and (integer? item-index) (<= -2147483648 item-index 2147483647))
+      (tapi/bad-argument! "gio.menu-model/parent-iterate-item-links" "item-index" :integer "gint" item-index -2147483648 2147483647))
+    (own/adopt (obj/keep-alive (c-parent-g-menu-model-iterate-item-links cls self-ptr item-index) self))))
+
+;; Skipped (not generated yet):
+;;   GMenuModelClass.get_item_attribute_value -- virtual function not implemented: result variant
+;;   GMenuModelClass.get_item_attributes -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   GMenuModelClass.get_item_links -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

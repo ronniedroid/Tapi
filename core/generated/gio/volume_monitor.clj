@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-volume-monitor-get-type "g_volume_monitor_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-volume-monitor-get-connected-drives "g_volume_monitor_get_connected_drives" [:pointer] :pointer)
@@ -21,7 +22,24 @@
 (ffi/defcfn ^:private c-g-volume-monitor-get-volume-for-uuid "g_volume_monitor_get_volume_for_uuid" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-volume-monitor-get-volumes "g_volume_monitor_get_volumes" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-volume-monitor-get "g_volume_monitor_get" [] :pointer)
+(def ^:private c-parent-g-volume-monitor-drive-changed (vfunc/parent-fn "Gio.VolumeMonitor.drive_changed" 208 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-drive-connected (vfunc/parent-fn "Gio.VolumeMonitor.drive_connected" 192 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-drive-disconnected (vfunc/parent-fn "Gio.VolumeMonitor.drive_disconnected" 200 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-drive-eject-button (vfunc/parent-fn "Gio.VolumeMonitor.drive_eject_button" 272 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-drive-stop-button (vfunc/parent-fn "Gio.VolumeMonitor.drive_stop_button" 280 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-get-mount-for-uuid (vfunc/parent-fn "Gio.VolumeMonitor.get_mount_for_uuid" 256 [:pointer :string] :pointer))
+(def ^:private c-parent-g-volume-monitor-get-volume-for-uuid (vfunc/parent-fn "Gio.VolumeMonitor.get_volume_for_uuid" 248 [:pointer :string] :pointer))
+(def ^:private c-parent-g-volume-monitor-mount-added (vfunc/parent-fn "Gio.VolumeMonitor.mount_added" 160 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-mount-changed (vfunc/parent-fn "Gio.VolumeMonitor.mount_changed" 184 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-mount-pre-unmount (vfunc/parent-fn "Gio.VolumeMonitor.mount_pre_unmount" 176 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-mount-removed (vfunc/parent-fn "Gio.VolumeMonitor.mount_removed" 168 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-volume-added (vfunc/parent-fn "Gio.VolumeMonitor.volume_added" 136 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-volume-changed (vfunc/parent-fn "Gio.VolumeMonitor.volume_changed" 152 [:pointer :pointer] :void))
+(def ^:private c-parent-g-volume-monitor-volume-removed (vfunc/parent-fn "Gio.VolumeMonitor.volume_removed" 144 [:pointer :pointer] :void))
 
+(def ^:private tc-g-drive (obj/type-check :GDrive "Gio.Drive"))
+(def ^:private tc-g-mount (obj/type-check :GMount "Gio.Mount"))
+(def ^:private tc-g-volume (obj/type-check :GVolume "Gio.Volume"))
 (def ^:private tc-g-volume-monitor (obj/type-check :GVolumeMonitor "Gio.VolumeMonitor"))
 
 (defn gtype
@@ -199,3 +217,371 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-drive-changed!
+  "GVolumeMonitorClass.drive_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, drive: Drive)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.drive_changed" :offset 208
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-drive-changed!
+  "GVolumeMonitorClass.drive_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, drive: Drive) -> none"
+  [cls self drive]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        drive-ptr (obj/checked-ptr drive tc-g-drive)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-changed!" "self" :type "GVolumeMonitor" self))
+    (when (nil? drive-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-changed!" "drive" :type "GDrive" drive))
+    (obj/keep-alive (c-parent-g-volume-monitor-drive-changed cls self-ptr drive-ptr) drive)
+    self))
+
+(defn override-drive-connected!
+  "GVolumeMonitorClass.drive_connected, for :class-init (see tapi.vfunc).
+
+  f: (self, drive: Drive)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.drive_connected" :offset 192
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-drive-connected!
+  "GVolumeMonitorClass.drive_connected of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, drive: Drive) -> none"
+  [cls self drive]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        drive-ptr (obj/checked-ptr drive tc-g-drive)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-connected!" "self" :type "GVolumeMonitor" self))
+    (when (nil? drive-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-connected!" "drive" :type "GDrive" drive))
+    (obj/keep-alive (c-parent-g-volume-monitor-drive-connected cls self-ptr drive-ptr) drive)
+    self))
+
+(defn override-drive-disconnected!
+  "GVolumeMonitorClass.drive_disconnected, for :class-init (see tapi.vfunc).
+
+  f: (self, drive: Drive)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.drive_disconnected" :offset 200
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-drive-disconnected!
+  "GVolumeMonitorClass.drive_disconnected of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, drive: Drive) -> none"
+  [cls self drive]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        drive-ptr (obj/checked-ptr drive tc-g-drive)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-disconnected!" "self" :type "GVolumeMonitor" self))
+    (when (nil? drive-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-disconnected!" "drive" :type "GDrive" drive))
+    (obj/keep-alive (c-parent-g-volume-monitor-drive-disconnected cls self-ptr drive-ptr) drive)
+    self))
+
+(defn override-drive-eject-button!
+  "GVolumeMonitorClass.drive_eject_button, for :class-init (see tapi.vfunc).
+
+  f: (self, drive: Drive)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.drive_eject_button" :offset 272
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-drive-eject-button!
+  "GVolumeMonitorClass.drive_eject_button of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, drive: Drive) -> none"
+  [cls self drive]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        drive-ptr (obj/checked-ptr drive tc-g-drive)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-eject-button!" "self" :type "GVolumeMonitor" self))
+    (when (nil? drive-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-eject-button!" "drive" :type "GDrive" drive))
+    (obj/keep-alive (c-parent-g-volume-monitor-drive-eject-button cls self-ptr drive-ptr) drive)
+    self))
+
+(defn override-drive-stop-button!
+  "GVolumeMonitorClass.drive_stop_button, for :class-init (see tapi.vfunc).
+
+  f: (self, drive: Drive)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.drive_stop_button" :offset 280
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-drive-stop-button!
+  "GVolumeMonitorClass.drive_stop_button of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, drive: Drive) -> none"
+  [cls self drive]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        drive-ptr (obj/checked-ptr drive tc-g-drive)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-stop-button!" "self" :type "GVolumeMonitor" self))
+    (when (nil? drive-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-drive-stop-button!" "drive" :type "GDrive" drive))
+    (obj/keep-alive (c-parent-g-volume-monitor-drive-stop-button cls self-ptr drive-ptr) drive)
+    self))
+
+(defn override-get-mount-for-uuid!
+  "GVolumeMonitorClass.get_mount_for_uuid, for :class-init (see tapi.vfunc).
+
+  f: (self, uuid: utf8)
+
+  f answers a Mount."
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.get_mount_for_uuid" :offset 256
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-mount-for-uuid
+  "GVolumeMonitorClass.get_mount_for_uuid of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, uuid: utf8) -> Mount"
+  [cls self uuid]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-get-mount-for-uuid" "self" :type "GVolumeMonitor" self))
+    (when-not (string? uuid)
+      (tapi/bad-argument! "gio.volume-monitor/parent-get-mount-for-uuid" "uuid" :string "utf8" uuid))
+    (own/adopt (obj/keep-alive (c-parent-g-volume-monitor-get-mount-for-uuid cls self-ptr uuid) self))))
+
+(defn override-get-volume-for-uuid!
+  "GVolumeMonitorClass.get_volume_for_uuid, for :class-init (see tapi.vfunc).
+
+  f: (self, uuid: utf8)
+
+  f answers a Volume."
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.get_volume_for_uuid" :offset 248
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-volume-for-uuid
+  "GVolumeMonitorClass.get_volume_for_uuid of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, uuid: utf8) -> Volume"
+  [cls self uuid]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-get-volume-for-uuid" "self" :type "GVolumeMonitor" self))
+    (when-not (string? uuid)
+      (tapi/bad-argument! "gio.volume-monitor/parent-get-volume-for-uuid" "uuid" :string "utf8" uuid))
+    (own/adopt (obj/keep-alive (c-parent-g-volume-monitor-get-volume-for-uuid cls self-ptr uuid) self))))
+
+(defn override-mount-added!
+  "GVolumeMonitorClass.mount_added, for :class-init (see tapi.vfunc).
+
+  f: (self, mount: Mount)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.mount_added" :offset 160
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mount-added!
+  "GVolumeMonitorClass.mount_added of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, mount: Mount) -> none"
+  [cls self mount]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        mount-ptr (obj/checked-ptr mount tc-g-mount)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-added!" "self" :type "GVolumeMonitor" self))
+    (when (nil? mount-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-added!" "mount" :type "GMount" mount))
+    (obj/keep-alive (c-parent-g-volume-monitor-mount-added cls self-ptr mount-ptr) mount)
+    self))
+
+(defn override-mount-changed!
+  "GVolumeMonitorClass.mount_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, mount: Mount)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.mount_changed" :offset 184
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mount-changed!
+  "GVolumeMonitorClass.mount_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, mount: Mount) -> none"
+  [cls self mount]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        mount-ptr (obj/checked-ptr mount tc-g-mount)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-changed!" "self" :type "GVolumeMonitor" self))
+    (when (nil? mount-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-changed!" "mount" :type "GMount" mount))
+    (obj/keep-alive (c-parent-g-volume-monitor-mount-changed cls self-ptr mount-ptr) mount)
+    self))
+
+(defn override-mount-pre-unmount!
+  "GVolumeMonitorClass.mount_pre_unmount, for :class-init (see tapi.vfunc).
+
+  f: (self, mount: Mount)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.mount_pre_unmount" :offset 176
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mount-pre-unmount!
+  "GVolumeMonitorClass.mount_pre_unmount of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, mount: Mount) -> none"
+  [cls self mount]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        mount-ptr (obj/checked-ptr mount tc-g-mount)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-pre-unmount!" "self" :type "GVolumeMonitor" self))
+    (when (nil? mount-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-pre-unmount!" "mount" :type "GMount" mount))
+    (obj/keep-alive (c-parent-g-volume-monitor-mount-pre-unmount cls self-ptr mount-ptr) mount)
+    self))
+
+(defn override-mount-removed!
+  "GVolumeMonitorClass.mount_removed, for :class-init (see tapi.vfunc).
+
+  f: (self, mount: Mount)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.mount_removed" :offset 168
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-mount-removed!
+  "GVolumeMonitorClass.mount_removed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, mount: Mount) -> none"
+  [cls self mount]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        mount-ptr (obj/checked-ptr mount tc-g-mount)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-removed!" "self" :type "GVolumeMonitor" self))
+    (when (nil? mount-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-mount-removed!" "mount" :type "GMount" mount))
+    (obj/keep-alive (c-parent-g-volume-monitor-mount-removed cls self-ptr mount-ptr) mount)
+    self))
+
+(defn override-volume-added!
+  "GVolumeMonitorClass.volume_added, for :class-init (see tapi.vfunc).
+
+  f: (self, volume: Volume)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.volume_added" :offset 136
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-volume-added!
+  "GVolumeMonitorClass.volume_added of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, volume: Volume) -> none"
+  [cls self volume]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        volume-ptr (obj/checked-ptr volume tc-g-volume)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-added!" "self" :type "GVolumeMonitor" self))
+    (when (nil? volume-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-added!" "volume" :type "GVolume" volume))
+    (obj/keep-alive (c-parent-g-volume-monitor-volume-added cls self-ptr volume-ptr) volume)
+    self))
+
+(defn override-volume-changed!
+  "GVolumeMonitorClass.volume_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, volume: Volume)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.volume_changed" :offset 152
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-volume-changed!
+  "GVolumeMonitorClass.volume_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, volume: Volume) -> none"
+  [cls self volume]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        volume-ptr (obj/checked-ptr volume tc-g-volume)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-changed!" "self" :type "GVolumeMonitor" self))
+    (when (nil? volume-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-changed!" "volume" :type "GVolume" volume))
+    (obj/keep-alive (c-parent-g-volume-monitor-volume-changed cls self-ptr volume-ptr) volume)
+    self))
+
+(defn override-volume-removed!
+  "GVolumeMonitorClass.volume_removed, for :class-init (see tapi.vfunc).
+
+  f: (self, volume: Volume)"
+  [klass f]
+  (vfunc/override! klass (c-g-volume-monitor-get-type)
+                   (vfunc/descr {:name "Gio.VolumeMonitor.volume_removed" :offset 144
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-volume-removed!
+  "GVolumeMonitorClass.volume_removed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, volume: Volume) -> none"
+  [cls self volume]
+  (let [self-ptr (obj/checked-ptr self tc-g-volume-monitor)
+        volume-ptr (obj/checked-ptr volume tc-g-volume)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-removed!" "self" :type "GVolumeMonitor" self))
+    (when (nil? volume-ptr)
+      (tapi/bad-argument! "gio.volume-monitor/parent-volume-removed!" "volume" :type "GVolume" volume))
+    (obj/keep-alive (c-parent-g-volume-monitor-volume-removed cls self-ptr volume-ptr) volume)
+    self))
+
+;; Skipped (not generated yet):
+;;   GVolumeMonitorClass.get_connected_drives -- virtual function not implemented: result container
+;;   GVolumeMonitorClass.get_mounts -- virtual function not implemented: result container
+;;   GVolumeMonitorClass.get_volumes -- virtual function not implemented: result container

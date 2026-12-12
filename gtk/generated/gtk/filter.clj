@@ -12,6 +12,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -19,6 +20,8 @@
 (ffi/defcfn ^:private c-gtk-filter-changed "gtk_filter_changed" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-filter-get-strictness "gtk_filter_get_strictness" [:pointer] :int)
 (ffi/defcfn ^:private c-gtk-filter-match "gtk_filter_match" [:pointer :pointer] :int)
+(def ^:private c-parent-gtk-filter-get-strictness (vfunc/parent-fn "Gtk.Filter.get_strictness" 144 [:pointer] :int))
+(def ^:private c-parent-gtk-filter-match (vfunc/parent-fn "Gtk.Filter.match" 136 [:pointer :pointer] :int))
 
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
 (def ^:private tc-gtk-filter (obj/type-check :GtkFilter "Gtk.Filter"))
@@ -71,4 +74,55 @@
                    (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/filter-change}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-get-strictness!
+  "GtkFilterClass.get_strictness, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a FilterMatch."
+  [klass f]
+  (vfunc/override! klass (c-gtk-filter-get-type)
+                   (vfunc/descr {:name "Gtk.Filter.get_strictness" :offset 144
+                                 :args []
+                                 :ret {:ffi :int :marshal :enum :table gtk.enums/filter-match}})
+                   f))
+
+(defn parent-get-strictness
+  "GtkFilterClass.get_strictness of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> FilterMatch"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-filter)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.filter/parent-get-strictness" "self" :type "GtkFilter" self))
+    (tapi/enum-> gtk.enums/filter-match (obj/keep-alive (c-parent-gtk-filter-get-strictness cls self-ptr) self))))
+
+(defn override-match!
+  "GtkFilterClass.match, for :class-init (see tapi.vfunc).
+
+  f: (self, item: GObject.Object)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-filter-get-type)
+                   (vfunc/descr {:name "Gtk.Filter.match" :offset 136
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-match
+  "GtkFilterClass.match of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, item: GObject.Object) -> gboolean"
+  [cls self item]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-filter)
+        item-ptr (obj/checked-ptr item tc-g-object)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.filter/parent-match" "self" :type "GtkFilter" self))
+    (when (and (some? item) (nil? item-ptr))
+      (tapi/bad-argument! "gtk.filter/parent-match" "item" :type "GObject" item))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-filter-match cls self-ptr (tapi/->ptr item-ptr)) self item))))
 

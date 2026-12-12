@@ -13,6 +13,7 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-io-stream-get-type "g_io_stream_get_type" [] :size_t)
@@ -27,6 +28,8 @@
 (ffi/defcfn ^:private c-g-io-stream-set-pending "g_io_stream_set_pending" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-io-stream-splice-async "g_io_stream_splice_async" [:pointer :pointer :uint :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-io-stream-splice-finish "g_io_stream_splice_finish" [:pointer :pointer] :int)
+(def ^:private c-parent-gio-stream-get-input-stream (vfunc/parent-fn "Gio.IOStream.get_input_stream" 136 [:pointer] :pointer))
+(def ^:private c-parent-gio-stream-get-output-stream (vfunc/parent-fn "Gio.IOStream.get_output_stream" 144 [:pointer] :pointer))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -233,3 +236,55 @@
         (finally
           (ffi/free err))))))
 
+(defn override-get-input-stream!
+  "GIOStreamClass.get_input_stream, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a InputStream."
+  [klass f]
+  (vfunc/override! klass (c-g-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.IOStream.get_input_stream" :offset 136
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-input-stream
+  "GIOStreamClass.get_input_stream of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> InputStream"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gio-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.io-stream/parent-get-input-stream" "self" :type "GIOStream" self))
+    (own/acquire (obj/keep-alive (c-parent-gio-stream-get-input-stream cls self-ptr) self))))
+
+(defn override-get-output-stream!
+  "GIOStreamClass.get_output_stream, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a OutputStream."
+  [klass f]
+  (vfunc/override! klass (c-g-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.IOStream.get_output_stream" :offset 144
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-output-stream
+  "GIOStreamClass.get_output_stream of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> OutputStream"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gio-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.io-stream/parent-get-output-stream" "self" :type "GIOStream" self))
+    (own/acquire (obj/keep-alive (c-parent-gio-stream-get-output-stream cls self-ptr) self))))
+
+;; Skipped (not generated yet):
+;;   GIOStreamClass.close_async -- virtual function not implemented: an argument described by another
+;;   GIOStreamClass.close_finish -- virtual function not implemented: it reports a GError
+;;   GIOStreamClass.close_fn -- virtual function not implemented: it reports a GError

@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -50,10 +51,23 @@
 (ffi/defcfn ^:private c-gtk-print-operation-set-track-print-status "gtk_print_operation_set_track_print_status" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-print-operation-set-unit "gtk_print_operation_set_unit" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-print-operation-set-use-full-page "gtk_print_operation_set_use_full_page" [:pointer :int] :void)
+(def ^:private c-parent-gtk-print-operation-begin-print (vfunc/parent-fn "Gtk.PrintOperation.begin_print" 144 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-print-operation-custom-widget-apply (vfunc/parent-fn "Gtk.PrintOperation.custom_widget_apply" 200 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-print-operation-done (vfunc/parent-fn "Gtk.PrintOperation.done" 136 [:pointer :int] :void))
+(def ^:private c-parent-gtk-print-operation-draw-page (vfunc/parent-fn "Gtk.PrintOperation.draw_page" 168 [:pointer :pointer :int] :void))
+(def ^:private c-parent-gtk-print-operation-end-print (vfunc/parent-fn "Gtk.PrintOperation.end_print" 176 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-print-operation-paginate (vfunc/parent-fn "Gtk.PrintOperation.paginate" 152 [:pointer :pointer] :int))
+(def ^:private c-parent-gtk-print-operation-preview (vfunc/parent-fn "Gtk.PrintOperation.preview" 208 [:pointer :pointer :pointer :pointer] :int))
+(def ^:private c-parent-gtk-print-operation-request-page-setup (vfunc/parent-fn "Gtk.PrintOperation.request_page_setup" 160 [:pointer :pointer :int :pointer] :void))
+(def ^:private c-parent-gtk-print-operation-status-changed (vfunc/parent-fn "Gtk.PrintOperation.status_changed" 184 [:pointer] :void))
+(def ^:private c-parent-gtk-print-operation-update-custom-widget (vfunc/parent-fn "Gtk.PrintOperation.update_custom_widget" 216 [:pointer :pointer :pointer :pointer] :void))
 
 (def ^:private tc-gtk-page-setup (obj/type-check :GtkPageSetup "Gtk.PageSetup"))
+(def ^:private tc-gtk-print-context (obj/type-check :GtkPrintContext "Gtk.PrintContext"))
 (def ^:private tc-gtk-print-operation (obj/type-check :GtkPrintOperation "Gtk.PrintOperation"))
+(def ^:private tc-gtk-print-operation-preview (obj/type-check :GtkPrintOperationPreview "Gtk.PrintOperationPreview"))
 (def ^:private tc-gtk-print-settings (obj/type-check :GtkPrintSettings "Gtk.PrintSettings"))
+(def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
 (def ^:private tc-gtk-window (obj/type-check :GtkWindow "Gtk.Window"))
 
 (defn gtype
@@ -506,4 +520,279 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-begin-print!
+  "GtkPrintOperationClass.begin_print, for :class-init (see tapi.vfunc).
+
+  f: (self, context: PrintContext)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.begin_print" :offset 144
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-begin-print!
+  "GtkPrintOperationClass.begin_print of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: PrintContext) -> none"
+  [cls self context]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-begin-print!" "self" :type "GtkPrintOperation" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-begin-print!" "context" :type "GtkPrintContext" context))
+    (obj/keep-alive (c-parent-gtk-print-operation-begin-print cls self-ptr context-ptr) context)
+    self))
+
+(defn override-custom-widget-apply!
+  "GtkPrintOperationClass.custom_widget_apply, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.custom_widget_apply" :offset 200
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-custom-widget-apply!
+  "GtkPrintOperationClass.custom_widget_apply of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget) -> none"
+  [cls self widget]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-custom-widget-apply!" "self" :type "GtkPrintOperation" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-custom-widget-apply!" "widget" :type "GtkWidget" widget))
+    (obj/keep-alive (c-parent-gtk-print-operation-custom-widget-apply cls self-ptr widget-ptr) widget)
+    self))
+
+(defn override-done!
+  "GtkPrintOperationClass.done, for :class-init (see tapi.vfunc).
+
+  f: (self, result: PrintOperationResult)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.done" :offset 136
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/print-operation-result}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-done!
+  "GtkPrintOperationClass.done of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, result: PrintOperationResult) -> none"
+  [cls self result]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-done!" "self" :type "GtkPrintOperation" self))
+    (c-parent-gtk-print-operation-done cls self-ptr (tapi/->enum gtk.enums/print-operation-result result))
+    self))
+
+(defn override-draw-page!
+  "GtkPrintOperationClass.draw_page, for :class-init (see tapi.vfunc).
+
+  f: (self, context: PrintContext, page_nr: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.draw_page" :offset 168
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-page!
+  "GtkPrintOperationClass.draw_page of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: PrintContext, page_nr: gint) -> none"
+  [cls self context page-nr]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-draw-page!" "self" :type "GtkPrintOperation" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-draw-page!" "context" :type "GtkPrintContext" context))
+    (when-not (and (integer? page-nr) (<= -2147483648 page-nr 2147483647))
+      (tapi/bad-argument! "gtk.print-operation/parent-draw-page!" "page-nr" :integer "gint" page-nr -2147483648 2147483647))
+    (obj/keep-alive (c-parent-gtk-print-operation-draw-page cls self-ptr context-ptr page-nr) context)
+    self))
+
+(defn override-end-print!
+  "GtkPrintOperationClass.end_print, for :class-init (see tapi.vfunc).
+
+  f: (self, context: PrintContext)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.end_print" :offset 176
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-end-print!
+  "GtkPrintOperationClass.end_print of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: PrintContext) -> none"
+  [cls self context]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-end-print!" "self" :type "GtkPrintOperation" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-end-print!" "context" :type "GtkPrintContext" context))
+    (obj/keep-alive (c-parent-gtk-print-operation-end-print cls self-ptr context-ptr) context)
+    self))
+
+(defn override-paginate!
+  "GtkPrintOperationClass.paginate, for :class-init (see tapi.vfunc).
+
+  f: (self, context: PrintContext)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.paginate" :offset 152
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-paginate
+  "GtkPrintOperationClass.paginate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: PrintContext) -> gboolean"
+  [cls self context]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-paginate" "self" :type "GtkPrintOperation" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-paginate" "context" :type "GtkPrintContext" context))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-print-operation-paginate cls self-ptr context-ptr) self context))))
+
+(defn override-preview!
+  "GtkPrintOperationClass.preview, for :class-init (see tapi.vfunc).
+
+  f: (self, preview: PrintOperationPreview, context: PrintContext, parent: Window)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.preview" :offset 208
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-preview
+  "GtkPrintOperationClass.preview of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, preview: PrintOperationPreview, context: PrintContext, parent: Window) -> gboolean"
+  [cls self preview context parent]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        preview-ptr (obj/checked-ptr preview tc-gtk-print-operation-preview)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)
+        parent-ptr (obj/checked-ptr parent tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-preview" "self" :type "GtkPrintOperation" self))
+    (when (nil? preview-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-preview" "preview" :type "GtkPrintOperationPreview" preview))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-preview" "context" :type "GtkPrintContext" context))
+    (when (nil? parent-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-preview" "parent" :type "GtkWindow" parent))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-print-operation-preview cls self-ptr preview-ptr context-ptr parent-ptr) self preview context parent))))
+
+(defn override-request-page-setup!
+  "GtkPrintOperationClass.request_page_setup, for :class-init (see tapi.vfunc).
+
+  f: (self, context: PrintContext, page_nr: gint, setup: PageSetup)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.request_page_setup" :offset 160
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :int :marshal :none} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-request-page-setup!
+  "GtkPrintOperationClass.request_page_setup of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: PrintContext, page_nr: gint, setup: PageSetup) -> none"
+  [cls self context page-nr setup]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        context-ptr (obj/checked-ptr context tc-gtk-print-context)
+        setup-ptr (obj/checked-ptr setup tc-gtk-page-setup)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-request-page-setup!" "self" :type "GtkPrintOperation" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-request-page-setup!" "context" :type "GtkPrintContext" context))
+    (when-not (and (integer? page-nr) (<= -2147483648 page-nr 2147483647))
+      (tapi/bad-argument! "gtk.print-operation/parent-request-page-setup!" "page-nr" :integer "gint" page-nr -2147483648 2147483647))
+    (when (nil? setup-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-request-page-setup!" "setup" :type "GtkPageSetup" setup))
+    (obj/keep-alive (c-parent-gtk-print-operation-request-page-setup cls self-ptr context-ptr page-nr setup-ptr) context setup)
+    self))
+
+(defn override-status-changed!
+  "GtkPrintOperationClass.status_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.status_changed" :offset 184
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-status-changed!
+  "GtkPrintOperationClass.status_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-status-changed!" "self" :type "GtkPrintOperation" self))
+    (c-parent-gtk-print-operation-status-changed cls self-ptr)
+    self))
+
+(defn override-update-custom-widget!
+  "GtkPrintOperationClass.update_custom_widget, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget, setup: PageSetup, settings: PrintSettings)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-print-operation-get-type)
+                   (vfunc/descr {:name "Gtk.PrintOperation.update_custom_widget" :offset 216
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-update-custom-widget!
+  "GtkPrintOperationClass.update_custom_widget of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget, setup: PageSetup, settings: PrintSettings) -> none"
+  [cls self widget setup settings]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-print-operation)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)
+        setup-ptr (obj/checked-ptr setup tc-gtk-page-setup)
+        settings-ptr (obj/checked-ptr settings tc-gtk-print-settings)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-update-custom-widget!" "self" :type "GtkPrintOperation" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-update-custom-widget!" "widget" :type "GtkWidget" widget))
+    (when (nil? setup-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-update-custom-widget!" "setup" :type "GtkPageSetup" setup))
+    (when (nil? settings-ptr)
+      (tapi/bad-argument! "gtk.print-operation/parent-update-custom-widget!" "settings" :type "GtkPrintSettings" settings))
+    (obj/keep-alive (c-parent-gtk-print-operation-update-custom-widget cls self-ptr widget-ptr setup-ptr settings-ptr) widget setup settings)
+    self))
 

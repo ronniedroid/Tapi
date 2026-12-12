@@ -18,6 +18,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [adw.enums]))
 
@@ -50,6 +51,7 @@
 (ffi/defcfn ^:private c-adw-alert-dialog-set-response-appearance "adw_alert_dialog_set_response_appearance" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-adw-alert-dialog-set-response-enabled "adw_alert_dialog_set_response_enabled" [:pointer :string :int] :void)
 (ffi/defcfn ^:private c-adw-alert-dialog-set-response-label "adw_alert_dialog_set_response_label" [:pointer :string :string] :void)
+(def ^:private c-parent-adw-alert-dialog-response (vfunc/parent-fn "Adw.AlertDialog.response" 456 [:pointer :string] :void))
 
 (def ^:private tc-adw-alert-dialog (obj/type-check :AdwAlertDialog "Adw.AlertDialog"))
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
@@ -427,4 +429,29 @@
                     (signal/sig {:args [{:ffi :string :marshal :string}]
                                  :ret {:ffi :void :marshal :none}})
                     f)))
+
+(defn override-response!
+  "AdwAlertDialogClass.response, for :class-init (see tapi.vfunc).
+
+  f: (self, response: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-adw-alert-dialog-get-type)
+                   (vfunc/descr {:name "Adw.AlertDialog.response" :offset 456
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-response!
+  "AdwAlertDialogClass.response of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, response: utf8) -> none"
+  [cls self response]
+  (let [self-ptr (obj/checked-ptr self tc-adw-alert-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.alert-dialog/parent-response!" "self" :type "AdwAlertDialog" self))
+    (when-not (string? response)
+      (tapi/bad-argument! "adw.alert-dialog/parent-response!" "response" :string "utf8" response))
+    (c-parent-adw-alert-dialog-response cls self-ptr response)
+    self))
 

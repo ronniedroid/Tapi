@@ -17,11 +17,14 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]
             [glib.enums]))
 
 (ffi/defcfn ^:private c-g-application-get-type "g_application_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-option-group-get-type "g_option_group_get_type" [] :size_t)
+(ffi/defcfn ^:private c-g-variant-builder-get-type "g_variant_builder_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-dict-get-type "g_variant_dict_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-application-new "g_application_new" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-g-application-activate "g_application_activate" [:pointer] :void)
@@ -59,9 +62,23 @@
 (ffi/defcfn ^:private c-g-application-withdraw-notification "g_application_withdraw_notification" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-application-get-default "g_application_get_default" [] :pointer)
 (ffi/defcfn ^:private c-g-application-id-is-valid "g_application_id_is_valid" [:string] :int)
+(def ^:private c-parent-g-application-activate (vfunc/parent-fn "Gio.Application.activate" 144 [:pointer] :void))
+(def ^:private c-parent-g-application-add-platform-data (vfunc/parent-fn "Gio.Application.add_platform_data" 192 [:pointer :pointer] :void))
+(def ^:private c-parent-g-application-after-emit (vfunc/parent-fn "Gio.Application.after_emit" 184 [:pointer :pointer] :void))
+(def ^:private c-parent-g-application-before-emit (vfunc/parent-fn "Gio.Application.before_emit" 176 [:pointer :pointer] :void))
+(def ^:private c-parent-g-application-command-line (vfunc/parent-fn "Gio.Application.command_line" 160 [:pointer :pointer] :int))
+(def ^:private c-parent-g-application-dbus-unregister (vfunc/parent-fn "Gio.Application.dbus_unregister" 232 [:pointer :pointer :string] :void))
+(def ^:private c-parent-g-application-handle-local-options (vfunc/parent-fn "Gio.Application.handle_local_options" 240 [:pointer :pointer] :int))
+(def ^:private c-parent-g-application-name-lost (vfunc/parent-fn "Gio.Application.name_lost" 248 [:pointer] :int))
+(def ^:private c-parent-g-application-quit-mainloop (vfunc/parent-fn "Gio.Application.quit_mainloop" 200 [:pointer] :void))
+(def ^:private c-parent-g-application-run-mainloop (vfunc/parent-fn "Gio.Application.run_mainloop" 208 [:pointer] :void))
+(def ^:private c-parent-g-application-shutdown (vfunc/parent-fn "Gio.Application.shutdown" 216 [:pointer] :void))
+(def ^:private c-parent-g-application-startup (vfunc/parent-fn "Gio.Application.startup" 136 [:pointer] :void))
 
 (def ^:private tc-g-application (obj/type-check :GApplication "Gio.Application"))
+(def ^:private tc-g-application-command-line (obj/type-check :GApplicationCommandLine "Gio.ApplicationCommandLine"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
+(def ^:private tc-g-dbus-connection (obj/type-check :GDBusConnection "Gio.DBusConnection"))
 (def ^:private tc-g-notification (obj/type-check :GNotification "Gio.Notification"))
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
 
@@ -557,7 +574,305 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-activate!
+  "GApplicationClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.activate" :offset 144
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GApplicationClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-activate!" "self" :type "GApplication" self))
+    (c-parent-g-application-activate cls self-ptr)
+    self))
+
+(defn override-add-platform-data!
+  "GApplicationClass.add_platform_data, for :class-init (see tapi.vfunc).
+
+  f: (self, builder: GLib.VariantBuilder)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.add_platform_data" :offset 192
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-g-variant-builder-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-add-platform-data!
+  "GApplicationClass.add_platform_data of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, builder: GLib.VariantBuilder) -> none"
+  [cls self builder]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-add-platform-data!" "self" :type "GApplication" self))
+    (when (nil? builder)
+      (tapi/bad-argument! "gio.application/parent-add-platform-data!" "builder" :not-nil "GLib.VariantBuilder" builder))
+    (obj/keep-alive (c-parent-g-application-add-platform-data cls self-ptr (boxed/ptr builder)) builder)
+    self))
+
+(defn override-after-emit!
+  "GApplicationClass.after_emit, for :class-init (see tapi.vfunc).
+
+  f: (self, platform_data: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.after_emit" :offset 184
+                                 :args [{:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-after-emit!
+  "GApplicationClass.after_emit of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, platform_data: GLib.Variant) -> none"
+  [cls self platform-data]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-after-emit!" "self" :type "GApplication" self))
+    (when (nil? platform-data)
+      (tapi/bad-argument! "gio.application/parent-after-emit!" "platform-data" :not-nil "GLib.Variant" platform-data))
+    (variant/call-with platform-data (fn [platform-data-p] (c-parent-g-application-after-emit cls self-ptr platform-data-p)))
+    self))
+
+(defn override-before-emit!
+  "GApplicationClass.before_emit, for :class-init (see tapi.vfunc).
+
+  f: (self, platform_data: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.before_emit" :offset 176
+                                 :args [{:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-before-emit!
+  "GApplicationClass.before_emit of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, platform_data: GLib.Variant) -> none"
+  [cls self platform-data]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-before-emit!" "self" :type "GApplication" self))
+    (when (nil? platform-data)
+      (tapi/bad-argument! "gio.application/parent-before-emit!" "platform-data" :not-nil "GLib.Variant" platform-data))
+    (variant/call-with platform-data (fn [platform-data-p] (c-parent-g-application-before-emit cls self-ptr platform-data-p)))
+    self))
+
+(defn override-command-line!
+  "GApplicationClass.command_line, for :class-init (see tapi.vfunc).
+
+  f: (self, command_line: ApplicationCommandLine)
+
+  f answers a gint."
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.command_line" :offset 160
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :none}})
+                   f))
+
+(defn parent-command-line
+  "GApplicationClass.command_line of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, command_line: ApplicationCommandLine) -> gint"
+  [cls self command-line]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)
+        command-line-ptr (obj/checked-ptr command-line tc-g-application-command-line)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-command-line" "self" :type "GApplication" self))
+    (when (nil? command-line-ptr)
+      (tapi/bad-argument! "gio.application/parent-command-line" "command-line" :type "GApplicationCommandLine" command-line))
+    (obj/keep-alive (c-parent-g-application-command-line cls self-ptr command-line-ptr) self command-line)))
+
+(defn override-dbus-unregister!
+  "GApplicationClass.dbus_unregister, for :class-init (see tapi.vfunc).
+
+  f: (self, connection: DBusConnection, object_path: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.dbus_unregister" :offset 232
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-dbus-unregister!
+  "GApplicationClass.dbus_unregister of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, connection: DBusConnection, object_path: utf8) -> none"
+  [cls self connection object-path]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)
+        connection-ptr (obj/checked-ptr connection tc-g-dbus-connection)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-dbus-unregister!" "self" :type "GApplication" self))
+    (when (nil? connection-ptr)
+      (tapi/bad-argument! "gio.application/parent-dbus-unregister!" "connection" :type "GDBusConnection" connection))
+    (when-not (string? object-path)
+      (tapi/bad-argument! "gio.application/parent-dbus-unregister!" "object-path" :string "utf8" object-path))
+    (obj/keep-alive (c-parent-g-application-dbus-unregister cls self-ptr connection-ptr object-path) connection)
+    self))
+
+(defn override-handle-local-options!
+  "GApplicationClass.handle_local_options, for :class-init (see tapi.vfunc).
+
+  f: (self, options: GLib.VariantDict)
+
+  f answers a gint."
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.handle_local_options" :offset 240
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-g-variant-dict-get-type)}]
+                                 :ret {:ffi :int :marshal :none}})
+                   f))
+
+(defn parent-handle-local-options
+  "GApplicationClass.handle_local_options of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, options: GLib.VariantDict) -> gint"
+  [cls self options]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-handle-local-options" "self" :type "GApplication" self))
+    (when (nil? options)
+      (tapi/bad-argument! "gio.application/parent-handle-local-options" "options" :not-nil "GLib.VariantDict" options))
+    (obj/keep-alive (c-parent-g-application-handle-local-options cls self-ptr (boxed/ptr options)) self options)))
+
+(defn override-name-lost!
+  "GApplicationClass.name_lost, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.name_lost" :offset 248
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-name-lost
+  "GApplicationClass.name_lost of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-name-lost" "self" :type "GApplication" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-application-name-lost cls self-ptr) self))))
+
+(defn override-quit-mainloop!
+  "GApplicationClass.quit_mainloop, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.quit_mainloop" :offset 200
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-quit-mainloop!
+  "GApplicationClass.quit_mainloop of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-quit-mainloop!" "self" :type "GApplication" self))
+    (c-parent-g-application-quit-mainloop cls self-ptr)
+    self))
+
+(defn override-run-mainloop!
+  "GApplicationClass.run_mainloop, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.run_mainloop" :offset 208
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-run-mainloop!
+  "GApplicationClass.run_mainloop of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-run-mainloop!" "self" :type "GApplication" self))
+    (c-parent-g-application-run-mainloop cls self-ptr)
+    self))
+
+(defn override-shutdown!
+  "GApplicationClass.shutdown, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.shutdown" :offset 216
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-shutdown!
+  "GApplicationClass.shutdown of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-shutdown!" "self" :type "GApplication" self))
+    (c-parent-g-application-shutdown cls self-ptr)
+    self))
+
+(defn override-startup!
+  "GApplicationClass.startup, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-get-type)
+                   (vfunc/descr {:name "Gio.Application.startup" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-startup!
+  "GApplicationClass.startup of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application/parent-startup!" "self" :type "GApplication" self))
+    (c-parent-g-application-startup cls self-ptr)
+    self))
+
 ;; Skipped (not generated yet):
 ;;   g_application_add_main_option_entries -- marshalling not implemented: array
 ;;   g_application_open -- marshalling not implemented: array
 ;;   connect-open! -- signal marshalling not implemented: array
+;;   GApplicationClass.dbus_register -- virtual function not implemented: it reports a GError
+;;   GApplicationClass.local_command_line -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   GApplicationClass.open -- virtual function not implemented: an argument described by another

@@ -10,13 +10,18 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
-            [tapi.object :as obj]))
+            [tapi.object :as obj]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-socket-control-message-get-type "g_socket_control_message_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-control-message-get-level "g_socket_control_message_get_level" [:pointer] :int)
 (ffi/defcfn ^:private c-g-socket-control-message-get-msg-type "g_socket_control_message_get_msg_type" [:pointer] :int)
 (ffi/defcfn ^:private c-g-socket-control-message-get-size "g_socket_control_message_get_size" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-socket-control-message-serialize "g_socket_control_message_serialize" [:pointer :pointer] :void)
+(def ^:private c-parent-g-socket-control-message-get-level (vfunc/parent-fn "Gio.SocketControlMessage.get_level" 144 [:pointer] :int))
+(def ^:private c-parent-g-socket-control-message-get-size (vfunc/parent-fn "Gio.SocketControlMessage.get_size" 136 [:pointer] :size_t))
+(def ^:private c-parent-g-socket-control-message-get-type (vfunc/parent-fn "Gio.SocketControlMessage.get_type" 152 [:pointer] :int))
+(def ^:private c-parent-g-socket-control-message-serialize (vfunc/parent-fn "Gio.SocketControlMessage.serialize" 160 [:pointer :pointer] :void))
 
 (def ^:private tc-g-socket-control-message (obj/type-check :GSocketControlMessage "Gio.SocketControlMessage"))
 
@@ -65,6 +70,101 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.socket-control-message/serialize!" "self" :type "GSocketControlMessage" self))
     (c-g-socket-control-message-serialize self-ptr data)
+    self))
+
+(defn override-get-level!
+  "GSocketControlMessageClass.get_level, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gint."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-control-message-get-type)
+                   (vfunc/descr {:name "Gio.SocketControlMessage.get_level" :offset 144
+                                 :args []
+                                 :ret {:ffi :int :marshal :none}})
+                   f))
+
+(defn parent-get-level
+  "GSocketControlMessageClass.get_level of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gint"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-control-message)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-control-message/parent-get-level" "self" :type "GSocketControlMessage" self))
+    (obj/keep-alive (c-parent-g-socket-control-message-get-level cls self-ptr) self)))
+
+(defn override-get-size!
+  "GSocketControlMessageClass.get_size, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gsize."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-control-message-get-type)
+                   (vfunc/descr {:name "Gio.SocketControlMessage.get_size" :offset 136
+                                 :args []
+                                 :ret {:ffi :size_t :marshal :none}})
+                   f))
+
+(defn parent-get-size
+  "GSocketControlMessageClass.get_size of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gsize"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-control-message)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-control-message/parent-get-size" "self" :type "GSocketControlMessage" self))
+    (obj/keep-alive (c-parent-g-socket-control-message-get-size cls self-ptr) self)))
+
+(defn override-get-type!
+  "GSocketControlMessageClass.get_type, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gint."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-control-message-get-type)
+                   (vfunc/descr {:name "Gio.SocketControlMessage.get_type" :offset 152
+                                 :args []
+                                 :ret {:ffi :int :marshal :none}})
+                   f))
+
+(defn parent-get-type
+  "GSocketControlMessageClass.get_type of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gint"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-control-message)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-control-message/parent-get-type" "self" :type "GSocketControlMessage" self))
+    (obj/keep-alive (c-parent-g-socket-control-message-get-type cls self-ptr) self)))
+
+(defn override-serialize!
+  "GSocketControlMessageClass.serialize, for :class-init (see tapi.vfunc).
+
+  f: (self, data: gpointer)"
+  [klass f]
+  (vfunc/override! klass (c-g-socket-control-message-get-type)
+                   (vfunc/descr {:name "Gio.SocketControlMessage.serialize" :offset 160
+                                 :args [{:ffi :pointer :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-serialize!
+  "GSocketControlMessageClass.serialize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, data: gpointer) -> none"
+  [cls self data]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-control-message)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-control-message/parent-serialize!" "self" :type "GSocketControlMessage" self))
+    (c-parent-g-socket-control-message-serialize cls self-ptr data)
     self))
 
 ;; Skipped (not generated yet):

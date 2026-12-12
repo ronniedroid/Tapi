@@ -209,3 +209,6 @@
 ;; Skipped (not generated yet):
 ;;   g_buffered_input_stream_peek -- marshalling not implemented: array
 ;;   g_buffered_input_stream_peek_buffer -- marshalling not implemented: array
+;;   GBufferedInputStreamClass.fill -- virtual function not implemented: it reports a GError
+;;   GBufferedInputStreamClass.fill_async -- virtual function not implemented: an argument described by another
+;;   GBufferedInputStreamClass.fill_finish -- virtual function not implemented: it reports a GError

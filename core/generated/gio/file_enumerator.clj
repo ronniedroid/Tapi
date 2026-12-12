@@ -281,3 +281,10 @@
     (c-g-file-enumerator-set-pending self-ptr (tapi/->gboolean pending))
     self))
 
+;; Skipped (not generated yet):
+;;   GFileEnumeratorClass.close_async -- virtual function not implemented: an argument described by another
+;;   GFileEnumeratorClass.close_finish -- virtual function not implemented: it reports a GError
+;;   GFileEnumeratorClass.close_fn -- virtual function not implemented: it reports a GError
+;;   GFileEnumeratorClass.next_file -- virtual function not implemented: it reports a GError
+;;   GFileEnumeratorClass.next_files_async -- virtual function not implemented: an argument described by another
+;;   GFileEnumeratorClass.next_files_finish -- virtual function not implemented: it reports a GError

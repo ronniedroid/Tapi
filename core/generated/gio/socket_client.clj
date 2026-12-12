@@ -14,6 +14,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-socket-client-get-type "g_socket_client_get_type" [] :size_t)
@@ -47,6 +48,7 @@
 (ffi/defcfn ^:private c-g-socket-client-set-socket-type "g_socket_client_set_socket_type" [:pointer :int] :void)
 (ffi/defcfn ^:private c-g-socket-client-set-timeout "g_socket_client_set_timeout" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-g-socket-client-set-tls "g_socket_client_set_tls" [:pointer :int] :void)
+(def ^:private c-parent-g-socket-client-event (vfunc/parent-fn "Gio.SocketClient.event" 136 [:pointer :int :pointer :pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -54,6 +56,7 @@
 (def ^:private tc-g-socket-address (obj/type-check :GSocketAddress "Gio.SocketAddress"))
 (def ^:private tc-g-socket-client (obj/type-check :GSocketClient "Gio.SocketClient"))
 (def ^:private tc-g-socket-connectable (obj/type-check :GSocketConnectable "Gio.SocketConnectable"))
+(def ^:private tc-gio-stream (obj/type-check :GIOStream "Gio.IOStream"))
 
 (def ^:private cb-gio-async-ready-callback
   (callback/cb {:type "Gio.AsyncReadyCallback"
@@ -582,4 +585,33 @@
                    (signal/sig {:args [{:ffi :int :marshal :enum :table gio.enums/socket-client-event} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-event!
+  "GSocketClientClass.event, for :class-init (see tapi.vfunc).
+
+  f: (self, event: SocketClientEvent, connectable: SocketConnectable, connection: IOStream)"
+  [klass f]
+  (vfunc/override! klass (c-g-socket-client-get-type)
+                   (vfunc/descr {:name "Gio.SocketClient.event" :offset 136
+                                 :args [{:ffi :int :marshal :enum :table gio.enums/socket-client-event} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-event!
+  "GSocketClientClass.event of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, event: SocketClientEvent, connectable: SocketConnectable, connection: IOStream) -> none"
+  [cls self event connectable connection]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-client)
+        connectable-ptr (obj/checked-ptr connectable tc-g-socket-connectable)
+        connection-ptr (obj/checked-ptr connection tc-gio-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-client/parent-event!" "self" :type "GSocketClient" self))
+    (when (nil? connectable-ptr)
+      (tapi/bad-argument! "gio.socket-client/parent-event!" "connectable" :type "GSocketConnectable" connectable))
+    (when (nil? connection-ptr)
+      (tapi/bad-argument! "gio.socket-client/parent-event!" "connection" :type "GIOStream" connection))
+    (obj/keep-alive (c-parent-g-socket-client-event cls self-ptr (tapi/->enum gio.enums/socket-client-event event) connectable-ptr connection-ptr) connectable connection)
+    self))
 

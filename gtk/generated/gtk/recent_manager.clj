@@ -14,6 +14,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-recent-info-get-type "gtk_recent_info_get_type" [] :size_t)
@@ -28,6 +29,7 @@
 (ffi/defcfn ^:private c-gtk-recent-manager-purge-items "gtk_recent_manager_purge_items" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-recent-manager-remove-item "gtk_recent_manager_remove_item" [:pointer :string :pointer] :int)
 (ffi/defcfn ^:private c-gtk-recent-manager-get-default "gtk_recent_manager_get_default" [] :pointer)
+(def ^:private c-parent-gtk-recent-manager-changed (vfunc/parent-fn "Gtk.RecentManager.changed" 136 [:pointer] :void))
 
 (def ^:private tc-gtk-recent-manager (obj/type-check :GtkRecentManager "Gtk.RecentManager"))
 
@@ -189,4 +191,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-changed!
+  "GtkRecentManagerClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-recent-manager-get-type)
+                   (vfunc/descr {:name "Gtk.RecentManager.changed" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GtkRecentManagerClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-recent-manager)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.recent-manager/parent-changed!" "self" :type "GtkRecentManager" self))
+    (c-parent-gtk-recent-manager-changed cls self-ptr)
+    self))
 

@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-button-get-type "gtk_button_get_type" [] :size_t)
@@ -35,6 +36,8 @@
 (ffi/defcfn ^:private c-gtk-button-set-icon-name "gtk_button_set_icon_name" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-button-set-label "gtk_button_set_label" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-button-set-use-underline "gtk_button_set_use_underline" [:pointer :int] :void)
+(def ^:private c-parent-gtk-button-activate (vfunc/parent-fn "Gtk.Button.activate" 416 [:pointer] :void))
+(def ^:private c-parent-gtk-button-clicked (vfunc/parent-fn "Gtk.Button.clicked" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-button (obj/type-check :GtkButton "Gtk.Button"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -229,4 +232,50 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "GtkButtonClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-button-get-type)
+                   (vfunc/descr {:name "Gtk.Button.activate" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GtkButtonClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.button/parent-activate!" "self" :type "GtkButton" self))
+    (c-parent-gtk-button-activate cls self-ptr)
+    self))
+
+(defn override-clicked!
+  "GtkButtonClass.clicked, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-button-get-type)
+                   (vfunc/descr {:name "Gtk.Button.clicked" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-clicked!
+  "GtkButtonClass.clicked of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-button)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.button/parent-clicked!" "self" :type "GtkButton" self))
+    (c-parent-gtk-button-clicked cls self-ptr)
+    self))
 

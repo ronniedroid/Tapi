@@ -17,6 +17,8 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-get-type "g_dbus_object_manager_client_get_type" [] :size_t)
@@ -30,11 +32,15 @@
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-get-name-owner "g_dbus_object_manager_client_get_name_owner" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-new "g_dbus_object_manager_client_new" [:pointer :uint :string :string :pointer :pointer :pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-object-manager-client-new-for-bus "g_dbus_object_manager_client_new_for_bus" [:int :uint :string :string :pointer :pointer :pointer :pointer :pointer :pointer] :void)
+(def ^:private c-parent-g-dbus-object-manager-client-interface-proxy-properties-changed (vfunc/parent-fn "Gio.DBusObjectManagerClient.interface_proxy_properties_changed" 144 [:pointer :pointer :pointer :pointer :string] :void))
+(def ^:private c-parent-g-dbus-object-manager-client-interface-proxy-signal (vfunc/parent-fn "Gio.DBusObjectManagerClient.interface_proxy_signal" 136 [:pointer :pointer :pointer :string :string :pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 (def ^:private tc-g-dbus-connection (obj/type-check :GDBusConnection "Gio.DBusConnection"))
 (def ^:private tc-g-dbus-object-manager-client (obj/type-check :GDBusObjectManagerClient "Gio.DBusObjectManagerClient"))
+(def ^:private tc-g-dbus-object-proxy (obj/type-check :GDBusObjectProxy "Gio.DBusObjectProxy"))
+(def ^:private tc-g-dbus-proxy (obj/type-check :GDBusProxy "Gio.DBusProxy"))
 
 (def ^:private cb-gio-async-ready-callback
   (callback/cb {:type "Gio.AsyncReadyCallback"
@@ -257,6 +263,74 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :pointer :marshal :variant}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-interface-proxy-properties-changed!
+  "GDBusObjectManagerClientClass.interface_proxy_properties_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, object_proxy: DBusObjectProxy, interface_proxy: DBusProxy, changed_properties: GLib.Variant, invalidated_properties: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-object-manager-client-get-type)
+                   (vfunc/descr {:name "Gio.DBusObjectManagerClient.interface_proxy_properties_changed" :offset 144
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :pointer :marshal :variant} {:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-interface-proxy-properties-changed!
+  "GDBusObjectManagerClientClass.interface_proxy_properties_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, object_proxy: DBusObjectProxy, interface_proxy: DBusProxy, changed_properties: GLib.Variant, invalidated_properties: utf8) -> none"
+  [cls self object-proxy interface-proxy changed-properties invalidated-properties]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-object-manager-client)
+        object-proxy-ptr (obj/checked-ptr object-proxy tc-g-dbus-object-proxy)
+        interface-proxy-ptr (obj/checked-ptr interface-proxy tc-g-dbus-proxy)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-properties-changed!" "self" :type "GDBusObjectManagerClient" self))
+    (when (nil? object-proxy-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-properties-changed!" "object-proxy" :type "GDBusObjectProxy" object-proxy))
+    (when (nil? interface-proxy-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-properties-changed!" "interface-proxy" :type "GDBusProxy" interface-proxy))
+    (when (nil? changed-properties)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-properties-changed!" "changed-properties" :not-nil "GLib.Variant" changed-properties))
+    (when-not (string? invalidated-properties)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-properties-changed!" "invalidated-properties" :string "utf8" invalidated-properties))
+    (obj/keep-alive (variant/call-with changed-properties (fn [changed-properties-p] (c-parent-g-dbus-object-manager-client-interface-proxy-properties-changed cls self-ptr object-proxy-ptr interface-proxy-ptr changed-properties-p invalidated-properties))) object-proxy interface-proxy)
+    self))
+
+(defn override-interface-proxy-signal!
+  "GDBusObjectManagerClientClass.interface_proxy_signal, for :class-init (see tapi.vfunc).
+
+  f: (self, object_proxy: DBusObjectProxy, interface_proxy: DBusProxy, sender_name: utf8, signal_name: utf8, parameters: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-object-manager-client-get-type)
+                   (vfunc/descr {:name "Gio.DBusObjectManagerClient.interface_proxy_signal" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-interface-proxy-signal!
+  "GDBusObjectManagerClientClass.interface_proxy_signal of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, object_proxy: DBusObjectProxy, interface_proxy: DBusProxy, sender_name: utf8, signal_name: utf8, parameters: GLib.Variant) -> none"
+  [cls self object-proxy interface-proxy sender-name signal-name parameters]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-object-manager-client)
+        object-proxy-ptr (obj/checked-ptr object-proxy tc-g-dbus-object-proxy)
+        interface-proxy-ptr (obj/checked-ptr interface-proxy tc-g-dbus-proxy)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "self" :type "GDBusObjectManagerClient" self))
+    (when (nil? object-proxy-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "object-proxy" :type "GDBusObjectProxy" object-proxy))
+    (when (nil? interface-proxy-ptr)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "interface-proxy" :type "GDBusProxy" interface-proxy))
+    (when-not (string? sender-name)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "sender-name" :string "utf8" sender-name))
+    (when-not (string? signal-name)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "signal-name" :string "utf8" signal-name))
+    (when (nil? parameters)
+      (tapi/bad-argument! "gio.dbus-object-manager-client/parent-interface-proxy-signal!" "parameters" :not-nil "GLib.Variant" parameters))
+    (obj/keep-alive (variant/call-with parameters (fn [parameters-p] (c-parent-g-dbus-object-manager-client-interface-proxy-signal cls self-ptr object-proxy-ptr interface-proxy-ptr sender-name signal-name parameters-p))) object-proxy interface-proxy)
+    self))
 
 ;; Skipped (not generated yet):
 ;;   connect-interface-proxy-properties-changed! -- signal marshalling not implemented: array

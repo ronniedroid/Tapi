@@ -14,13 +14,17 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-pango-font-family-get-type "pango_font_family_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-family-get-face "pango_font_family_get_face" [:pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-family-get-name "pango_font_family_get_name" [:pointer] :string)
 (ffi/defcfn ^:private c-pango-font-family-is-monospace "pango_font_family_is_monospace" [:pointer] :int)
 (ffi/defcfn ^:private c-pango-font-family-is-variable "pango_font_family_is_variable" [:pointer] :int)
+(def ^:private c-parent-pango-font-family-get-face (vfunc/parent-fn "Pango.FontFamily.get_face" 168 [:pointer :pointer] :pointer))
+(def ^:private c-parent-pango-font-family-is-monospace (vfunc/parent-fn "Pango.FontFamily.is_monospace" 152 [:pointer] :int))
+(def ^:private c-parent-pango-font-family-is-variable (vfunc/parent-fn "Pango.FontFamily.is_variable" 160 [:pointer] :int))
 
 (def ^:private tc-pango-font-family (obj/type-check :PangoFontFamily "Pango.FontFamily"))
 
@@ -72,5 +76,81 @@
       (tapi/bad-argument! "pango.font-family/is-variable?" "self" :type "PangoFontFamily" self))
     (tapi/gboolean->bool (c-pango-font-family-is-variable self-ptr))))
 
+(defn override-get-face!
+  "PangoFontFamilyClass.get_face, for :class-init (see tapi.vfunc).
+
+  f: (self, name: utf8)
+
+  f answers a FontFace."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-family-get-type)
+                   (vfunc/descr {:name "Pango.FontFamily.get_face" :offset 168
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-face
+  "PangoFontFamilyClass.get_face of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, name: utf8) -> FontFace"
+  [cls self name]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-family)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-family/parent-get-face" "self" :type "PangoFontFamily" self))
+    (when-not (or (nil? name) (string? name))
+      (tapi/bad-argument! "pango.font-family/parent-get-face" "name" :string-or-nil "utf8" name))
+    (own/acquire (obj/keep-alive (tapi/call-with-cstring name (fn [name-p] (c-parent-pango-font-family-get-face cls self-ptr name-p))) self))))
+
+(defn override-is-monospace!
+  "PangoFontFamilyClass.is_monospace, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-family-get-type)
+                   (vfunc/descr {:name "Pango.FontFamily.is_monospace" :offset 152
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-is-monospace
+  "PangoFontFamilyClass.is_monospace of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-family)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-family/parent-is-monospace" "self" :type "PangoFontFamily" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-pango-font-family-is-monospace cls self-ptr) self))))
+
+(defn override-is-variable!
+  "PangoFontFamilyClass.is_variable, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-family-get-type)
+                   (vfunc/descr {:name "Pango.FontFamily.is_variable" :offset 160
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-is-variable
+  "PangoFontFamilyClass.is_variable of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-family)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-family/parent-is-variable" "self" :type "PangoFontFamily" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-pango-font-family-is-variable cls self-ptr) self))))
+
 ;; Skipped (not generated yet):
 ;;   pango_font_family_list_faces -- out parameter not supported: faces
+;;   PangoFontFamilyClass.get_name -- virtual function not implemented: result string
+;;   PangoFontFamilyClass.list_faces -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

@@ -10,11 +10,18 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
+            [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-threaded-socket-service-get-type "g_threaded_socket_service_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-threaded-socket-service-new "g_threaded_socket_service_new" [:int] :pointer)
+(def ^:private c-parent-g-threaded-socket-service-run (vfunc/parent-fn "Gio.ThreadedSocketService.run" 248 [:pointer :pointer :pointer] :int))
+
+(def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+(def ^:private tc-g-socket-connection (obj/type-check :GSocketConnection "Gio.SocketConnection"))
+(def ^:private tc-g-threaded-socket-service (obj/type-check :GThreadedSocketService "Gio.ThreadedSocketService"))
 
 (defn gtype
   "The GType of GThreadedSocketService (g_threaded_socket_service_get_type),
@@ -39,4 +46,34 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
+
+(defn override-run!
+  "GThreadedSocketServiceClass.run, for :class-init (see tapi.vfunc).
+
+  f: (self, connection: SocketConnection, source_object: GObject.Object)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-threaded-socket-service-get-type)
+                   (vfunc/descr {:name "Gio.ThreadedSocketService.run" :offset 248
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-run
+  "GThreadedSocketServiceClass.run of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, connection: SocketConnection, source_object: GObject.Object) -> gboolean"
+  [cls self connection source-object]
+  (let [self-ptr (obj/checked-ptr self tc-g-threaded-socket-service)
+        connection-ptr (obj/checked-ptr connection tc-g-socket-connection)
+        source-object-ptr (obj/checked-ptr source-object tc-g-object)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.threaded-socket-service/parent-run" "self" :type "GThreadedSocketService" self))
+    (when (nil? connection-ptr)
+      (tapi/bad-argument! "gio.threaded-socket-service/parent-run" "connection" :type "GSocketConnection" connection))
+    (when (nil? source-object-ptr)
+      (tapi/bad-argument! "gio.threaded-socket-service/parent-run" "source-object" :type "GObject" source-object))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-threaded-socket-service-run cls self-ptr connection-ptr source-object-ptr) self connection source-object))))
 

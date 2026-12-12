@@ -592,6 +592,28 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   parent, class_init once, a two-level subclass, a refused clash, a
   throwing class_init, a widget subclass whose state refers back to it
   freed once removed from its parent, GtkLabel refused; 26 checks).
+- Virtual functions (`tapi.vfunc`). The generator gives each class that can
+  be derived from an `override-x!` and a `parent-x` per virtual function
+  (268 of them), with the offset in the class structure that tapi.layout
+  computes (layout-check compares those with gcc). Plain functions called
+  in `:class-init`, as install-class! is: they complete in an editor and an
+  unused one is dropped from a build. An `:overrides` map was rejected, as
+  finding the function by name at run time would stop the tree-shake.
+  - C passes no user_data, so there is one C pointer per virtual function
+    and the Clojure function is found from the instance's GType upwards.
+  - `parent-x` takes the class that calls. When the parent was made here
+    too, the C pointer is the same one, so a dynamic var tells it which
+    class to start from; otherwise a subclass would find itself again.
+  - An instance whose handle was collected gets the C function the class
+    had. C still calls such objects: a closed window unparents its child
+    only when it is freed (plain C too), so unroot came after both handles
+    were gone and saw the default state. Instances are marked with qdata
+    on the C object, and one that had a handle and has none is left to C.
+  - `class/make` takes a floating object with `acquire`: adopt would drop
+    the reference if a function C called during construction had already
+    made its handle.
+  - Tested in it.gtk-vfuncs (20 checks), in the stress application's widgets
+    section, and by examples/gauge.clj.
 - Widget children, unparented on dispose. A GtkWidget subclass must
   unparent its children in dispose, or GTK warns at finalize and they are
   never freed. Tapi does it for every widget class made with `defclass`:

@@ -14,6 +14,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gdk.enums]))
 
@@ -34,6 +35,23 @@
 (ffi/defcfn ^:private c-gtk-im-context-set-cursor-location "gtk_im_context_set_cursor_location" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-im-context-set-surrounding-with-selection "gtk_im_context_set_surrounding_with_selection" [:pointer :string :int :int :int] :void)
 (ffi/defcfn ^:private c-gtk-im-context-set-use-preedit "gtk_im_context_set_use_preedit" [:pointer :int] :void)
+(def ^:private c-parent-gtk-im-context-activate-osk (vfunc/parent-fn "Gtk.IMContext.activate_osk" 280 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-activate-osk-with-event (vfunc/parent-fn "Gtk.IMContext.activate_osk_with_event" 288 [:pointer :pointer] :int))
+(def ^:private c-parent-gtk-im-context-commit (vfunc/parent-fn "Gtk.IMContext.commit" 160 [:pointer :string] :void))
+(def ^:private c-parent-gtk-im-context-delete-surrounding (vfunc/parent-fn "Gtk.IMContext.delete_surrounding" 176 [:pointer :int :int] :int))
+(def ^:private c-parent-gtk-im-context-filter-keypress (vfunc/parent-fn "Gtk.IMContext.filter_keypress" 200 [:pointer :pointer] :int))
+(def ^:private c-parent-gtk-im-context-focus-in (vfunc/parent-fn "Gtk.IMContext.focus_in" 208 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-focus-out (vfunc/parent-fn "Gtk.IMContext.focus_out" 216 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-invalid-composition (vfunc/parent-fn "Gtk.IMContext.invalid_composition" 296 [:pointer :string] :int))
+(def ^:private c-parent-gtk-im-context-preedit-changed (vfunc/parent-fn "Gtk.IMContext.preedit_changed" 152 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-preedit-end (vfunc/parent-fn "Gtk.IMContext.preedit_end" 144 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-preedit-start (vfunc/parent-fn "Gtk.IMContext.preedit_start" 136 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-reset (vfunc/parent-fn "Gtk.IMContext.reset" 224 [:pointer] :void))
+(def ^:private c-parent-gtk-im-context-retrieve-surrounding (vfunc/parent-fn "Gtk.IMContext.retrieve_surrounding" 168 [:pointer] :int))
+(def ^:private c-parent-gtk-im-context-set-client-widget (vfunc/parent-fn "Gtk.IMContext.set_client_widget" 184 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-im-context-set-cursor-location (vfunc/parent-fn "Gtk.IMContext.set_cursor_location" 232 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-im-context-set-surrounding-with-selection (vfunc/parent-fn "Gtk.IMContext.set_surrounding_with_selection" 264 [:pointer :string :int :int :int] :void))
+(def ^:private c-parent-gtk-im-context-set-use-preedit (vfunc/parent-fn "Gtk.IMContext.set_use_preedit" 240 [:pointer :int] :void))
 
 (def ^:private tc-gdk-device (obj/type-check :GdkDevice "Gdk.Device"))
 (def ^:private tc-gdk-surface (obj/type-check :GdkSurface "Gdk.Surface"))
@@ -313,3 +331,427 @@
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
 
+(defn override-activate-osk!
+  "GtkIMContextClass.activate_osk, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.activate_osk" :offset 280
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate-osk!
+  "GtkIMContextClass.activate_osk of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-activate-osk!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-activate-osk cls self-ptr)
+    self))
+
+(defn override-activate-osk-with-event!
+  "GtkIMContextClass.activate_osk_with_event, for :class-init (see tapi.vfunc).
+
+  f: (self, event: Gdk.Event)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.activate_osk_with_event" :offset 288
+                                 :args [{:ffi :pointer :marshal :fundamental}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-activate-osk-with-event
+  "GtkIMContextClass.activate_osk_with_event of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, event: Gdk.Event) -> gboolean"
+  [cls self event]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-activate-osk-with-event" "self" :type "GtkIMContext" self))
+    (when (nil? event)
+      (tapi/bad-argument! "gtk.im-context/parent-activate-osk-with-event" "event" :not-nil "Gdk.Event" event))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-im-context-activate-osk-with-event cls self-ptr event) self))))
+
+(defn override-commit!
+  "GtkIMContextClass.commit, for :class-init (see tapi.vfunc).
+
+  f: (self, str: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.commit" :offset 160
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-commit!
+  "GtkIMContextClass.commit of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, str: utf8) -> none"
+  [cls self str]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-commit!" "self" :type "GtkIMContext" self))
+    (when-not (string? str)
+      (tapi/bad-argument! "gtk.im-context/parent-commit!" "str" :string "utf8" str))
+    (c-parent-gtk-im-context-commit cls self-ptr str)
+    self))
+
+(defn override-delete-surrounding!
+  "GtkIMContextClass.delete_surrounding, for :class-init (see tapi.vfunc).
+
+  f: (self, offset: gint, n_chars: gint)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.delete_surrounding" :offset 176
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-delete-surrounding
+  "GtkIMContextClass.delete_surrounding of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, offset: gint, n_chars: gint) -> gboolean"
+  [cls self offset n-chars]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-delete-surrounding" "self" :type "GtkIMContext" self))
+    (when-not (and (integer? offset) (<= -2147483648 offset 2147483647))
+      (tapi/bad-argument! "gtk.im-context/parent-delete-surrounding" "offset" :integer "gint" offset -2147483648 2147483647))
+    (when-not (and (integer? n-chars) (<= -2147483648 n-chars 2147483647))
+      (tapi/bad-argument! "gtk.im-context/parent-delete-surrounding" "n-chars" :integer "gint" n-chars -2147483648 2147483647))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-im-context-delete-surrounding cls self-ptr offset n-chars) self))))
+
+(defn override-filter-keypress!
+  "GtkIMContextClass.filter_keypress, for :class-init (see tapi.vfunc).
+
+  f: (self, event: Gdk.Event)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.filter_keypress" :offset 200
+                                 :args [{:ffi :pointer :marshal :fundamental}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-filter-keypress
+  "GtkIMContextClass.filter_keypress of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, event: Gdk.Event) -> gboolean"
+  [cls self event]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-filter-keypress" "self" :type "GtkIMContext" self))
+    (when (nil? event)
+      (tapi/bad-argument! "gtk.im-context/parent-filter-keypress" "event" :not-nil "Gdk.Event" event))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-im-context-filter-keypress cls self-ptr event) self))))
+
+(defn override-focus-in!
+  "GtkIMContextClass.focus_in, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.focus_in" :offset 208
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-focus-in!
+  "GtkIMContextClass.focus_in of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-focus-in!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-focus-in cls self-ptr)
+    self))
+
+(defn override-focus-out!
+  "GtkIMContextClass.focus_out, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.focus_out" :offset 216
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-focus-out!
+  "GtkIMContextClass.focus_out of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-focus-out!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-focus-out cls self-ptr)
+    self))
+
+(defn override-invalid-composition!
+  "GtkIMContextClass.invalid_composition, for :class-init (see tapi.vfunc).
+
+  f: (self, str: utf8)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.invalid_composition" :offset 296
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-invalid-composition
+  "GtkIMContextClass.invalid_composition of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, str: utf8) -> gboolean"
+  [cls self str]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-invalid-composition" "self" :type "GtkIMContext" self))
+    (when-not (string? str)
+      (tapi/bad-argument! "gtk.im-context/parent-invalid-composition" "str" :string "utf8" str))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-im-context-invalid-composition cls self-ptr str) self))))
+
+(defn override-preedit-changed!
+  "GtkIMContextClass.preedit_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.preedit_changed" :offset 152
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-preedit-changed!
+  "GtkIMContextClass.preedit_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-preedit-changed!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-preedit-changed cls self-ptr)
+    self))
+
+(defn override-preedit-end!
+  "GtkIMContextClass.preedit_end, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.preedit_end" :offset 144
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-preedit-end!
+  "GtkIMContextClass.preedit_end of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-preedit-end!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-preedit-end cls self-ptr)
+    self))
+
+(defn override-preedit-start!
+  "GtkIMContextClass.preedit_start, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.preedit_start" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-preedit-start!
+  "GtkIMContextClass.preedit_start of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-preedit-start!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-preedit-start cls self-ptr)
+    self))
+
+(defn override-reset!
+  "GtkIMContextClass.reset, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.reset" :offset 224
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-reset!
+  "GtkIMContextClass.reset of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-reset!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-reset cls self-ptr)
+    self))
+
+(defn override-retrieve-surrounding!
+  "GtkIMContextClass.retrieve_surrounding, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.retrieve_surrounding" :offset 168
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-retrieve-surrounding
+  "GtkIMContextClass.retrieve_surrounding of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-retrieve-surrounding" "self" :type "GtkIMContext" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-im-context-retrieve-surrounding cls self-ptr) self))))
+
+(defn override-set-client-widget!
+  "GtkIMContextClass.set_client_widget, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.set_client_widget" :offset 184
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-client-widget!
+  "GtkIMContextClass.set_client_widget of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget) -> none"
+  [cls self widget]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-set-client-widget!" "self" :type "GtkIMContext" self))
+    (when (and (some? widget) (nil? widget-ptr))
+      (tapi/bad-argument! "gtk.im-context/parent-set-client-widget!" "widget" :type "GtkWidget" widget))
+    (obj/keep-alive (c-parent-gtk-im-context-set-client-widget cls self-ptr (tapi/->ptr widget-ptr)) widget)
+    self))
+
+(defn override-set-cursor-location!
+  "GtkIMContextClass.set_cursor_location, for :class-init (see tapi.vfunc).
+
+  f: (self, area: Gdk.Rectangle)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.set_cursor_location" :offset 232
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gdk-rectangle-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-cursor-location!
+  "GtkIMContextClass.set_cursor_location of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, area: Gdk.Rectangle) -> none"
+  [cls self area]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-set-cursor-location!" "self" :type "GtkIMContext" self))
+    (when (nil? area)
+      (tapi/bad-argument! "gtk.im-context/parent-set-cursor-location!" "area" :not-nil "Gdk.Rectangle" area))
+    (obj/keep-alive (boxed/call-with rec-gdk-rectangle area (fn [area-p] (c-parent-gtk-im-context-set-cursor-location cls self-ptr area-p))) area)
+    self))
+
+(defn override-set-surrounding-with-selection!
+  "GtkIMContextClass.set_surrounding_with_selection, for :class-init (see tapi.vfunc).
+
+  f: (self, text: utf8, len: gint, cursor_index: gint, anchor_index: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.set_surrounding_with_selection" :offset 264
+                                 :args [{:ffi :string :marshal :string} {:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-surrounding-with-selection!
+  "GtkIMContextClass.set_surrounding_with_selection of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, text: utf8, len: gint, cursor_index: gint, anchor_index: gint) -> none"
+  [cls self text len cursor-index anchor-index]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-set-surrounding-with-selection!" "self" :type "GtkIMContext" self))
+    (when-not (string? text)
+      (tapi/bad-argument! "gtk.im-context/parent-set-surrounding-with-selection!" "text" :string "utf8" text))
+    (when-not (and (integer? len) (<= -2147483648 len 2147483647))
+      (tapi/bad-argument! "gtk.im-context/parent-set-surrounding-with-selection!" "len" :integer "gint" len -2147483648 2147483647))
+    (when-not (and (integer? cursor-index) (<= -2147483648 cursor-index 2147483647))
+      (tapi/bad-argument! "gtk.im-context/parent-set-surrounding-with-selection!" "cursor-index" :integer "gint" cursor-index -2147483648 2147483647))
+    (when-not (and (integer? anchor-index) (<= -2147483648 anchor-index 2147483647))
+      (tapi/bad-argument! "gtk.im-context/parent-set-surrounding-with-selection!" "anchor-index" :integer "gint" anchor-index -2147483648 2147483647))
+    (c-parent-gtk-im-context-set-surrounding-with-selection cls self-ptr text len cursor-index anchor-index)
+    self))
+
+(defn override-set-use-preedit!
+  "GtkIMContextClass.set_use_preedit, for :class-init (see tapi.vfunc).
+
+  f: (self, use_preedit: gboolean)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-im-context-get-type)
+                   (vfunc/descr {:name "Gtk.IMContext.set_use_preedit" :offset 240
+                                 :args [{:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-set-use-preedit!
+  "GtkIMContextClass.set_use_preedit of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, use_preedit: gboolean) -> none"
+  [cls self use-preedit]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-im-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.im-context/parent-set-use-preedit!" "self" :type "GtkIMContext" self))
+    (c-parent-gtk-im-context-set-use-preedit cls self-ptr (tapi/->gboolean use-preedit))
+    self))
+
+;; Skipped (not generated yet):
+;;   GtkIMContextClass.get_preedit_string -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   GtkIMContextClass.get_surrounding_with_selection -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

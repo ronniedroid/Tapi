@@ -12,13 +12,15 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-filename-completer-get-type "g_filename_completer_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-filename-completer-new "g_filename_completer_new" [] :pointer)
 (ffi/defcfn ^:private c-g-filename-completer-get-completion-suffix "g_filename_completer_get_completion_suffix" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-filename-completer-get-completions "g_filename_completer_get_completions" [:pointer :string] :pointer)
 (ffi/defcfn ^:private c-g-filename-completer-set-dirs-only "g_filename_completer_set_dirs_only" [:pointer :int] :void)
+(def ^:private c-parent-g-filename-completer-got-completion-data (vfunc/parent-fn "Gio.FilenameCompleter.got_completion_data" 136 [:pointer] :void))
 
 (def ^:private tc-g-filename-completer (obj/type-check :GFilenameCompleter "Gio.FilenameCompleter"))
 
@@ -78,4 +80,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-got-completion-data!
+  "GFilenameCompleterClass.got_completion_data, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-filename-completer-get-type)
+                   (vfunc/descr {:name "Gio.FilenameCompleter.got_completion_data" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-got-completion-data!
+  "GFilenameCompleterClass.got_completion_data of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-filename-completer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.filename-completer/parent-got-completion-data!" "self" :type "GFilenameCompleter" self))
+    (c-parent-g-filename-completer-got-completion-data cls self-ptr)
+    self))
 

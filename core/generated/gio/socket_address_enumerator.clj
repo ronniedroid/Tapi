@@ -106,3 +106,7 @@
         (finally
           (ffi/free err))))))
 
+;; Skipped (not generated yet):
+;;   GSocketAddressEnumeratorClass.next -- virtual function not implemented: it reports a GError
+;;   GSocketAddressEnumeratorClass.next_async -- virtual function not implemented: an argument described by another
+;;   GSocketAddressEnumeratorClass.next_finish -- virtual function not implemented: it reports a GError

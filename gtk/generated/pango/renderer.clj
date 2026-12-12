@@ -13,6 +13,7 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [pango.enums]))
 
 (ffi/defcfn ^:private c-pango-color-get-type "pango_color_get_type" [] :size_t)
@@ -42,10 +43,28 @@
 (ffi/defcfn ^:private c-pango-renderer-set-color "pango_renderer_set_color" [:pointer :int :pointer] :void)
 (ffi/defcfn ^:private c-pango-renderer-set-components "pango_renderer_set_components" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-pango-renderer-set-matrix "pango_renderer_set_matrix" [:pointer :pointer] :void)
+(def ^:private c-parent-pango-renderer-begin (vfunc/parent-fn "Pango.Renderer.begin" 192 [:pointer] :void))
+(def ^:private c-parent-pango-renderer-draw-error-underline (vfunc/parent-fn "Pango.Renderer.draw_error_underline" 152 [:pointer :int :int :int :int] :void))
+(def ^:private c-parent-pango-renderer-draw-glyph (vfunc/parent-fn "Pango.Renderer.draw_glyph" 176 [:pointer :pointer :uint32 :double :double] :void))
+(def ^:private c-parent-pango-renderer-draw-glyph-item (vfunc/parent-fn "Pango.Renderer.draw_glyph_item" 216 [:pointer :pointer :pointer :int :int] :void))
+(def ^:private c-parent-pango-renderer-draw-glyphs (vfunc/parent-fn "Pango.Renderer.draw_glyphs" 136 [:pointer :pointer :pointer :int :int] :void))
+(def ^:private c-parent-pango-renderer-draw-rectangle (vfunc/parent-fn "Pango.Renderer.draw_rectangle" 144 [:pointer :int :int :int :int :int] :void))
+(def ^:private c-parent-pango-renderer-draw-shape (vfunc/parent-fn "Pango.Renderer.draw_shape" 160 [:pointer :pointer :int :int] :void))
+(def ^:private c-parent-pango-renderer-draw-trapezoid (vfunc/parent-fn "Pango.Renderer.draw_trapezoid" 168 [:pointer :int :double :double :double :double :double :double] :void))
+(def ^:private c-parent-pango-renderer-end (vfunc/parent-fn "Pango.Renderer.end" 200 [:pointer] :void))
+(def ^:private c-parent-pango-renderer-part-changed (vfunc/parent-fn "Pango.Renderer.part_changed" 184 [:pointer :int] :void))
+(def ^:private c-parent-pango-renderer-prepare-run (vfunc/parent-fn "Pango.Renderer.prepare_run" 208 [:pointer :pointer] :void))
 
 (def ^:private tc-pango-font (obj/type-check :PangoFont "Pango.Font"))
 (def ^:private tc-pango-layout (obj/type-check :PangoLayout "Pango.Layout"))
 (def ^:private tc-pango-renderer (obj/type-check :PangoRenderer "Pango.Renderer"))
+
+(def ^:private rec-pango-attr-shape
+  (boxed/record-type "PangoAttrShape" 0
+                     (ffi/layout [:struct [[:attr [:struct [[:klass :pointer] [:start-index :uint] [:end-index :uint]]]] [:ink-rect [:struct [[:x :int] [:y :int] [:width :int] [:height :int]]]] [:logical-rect [:struct [[:x :int] [:y :int] [:width :int] [:height :int]]]] [:data :pointer] [:copy-func :pointer] [:destroy-func :pointer]]])
+                     {:attr {:kind :struct :path :attr :writable? true :fields {:start-index {:kind :number :ffi :uint :path [:attr :start-index] :writable? true} :end-index {:kind :number :ffi :uint :path [:attr :end-index] :writable? true}}}
+                      :ink-rect {:kind :struct :path :ink-rect :writable? true :fields {:x {:kind :number :ffi :int :path [:ink-rect :x] :writable? true} :y {:kind :number :ffi :int :path [:ink-rect :y] :writable? true} :width {:kind :number :ffi :int :path [:ink-rect :width] :writable? true} :height {:kind :number :ffi :int :path [:ink-rect :height] :writable? true}}}
+                      :logical-rect {:kind :struct :path :logical-rect :writable? true :fields {:x {:kind :number :ffi :int :path [:logical-rect :x] :writable? true} :y {:kind :number :ffi :int :path [:logical-rect :y] :writable? true} :width {:kind :number :ffi :int :path [:logical-rect :width] :writable? true} :height {:kind :number :ffi :int :path [:logical-rect :height] :writable? true}}}}))
 
 (def ^:private rec-pango-color
   (boxed/record-type "PangoColor" (c-pango-color-get-type)
@@ -382,5 +401,320 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "pango.renderer/set-matrix!" "self" :type "PangoRenderer" self))
     (obj/keep-alive (boxed/call-with rec-pango-matrix matrix (fn [matrix-p] (c-pango-renderer-set-matrix self-ptr (tapi/->ptr matrix-p)))) matrix)
+    self))
+
+(defn override-begin!
+  "PangoRendererClass.begin, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.begin" :offset 192
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-begin!
+  "PangoRendererClass.begin of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-begin!" "self" :type "PangoRenderer" self))
+    (c-parent-pango-renderer-begin cls self-ptr)
+    self))
+
+(defn override-draw-error-underline!
+  "PangoRendererClass.draw_error_underline, for :class-init (see tapi.vfunc).
+
+  f: (self, x: gint, y: gint, width: gint, height: gint)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_error_underline" :offset 152
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-error-underline!
+  "PangoRendererClass.draw_error_underline of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, x: gint, y: gint, width: gint, height: gint) -> none"
+  [cls self x y width height]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-error-underline!" "self" :type "PangoRenderer" self))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-error-underline!" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-error-underline!" "y" :integer "gint" y -2147483648 2147483647))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-error-underline!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-error-underline!" "height" :integer "gint" height -2147483648 2147483647))
+    (c-parent-pango-renderer-draw-error-underline cls self-ptr x y width height)
+    self))
+
+(defn override-draw-glyph!
+  "PangoRendererClass.draw_glyph, for :class-init (see tapi.vfunc).
+
+  f: (self, font: Font, glyph: Glyph, x: gdouble, y: gdouble)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_glyph" :offset 176
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :uint32 :marshal :none} {:ffi :double :marshal :none} {:ffi :double :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-glyph!
+  "PangoRendererClass.draw_glyph of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, font: Font, glyph: Glyph, x: gdouble, y: gdouble) -> none"
+  [cls self font glyph x y]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)
+        font-ptr (obj/checked-ptr font tc-pango-font)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph!" "self" :type "PangoRenderer" self))
+    (when (nil? font-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph!" "font" :type "PangoFont" font))
+    (when-not (and (integer? glyph) (<= 0 glyph 4294967295))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph!" "glyph" :integer "Glyph" glyph 0 4294967295))
+    (when-not (number? x)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph!" "x" :number "gdouble" x))
+    (when-not (number? y)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph!" "y" :number "gdouble" y))
+    (obj/keep-alive (c-parent-pango-renderer-draw-glyph cls self-ptr font-ptr glyph (double x) (double y)) font)
+    self))
+
+(defn override-draw-glyph-item!
+  "PangoRendererClass.draw_glyph_item, for :class-init (see tapi.vfunc).
+
+  f: (self, text: utf8, glyph_item: GlyphItem, x: gint, y: gint)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_glyph_item" :offset 216
+                                 :args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :record :gtype (c-pango-glyph-item-get-type)} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-glyph-item!
+  "PangoRendererClass.draw_glyph_item of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, text: utf8, glyph_item: GlyphItem, x: gint, y: gint) -> none"
+  [cls self text glyph-item x y]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph-item!" "self" :type "PangoRenderer" self))
+    (when-not (or (nil? text) (string? text))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph-item!" "text" :string-or-nil "utf8" text))
+    (when (nil? glyph-item)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph-item!" "glyph-item" :not-nil "Pango.GlyphItem" glyph-item))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph-item!" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyph-item!" "y" :integer "gint" y -2147483648 2147483647))
+    (obj/keep-alive (tapi/call-with-cstring text (fn [text-p] (c-parent-pango-renderer-draw-glyph-item cls self-ptr text-p (boxed/ptr glyph-item) x y))) glyph-item)
+    self))
+
+(defn override-draw-glyphs!
+  "PangoRendererClass.draw_glyphs, for :class-init (see tapi.vfunc).
+
+  f: (self, font: Font, glyphs: GlyphString, x: gint, y: gint)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_glyphs" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :record :gtype (c-pango-glyph-string-get-type)} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-glyphs!
+  "PangoRendererClass.draw_glyphs of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, font: Font, glyphs: GlyphString, x: gint, y: gint) -> none"
+  [cls self font glyphs x y]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)
+        font-ptr (obj/checked-ptr font tc-pango-font)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyphs!" "self" :type "PangoRenderer" self))
+    (when (nil? font-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyphs!" "font" :type "PangoFont" font))
+    (when (nil? glyphs)
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyphs!" "glyphs" :not-nil "Pango.GlyphString" glyphs))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyphs!" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-glyphs!" "y" :integer "gint" y -2147483648 2147483647))
+    (obj/keep-alive (c-parent-pango-renderer-draw-glyphs cls self-ptr font-ptr (boxed/ptr glyphs) x y) font glyphs)
+    self))
+
+(defn override-draw-rectangle!
+  "PangoRendererClass.draw_rectangle, for :class-init (see tapi.vfunc).
+
+  f: (self, part: RenderPart, x: gint, y: gint, width: gint, height: gint)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_rectangle" :offset 144
+                                 :args [{:ffi :int :marshal :enum :table pango.enums/render-part} {:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-rectangle!
+  "PangoRendererClass.draw_rectangle of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, part: RenderPart, x: gint, y: gint, width: gint, height: gint) -> none"
+  [cls self part x y width height]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-rectangle!" "self" :type "PangoRenderer" self))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-rectangle!" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-rectangle!" "y" :integer "gint" y -2147483648 2147483647))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-rectangle!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-rectangle!" "height" :integer "gint" height -2147483648 2147483647))
+    (c-parent-pango-renderer-draw-rectangle cls self-ptr (tapi/->enum pango.enums/render-part part) x y width height)
+    self))
+
+(defn override-draw-shape!
+  "PangoRendererClass.draw_shape, for :class-init (see tapi.vfunc).
+
+  f: (self, attr: AttrShape, x: gint, y: gint)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_shape" :offset 160
+                                 :args [{:ffi :pointer :marshal :record} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-shape!
+  "PangoRendererClass.draw_shape of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, attr: AttrShape, x: gint, y: gint) -> none"
+  [cls self attr x y]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-shape!" "self" :type "PangoRenderer" self))
+    (when (nil? attr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-shape!" "attr" :not-nil "Pango.AttrShape" attr))
+    (when-not (and (integer? x) (<= -2147483648 x 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-shape!" "x" :integer "gint" x -2147483648 2147483647))
+    (when-not (and (integer? y) (<= -2147483648 y 2147483647))
+      (tapi/bad-argument! "pango.renderer/parent-draw-shape!" "y" :integer "gint" y -2147483648 2147483647))
+    (obj/keep-alive (c-parent-pango-renderer-draw-shape cls self-ptr (boxed/ptr attr) x y) attr)
+    self))
+
+(defn override-draw-trapezoid!
+  "PangoRendererClass.draw_trapezoid, for :class-init (see tapi.vfunc).
+
+  f: (self, part: RenderPart, y1_: gdouble, x11: gdouble, x21: gdouble, y2: gdouble, x12: gdouble, x22: gdouble)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.draw_trapezoid" :offset 168
+                                 :args [{:ffi :int :marshal :enum :table pango.enums/render-part} {:ffi :double :marshal :none} {:ffi :double :marshal :none} {:ffi :double :marshal :none} {:ffi :double :marshal :none} {:ffi :double :marshal :none} {:ffi :double :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-draw-trapezoid!
+  "PangoRendererClass.draw_trapezoid of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, part: RenderPart, y1_: gdouble, x11: gdouble, x21: gdouble, y2: gdouble, x12: gdouble, x22: gdouble) -> none"
+  [cls self part y1- x11 x21 y2 x12 x22]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "self" :type "PangoRenderer" self))
+    (when-not (number? y1-)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "y1-" :number "gdouble" y1-))
+    (when-not (number? x11)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "x11" :number "gdouble" x11))
+    (when-not (number? x21)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "x21" :number "gdouble" x21))
+    (when-not (number? y2)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "y2" :number "gdouble" y2))
+    (when-not (number? x12)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "x12" :number "gdouble" x12))
+    (when-not (number? x22)
+      (tapi/bad-argument! "pango.renderer/parent-draw-trapezoid!" "x22" :number "gdouble" x22))
+    (c-parent-pango-renderer-draw-trapezoid cls self-ptr (tapi/->enum pango.enums/render-part part) (double y1-) (double x11) (double x21) (double y2) (double x12) (double x22))
+    self))
+
+(defn override-end!
+  "PangoRendererClass.end, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.end" :offset 200
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-end!
+  "PangoRendererClass.end of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-end!" "self" :type "PangoRenderer" self))
+    (c-parent-pango-renderer-end cls self-ptr)
+    self))
+
+(defn override-part-changed!
+  "PangoRendererClass.part_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, part: RenderPart)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.part_changed" :offset 184
+                                 :args [{:ffi :int :marshal :enum :table pango.enums/render-part}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-part-changed!
+  "PangoRendererClass.part_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, part: RenderPart) -> none"
+  [cls self part]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-part-changed!" "self" :type "PangoRenderer" self))
+    (c-parent-pango-renderer-part-changed cls self-ptr (tapi/->enum pango.enums/render-part part))
+    self))
+
+(defn override-prepare-run!
+  "PangoRendererClass.prepare_run, for :class-init (see tapi.vfunc).
+
+  f: (self, run: LayoutRun)"
+  [klass f]
+  (vfunc/override! klass (c-pango-renderer-get-type)
+                   (vfunc/descr {:name "Pango.Renderer.prepare_run" :offset 208
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-pango-glyph-item-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-prepare-run!
+  "PangoRendererClass.prepare_run of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, run: LayoutRun) -> none"
+  [cls self run]
+  (let [self-ptr (obj/checked-ptr self tc-pango-renderer)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.renderer/parent-prepare-run!" "self" :type "PangoRenderer" self))
+    (when (nil? run)
+      (tapi/bad-argument! "pango.renderer/parent-prepare-run!" "run" :not-nil "Pango.GlyphItem" run))
+    (obj/keep-alive (c-parent-pango-renderer-prepare-run cls self-ptr (boxed/ptr run)) run)
     self))
 

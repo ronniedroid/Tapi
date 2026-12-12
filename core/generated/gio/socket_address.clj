@@ -15,6 +15,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-socket-address-get-type "g_socket_address_get_type" [] :size_t)
@@ -22,6 +23,8 @@
 (ffi/defcfn ^:private c-g-socket-address-get-family "g_socket_address_get_family" [:pointer] :int)
 (ffi/defcfn ^:private c-g-socket-address-get-native-size "g_socket_address_get_native_size" [:pointer] :ssize_t)
 (ffi/defcfn ^:private c-g-socket-address-to-native "g_socket_address_to_native" [:pointer :pointer :size_t :pointer] :int)
+(def ^:private c-parent-g-socket-address-get-family (vfunc/parent-fn "Gio.SocketAddress.get_family" 136 [:pointer] :int))
+(def ^:private c-parent-g-socket-address-get-native-size (vfunc/parent-fn "Gio.SocketAddress.get_native_size" 144 [:pointer] :ssize_t))
 
 (def ^:private tc-g-socket-address (obj/type-check :GSocketAddress "Gio.SocketAddress"))
 
@@ -78,3 +81,53 @@
         (finally
           (ffi/free err))))))
 
+(defn override-get-family!
+  "GSocketAddressClass.get_family, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a SocketFamily."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-address-get-type)
+                   (vfunc/descr {:name "Gio.SocketAddress.get_family" :offset 136
+                                 :args []
+                                 :ret {:ffi :int :marshal :enum :table gio.enums/socket-family}})
+                   f))
+
+(defn parent-get-family
+  "GSocketAddressClass.get_family of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> SocketFamily"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-address)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-address/parent-get-family" "self" :type "GSocketAddress" self))
+    (tapi/enum-> gio.enums/socket-family (obj/keep-alive (c-parent-g-socket-address-get-family cls self-ptr) self))))
+
+(defn override-get-native-size!
+  "GSocketAddressClass.get_native_size, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gssize."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-address-get-type)
+                   (vfunc/descr {:name "Gio.SocketAddress.get_native_size" :offset 144
+                                 :args []
+                                 :ret {:ffi :ssize_t :marshal :none}})
+                   f))
+
+(defn parent-get-native-size
+  "GSocketAddressClass.get_native_size of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gssize"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-address)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-address/parent-get-native-size" "self" :type "GSocketAddress" self))
+    (obj/keep-alive (c-parent-g-socket-address-get-native-size cls self-ptr) self)))
+
+;; Skipped (not generated yet):
+;;   GSocketAddressClass.to_native -- virtual function not implemented: it reports a GError

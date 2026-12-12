@@ -74,3 +74,5 @@
       (tapi/bad-argument! "gio.menu-link-iter/next" "self" :type "GMenuLinkIter" self))
     (tapi/gboolean->bool (obj/keep-alive (c-g-menu-link-iter-next self-ptr) self))))
 
+;; Skipped (not generated yet):
+;;   GMenuLinkIterClass.get_next -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

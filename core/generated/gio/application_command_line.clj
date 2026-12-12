@@ -13,7 +13,8 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.variant :as variant]))
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-application-command-line-get-type "g_application_command_line_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-variant-dict-get-type "g_variant_dict_get_type" [] :size_t)
@@ -31,6 +32,10 @@
 (ffi/defcfn ^:private c-g-application-command-line-print-literal "g_application_command_line_print_literal" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-application-command-line-printerr-literal "g_application_command_line_printerr_literal" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-application-command-line-set-exit-status "g_application_command_line_set_exit_status" [:pointer :int] :void)
+(def ^:private c-parent-g-application-command-line-done (vfunc/parent-fn "Gio.ApplicationCommandLine.done" 160 [:pointer] :void))
+(def ^:private c-parent-g-application-command-line-get-stdin (vfunc/parent-fn "Gio.ApplicationCommandLine.get_stdin" 152 [:pointer] :pointer))
+(def ^:private c-parent-g-application-command-line-print-literal (vfunc/parent-fn "Gio.ApplicationCommandLine.print_literal" 136 [:pointer :string] :void))
+(def ^:private c-parent-g-application-command-line-printerr-literal (vfunc/parent-fn "Gio.ApplicationCommandLine.printerr_literal" 144 [:pointer :string] :void))
 
 (def ^:private tc-g-application-command-line (obj/type-check :GApplicationCommandLine "Gio.ApplicationCommandLine"))
 
@@ -197,5 +202,102 @@
     (when-not (and (integer? exit-status) (<= -2147483648 exit-status 2147483647))
       (tapi/bad-argument! "gio.application-command-line/set-exit-status!" "exit-status" :integer "gint" exit-status -2147483648 2147483647))
     (c-g-application-command-line-set-exit-status self-ptr exit-status)
+    self))
+
+(defn override-done!
+  "GApplicationCommandLineClass.done, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-command-line-get-type)
+                   (vfunc/descr {:name "Gio.ApplicationCommandLine.done" :offset 160
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-done!
+  "GApplicationCommandLineClass.done of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application-command-line/parent-done!" "self" :type "GApplicationCommandLine" self))
+    (c-parent-g-application-command-line-done cls self-ptr)
+    self))
+
+(defn override-get-stdin!
+  "GApplicationCommandLineClass.get_stdin, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a InputStream."
+  [klass f]
+  (vfunc/override! klass (c-g-application-command-line-get-type)
+                   (vfunc/descr {:name "Gio.ApplicationCommandLine.get_stdin" :offset 152
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-stdin
+  "GApplicationCommandLineClass.get_stdin of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> InputStream"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application-command-line/parent-get-stdin" "self" :type "GApplicationCommandLine" self))
+    (own/adopt (obj/keep-alive (c-parent-g-application-command-line-get-stdin cls self-ptr) self))))
+
+(defn override-print-literal!
+  "GApplicationCommandLineClass.print_literal, for :class-init (see tapi.vfunc).
+
+  f: (self, message: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-command-line-get-type)
+                   (vfunc/descr {:name "Gio.ApplicationCommandLine.print_literal" :offset 136
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-print-literal!
+  "GApplicationCommandLineClass.print_literal of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, message: utf8) -> none"
+  [cls self message]
+  (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application-command-line/parent-print-literal!" "self" :type "GApplicationCommandLine" self))
+    (when-not (string? message)
+      (tapi/bad-argument! "gio.application-command-line/parent-print-literal!" "message" :string "utf8" message))
+    (c-parent-g-application-command-line-print-literal cls self-ptr message)
+    self))
+
+(defn override-printerr-literal!
+  "GApplicationCommandLineClass.printerr_literal, for :class-init (see tapi.vfunc).
+
+  f: (self, message: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-application-command-line-get-type)
+                   (vfunc/descr {:name "Gio.ApplicationCommandLine.printerr_literal" :offset 144
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-printerr-literal!
+  "GApplicationCommandLineClass.printerr_literal of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, message: utf8) -> none"
+  [cls self message]
+  (let [self-ptr (obj/checked-ptr self tc-g-application-command-line)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.application-command-line/parent-printerr-literal!" "self" :type "GApplicationCommandLine" self))
+    (when-not (string? message)
+      (tapi/bad-argument! "gio.application-command-line/parent-printerr-literal!" "message" :string "utf8" message))
+    (c-parent-g-application-command-line-printerr-literal cls self-ptr message)
     self))
 

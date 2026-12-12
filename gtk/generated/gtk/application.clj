@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gio.enums]
             [gtk.enums]))
@@ -36,6 +37,8 @@
 (ffi/defcfn ^:private c-gtk-application-set-accels-for-action "gtk_application_set_accels_for_action" [:pointer :string :pointer] :void)
 (ffi/defcfn ^:private c-gtk-application-set-menubar "gtk_application_set_menubar" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-application-uninhibit "gtk_application_uninhibit" [:pointer :uint] :void)
+(def ^:private c-parent-gtk-application-window-added (vfunc/parent-fn "Gtk.Application.window_added" 312 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-application-window-removed (vfunc/parent-fn "Gtk.Application.window_removed" 320 [:pointer :pointer] :void))
 
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
 (def ^:private tc-gtk-application (obj/type-check :GtkApplication "Gtk.Application"))
@@ -255,4 +258,56 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-window-added!
+  "GtkApplicationClass.window_added, for :class-init (see tapi.vfunc).
+
+  f: (self, window: Window)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-application-get-type)
+                   (vfunc/descr {:name "Gtk.Application.window_added" :offset 312
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-window-added!
+  "GtkApplicationClass.window_added of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, window: Window) -> none"
+  [cls self window]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        window-ptr (obj/checked-ptr window tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.application/parent-window-added!" "self" :type "GtkApplication" self))
+    (when (nil? window-ptr)
+      (tapi/bad-argument! "gtk.application/parent-window-added!" "window" :type "GtkWindow" window))
+    (obj/keep-alive (c-parent-gtk-application-window-added cls self-ptr window-ptr) window)
+    self))
+
+(defn override-window-removed!
+  "GtkApplicationClass.window_removed, for :class-init (see tapi.vfunc).
+
+  f: (self, window: Window)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-application-get-type)
+                   (vfunc/descr {:name "Gtk.Application.window_removed" :offset 320
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-window-removed!
+  "GtkApplicationClass.window_removed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, window: Window) -> none"
+  [cls self window]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-application)
+        window-ptr (obj/checked-ptr window tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.application/parent-window-removed!" "self" :type "GtkApplication" self))
+    (when (nil? window-ptr)
+      (tapi/bad-argument! "gtk.application/parent-window-removed!" "window" :type "GtkWindow" window))
+    (obj/keep-alive (c-parent-gtk-application-window-removed cls self-ptr window-ptr) window)
+    self))
 

@@ -12,7 +12,9 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-app-launch-context-get-type "g_app_launch_context_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-app-launch-context-new "g_app_launch_context_new" [] :pointer)
@@ -22,6 +24,9 @@
 (ffi/defcfn ^:private c-g-app-launch-context-launch-failed "g_app_launch_context_launch_failed" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-app-launch-context-setenv "g_app_launch_context_setenv" [:pointer :string :string] :void)
 (ffi/defcfn ^:private c-g-app-launch-context-unsetenv "g_app_launch_context_unsetenv" [:pointer :string] :void)
+(def ^:private c-parent-g-app-launch-context-launch-failed (vfunc/parent-fn "Gio.AppLaunchContext.launch_failed" 152 [:pointer :string] :void))
+(def ^:private c-parent-g-app-launch-context-launch-started (vfunc/parent-fn "Gio.AppLaunchContext.launch_started" 168 [:pointer :pointer :pointer] :void))
+(def ^:private c-parent-g-app-launch-context-launched (vfunc/parent-fn "Gio.AppLaunchContext.launched" 160 [:pointer :pointer :pointer] :void))
 
 (def ^:private tc-g-app-info (obj/type-check :GAppInfo "Gio.AppInfo"))
 (def ^:private tc-g-app-launch-context (obj/type-check :GAppLaunchContext "Gio.AppLaunchContext"))
@@ -144,3 +149,87 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-launch-failed!
+  "GAppLaunchContextClass.launch_failed, for :class-init (see tapi.vfunc).
+
+  f: (self, startup_notify_id: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-app-launch-context-get-type)
+                   (vfunc/descr {:name "Gio.AppLaunchContext.launch_failed" :offset 152
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-launch-failed!
+  "GAppLaunchContextClass.launch_failed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, startup_notify_id: utf8) -> none"
+  [cls self startup-notify-id]
+  (let [self-ptr (obj/checked-ptr self tc-g-app-launch-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launch-failed!" "self" :type "GAppLaunchContext" self))
+    (when-not (string? startup-notify-id)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launch-failed!" "startup-notify-id" :string "utf8" startup-notify-id))
+    (c-parent-g-app-launch-context-launch-failed cls self-ptr startup-notify-id)
+    self))
+
+(defn override-launch-started!
+  "GAppLaunchContextClass.launch_started, for :class-init (see tapi.vfunc).
+
+  f: (self, info: AppInfo, platform_data: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-app-launch-context-get-type)
+                   (vfunc/descr {:name "Gio.AppLaunchContext.launch_started" :offset 168
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-launch-started!
+  "GAppLaunchContextClass.launch_started of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, info: AppInfo, platform_data: GLib.Variant) -> none"
+  [cls self info platform-data]
+  (let [self-ptr (obj/checked-ptr self tc-g-app-launch-context)
+        info-ptr (obj/checked-ptr info tc-g-app-info)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launch-started!" "self" :type "GAppLaunchContext" self))
+    (when (nil? info-ptr)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launch-started!" "info" :type "GAppInfo" info))
+    (when (nil? platform-data)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launch-started!" "platform-data" :not-nil "GLib.Variant" platform-data))
+    (obj/keep-alive (variant/call-with platform-data (fn [platform-data-p] (c-parent-g-app-launch-context-launch-started cls self-ptr info-ptr platform-data-p))) info)
+    self))
+
+(defn override-launched!
+  "GAppLaunchContextClass.launched, for :class-init (see tapi.vfunc).
+
+  f: (self, info: AppInfo, platform_data: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-app-launch-context-get-type)
+                   (vfunc/descr {:name "Gio.AppLaunchContext.launched" :offset 160
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-launched!
+  "GAppLaunchContextClass.launched of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, info: AppInfo, platform_data: GLib.Variant) -> none"
+  [cls self info platform-data]
+  (let [self-ptr (obj/checked-ptr self tc-g-app-launch-context)
+        info-ptr (obj/checked-ptr info tc-g-app-info)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launched!" "self" :type "GAppLaunchContext" self))
+    (when (nil? info-ptr)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launched!" "info" :type "GAppInfo" info))
+    (when (nil? platform-data)
+      (tapi/bad-argument! "gio.app-launch-context/parent-launched!" "platform-data" :not-nil "GLib.Variant" platform-data))
+    (obj/keep-alive (variant/call-with platform-data (fn [platform-data-p] (c-parent-g-app-launch-context-launched cls self-ptr info-ptr platform-data-p))) info)
+    self))
+
+;; Skipped (not generated yet):
+;;   GAppLaunchContextClass.get_display -- virtual function not implemented: argument container
+;;   GAppLaunchContextClass.get_startup_notify_id -- virtual function not implemented: argument container

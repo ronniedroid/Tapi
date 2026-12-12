@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gdk.enums]))
 
@@ -40,7 +41,10 @@
 (ffi/defcfn ^:private c-gtk-gl-area-set-has-depth-buffer "gtk_gl_area_set_has_depth_buffer" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-gl-area-set-has-stencil-buffer "gtk_gl_area_set_has_stencil_buffer" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-gl-area-set-required-version "gtk_gl_area_set_required_version" [:pointer :int :int] :void)
+(def ^:private c-parent-gtk-gl-area-render (vfunc/parent-fn "Gtk.GLArea.render" 408 [:pointer :pointer] :int))
+(def ^:private c-parent-gtk-gl-area-resize (vfunc/parent-fn "Gtk.GLArea.resize" 416 [:pointer :int :int] :void))
 
+(def ^:private tc-gdk-gl-context (obj/type-check :GdkGLContext "Gdk.GLContext"))
 (def ^:private tc-gtk-gl-area (obj/type-check :GtkGLArea "Gtk.GLArea"))
 
 (def ^:private rec-g-lib-error
@@ -279,4 +283,58 @@
                    (signal/sig {:args [{:ffi :int :marshal :none} {:ffi :int :marshal :none}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-render!
+  "GtkGLAreaClass.render, for :class-init (see tapi.vfunc).
+
+  f: (self, context: Gdk.GLContext)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-gl-area-get-type)
+                   (vfunc/descr {:name "Gtk.GLArea.render" :offset 408
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-render
+  "GtkGLAreaClass.render of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, context: Gdk.GLContext) -> gboolean"
+  [cls self context]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-gl-area)
+        context-ptr (obj/checked-ptr context tc-gdk-gl-context)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.gl-area/parent-render" "self" :type "GtkGLArea" self))
+    (when (nil? context-ptr)
+      (tapi/bad-argument! "gtk.gl-area/parent-render" "context" :type "GdkGLContext" context))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-gl-area-render cls self-ptr context-ptr) self context))))
+
+(defn override-resize!
+  "GtkGLAreaClass.resize, for :class-init (see tapi.vfunc).
+
+  f: (self, width: gint, height: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-gl-area-get-type)
+                   (vfunc/descr {:name "Gtk.GLArea.resize" :offset 416
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-resize!
+  "GtkGLAreaClass.resize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, width: gint, height: gint) -> none"
+  [cls self width height]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-gl-area)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.gl-area/parent-resize!" "self" :type "GtkGLArea" self))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "gtk.gl-area/parent-resize!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "gtk.gl-area/parent-resize!" "height" :integer "gint" height -2147483648 2147483647))
+    (c-parent-gtk-gl-area-resize cls self-ptr width height)
+    self))
 

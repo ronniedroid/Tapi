@@ -15,13 +15,18 @@
             [tapi.core :as tapi]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-file-io-stream-get-type "g_file_io_stream_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-file-io-stream-get-etag "g_file_io_stream_get_etag" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-io-stream-query-info "g_file_io_stream_query_info" [:pointer :string :pointer :pointer] :pointer)
 (ffi/defcfn ^:private c-g-file-io-stream-query-info-async "g_file_io_stream_query_info_async" [:pointer :string :int :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-file-io-stream-query-info-finish "g_file_io_stream_query_info_finish" [:pointer :pointer :pointer] :pointer)
+(def ^:private c-parent-g-file-io-stream-can-seek (vfunc/parent-fn "Gio.FileIOStream.can_seek" 264 [:pointer] :int))
+(def ^:private c-parent-g-file-io-stream-can-truncate (vfunc/parent-fn "Gio.FileIOStream.can_truncate" 280 [:pointer] :int))
+(def ^:private c-parent-g-file-io-stream-get-etag (vfunc/parent-fn "Gio.FileIOStream.get_etag" 320 [:pointer] :pointer))
+(def ^:private c-parent-g-file-io-stream-tell (vfunc/parent-fn "Gio.FileIOStream.tell" 256 [:pointer] :int64))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -128,3 +133,105 @@
         (finally
           (ffi/free err))))))
 
+(defn override-can-seek!
+  "GFileIOStreamClass.can_seek, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-file-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileIOStream.can_seek" :offset 264
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-can-seek
+  "GFileIOStreamClass.can_seek of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-io-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-io-stream/parent-can-seek" "self" :type "GFileIOStream" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-file-io-stream-can-seek cls self-ptr) self))))
+
+(defn override-can-truncate!
+  "GFileIOStreamClass.can_truncate, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-file-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileIOStream.can_truncate" :offset 280
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-can-truncate
+  "GFileIOStreamClass.can_truncate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-io-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-io-stream/parent-can-truncate" "self" :type "GFileIOStream" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-file-io-stream-can-truncate cls self-ptr) self))))
+
+(defn override-get-etag!
+  "GFileIOStreamClass.get_etag, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a utf8."
+  [klass f]
+  (vfunc/override! klass (c-g-file-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileIOStream.get_etag" :offset 320
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :string-owned}})
+                   f))
+
+(defn parent-get-etag
+  "GFileIOStreamClass.get_etag of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> utf8"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-io-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-io-stream/parent-get-etag" "self" :type "GFileIOStream" self))
+    (tapi/take-string (obj/keep-alive (c-parent-g-file-io-stream-get-etag cls self-ptr) self))))
+
+(defn override-tell!
+  "GFileIOStreamClass.tell, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gint64."
+  [klass f]
+  (vfunc/override! klass (c-g-file-io-stream-get-type)
+                   (vfunc/descr {:name "Gio.FileIOStream.tell" :offset 256
+                                 :args []
+                                 :ret {:ffi :int64 :marshal :none}})
+                   f))
+
+(defn parent-tell
+  "GFileIOStreamClass.tell of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gint64"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-io-stream)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-io-stream/parent-tell" "self" :type "GFileIOStream" self))
+    (obj/keep-alive (c-parent-g-file-io-stream-tell cls self-ptr) self)))
+
+;; Skipped (not generated yet):
+;;   GFileIOStreamClass.query_info -- virtual function not implemented: it reports a GError
+;;   GFileIOStreamClass.query_info_async -- virtual function not implemented: an argument described by another
+;;   GFileIOStreamClass.query_info_finish -- virtual function not implemented: it reports a GError
+;;   GFileIOStreamClass.seek -- virtual function not implemented: it reports a GError
+;;   GFileIOStreamClass.truncate_fn -- virtual function not implemented: it reports a GError

@@ -12,6 +12,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-file-monitor-get-type "g_file_monitor_get_type" [] :size_t)
@@ -19,6 +20,8 @@
 (ffi/defcfn ^:private c-g-file-monitor-emit-event "g_file_monitor_emit_event" [:pointer :pointer :pointer :int] :void)
 (ffi/defcfn ^:private c-g-file-monitor-is-cancelled "g_file_monitor_is_cancelled" [:pointer] :int)
 (ffi/defcfn ^:private c-g-file-monitor-set-rate-limit "g_file_monitor_set_rate_limit" [:pointer :int] :void)
+(def ^:private c-parent-g-file-monitor-cancel (vfunc/parent-fn "Gio.FileMonitor.cancel" 144 [:pointer] :int))
+(def ^:private c-parent-g-file-monitor-changed (vfunc/parent-fn "Gio.FileMonitor.changed" 136 [:pointer :pointer :pointer :int] :void))
 
 (def ^:private tc-g-file (obj/type-check :GFile "Gio.File"))
 (def ^:private tc-g-file-monitor (obj/type-check :GFileMonitor "Gio.FileMonitor"))
@@ -87,4 +90,57 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :int :marshal :enum :table gio.enums/file-monitor-event}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-cancel!
+  "GFileMonitorClass.cancel, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-file-monitor-get-type)
+                   (vfunc/descr {:name "Gio.FileMonitor.cancel" :offset 144
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-cancel
+  "GFileMonitorClass.cancel of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-monitor)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-monitor/parent-cancel" "self" :type "GFileMonitor" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-file-monitor-cancel cls self-ptr) self))))
+
+(defn override-changed!
+  "GFileMonitorClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self, file: File, other_file: File, event_type: FileMonitorEvent)"
+  [klass f]
+  (vfunc/override! klass (c-g-file-monitor-get-type)
+                   (vfunc/descr {:name "Gio.FileMonitor.changed" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object} {:ffi :int :marshal :enum :table gio.enums/file-monitor-event}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GFileMonitorClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, file: File, other_file: File, event_type: FileMonitorEvent) -> none"
+  [cls self file other-file event-type]
+  (let [self-ptr (obj/checked-ptr self tc-g-file-monitor)
+        file-ptr (obj/checked-ptr file tc-g-file)
+        other-file-ptr (obj/checked-ptr other-file tc-g-file)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.file-monitor/parent-changed!" "self" :type "GFileMonitor" self))
+    (when (nil? file-ptr)
+      (tapi/bad-argument! "gio.file-monitor/parent-changed!" "file" :type "GFile" file))
+    (when (nil? other-file-ptr)
+      (tapi/bad-argument! "gio.file-monitor/parent-changed!" "other-file" :type "GFile" other-file))
+    (obj/keep-alive (c-parent-g-file-monitor-changed cls self-ptr file-ptr other-file-ptr (tapi/->enum gio.enums/file-monitor-event event-type)) file other-file)
+    self))
 

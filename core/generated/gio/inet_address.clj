@@ -12,6 +12,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-inet-address-get-type "g_inet_address_get_type" [] :size_t)
@@ -34,6 +35,7 @@
 (ffi/defcfn ^:private c-g-inet-address-get-native-size "g_inet_address_get_native_size" [:pointer] :size_t)
 (ffi/defcfn ^:private c-g-inet-address-get-scope-id "g_inet_address_get_scope_id" [:pointer] :uint32)
 (ffi/defcfn ^:private c-g-inet-address-to-string "g_inet_address_to_string" [:pointer] :pointer)
+(def ^:private c-parent-g-inet-address-to-string (vfunc/parent-fn "Gio.InetAddress.to_string" 136 [:pointer] :pointer))
 
 (def ^:private tc-g-inet-address (obj/type-check :GInetAddress "Gio.InetAddress"))
 
@@ -228,6 +230,30 @@
     (when (nil? self-ptr)
       (tapi/bad-argument! "gio.inet-address/to-string" "self" :type "GInetAddress" self))
     (tapi/take-string (obj/keep-alive (c-g-inet-address-to-string self-ptr) self))))
+
+(defn override-to-string!
+  "GInetAddressClass.to_string, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a utf8."
+  [klass f]
+  (vfunc/override! klass (c-g-inet-address-get-type)
+                   (vfunc/descr {:name "Gio.InetAddress.to_string" :offset 136
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :string-owned}})
+                   f))
+
+(defn parent-to-string
+  "GInetAddressClass.to_string of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> utf8"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-inet-address)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.inet-address/parent-to-string" "self" :type "GInetAddress" self))
+    (tapi/take-string (obj/keep-alive (c-parent-g-inet-address-to-string cls self-ptr) self))))
 
 ;; Skipped (not generated yet):
 ;;   g_inet_address_new_from_bytes -- marshalling not implemented: array

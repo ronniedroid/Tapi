@@ -13,6 +13,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-native-dialog-get-type "gtk_native_dialog_get_type" [] :size_t)
@@ -26,6 +27,9 @@
 (ffi/defcfn ^:private c-gtk-native-dialog-set-title "gtk_native_dialog_set_title" [:pointer :string] :void)
 (ffi/defcfn ^:private c-gtk-native-dialog-set-transient-for "gtk_native_dialog_set_transient_for" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-native-dialog-show "gtk_native_dialog_show" [:pointer] :void)
+(def ^:private c-parent-gtk-native-dialog-hide (vfunc/parent-fn "Gtk.NativeDialog.hide" 152 [:pointer] :void))
+(def ^:private c-parent-gtk-native-dialog-response (vfunc/parent-fn "Gtk.NativeDialog.response" 136 [:pointer :int] :void))
+(def ^:private c-parent-gtk-native-dialog-show (vfunc/parent-fn "Gtk.NativeDialog.show" 144 [:pointer] :void))
 
 (def ^:private tc-gtk-native-dialog (obj/type-check :GtkNativeDialog "Gtk.NativeDialog"))
 (def ^:private tc-gtk-window (obj/type-check :GtkWindow "Gtk.Window"))
@@ -155,4 +159,75 @@
                    (signal/sig {:args [{:ffi :int :marshal :none}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-hide!
+  "GtkNativeDialogClass.hide, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-native-dialog-get-type)
+                   (vfunc/descr {:name "Gtk.NativeDialog.hide" :offset 152
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-hide!
+  "GtkNativeDialogClass.hide of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.native-dialog/parent-hide!" "self" :type "GtkNativeDialog" self))
+    (c-parent-gtk-native-dialog-hide cls self-ptr)
+    self))
+
+(defn override-response!
+  "GtkNativeDialogClass.response, for :class-init (see tapi.vfunc).
+
+  f: (self, response_id: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-native-dialog-get-type)
+                   (vfunc/descr {:name "Gtk.NativeDialog.response" :offset 136
+                                 :args [{:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-response!
+  "GtkNativeDialogClass.response of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, response_id: gint) -> none"
+  [cls self response-id]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.native-dialog/parent-response!" "self" :type "GtkNativeDialog" self))
+    (when-not (and (integer? response-id) (<= -2147483648 response-id 2147483647))
+      (tapi/bad-argument! "gtk.native-dialog/parent-response!" "response-id" :integer "gint" response-id -2147483648 2147483647))
+    (c-parent-gtk-native-dialog-response cls self-ptr response-id)
+    self))
+
+(defn override-show!
+  "GtkNativeDialogClass.show, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-native-dialog-get-type)
+                   (vfunc/descr {:name "Gtk.NativeDialog.show" :offset 144
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-show!
+  "GtkNativeDialogClass.show of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-native-dialog)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.native-dialog/parent-show!" "self" :type "GtkNativeDialog" self))
+    (c-parent-gtk-native-dialog-show cls self-ptr)
+    self))
 

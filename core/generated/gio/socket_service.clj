@@ -12,14 +12,18 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-socket-service-get-type "g_socket_service_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-socket-service-new "g_socket_service_new" [] :pointer)
 (ffi/defcfn ^:private c-g-socket-service-is-active "g_socket_service_is_active" [:pointer] :int)
 (ffi/defcfn ^:private c-g-socket-service-start "g_socket_service_start" [:pointer] :void)
 (ffi/defcfn ^:private c-g-socket-service-stop "g_socket_service_stop" [:pointer] :void)
+(def ^:private c-parent-g-socket-service-incoming (vfunc/parent-fn "Gio.SocketService.incoming" 192 [:pointer :pointer :pointer] :int))
 
+(def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
+(def ^:private tc-g-socket-connection (obj/type-check :GSocketConnection "Gio.SocketConnection"))
 (def ^:private tc-g-socket-service (obj/type-check :GSocketService "Gio.SocketService"))
 
 (defn gtype
@@ -75,4 +79,34 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
+
+(defn override-incoming!
+  "GSocketServiceClass.incoming, for :class-init (see tapi.vfunc).
+
+  f: (self, connection: SocketConnection, source_object: GObject.Object)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-socket-service-get-type)
+                   (vfunc/descr {:name "Gio.SocketService.incoming" :offset 192
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-incoming
+  "GSocketServiceClass.incoming of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, connection: SocketConnection, source_object: GObject.Object) -> gboolean"
+  [cls self connection source-object]
+  (let [self-ptr (obj/checked-ptr self tc-g-socket-service)
+        connection-ptr (obj/checked-ptr connection tc-g-socket-connection)
+        source-object-ptr (obj/checked-ptr source-object tc-g-object)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.socket-service/parent-incoming" "self" :type "GSocketService" self))
+    (when (nil? connection-ptr)
+      (tapi/bad-argument! "gio.socket-service/parent-incoming" "connection" :type "GSocketConnection" connection))
+    (when (nil? source-object-ptr)
+      (tapi/bad-argument! "gio.socket-service/parent-incoming" "source-object" :type "GObject" source-object))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-socket-service-incoming cls self-ptr connection-ptr source-object-ptr) self connection source-object))))
 

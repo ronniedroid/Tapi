@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-adw-action-row-get-type "adw_action_row_get_type" [] :size_t)
@@ -35,6 +36,7 @@
 (ffi/defcfn ^:private c-adw-action-row-set-subtitle-lines "adw_action_row_set_subtitle_lines" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-action-row-set-subtitle-selectable "adw_action_row_set_subtitle_selectable" [:pointer :int] :void)
 (ffi/defcfn ^:private c-adw-action-row-set-title-lines "adw_action_row_set_title_lines" [:pointer :int] :void)
+(def ^:private c-parent-adw-action-row-activate (vfunc/parent-fn "Adw.ActionRow.activate" 512 [:pointer] :void))
 
 (def ^:private tc-adw-action-row (obj/type-check :AdwActionRow "Adw.ActionRow"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -227,4 +229,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "AdwActionRowClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-action-row-get-type)
+                   (vfunc/descr {:name "Adw.ActionRow.activate" :offset 512
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "AdwActionRowClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-action-row)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.action-row/parent-activate!" "self" :type "AdwActionRow" self))
+    (c-parent-adw-action-row-activate cls self-ptr)
+    self))
 

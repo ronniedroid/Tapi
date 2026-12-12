@@ -12,11 +12,12 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 120 tests, 6835 assertions | no |
+| `jolt -A:dev run -m runner` | 121 tests, 6846 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
 | `jolt -A:dev run -m it.gtk-classes` | 33 | yes |
+| `jolt -A:dev run -m it.gtk-vfuncs` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
 | `jolt -A:dev run -m it.gtk-structs` | 26 | yes |
 | `jolt -A:dev run -m it.gtk-containers` | 20 | yes |
@@ -76,11 +77,10 @@ to calls, handles or signals.
   marshalled. The largest group left in SUPPORT.md.
 - **`inout` parameters.** Rejected for now.
 - **Classes defined in Clojure, the rest:**
-  - virtual function overrides, agreed and next: generated functions
-    called in `:class-init` (`(widget/override-snapshot! klass f)`), the
-    parent's version as `(widget/parent-snapshot! Class self snapshot)`.
-    No `:overrides` map (a lookup by name at run time stops the
-    tree-shake) and no dispose (see DONE.md, widget children)
+  - virtual functions, the rest: those that report a GError (70, nearly
+    all Gio's), take arrays or lists, or answer a string, record, variant
+    or list; each generated file lists its own. SUPPORT.md does not count
+    virtual functions yet
   - templates
   - signals of their own
   - implementing interfaces (a Gio.ListModel of your own)
@@ -354,6 +354,9 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - GObject classes defined in Clojure (`tapi.class/defclass`), state in an
   atom.
 - Classes with a parent other than GObject, `:class-init`.
+- Virtual functions overridden in `:class-init` (`tapi.vfunc`,
+  `widget/override-snapshot!`), the parent's version called with
+  `widget/parent-snapshot!`.
 - A widget class unparents its instances' children on dispose.
 - Class actions (`tapi.action/install-class!`, `:actions` in
   `defclass`).

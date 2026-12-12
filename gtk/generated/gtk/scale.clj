@@ -17,6 +17,7 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -36,6 +37,7 @@
 (ffi/defcfn ^:private c-gtk-scale-set-format-value-func "gtk_scale_set_format_value_func" [:pointer :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-scale-set-has-origin "gtk_scale_set_has_origin" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-scale-set-value-pos "gtk_scale_set_value_pos" [:pointer :int] :void)
+(def ^:private c-parent-gtk-scale-get-layout-offsets (vfunc/parent-fn "Gtk.Scale.get_layout_offsets" 512 [:pointer :pointer :pointer] :void))
 
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 (def ^:private tc-gtk-scale (obj/type-check :GtkScale "Gtk.Scale"))
@@ -227,4 +229,35 @@
       (tapi/bad-argument! "gtk.scale/set-value-pos!" "self" :type "GtkScale" self))
     (c-gtk-scale-set-value-pos self-ptr (tapi/->enum gtk.enums/position-type pos))
     self))
+
+(defn override-get-layout-offsets!
+  "GtkScaleClass.get_layout_offsets, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers [x y]."
+  [klass f]
+  (vfunc/override! klass (c-gtk-scale-get-type)
+                   (vfunc/descr {:name "Gtk.Scale.get_layout_offsets" :offset 512
+                                 :args [{:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-get-layout-offsets
+  "GtkScaleClass.get_layout_offsets of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, x: gint, y: gint) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-scale)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.scale/parent-get-layout-offsets" "self" :type "GtkScale" self))
+    (let [x-out (ffi/alloc :int)
+          y-out (ffi/alloc :int)]
+      (try
+        (let [_ (obj/keep-alive (c-parent-gtk-scale-get-layout-offsets cls self-ptr x-out y-out) self)]
+          [(ffi/read x-out :int) (ffi/read y-out :int)])
+        (finally
+          (ffi/free x-out)
+          (ffi/free y-out))))))
 

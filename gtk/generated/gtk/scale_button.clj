@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-scale-button-get-type "gtk_scale_button_get_type" [] :size_t)
@@ -32,6 +33,7 @@
 (ffi/defcfn ^:private c-gtk-scale-button-set-has-frame "gtk_scale_button_set_has_frame" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-scale-button-set-icons "gtk_scale_button_set_icons" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-scale-button-set-value "gtk_scale_button_set_value" [:pointer :double] :void)
+(def ^:private c-parent-gtk-scale-button-value-changed (vfunc/parent-fn "Gtk.ScaleButton.value_changed" 408 [:pointer :double] :void))
 
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 (def ^:private tc-gtk-scale-button (obj/type-check :GtkScaleButton "Gtk.ScaleButton"))
@@ -204,4 +206,29 @@
                    (signal/sig {:args [{:ffi :double :marshal :none}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-value-changed!
+  "GtkScaleButtonClass.value_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, value: gdouble)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-scale-button-get-type)
+                   (vfunc/descr {:name "Gtk.ScaleButton.value_changed" :offset 408
+                                 :args [{:ffi :double :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-value-changed!
+  "GtkScaleButtonClass.value_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, value: gdouble) -> none"
+  [cls self value]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-scale-button)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.scale-button/parent-value-changed!" "self" :type "GtkScaleButton" self))
+    (when-not (number? value)
+      (tapi/bad-argument! "gtk.scale-button/parent-value-changed!" "value" :number "gdouble" value))
+    (c-parent-gtk-scale-button-value-changed cls self-ptr (double value))
+    self))
 

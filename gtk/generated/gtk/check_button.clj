@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-check-button-get-type "gtk_check_button_get_type" [] :size_t)
@@ -33,6 +34,8 @@
 (ffi/defcfn ^:private c-gtk-check-button-set-inconsistent "gtk_check_button_set_inconsistent" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-check-button-set-label "gtk_check_button_set_label" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-check-button-set-use-underline "gtk_check_button_set_use_underline" [:pointer :int] :void)
+(def ^:private c-parent-gtk-check-button-activate (vfunc/parent-fn "Gtk.CheckButton.activate" 416 [:pointer] :void))
+(def ^:private c-parent-gtk-check-button-toggled (vfunc/parent-fn "Gtk.CheckButton.toggled" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-check-button (obj/type-check :GtkCheckButton "Gtk.CheckButton"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -209,4 +212,50 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "GtkCheckButtonClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-check-button-get-type)
+                   (vfunc/descr {:name "Gtk.CheckButton.activate" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GtkCheckButtonClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.check-button/parent-activate!" "self" :type "GtkCheckButton" self))
+    (c-parent-gtk-check-button-activate cls self-ptr)
+    self))
+
+(defn override-toggled!
+  "GtkCheckButtonClass.toggled, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-check-button-get-type)
+                   (vfunc/descr {:name "Gtk.CheckButton.toggled" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-toggled!
+  "GtkCheckButtonClass.toggled of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-check-button)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.check-button/parent-toggled!" "self" :type "GtkCheckButton" self))
+    (c-parent-gtk-check-button-toggled cls self-ptr)
+    self))
 

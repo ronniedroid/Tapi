@@ -18,10 +18,12 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
 (ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
+(ffi/defcfn ^:private c-gtk-border-get-type "gtk_border_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-range-get-type "gtk_range_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-range-get-adjustment "gtk_range_get_adjustment" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-range-get-fill-level "gtk_range_get_fill_level" [:pointer] :double)
@@ -45,6 +47,11 @@
 (ffi/defcfn ^:private c-gtk-range-set-show-fill-level "gtk_range_set_show_fill_level" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-range-set-slider-size-fixed "gtk_range_set_slider_size_fixed" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-range-set-value "gtk_range_set_value" [:pointer :double] :void)
+(def ^:private c-parent-gtk-range-adjust-bounds (vfunc/parent-fn "Gtk.Range.adjust_bounds" 416 [:pointer :double] :void))
+(def ^:private c-parent-gtk-range-change-value (vfunc/parent-fn "Gtk.Range.change_value" 440 [:pointer :int :double] :int))
+(def ^:private c-parent-gtk-range-get-range-border (vfunc/parent-fn "Gtk.Range.get_range_border" 432 [:pointer :pointer] :void))
+(def ^:private c-parent-gtk-range-move-slider (vfunc/parent-fn "Gtk.Range.move_slider" 424 [:pointer :int] :void))
+(def ^:private c-parent-gtk-range-value-changed (vfunc/parent-fn "Gtk.Range.value_changed" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 (def ^:private tc-gtk-range (obj/type-check :GtkRange "Gtk.Range"))
@@ -56,6 +63,14 @@
                       :y {:kind :number :ffi :int :path :y :writable? true}
                       :width {:kind :number :ffi :int :path :width :writable? true}
                       :height {:kind :number :ffi :int :path :height :writable? true}}))
+
+(def ^:private rec-gtk-border
+  (boxed/record-type "GtkBorder" (c-gtk-border-get-type)
+                     (ffi/layout [:struct [[:left :int16] [:right :int16] [:top :int16] [:bottom :int16]]])
+                     {:left {:kind :number :ffi :int16 :path :left :writable? true}
+                      :right {:kind :number :ffi :int16 :path :right :writable? true}
+                      :top {:kind :number :ffi :int16 :path :top :writable? true}
+                      :bottom {:kind :number :ffi :int16 :path :bottom :writable? true}}))
 
 (defn gtype
   "The GType of GtkRange (gtk_range_get_type),
@@ -355,4 +370,126 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-adjust-bounds!
+  "GtkRangeClass.adjust_bounds, for :class-init (see tapi.vfunc).
+
+  f: (self, new_value: gdouble)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-range-get-type)
+                   (vfunc/descr {:name "Gtk.Range.adjust_bounds" :offset 416
+                                 :args [{:ffi :double :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-adjust-bounds!
+  "GtkRangeClass.adjust_bounds of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, new_value: gdouble) -> none"
+  [cls self new-value]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.range/parent-adjust-bounds!" "self" :type "GtkRange" self))
+    (when-not (number? new-value)
+      (tapi/bad-argument! "gtk.range/parent-adjust-bounds!" "new-value" :number "gdouble" new-value))
+    (c-parent-gtk-range-adjust-bounds cls self-ptr (double new-value))
+    self))
+
+(defn override-change-value!
+  "GtkRangeClass.change_value, for :class-init (see tapi.vfunc).
+
+  f: (self, scroll: ScrollType, new_value: gdouble)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-range-get-type)
+                   (vfunc/descr {:name "Gtk.Range.change_value" :offset 440
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/scroll-type} {:ffi :double :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-change-value
+  "GtkRangeClass.change_value of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, scroll: ScrollType, new_value: gdouble) -> gboolean"
+  [cls self scroll new-value]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.range/parent-change-value" "self" :type "GtkRange" self))
+    (when-not (number? new-value)
+      (tapi/bad-argument! "gtk.range/parent-change-value" "new-value" :number "gdouble" new-value))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-range-change-value cls self-ptr (tapi/->enum gtk.enums/scroll-type scroll) (double new-value)) self))))
+
+(defn override-get-range-border!
+  "GtkRangeClass.get_range_border, for :class-init (see tapi.vfunc).
+
+  f: (self, border_: Border)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-range-get-type)
+                   (vfunc/descr {:name "Gtk.Range.get_range_border" :offset 432
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gtk-border-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-get-range-border!
+  "GtkRangeClass.get_range_border of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, border_: Border) -> none"
+  [cls self border-]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.range/parent-get-range-border!" "self" :type "GtkRange" self))
+    (when (nil? border-)
+      (tapi/bad-argument! "gtk.range/parent-get-range-border!" "border-" :not-nil "Gtk.Border" border-))
+    (obj/keep-alive (boxed/call-with rec-gtk-border border- (fn [border--p] (c-parent-gtk-range-get-range-border cls self-ptr border--p))) border-)
+    self))
+
+(defn override-move-slider!
+  "GtkRangeClass.move_slider, for :class-init (see tapi.vfunc).
+
+  f: (self, scroll: ScrollType)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-range-get-type)
+                   (vfunc/descr {:name "Gtk.Range.move_slider" :offset 424
+                                 :args [{:ffi :int :marshal :enum :table gtk.enums/scroll-type}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-move-slider!
+  "GtkRangeClass.move_slider of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, scroll: ScrollType) -> none"
+  [cls self scroll]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.range/parent-move-slider!" "self" :type "GtkRange" self))
+    (c-parent-gtk-range-move-slider cls self-ptr (tapi/->enum gtk.enums/scroll-type scroll))
+    self))
+
+(defn override-value-changed!
+  "GtkRangeClass.value_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-range-get-type)
+                   (vfunc/descr {:name "Gtk.Range.value_changed" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-value-changed!
+  "GtkRangeClass.value_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-range)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.range/parent-value-changed!" "self" :type "GtkRange" self))
+    (c-parent-gtk-range-value-changed cls self-ptr)
+    self))
 

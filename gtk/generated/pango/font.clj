@@ -12,12 +12,14 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-bytes-get-type "g_bytes_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-get-type "pango_font_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-metrics-get-type "pango_font_metrics_get_type" [] :size_t)
+(ffi/defcfn ^:private c-pango-language-get-type "pango_language_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-describe "pango_font_describe" [:pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-describe-with-absolute-size "pango_font_describe_with_absolute_size" [:pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-get-coverage "pango_font_get_coverage" [:pointer :pointer] :pointer)
@@ -28,6 +30,8 @@
 (ffi/defcfn ^:private c-pango-font-has-char "pango_font_has_char" [:pointer :uint32] :int)
 (ffi/defcfn ^:private c-pango-font-serialize "pango_font_serialize" [:pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-deserialize "pango_font_deserialize" [:pointer :pointer :pointer] :pointer)
+(def ^:private c-parent-pango-font-get-coverage (vfunc/parent-fn "Pango.Font.get_coverage" 144 [:pointer :pointer] :pointer))
+(def ^:private c-parent-pango-font-get-font-map (vfunc/parent-fn "Pango.Font.get_font_map" 168 [:pointer] :pointer))
 
 (def ^:private tc-pango-context (obj/type-check :PangoContext "Pango.Context"))
 (def ^:private tc-pango-font (obj/type-check :PangoFont "Pango.Font"))
@@ -163,6 +167,62 @@
         (finally
           (ffi/free err))))))
 
+(defn override-get-coverage!
+  "PangoFontClass.get_coverage, for :class-init (see tapi.vfunc).
+
+  f: (self, language: Language)
+
+  f answers a Coverage."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-get-type)
+                   (vfunc/descr {:name "Pango.Font.get_coverage" :offset 144
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-pango-language-get-type)}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-coverage
+  "PangoFontClass.get_coverage of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, language: Language) -> Coverage"
+  [cls self language]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font/parent-get-coverage" "self" :type "PangoFont" self))
+    (when (nil? language)
+      (tapi/bad-argument! "pango.font/parent-get-coverage" "language" :not-nil "Pango.Language" language))
+    (own/adopt (obj/keep-alive (c-parent-pango-font-get-coverage cls self-ptr (boxed/ptr language)) self language))))
+
+(defn override-get-font-map!
+  "PangoFontClass.get_font_map, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a FontMap."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-get-type)
+                   (vfunc/descr {:name "Pango.Font.get_font_map" :offset 168
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-font-map
+  "PangoFontClass.get_font_map of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> FontMap"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font/parent-get-font-map" "self" :type "PangoFont" self))
+    (own/acquire (obj/keep-alive (c-parent-pango-font-get-font-map cls self-ptr) self))))
+
 ;; Skipped (not generated yet):
 ;;   pango_font_get_features -- out parameter not supported: features
 ;;   pango_font_get_languages -- marshalling not implemented: array
+;;   PangoFontClass.create_hb_font -- virtual function not implemented: result record
+;;   PangoFontClass.describe -- virtual function not implemented: result record
+;;   PangoFontClass.describe_absolute -- virtual function not implemented: result record
+;;   PangoFontClass.get_features -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   PangoFontClass.get_glyph_extents -- virtual function not implemented: out parameter other than a number, boolean, enum or flags
+;;   PangoFontClass.get_metrics -- virtual function not implemented: result record

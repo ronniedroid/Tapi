@@ -18,6 +18,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -44,6 +45,8 @@
 (ffi/defcfn ^:private c-gtk-popover-set-offset "gtk_popover_set_offset" [:pointer :int :int] :void)
 (ffi/defcfn ^:private c-gtk-popover-set-pointing-to "gtk_popover_set_pointing_to" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-popover-set-position "gtk_popover_set_position" [:pointer :int] :void)
+(def ^:private c-parent-gtk-popover-activate-default (vfunc/parent-fn "Gtk.Popover.activate_default" 416 [:pointer] :void))
+(def ^:private c-parent-gtk-popover-closed (vfunc/parent-fn "Gtk.Popover.closed" 408 [:pointer] :void))
 
 (def ^:private tc-gtk-popover (obj/type-check :GtkPopover "Gtk.Popover"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -317,4 +320,50 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate-default!
+  "GtkPopoverClass.activate_default, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-popover-get-type)
+                   (vfunc/descr {:name "Gtk.Popover.activate_default" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate-default!
+  "GtkPopoverClass.activate_default of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-popover)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.popover/parent-activate-default!" "self" :type "GtkPopover" self))
+    (c-parent-gtk-popover-activate-default cls self-ptr)
+    self))
+
+(defn override-closed!
+  "GtkPopoverClass.closed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-popover-get-type)
+                   (vfunc/descr {:name "Gtk.Popover.closed" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-closed!
+  "GtkPopoverClass.closed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-popover)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.popover/parent-closed!" "self" :type "GtkPopover" self))
+    (c-parent-gtk-popover-closed cls self-ptr)
+    self))
 

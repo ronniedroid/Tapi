@@ -11,7 +11,9 @@
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-settings-backend-get-type "g_settings_backend_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-settings-backend-changed "g_settings_backend_changed" [:pointer :string :pointer] :void)
@@ -20,6 +22,12 @@
 (ffi/defcfn ^:private c-g-settings-backend-path-writable-changed "g_settings_backend_path_writable_changed" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-settings-backend-writable-changed "g_settings_backend_writable_changed" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-settings-backend-get-default "g_settings_backend_get_default" [] :pointer)
+(def ^:private c-parent-g-settings-backend-get-writable (vfunc/parent-fn "Gio.SettingsBackend.get_writable" 144 [:pointer :string] :int))
+(def ^:private c-parent-g-settings-backend-reset (vfunc/parent-fn "Gio.SettingsBackend.reset" 168 [:pointer :string :pointer] :void))
+(def ^:private c-parent-g-settings-backend-subscribe (vfunc/parent-fn "Gio.SettingsBackend.subscribe" 176 [:pointer :string] :void))
+(def ^:private c-parent-g-settings-backend-sync (vfunc/parent-fn "Gio.SettingsBackend.sync" 192 [:pointer] :void))
+(def ^:private c-parent-g-settings-backend-unsubscribe (vfunc/parent-fn "Gio.SettingsBackend.unsubscribe" 184 [:pointer :string] :void))
+(def ^:private c-parent-g-settings-backend-write (vfunc/parent-fn "Gio.SettingsBackend.write" 152 [:pointer :string :pointer :pointer] :int))
 
 (def ^:private tc-g-settings-backend (obj/type-check :GSettingsBackend "Gio.SettingsBackend"))
 
@@ -103,6 +111,161 @@
   []
   (own/adopt (c-g-settings-backend-get-default)))
 
+(defn override-get-writable!
+  "GSettingsBackendClass.get_writable, for :class-init (see tapi.vfunc).
+
+  f: (self, key: utf8)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.get_writable" :offset 144
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-get-writable
+  "GSettingsBackendClass.get_writable of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: utf8) -> gboolean"
+  [cls self key]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-get-writable" "self" :type "GSettingsBackend" self))
+    (when-not (string? key)
+      (tapi/bad-argument! "gio.settings-backend/parent-get-writable" "key" :string "utf8" key))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-settings-backend-get-writable cls self-ptr key) self))))
+
+(defn override-reset!
+  "GSettingsBackendClass.reset, for :class-init (see tapi.vfunc).
+
+  f: (self, key: utf8, origin_tag: gpointer)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.reset" :offset 168
+                                 :args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-reset!
+  "GSettingsBackendClass.reset of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: utf8, origin_tag: gpointer) -> none"
+  [cls self key origin-tag]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-reset!" "self" :type "GSettingsBackend" self))
+    (when-not (string? key)
+      (tapi/bad-argument! "gio.settings-backend/parent-reset!" "key" :string "utf8" key))
+    (c-parent-g-settings-backend-reset cls self-ptr key origin-tag)
+    self))
+
+(defn override-subscribe!
+  "GSettingsBackendClass.subscribe, for :class-init (see tapi.vfunc).
+
+  f: (self, name: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.subscribe" :offset 176
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-subscribe!
+  "GSettingsBackendClass.subscribe of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, name: utf8) -> none"
+  [cls self name]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-subscribe!" "self" :type "GSettingsBackend" self))
+    (when-not (string? name)
+      (tapi/bad-argument! "gio.settings-backend/parent-subscribe!" "name" :string "utf8" name))
+    (c-parent-g-settings-backend-subscribe cls self-ptr name)
+    self))
+
+(defn override-sync!
+  "GSettingsBackendClass.sync, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.sync" :offset 192
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-sync!
+  "GSettingsBackendClass.sync of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-sync!" "self" :type "GSettingsBackend" self))
+    (c-parent-g-settings-backend-sync cls self-ptr)
+    self))
+
+(defn override-unsubscribe!
+  "GSettingsBackendClass.unsubscribe, for :class-init (see tapi.vfunc).
+
+  f: (self, name: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.unsubscribe" :offset 184
+                                 :args [{:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unsubscribe!
+  "GSettingsBackendClass.unsubscribe of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, name: utf8) -> none"
+  [cls self name]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-unsubscribe!" "self" :type "GSettingsBackend" self))
+    (when-not (string? name)
+      (tapi/bad-argument! "gio.settings-backend/parent-unsubscribe!" "name" :string "utf8" name))
+    (c-parent-g-settings-backend-unsubscribe cls self-ptr name)
+    self))
+
+(defn override-write!
+  "GSettingsBackendClass.write, for :class-init (see tapi.vfunc).
+
+  f: (self, key: utf8, value: GLib.Variant, origin_tag: gpointer)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-settings-backend-get-type)
+                   (vfunc/descr {:name "Gio.SettingsBackend.write" :offset 152
+                                 :args [{:ffi :string :marshal :string} {:ffi :pointer :marshal :variant} {:ffi :pointer :marshal :none}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-write
+  "GSettingsBackendClass.write of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, key: utf8, value: GLib.Variant, origin_tag: gpointer) -> gboolean"
+  [cls self key value origin-tag]
+  (let [self-ptr (obj/checked-ptr self tc-g-settings-backend)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.settings-backend/parent-write" "self" :type "GSettingsBackend" self))
+    (when-not (string? key)
+      (tapi/bad-argument! "gio.settings-backend/parent-write" "key" :string "utf8" key))
+    (when (nil? value)
+      (tapi/bad-argument! "gio.settings-backend/parent-write" "value" :not-nil "GLib.Variant" value))
+    (tapi/gboolean->bool (obj/keep-alive (variant/call-with value (fn [value-p] (c-parent-g-settings-backend-write cls self-ptr key value-p origin-tag))) self))))
+
 ;; Skipped (not generated yet):
 ;;   g_settings_backend_changed_tree -- marshalling not implemented: container
 ;;   g_settings_backend_flatten_tree -- marshalling not implemented: container
+;;   GSettingsBackendClass.read -- virtual function not implemented: result variant
+;;   GSettingsBackendClass.read_user_value -- virtual function not implemented: result variant
+;;   GSettingsBackendClass.write_tree -- virtual function not implemented: argument container

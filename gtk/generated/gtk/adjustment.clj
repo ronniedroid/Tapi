@@ -13,6 +13,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-gtk-adjustment-get-type "gtk_adjustment_get_type" [] :size_t)
@@ -32,6 +33,8 @@
 (ffi/defcfn ^:private c-gtk-adjustment-set-step-increment "gtk_adjustment_set_step_increment" [:pointer :double] :void)
 (ffi/defcfn ^:private c-gtk-adjustment-set-upper "gtk_adjustment_set_upper" [:pointer :double] :void)
 (ffi/defcfn ^:private c-gtk-adjustment-set-value "gtk_adjustment_set_value" [:pointer :double] :void)
+(def ^:private c-parent-gtk-adjustment-changed (vfunc/parent-fn "Gtk.Adjustment.changed" 136 [:pointer] :void))
+(def ^:private c-parent-gtk-adjustment-value-changed (vfunc/parent-fn "Gtk.Adjustment.value_changed" 144 [:pointer] :void))
 
 (def ^:private tc-gtk-adjustment (obj/type-check :GtkAdjustment "Gtk.Adjustment"))
 
@@ -263,4 +266,50 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-changed!
+  "GtkAdjustmentClass.changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-adjustment-get-type)
+                   (vfunc/descr {:name "Gtk.Adjustment.changed" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-changed!
+  "GtkAdjustmentClass.changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-adjustment)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.adjustment/parent-changed!" "self" :type "GtkAdjustment" self))
+    (c-parent-gtk-adjustment-changed cls self-ptr)
+    self))
+
+(defn override-value-changed!
+  "GtkAdjustmentClass.value_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-adjustment-get-type)
+                   (vfunc/descr {:name "Gtk.Adjustment.value_changed" :offset 144
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-value-changed!
+  "GtkAdjustmentClass.value_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-adjustment)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.adjustment/parent-value-changed!" "self" :type "GtkAdjustment" self))
+    (c-parent-gtk-adjustment-value-changed cls self-ptr)
+    self))
 

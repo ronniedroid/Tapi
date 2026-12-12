@@ -13,10 +13,13 @@
   (:refer-clojure :exclude [])
   (:require [jolt.ffi :as ffi]
             [tapi.core :as tapi]
+            [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
+(ffi/defcfn ^:private c-gdk-rectangle-get-type "gdk_rectangle_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-frame-get-type "gtk_frame_get_type" [] :size_t)
 (ffi/defcfn ^:private c-gtk-frame-new "gtk_frame_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-frame-get-child "gtk_frame_get_child" [:pointer] :pointer)
@@ -27,9 +30,18 @@
 (ffi/defcfn ^:private c-gtk-frame-set-label "gtk_frame_set_label" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-frame-set-label-align "gtk_frame_set_label_align" [:pointer :float] :void)
 (ffi/defcfn ^:private c-gtk-frame-set-label-widget "gtk_frame_set_label_widget" [:pointer :pointer] :void)
+(def ^:private c-parent-gtk-frame-compute-child-allocation (vfunc/parent-fn "Gtk.Frame.compute_child_allocation" 408 [:pointer :pointer] :void))
 
 (def ^:private tc-gtk-frame (obj/type-check :GtkFrame "Gtk.Frame"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
+
+(def ^:private rec-gdk-rectangle
+  (boxed/record-type "GdkRectangle" (c-gdk-rectangle-get-type)
+                     (ffi/layout [:struct [[:x :int] [:y :int] [:width :int] [:height :int]]])
+                     {:x {:kind :number :ffi :int :path :x :writable? true}
+                      :y {:kind :number :ffi :int :path :y :writable? true}
+                      :width {:kind :number :ffi :int :path :width :writable? true}
+                      :height {:kind :number :ffi :int :path :height :writable? true}}))
 
 (defn gtype
   "The GType of GtkFrame (gtk_frame_get_type),
@@ -138,5 +150,30 @@
     (when (and (some? label-widget) (nil? label-widget-ptr))
       (tapi/bad-argument! "gtk.frame/set-label-widget!" "label-widget" :type "GtkWidget" label-widget))
     (obj/keep-alive (c-gtk-frame-set-label-widget self-ptr (tapi/->ptr label-widget-ptr)) label-widget)
+    self))
+
+(defn override-compute-child-allocation!
+  "GtkFrameClass.compute_child_allocation, for :class-init (see tapi.vfunc).
+
+  f: (self, allocation: Allocation)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-frame-get-type)
+                   (vfunc/descr {:name "Gtk.Frame.compute_child_allocation" :offset 408
+                                 :args [{:ffi :pointer :marshal :record :gtype (c-gdk-rectangle-get-type)}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-compute-child-allocation!
+  "GtkFrameClass.compute_child_allocation of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, allocation: Allocation) -> none"
+  [cls self allocation]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-frame)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.frame/parent-compute-child-allocation!" "self" :type "GtkFrame" self))
+    (when (nil? allocation)
+      (tapi/bad-argument! "gtk.frame/parent-compute-child-allocation!" "allocation" :not-nil "Gdk.Rectangle" allocation))
+    (obj/keep-alive (boxed/call-with rec-gdk-rectangle allocation (fn [allocation-p] (c-parent-gtk-frame-compute-child-allocation cls self-ptr allocation-p))) allocation)
     self))
 

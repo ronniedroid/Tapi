@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -84,6 +85,12 @@
 (ffi/defcfn ^:private c-gtk-window-set-auto-startup-notification "gtk_window_set_auto_startup_notification" [:int] :void)
 (ffi/defcfn ^:private c-gtk-window-set-default-icon-name "gtk_window_set_default_icon_name" [:string] :void)
 (ffi/defcfn ^:private c-gtk-window-set-interactive-debugging "gtk_window_set_interactive_debugging" [:int] :void)
+(def ^:private c-parent-gtk-window-activate-default (vfunc/parent-fn "Gtk.Window.activate_default" 416 [:pointer] :void))
+(def ^:private c-parent-gtk-window-activate-focus (vfunc/parent-fn "Gtk.Window.activate_focus" 408 [:pointer] :void))
+(def ^:private c-parent-gtk-window-close-request (vfunc/parent-fn "Gtk.Window.close_request" 440 [:pointer] :int))
+(def ^:private c-parent-gtk-window-enable-debugging (vfunc/parent-fn "Gtk.Window.enable_debugging" 432 [:pointer :int] :int))
+(def ^:private c-parent-gtk-window-force-close (vfunc/parent-fn "Gtk.Window.force_close" 448 [:pointer] :void))
+(def ^:private c-parent-gtk-window-keys-changed (vfunc/parent-fn "Gtk.Window.keys_changed" 424 [:pointer] :void))
 
 (def ^:private tc-gdk-display (obj/type-check :GdkDisplay "Gdk.Display"))
 (def ^:private tc-gdk-monitor (obj/type-check :GdkMonitor "Gdk.Monitor"))
@@ -836,4 +843,144 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate-default!
+  "GtkWindowClass.activate_default, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.activate_default" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate-default!
+  "GtkWindowClass.activate_default of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-activate-default!" "self" :type "GtkWindow" self))
+    (c-parent-gtk-window-activate-default cls self-ptr)
+    self))
+
+(defn override-activate-focus!
+  "GtkWindowClass.activate_focus, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.activate_focus" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate-focus!
+  "GtkWindowClass.activate_focus of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-activate-focus!" "self" :type "GtkWindow" self))
+    (c-parent-gtk-window-activate-focus cls self-ptr)
+    self))
+
+(defn override-close-request!
+  "GtkWindowClass.close_request, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.close_request" :offset 440
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-close-request
+  "GtkWindowClass.close_request of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-close-request" "self" :type "GtkWindow" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-window-close-request cls self-ptr) self))))
+
+(defn override-enable-debugging!
+  "GtkWindowClass.enable_debugging, for :class-init (see tapi.vfunc).
+
+  f: (self, toggle: gboolean)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.enable_debugging" :offset 432
+                                 :args [{:ffi :int :marshal :boolean}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-enable-debugging
+  "GtkWindowClass.enable_debugging of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, toggle: gboolean) -> gboolean"
+  [cls self toggle]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-enable-debugging" "self" :type "GtkWindow" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-gtk-window-enable-debugging cls self-ptr (tapi/->gboolean toggle)) self))))
+
+(defn override-force-close!
+  "GtkWindowClass.force_close, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.force_close" :offset 448
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-force-close!
+  "GtkWindowClass.force_close of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-force-close!" "self" :type "GtkWindow" self))
+    (c-parent-gtk-window-force-close cls self-ptr)
+    self))
+
+(defn override-keys-changed!
+  "GtkWindowClass.keys_changed, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-window-get-type)
+                   (vfunc/descr {:name "Gtk.Window.keys_changed" :offset 424
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-keys-changed!
+  "GtkWindowClass.keys_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-window)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.window/parent-keys-changed!" "self" :type "GtkWindow" self))
+    (c-parent-gtk-window-keys-changed cls self-ptr)
+    self))
 

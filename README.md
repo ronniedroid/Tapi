@@ -81,6 +81,8 @@ examples/counters.clj          tally counters: GtkBox subclasses with class acti
 examples/text_view.clj         a text view with a status line; text iterators, tags, colours from maps
 examples/colors.clj            a colour picker and its scheme: GdkRGBA as maps, gdk_rgba_parse, HSV
 examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango text, a slider that redraws
+examples/gauge.clj             a widget of one's own: measure, size_allocate and snapshot
+                               overridden, a label inside
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt -A:dev run -m and its namespace, e.g. app-actions)
@@ -113,6 +115,7 @@ xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-callbacks    # callbacks: sort, bind-model!, tick, async Gio, timeouts (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-classes      # classes defined in Clojure: binding, list store, lifetime (11 checks)
+xvfb-run -a jolt -A:dev run -m it.gtk-vfuncs       # virtual functions: measuring, drawing, layout managers (20 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (49 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
@@ -466,7 +469,36 @@ A class can derive from a widget, and carry actions every instance has
 
 `:actions` is a shortcut for `(action/install-class! klass :todo {...})`
 in `:class-init`, which runs once with the class structure, as C's
-class_init does. Children given to a widget of yours with
+class_init does.
+
+A widget can measure, place and draw itself. Each virtual function of a
+type has an `override-x!` in its namespace, for `:class-init` (C's
+`widget_class->snapshot = my_snapshot`), and a `parent-x` that calls the
+parent class's version:
+
+```clojure
+(class/defclass Gauge
+  {:parent     (widget/gtype)
+   :properties {:value :double}
+   :class-init
+   (fn [klass]
+     (doto klass
+       (widget/override-measure!                  ; C's out parameters are the result
+        (fn [self orientation for-size] [80 180 -1 -1]))
+       (widget/override-snapshot!
+        (fn [self snapshot]
+          (draw-dial! snapshot @(class/state self))
+          (widget/parent-snapshot! Gauge self snapshot)))))})  ; draws the children
+```
+
+`parent-x` takes the class whose function calls it. A widget with a layout
+manager (GtkBox has one) is measured and placed by that, and GTK never calls
+its measure and size_allocate: derive from GtkWidget, or override
+GtkLayoutManager's (`gtk.layout-manager/override-measure!`). Clean up in
+`unrealize`, which runs when a shown widget's window closes; there is no
+override of dispose. examples/gauge.clj is a whole widget.
+
+Children given to a widget of yours with
 `widget/set-parent!` are unparented for you when it is disposed. Widgets GTK declares final (GtkLabel, GtkListBox: no
 public class structure) cannot be a `:parent`; wrap one in a box.
 

@@ -14,7 +14,8 @@
             [tapi.callback :as callback]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-cancellable-get-type "g_cancellable_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-pollfd-get-type "g_pollfd_get_type" [] :size_t)
@@ -33,6 +34,7 @@
 (ffi/defcfn ^:private c-g-cancellable-set-error-if-cancelled "g_cancellable_set_error_if_cancelled" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-cancellable-source-new "g_cancellable_source_new" [:pointer] :pointer)
 (ffi/defcfn ^:private c-g-cancellable-get-current "g_cancellable_get_current" [] :pointer)
+(def ^:private c-parent-g-cancellable-cancelled (vfunc/parent-fn "Gio.Cancellable.cancelled" 136 [:pointer] :void))
 
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
 
@@ -215,4 +217,27 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-cancelled!
+  "GCancellableClass.cancelled, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-cancellable-get-type)
+                   (vfunc/descr {:name "Gio.Cancellable.cancelled" :offset 136
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-cancelled!
+  "GCancellableClass.cancelled of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-cancellable)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.cancellable/parent-cancelled!" "self" :type "GCancellable" self))
+    (c-parent-g-cancellable-cancelled cls self-ptr)
+    self))
 

@@ -12,7 +12,8 @@
             [tapi.core :as tapi]
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-pango-font-description-get-type "pango_font_description_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-font-face-get-type "pango_font_face_get_type" [] :size_t)
@@ -20,6 +21,8 @@
 (ffi/defcfn ^:private c-pango-font-face-get-face-name "pango_font_face_get_face_name" [:pointer] :string)
 (ffi/defcfn ^:private c-pango-font-face-get-family "pango_font_face_get_family" [:pointer] :pointer)
 (ffi/defcfn ^:private c-pango-font-face-is-synthesized "pango_font_face_is_synthesized" [:pointer] :int)
+(def ^:private c-parent-pango-font-face-get-family (vfunc/parent-fn "Pango.FontFace.get_family" 168 [:pointer] :pointer))
+(def ^:private c-parent-pango-font-face-is-synthesized (vfunc/parent-fn "Pango.FontFace.is_synthesized" 160 [:pointer] :int))
 
 (def ^:private tc-pango-font-face (obj/type-check :PangoFontFace "Pango.FontFace"))
 
@@ -69,5 +72,56 @@
       (tapi/bad-argument! "pango.font-face/is-synthesized?" "self" :type "PangoFontFace" self))
     (tapi/gboolean->bool (obj/keep-alive (c-pango-font-face-is-synthesized self-ptr) self))))
 
+(defn override-get-family!
+  "PangoFontFaceClass.get_family, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a FontFamily."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-face-get-type)
+                   (vfunc/descr {:name "Pango.FontFace.get_family" :offset 168
+                                 :args []
+                                 :ret {:ffi :pointer :marshal :object}})
+                   f))
+
+(defn parent-get-family
+  "PangoFontFaceClass.get_family of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> FontFamily"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-face)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-face/parent-get-family" "self" :type "PangoFontFace" self))
+    (own/acquire (obj/keep-alive (c-parent-pango-font-face-get-family cls self-ptr) self))))
+
+(defn override-is-synthesized!
+  "PangoFontFaceClass.is_synthesized, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-pango-font-face-get-type)
+                   (vfunc/descr {:name "Pango.FontFace.is_synthesized" :offset 160
+                                 :args []
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-is-synthesized
+  "PangoFontFaceClass.is_synthesized of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> gboolean"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-pango-font-face)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.font-face/parent-is-synthesized" "self" :type "PangoFontFace" self))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-pango-font-face-is-synthesized cls self-ptr) self))))
+
 ;; Skipped (not generated yet):
 ;;   pango_font_face_list_sizes -- out parameter not supported: sizes
+;;   PangoFontFaceClass.describe -- virtual function not implemented: result record
+;;   PangoFontFaceClass.get_face_name -- virtual function not implemented: result string
+;;   PangoFontFaceClass.list_sizes -- virtual function not implemented: out parameter other than a number, boolean, enum or flags

@@ -18,6 +18,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gdk.enums]
             [gtk.enums]))
@@ -86,6 +87,7 @@
 (ffi/defcfn ^:private c-gtk-entry-set-tabs "gtk_entry_set_tabs" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-gtk-entry-set-visibility "gtk_entry_set_visibility" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-entry-unset-invisible-char "gtk_entry_unset_invisible_char" [:pointer] :void)
+(def ^:private c-parent-gtk-entry-activate (vfunc/parent-fn "Gtk.Entry.activate" 408 [:pointer] :void))
 
 (def ^:private tc-g-icon (obj/type-check :GIcon "Gio.Icon"))
 (def ^:private tc-g-menu-model (obj/type-check :GMenuModel "Gio.MenuModel"))
@@ -802,4 +804,27 @@
                    (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/entry-icon-position}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-activate!
+  "GtkEntryClass.activate, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-entry-get-type)
+                   (vfunc/descr {:name "Gtk.Entry.activate" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-activate!
+  "GtkEntryClass.activate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-entry)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.entry/parent-activate!" "self" :type "GtkEntry" self))
+    (c-parent-gtk-entry-activate cls self-ptr)
+    self))
 

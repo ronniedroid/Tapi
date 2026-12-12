@@ -12,6 +12,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -19,6 +20,8 @@
 (ffi/defcfn ^:private c-gtk-sorter-changed "gtk_sorter_changed" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-sorter-compare "gtk_sorter_compare" [:pointer :pointer :pointer] :int)
 (ffi/defcfn ^:private c-gtk-sorter-get-order "gtk_sorter_get_order" [:pointer] :int)
+(def ^:private c-parent-gtk-sorter-compare (vfunc/parent-fn "Gtk.Sorter.compare" 136 [:pointer :pointer :pointer] :int))
+(def ^:private c-parent-gtk-sorter-get-order (vfunc/parent-fn "Gtk.Sorter.get_order" 144 [:pointer] :int))
 
 (def ^:private tc-g-object (obj/type-check :GObject "GObject.Object"))
 (def ^:private tc-gtk-sorter (obj/type-check :GtkSorter "Gtk.Sorter"))
@@ -74,4 +77,58 @@
                    (signal/sig {:args [{:ffi :int :marshal :enum :table gtk.enums/sorter-change}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-compare!
+  "GtkSorterClass.compare, for :class-init (see tapi.vfunc).
+
+  f: (self, item1: GObject.Object, item2: GObject.Object)
+
+  f answers a Ordering."
+  [klass f]
+  (vfunc/override! klass (c-gtk-sorter-get-type)
+                   (vfunc/descr {:name "Gtk.Sorter.compare" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :enum :table gtk.enums/ordering}})
+                   f))
+
+(defn parent-compare
+  "GtkSorterClass.compare of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, item1: GObject.Object, item2: GObject.Object) -> Ordering"
+  [cls self item1 item2]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-sorter)
+        item1-ptr (obj/checked-ptr item1 tc-g-object)
+        item2-ptr (obj/checked-ptr item2 tc-g-object)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.sorter/parent-compare" "self" :type "GtkSorter" self))
+    (when (and (some? item1) (nil? item1-ptr))
+      (tapi/bad-argument! "gtk.sorter/parent-compare" "item1" :type "GObject" item1))
+    (when (and (some? item2) (nil? item2-ptr))
+      (tapi/bad-argument! "gtk.sorter/parent-compare" "item2" :type "GObject" item2))
+    (tapi/enum-> gtk.enums/ordering (obj/keep-alive (c-parent-gtk-sorter-compare cls self-ptr (tapi/->ptr item1-ptr) (tapi/->ptr item2-ptr)) self item1 item2))))
+
+(defn override-get-order!
+  "GtkSorterClass.get_order, for :class-init (see tapi.vfunc).
+
+  f: (self)
+
+  f answers a SorterOrder."
+  [klass f]
+  (vfunc/override! klass (c-gtk-sorter-get-type)
+                   (vfunc/descr {:name "Gtk.Sorter.get_order" :offset 144
+                                 :args []
+                                 :ret {:ffi :int :marshal :enum :table gtk.enums/sorter-order}})
+                   f))
+
+(defn parent-get-order
+  "GtkSorterClass.get_order of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> SorterOrder"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-sorter)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.sorter/parent-get-order" "self" :type "GtkSorter" self))
+    (tapi/enum-> gtk.enums/sorter-order (obj/keep-alive (c-parent-gtk-sorter-get-order cls self-ptr) self))))
 

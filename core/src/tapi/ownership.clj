@@ -132,8 +132,9 @@
 (defonce ^:private toggles (atom {}))   ; ptr -> id of the handle whose toggle reference is installed
 (defonce ^:private next-id (atom 0))
 
-(defn- live
-  "The canonical handle for `p` if it has not been garbage collected."
+(defn live
+  "The canonical handle for `p` if there is one that has not been garbage
+  collected, else nil. Makes none, unlike `acquire`."
   [p]
   (some-> (get @cache p) (.get)))
 

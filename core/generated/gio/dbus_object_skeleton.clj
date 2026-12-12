@@ -15,7 +15,8 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
-            [tapi.signal :as signal]))
+            [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-g-dbus-object-skeleton-get-type "g_dbus_object_skeleton_get_type" [] :size_t)
 (ffi/defcfn ^:private c-g-dbus-object-skeleton-new "g_dbus_object_skeleton_new" [:string] :pointer)
@@ -24,8 +25,10 @@
 (ffi/defcfn ^:private c-g-dbus-object-skeleton-remove-interface "g_dbus_object_skeleton_remove_interface" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-object-skeleton-remove-interface-by-name "g_dbus_object_skeleton_remove_interface_by_name" [:pointer :string] :void)
 (ffi/defcfn ^:private c-g-dbus-object-skeleton-set-object-path "g_dbus_object_skeleton_set_object_path" [:pointer :string] :void)
+(def ^:private c-parent-g-dbus-object-skeleton-authorize-method (vfunc/parent-fn "Gio.DBusObjectSkeleton.authorize_method" 136 [:pointer :pointer :pointer] :int))
 
 (def ^:private tc-g-dbus-interface-skeleton (obj/type-check :GDBusInterfaceSkeleton "Gio.DBusInterfaceSkeleton"))
+(def ^:private tc-g-dbus-method-invocation (obj/type-check :GDBusMethodInvocation "Gio.DBusMethodInvocation"))
 (def ^:private tc-g-dbus-object-skeleton (obj/type-check :GDBusObjectSkeleton "Gio.DBusObjectSkeleton"))
 
 (defn gtype
@@ -116,4 +119,34 @@
                    (signal/sig {:args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
+
+(defn override-authorize-method!
+  "GDBusObjectSkeletonClass.authorize_method, for :class-init (see tapi.vfunc).
+
+  f: (self, interface_: DBusInterfaceSkeleton, invocation: DBusMethodInvocation)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-object-skeleton-get-type)
+                   (vfunc/descr {:name "Gio.DBusObjectSkeleton.authorize_method" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-authorize-method
+  "GDBusObjectSkeletonClass.authorize_method of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, interface_: DBusInterfaceSkeleton, invocation: DBusMethodInvocation) -> gboolean"
+  [cls self interface- invocation]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-object-skeleton)
+        interface--ptr (obj/checked-ptr interface- tc-g-dbus-interface-skeleton)
+        invocation-ptr (obj/checked-ptr invocation tc-g-dbus-method-invocation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-object-skeleton/parent-authorize-method" "self" :type "GDBusObjectSkeleton" self))
+    (when (nil? interface--ptr)
+      (tapi/bad-argument! "gio.dbus-object-skeleton/parent-authorize-method" "interface-" :type "GDBusInterfaceSkeleton" interface-))
+    (when (nil? invocation-ptr)
+      (tapi/bad-argument! "gio.dbus-object-skeleton/parent-authorize-method" "invocation" :type "GDBusMethodInvocation" invocation))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-dbus-object-skeleton-authorize-method cls self-ptr interface--ptr invocation-ptr) self interface- invocation))))
 

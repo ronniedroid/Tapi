@@ -510,3 +510,18 @@
 ;;   g_output_stream_writev_all -- marshalling not implemented: array
 ;;   g_output_stream_writev_all_async -- marshalling not implemented: array
 ;;   g_output_stream_writev_async -- marshalling not implemented: array
+;;   GOutputStreamClass.close_async -- virtual function not implemented: an argument described by another
+;;   GOutputStreamClass.close_finish -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.close_fn -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.flush -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.flush_async -- virtual function not implemented: an argument described by another
+;;   GOutputStreamClass.flush_finish -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.splice -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.splice_async -- virtual function not implemented: an argument described by another
+;;   GOutputStreamClass.splice_finish -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.write_async -- virtual function not implemented: an argument described by another
+;;   GOutputStreamClass.write_finish -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.write_fn -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.writev_async -- virtual function not implemented: an argument described by another
+;;   GOutputStreamClass.writev_finish -- virtual function not implemented: it reports a GError
+;;   GOutputStreamClass.writev_fn -- virtual function not implemented: it reports a GError

@@ -18,6 +18,7 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-dbus-interface-info-get-type "g_dbus_interface_info_get_type" [] :size_t)
@@ -35,9 +36,12 @@
 (ffi/defcfn ^:private c-g-dbus-interface-skeleton-set-flags "g_dbus_interface_skeleton_set_flags" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-g-dbus-interface-skeleton-unexport "g_dbus_interface_skeleton_unexport" [:pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-interface-skeleton-unexport-from-connection "g_dbus_interface_skeleton_unexport_from_connection" [:pointer :pointer] :void)
+(def ^:private c-parent-g-dbus-interface-skeleton-flush (vfunc/parent-fn "Gio.DBusInterfaceSkeleton.flush" 160 [:pointer] :void))
+(def ^:private c-parent-g-dbus-interface-skeleton-g-authorize-method (vfunc/parent-fn "Gio.DBusInterfaceSkeleton.g_authorize_method" 232 [:pointer :pointer] :int))
 
 (def ^:private tc-g-dbus-connection (obj/type-check :GDBusConnection "Gio.DBusConnection"))
 (def ^:private tc-g-dbus-interface-skeleton (obj/type-check :GDBusInterfaceSkeleton "Gio.DBusInterfaceSkeleton"))
+(def ^:private tc-g-dbus-method-invocation (obj/type-check :GDBusMethodInvocation "Gio.DBusMethodInvocation"))
 
 (def ^:private rec-gio-dbus-interface-info
   (boxed/record-type "GDBusInterfaceInfo" (c-g-dbus-interface-info-get-type)
@@ -211,3 +215,57 @@
                                 :ret {:ffi :int :marshal :boolean}})
                    f))
 
+(defn override-flush!
+  "GDBusInterfaceSkeletonClass.flush, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-interface-skeleton-get-type)
+                   (vfunc/descr {:name "Gio.DBusInterfaceSkeleton.flush" :offset 160
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-flush!
+  "GDBusInterfaceSkeletonClass.flush of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-interface-skeleton)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-interface-skeleton/parent-flush!" "self" :type "GDBusInterfaceSkeleton" self))
+    (c-parent-g-dbus-interface-skeleton-flush cls self-ptr)
+    self))
+
+(defn override-g-authorize-method!
+  "GDBusInterfaceSkeletonClass.g_authorize_method, for :class-init (see tapi.vfunc).
+
+  f: (self, invocation: DBusMethodInvocation)
+
+  f answers a gboolean."
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-interface-skeleton-get-type)
+                   (vfunc/descr {:name "Gio.DBusInterfaceSkeleton.g_authorize_method" :offset 232
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :boolean}})
+                   f))
+
+(defn parent-g-authorize-method
+  "GDBusInterfaceSkeletonClass.g_authorize_method of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, invocation: DBusMethodInvocation) -> gboolean"
+  [cls self invocation]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-interface-skeleton)
+        invocation-ptr (obj/checked-ptr invocation tc-g-dbus-method-invocation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-interface-skeleton/parent-g-authorize-method" "self" :type "GDBusInterfaceSkeleton" self))
+    (when (nil? invocation-ptr)
+      (tapi/bad-argument! "gio.dbus-interface-skeleton/parent-g-authorize-method" "invocation" :type "GDBusMethodInvocation" invocation))
+    (tapi/gboolean->bool (obj/keep-alive (c-parent-g-dbus-interface-skeleton-g-authorize-method cls self-ptr invocation-ptr) self invocation))))
+
+;; Skipped (not generated yet):
+;;   GDBusInterfaceSkeletonClass.get_info -- virtual function not implemented: result record
+;;   GDBusInterfaceSkeletonClass.get_properties -- virtual function not implemented: result variant
+;;   GDBusInterfaceSkeletonClass.get_vtable -- virtual function not implemented: result record

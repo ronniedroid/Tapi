@@ -19,6 +19,7 @@
             [tapi.ownership :as own]
             [tapi.signal :as signal]
             [tapi.variant :as variant]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-dbus-interface-info-get-type "g_dbus_interface_info_get_type" [] :size_t)
@@ -48,6 +49,8 @@
 (ffi/defcfn ^:private c-g-dbus-proxy-set-interface-info "g_dbus_proxy_set_interface_info" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-proxy-new "g_dbus_proxy_new" [:pointer :uint :pointer :pointer :string :string :pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-g-dbus-proxy-new-for-bus "g_dbus_proxy_new_for_bus" [:int :uint :pointer :string :string :string :pointer :pointer :pointer] :void)
+(def ^:private c-parent-g-dbus-proxy-g-properties-changed (vfunc/parent-fn "Gio.DBusProxy.g_properties_changed" 136 [:pointer :pointer :string] :void))
+(def ^:private c-parent-g-dbus-proxy-g-signal (vfunc/parent-fn "Gio.DBusProxy.g_signal" 144 [:pointer :string :string :pointer] :void))
 
 (def ^:private tc-g-async-result (obj/type-check :GAsyncResult "Gio.AsyncResult"))
 (def ^:private tc-g-cancellable (obj/type-check :GCancellable "Gio.Cancellable"))
@@ -538,6 +541,62 @@
                     (signal/sig {:args [{:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :pointer :marshal :variant}]
                                  :ret {:ffi :void :marshal :none}})
                     f)))
+
+(defn override-g-properties-changed!
+  "GDBusProxyClass.g_properties_changed, for :class-init (see tapi.vfunc).
+
+  f: (self, changed_properties: GLib.Variant, invalidated_properties: utf8)"
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-proxy-get-type)
+                   (vfunc/descr {:name "Gio.DBusProxy.g_properties_changed" :offset 136
+                                 :args [{:ffi :pointer :marshal :variant} {:ffi :string :marshal :string}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-g-properties-changed!
+  "GDBusProxyClass.g_properties_changed of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, changed_properties: GLib.Variant, invalidated_properties: utf8) -> none"
+  [cls self changed-properties invalidated-properties]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-proxy)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-properties-changed!" "self" :type "GDBusProxy" self))
+    (when (nil? changed-properties)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-properties-changed!" "changed-properties" :not-nil "GLib.Variant" changed-properties))
+    (when-not (string? invalidated-properties)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-properties-changed!" "invalidated-properties" :string "utf8" invalidated-properties))
+    (variant/call-with changed-properties (fn [changed-properties-p] (c-parent-g-dbus-proxy-g-properties-changed cls self-ptr changed-properties-p invalidated-properties)))
+    self))
+
+(defn override-g-signal!
+  "GDBusProxyClass.g_signal, for :class-init (see tapi.vfunc).
+
+  f: (self, sender_name: utf8, signal_name: utf8, parameters: GLib.Variant)"
+  [klass f]
+  (vfunc/override! klass (c-g-dbus-proxy-get-type)
+                   (vfunc/descr {:name "Gio.DBusProxy.g_signal" :offset 144
+                                 :args [{:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :pointer :marshal :variant}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-g-signal!
+  "GDBusProxyClass.g_signal of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, sender_name: utf8, signal_name: utf8, parameters: GLib.Variant) -> none"
+  [cls self sender-name signal-name parameters]
+  (let [self-ptr (obj/checked-ptr self tc-g-dbus-proxy)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-signal!" "self" :type "GDBusProxy" self))
+    (when-not (string? sender-name)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-signal!" "sender-name" :string "utf8" sender-name))
+    (when-not (string? signal-name)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-signal!" "signal-name" :string "utf8" signal-name))
+    (when (nil? parameters)
+      (tapi/bad-argument! "gio.dbus-proxy/parent-g-signal!" "parameters" :not-nil "GLib.Variant" parameters))
+    (variant/call-with parameters (fn [parameters-p] (c-parent-g-dbus-proxy-g-signal cls self-ptr sender-name signal-name parameters-p)))
+    self))
 
 ;; Skipped (not generated yet):
 ;;   connect-g-properties-changed! -- signal marshalling not implemented: array

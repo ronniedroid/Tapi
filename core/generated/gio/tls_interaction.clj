@@ -255,3 +255,10 @@
         (finally
           (ffi/free err))))))
 
+;; Skipped (not generated yet):
+;;   GTlsInteractionClass.ask_password -- virtual function not implemented: it reports a GError
+;;   GTlsInteractionClass.ask_password_async -- virtual function not implemented: an argument described by another
+;;   GTlsInteractionClass.ask_password_finish -- virtual function not implemented: it reports a GError
+;;   GTlsInteractionClass.request_certificate -- virtual function not implemented: it reports a GError
+;;   GTlsInteractionClass.request_certificate_async -- virtual function not implemented: an argument described by another
+;;   GTlsInteractionClass.request_certificate_finish -- virtual function not implemented: it reports a GError

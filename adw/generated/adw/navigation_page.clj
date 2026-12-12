@@ -16,6 +16,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-adw-navigation-page-get-type "adw_navigation_page_get_type" [] :size_t)
@@ -29,6 +30,10 @@
 (ffi/defcfn ^:private c-adw-navigation-page-set-child "adw_navigation_page_set_child" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-navigation-page-set-tag "adw_navigation_page_set_tag" [:pointer :pointer] :void)
 (ffi/defcfn ^:private c-adw-navigation-page-set-title "adw_navigation_page_set_title" [:pointer :string] :void)
+(def ^:private c-parent-adw-navigation-page-hidden (vfunc/parent-fn "Adw.NavigationPage.hidden" 432 [:pointer] :void))
+(def ^:private c-parent-adw-navigation-page-hiding (vfunc/parent-fn "Adw.NavigationPage.hiding" 424 [:pointer] :void))
+(def ^:private c-parent-adw-navigation-page-showing (vfunc/parent-fn "Adw.NavigationPage.showing" 408 [:pointer] :void))
+(def ^:private c-parent-adw-navigation-page-shown (vfunc/parent-fn "Adw.NavigationPage.shown" 416 [:pointer] :void))
 
 (def ^:private tc-adw-navigation-page (obj/type-check :AdwNavigationPage "Adw.NavigationPage"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -191,4 +196,96 @@
                    (signal/sig {:args []
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-hidden!
+  "AdwNavigationPageClass.hidden, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-navigation-page-get-type)
+                   (vfunc/descr {:name "Adw.NavigationPage.hidden" :offset 432
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-hidden!
+  "AdwNavigationPageClass.hidden of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-navigation-page)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.navigation-page/parent-hidden!" "self" :type "AdwNavigationPage" self))
+    (c-parent-adw-navigation-page-hidden cls self-ptr)
+    self))
+
+(defn override-hiding!
+  "AdwNavigationPageClass.hiding, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-navigation-page-get-type)
+                   (vfunc/descr {:name "Adw.NavigationPage.hiding" :offset 424
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-hiding!
+  "AdwNavigationPageClass.hiding of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-navigation-page)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.navigation-page/parent-hiding!" "self" :type "AdwNavigationPage" self))
+    (c-parent-adw-navigation-page-hiding cls self-ptr)
+    self))
+
+(defn override-showing!
+  "AdwNavigationPageClass.showing, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-navigation-page-get-type)
+                   (vfunc/descr {:name "Adw.NavigationPage.showing" :offset 408
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-showing!
+  "AdwNavigationPageClass.showing of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-navigation-page)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.navigation-page/parent-showing!" "self" :type "AdwNavigationPage" self))
+    (c-parent-adw-navigation-page-showing cls self-ptr)
+    self))
+
+(defn override-shown!
+  "AdwNavigationPageClass.shown, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-adw-navigation-page-get-type)
+                   (vfunc/descr {:name "Adw.NavigationPage.shown" :offset 416
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-shown!
+  "AdwNavigationPageClass.shown of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-adw-navigation-page)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "adw.navigation-page/parent-shown!" "self" :type "AdwNavigationPage" self))
+    (c-parent-adw-navigation-page-shown cls self-ptr)
+    self))
 

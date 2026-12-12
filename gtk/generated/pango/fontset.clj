@@ -13,13 +13,15 @@
             [tapi.boxed :as boxed]
             [tapi.callback :as callback]
             [tapi.object :as obj]
-            [tapi.ownership :as own]))
+            [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]))
 
 (ffi/defcfn ^:private c-pango-font-metrics-get-type "pango_font_metrics_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-fontset-get-type "pango_fontset_get_type" [] :size_t)
 (ffi/defcfn ^:private c-pango-fontset-foreach "pango_fontset_foreach" [:pointer :pointer :pointer] :void)
 (ffi/defcfn ^:private c-pango-fontset-get-font "pango_fontset_get_font" [:pointer :uint] :pointer)
 (ffi/defcfn ^:private c-pango-fontset-get-metrics "pango_fontset_get_metrics" [:pointer] :pointer)
+(def ^:private c-parent-pango-fontset-get-font (vfunc/parent-fn "Pango.Fontset.get_font" 136 [:pointer :uint] :pointer))
 
 (def ^:private tc-pango-fontset (obj/type-check :PangoFontset "Pango.Fontset"))
 
@@ -71,3 +73,33 @@
       (tapi/bad-argument! "pango.fontset/metrics" "self" :type "PangoFontset" self))
     (boxed/adopt (c-pango-font-metrics-get-type) (obj/keep-alive (c-pango-fontset-get-metrics self-ptr) self))))
 
+(defn override-get-font!
+  "PangoFontsetClass.get_font, for :class-init (see tapi.vfunc).
+
+  f: (self, wc: guint)
+
+  f answers a Font."
+  [klass f]
+  (vfunc/override! klass (c-pango-fontset-get-type)
+                   (vfunc/descr {:name "Pango.Fontset.get_font" :offset 136
+                                 :args [{:ffi :uint :marshal :none}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-get-font
+  "PangoFontsetClass.get_font of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, wc: guint) -> Font"
+  [cls self wc]
+  (let [self-ptr (obj/checked-ptr self tc-pango-fontset)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "pango.fontset/parent-get-font" "self" :type "PangoFontset" self))
+    (when-not (and (integer? wc) (<= 0 wc 4294967295))
+      (tapi/bad-argument! "pango.fontset/parent-get-font" "wc" :integer "guint" wc 0 4294967295))
+    (own/adopt (obj/keep-alive (c-parent-pango-fontset-get-font cls self-ptr wc) self))))
+
+;; Skipped (not generated yet):
+;;   PangoFontsetClass.foreach -- virtual function not implemented: an argument described by another
+;;   PangoFontsetClass.get_language -- virtual function not implemented: result record
+;;   PangoFontsetClass.get_metrics -- virtual function not implemented: result record

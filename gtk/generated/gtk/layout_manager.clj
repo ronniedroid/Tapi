@@ -12,6 +12,7 @@
             [tapi.core :as tapi]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]
             [gtk.enums]))
 
@@ -22,6 +23,12 @@
 (ffi/defcfn ^:private c-gtk-layout-manager-get-widget "gtk_layout_manager_get_widget" [:pointer] :pointer)
 (ffi/defcfn ^:private c-gtk-layout-manager-layout-changed "gtk_layout_manager_layout_changed" [:pointer] :void)
 (ffi/defcfn ^:private c-gtk-layout-manager-measure "gtk_layout_manager_measure" [:pointer :pointer :int :int :pointer :pointer :pointer :pointer] :void)
+(def ^:private c-parent-gtk-layout-manager-allocate (vfunc/parent-fn "Gtk.LayoutManager.allocate" 152 [:pointer :pointer :int :int :int] :void))
+(def ^:private c-parent-gtk-layout-manager-create-layout-child (vfunc/parent-fn "Gtk.LayoutManager.create_layout_child" 168 [:pointer :pointer :pointer] :pointer))
+(def ^:private c-parent-gtk-layout-manager-get-request-mode (vfunc/parent-fn "Gtk.LayoutManager.get_request_mode" 136 [:pointer :pointer] :int))
+(def ^:private c-parent-gtk-layout-manager-measure (vfunc/parent-fn "Gtk.LayoutManager.measure" 144 [:pointer :pointer :int :int :pointer :pointer :pointer :pointer] :void))
+(def ^:private c-parent-gtk-layout-manager-root (vfunc/parent-fn "Gtk.LayoutManager.root" 176 [:pointer] :void))
+(def ^:private c-parent-gtk-layout-manager-unroot (vfunc/parent-fn "Gtk.LayoutManager.unroot" 184 [:pointer] :void))
 
 (def ^:private tc-gtk-layout-manager (obj/type-check :GtkLayoutManager "Gtk.LayoutManager"))
 (def ^:private tc-gtk-widget (obj/type-check :GtkWidget "Gtk.Widget"))
@@ -121,4 +128,179 @@
           (ffi/free natural-out)
           (ffi/free minimum-baseline-out)
           (ffi/free natural-baseline-out))))))
+
+(defn override-allocate!
+  "GtkLayoutManagerClass.allocate, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget, width: gint, height: gint, baseline: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.allocate" :offset 152
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :int :marshal :none} {:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-allocate!
+  "GtkLayoutManagerClass.allocate of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget, width: gint, height: gint, baseline: gint) -> none"
+  [cls self widget width height baseline]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-allocate!" "self" :type "GtkLayoutManager" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-allocate!" "widget" :type "GtkWidget" widget))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "gtk.layout-manager/parent-allocate!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "gtk.layout-manager/parent-allocate!" "height" :integer "gint" height -2147483648 2147483647))
+    (when-not (and (integer? baseline) (<= -2147483648 baseline 2147483647))
+      (tapi/bad-argument! "gtk.layout-manager/parent-allocate!" "baseline" :integer "gint" baseline -2147483648 2147483647))
+    (obj/keep-alive (c-parent-gtk-layout-manager-allocate cls self-ptr widget-ptr width height baseline) widget)
+    self))
+
+(defn override-create-layout-child!
+  "GtkLayoutManagerClass.create_layout_child, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget, for_child: Widget)
+
+  f answers a LayoutChild."
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.create_layout_child" :offset 168
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :pointer :marshal :object :transfer :full}})
+                   f))
+
+(defn parent-create-layout-child
+  "GtkLayoutManagerClass.create_layout_child of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget, for_child: Widget) -> LayoutChild"
+  [cls self widget for-child]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)
+        for-child-ptr (obj/checked-ptr for-child tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-create-layout-child" "self" :type "GtkLayoutManager" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-create-layout-child" "widget" :type "GtkWidget" widget))
+    (when (nil? for-child-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-create-layout-child" "for-child" :type "GtkWidget" for-child))
+    (own/adopt (obj/keep-alive (c-parent-gtk-layout-manager-create-layout-child cls self-ptr widget-ptr for-child-ptr) self widget for-child))))
+
+(defn override-get-request-mode!
+  "GtkLayoutManagerClass.get_request_mode, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget)
+
+  f answers a SizeRequestMode."
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.get_request_mode" :offset 136
+                                 :args [{:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :int :marshal :enum :table gtk.enums/size-request-mode}})
+                   f))
+
+(defn parent-get-request-mode
+  "GtkLayoutManagerClass.get_request_mode of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget) -> SizeRequestMode"
+  [cls self widget]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-get-request-mode" "self" :type "GtkLayoutManager" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-get-request-mode" "widget" :type "GtkWidget" widget))
+    (tapi/enum-> gtk.enums/size-request-mode (obj/keep-alive (c-parent-gtk-layout-manager-get-request-mode cls self-ptr widget-ptr) self widget))))
+
+(defn override-measure!
+  "GtkLayoutManagerClass.measure, for :class-init (see tapi.vfunc).
+
+  f: (self, widget: Widget, orientation: Orientation, for_size: gint)
+
+  f answers [minimum natural minimum-baseline natural-baseline]."
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.measure" :offset 144
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :int :marshal :enum :table gtk.enums/orientation} {:ffi :int :marshal :none} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}} {:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-measure
+  "GtkLayoutManagerClass.measure of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, widget: Widget, orientation: Orientation, for_size: gint, minimum: gint, natural: gint, minimum_baseline: gint, natural_baseline: gint) -> none"
+  [cls self widget orientation for-size]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)
+        widget-ptr (obj/checked-ptr widget tc-gtk-widget)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-measure" "self" :type "GtkLayoutManager" self))
+    (when (nil? widget-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-measure" "widget" :type "GtkWidget" widget))
+    (when-not (and (integer? for-size) (<= -2147483648 for-size 2147483647))
+      (tapi/bad-argument! "gtk.layout-manager/parent-measure" "for-size" :integer "gint" for-size -2147483648 2147483647))
+    (let [minimum-out (ffi/alloc :int)
+          natural-out (ffi/alloc :int)
+          minimum-baseline-out (ffi/alloc :int)
+          natural-baseline-out (ffi/alloc :int)]
+      (try
+        (let [_ (obj/keep-alive (c-parent-gtk-layout-manager-measure cls self-ptr widget-ptr (tapi/->enum gtk.enums/orientation orientation) for-size minimum-out natural-out minimum-baseline-out natural-baseline-out) self widget)]
+          [(ffi/read minimum-out :int) (ffi/read natural-out :int) (ffi/read minimum-baseline-out :int) (ffi/read natural-baseline-out :int)])
+        (finally
+          (ffi/free minimum-out)
+          (ffi/free natural-out)
+          (ffi/free minimum-baseline-out)
+          (ffi/free natural-baseline-out))))))
+
+(defn override-root!
+  "GtkLayoutManagerClass.root, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.root" :offset 176
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-root!
+  "GtkLayoutManagerClass.root of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-root!" "self" :type "GtkLayoutManager" self))
+    (c-parent-gtk-layout-manager-root cls self-ptr)
+    self))
+
+(defn override-unroot!
+  "GtkLayoutManagerClass.unroot, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-layout-manager-get-type)
+                   (vfunc/descr {:name "Gtk.LayoutManager.unroot" :offset 184
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-unroot!
+  "GtkLayoutManagerClass.unroot of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-layout-manager)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.layout-manager/parent-unroot!" "self" :type "GtkLayoutManager" self))
+    (c-parent-gtk-layout-manager-unroot cls self-ptr)
+    self))
 

@@ -49,7 +49,10 @@
              Each card also owns a GSimpleActionGroup (in its state,
              inserted into it as doc.), freed with the card, and has a
              click gesture whose handler captures the card (tapi.holds:
-             the card holds the gesture, so both go together).
+             the card holds the gesture, so both go together). And each
+             has a GtkWidget subclass inside with a label of its own, whose
+             measure, size_allocate and snapshot are Clojure functions; it
+             is measured once, and each call must find the widget's own state.
     variants changes a stateful action's state (a tuple, whose change-state
              handler gets the request as a handle and sets it), activates an
              action with a string parameter given as a Clojure value, sets
@@ -363,8 +366,26 @@
                                  (box/remove! (widget/parent c) c))
                        :on     {:property :on}}}})
 
-;; A widget with a child of its own, which only its dispose can unparent
-(class/defclass Holder {:parent (widget/gtype)})
+;; A widget with a child of its own, which only its dispose can unparent,
+;; and virtual functions that read its state
+(declare Holder)
+(class/defclass Holder
+  {:parent     (widget/gtype)
+   :class-init
+   (fn [klass]
+     (doto klass
+       (widget/override-measure!
+        (fn [self orientation for-size]
+          (count! :expected-vfuncs)
+          (when (identical? self (:self @(class/state self))) (count! :vfuncs))
+          (widget/measure (widget/first-child self) orientation for-size)))
+       (widget/override-size-allocate!
+        (fn [self w h baseline] (widget/allocate! (widget/first-child self) w h baseline nil)))
+       (widget/override-snapshot!
+        (fn [self snapshot]
+          (count! :expected-vfuncs)
+          (when (identical? self (:self @(class/state self))) (count! :vfuncs))
+          (widget/parent-snapshot! Holder self snapshot)))))})
 
 (def ^:private max-cards 40)
 
@@ -378,7 +399,10 @@
         (let [h (tracked (class/make Holder))]
           (widget/set-parent! (tracked (label/make "held")) h)
           (swap! (class/state h) assoc :self h :card c)
-          (box/append! c h))
+          (box/append! c h)
+          ;; asked for here: in this section GTK itself never measures them
+          (widget/measure h :horizontal -1)
+          (count! :asked-vfuncs))
         (tapi-action/set-action! b c :card :remove)
         (tapi-action/install! c :extra {:ping #(when (class/state c) (count! :class-actions))})
         (let [g (tracked (tapi-action/install! (simple-action-group/make)
@@ -645,7 +669,10 @@
     (check (format "every class and group action ran (%d)" expected-class-actions)
            (= class-actions expected-class-actions) [class-actions expected-class-actions])
     (check (format "every property action toggled its property (%d)" expected-toggles)
-           (= toggles expected-toggles) [toggles expected-toggles]))
+           (= toggles expected-toggles) [toggles expected-toggles])
+    (check (format "every virtual function found its widget's state (%d)" (:expected-vfuncs @counts 0))
+           (and (<= (:asked-vfuncs @counts 0) (:expected-vfuncs @counts 0))
+                (= (:expected-vfuncs @counts 0) (:vfuncs @counts 0)))))
   (gio-app/quit! app))
 
 (defn- run-ticks!

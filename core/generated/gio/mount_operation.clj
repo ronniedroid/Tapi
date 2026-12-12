@@ -13,6 +13,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-mount-operation-get-type "g_mount_operation_get_type" [] :size_t)
@@ -36,6 +37,10 @@
 (ffi/defcfn ^:private c-g-mount-operation-set-password-save "g_mount_operation_set_password_save" [:pointer :int] :void)
 (ffi/defcfn ^:private c-g-mount-operation-set-pim "g_mount_operation_set_pim" [:pointer :uint] :void)
 (ffi/defcfn ^:private c-g-mount-operation-set-username "g_mount_operation_set_username" [:pointer :pointer] :void)
+(def ^:private c-parent-g-mount-operation-aborted (vfunc/parent-fn "Gio.MountOperation.aborted" 160 [:pointer] :void))
+(def ^:private c-parent-g-mount-operation-ask-password (vfunc/parent-fn "Gio.MountOperation.ask_password" 136 [:pointer :string :string :string :uint] :void))
+(def ^:private c-parent-g-mount-operation-reply (vfunc/parent-fn "Gio.MountOperation.reply" 152 [:pointer :int] :void))
+(def ^:private c-parent-g-mount-operation-show-unmount-progress (vfunc/parent-fn "Gio.MountOperation.show_unmount_progress" 176 [:pointer :string :int64 :int64] :void))
 
 (def ^:private tc-g-mount-operation (obj/type-check :GMountOperation "Gio.MountOperation"))
 
@@ -298,6 +303,112 @@
                                 :ret {:ffi :void :marshal :none}})
                    f))
 
+(defn override-aborted!
+  "GMountOperationClass.aborted, for :class-init (see tapi.vfunc).
+
+  f: (self)"
+  [klass f]
+  (vfunc/override! klass (c-g-mount-operation-get-type)
+                   (vfunc/descr {:name "Gio.MountOperation.aborted" :offset 160
+                                 :args []
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-aborted!
+  "GMountOperationClass.aborted of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self) -> none"
+  [cls self]
+  (let [self-ptr (obj/checked-ptr self tc-g-mount-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.mount-operation/parent-aborted!" "self" :type "GMountOperation" self))
+    (c-parent-g-mount-operation-aborted cls self-ptr)
+    self))
+
+(defn override-ask-password!
+  "GMountOperationClass.ask_password, for :class-init (see tapi.vfunc).
+
+  f: (self, message: utf8, default_user: utf8, default_domain: utf8, flags: AskPasswordFlags)"
+  [klass f]
+  (vfunc/override! klass (c-g-mount-operation-get-type)
+                   (vfunc/descr {:name "Gio.MountOperation.ask_password" :offset 136
+                                 :args [{:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :string :marshal :string} {:ffi :uint :marshal :flags :table gio.enums/ask-password-flags}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-ask-password!
+  "GMountOperationClass.ask_password of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, message: utf8, default_user: utf8, default_domain: utf8, flags: AskPasswordFlags) -> none"
+  [cls self message default-user default-domain flags]
+  (let [self-ptr (obj/checked-ptr self tc-g-mount-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.mount-operation/parent-ask-password!" "self" :type "GMountOperation" self))
+    (when-not (string? message)
+      (tapi/bad-argument! "gio.mount-operation/parent-ask-password!" "message" :string "utf8" message))
+    (when-not (string? default-user)
+      (tapi/bad-argument! "gio.mount-operation/parent-ask-password!" "default-user" :string "utf8" default-user))
+    (when-not (string? default-domain)
+      (tapi/bad-argument! "gio.mount-operation/parent-ask-password!" "default-domain" :string "utf8" default-domain))
+    (c-parent-g-mount-operation-ask-password cls self-ptr message default-user default-domain (tapi/->flags gio.enums/ask-password-flags flags))
+    self))
+
+(defn override-reply!
+  "GMountOperationClass.reply, for :class-init (see tapi.vfunc).
+
+  f: (self, result: MountOperationResult)"
+  [klass f]
+  (vfunc/override! klass (c-g-mount-operation-get-type)
+                   (vfunc/descr {:name "Gio.MountOperation.reply" :offset 152
+                                 :args [{:ffi :int :marshal :enum :table gio.enums/mount-operation-result}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-reply!
+  "GMountOperationClass.reply of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, result: MountOperationResult) -> none"
+  [cls self result]
+  (let [self-ptr (obj/checked-ptr self tc-g-mount-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.mount-operation/parent-reply!" "self" :type "GMountOperation" self))
+    (c-parent-g-mount-operation-reply cls self-ptr (tapi/->enum gio.enums/mount-operation-result result))
+    self))
+
+(defn override-show-unmount-progress!
+  "GMountOperationClass.show_unmount_progress, for :class-init (see tapi.vfunc).
+
+  f: (self, message: utf8, time_left: gint64, bytes_left: gint64)"
+  [klass f]
+  (vfunc/override! klass (c-g-mount-operation-get-type)
+                   (vfunc/descr {:name "Gio.MountOperation.show_unmount_progress" :offset 176
+                                 :args [{:ffi :string :marshal :string} {:ffi :int64 :marshal :none} {:ffi :int64 :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-show-unmount-progress!
+  "GMountOperationClass.show_unmount_progress of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, message: utf8, time_left: gint64, bytes_left: gint64) -> none"
+  [cls self message time-left bytes-left]
+  (let [self-ptr (obj/checked-ptr self tc-g-mount-operation)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.mount-operation/parent-show-unmount-progress!" "self" :type "GMountOperation" self))
+    (when-not (string? message)
+      (tapi/bad-argument! "gio.mount-operation/parent-show-unmount-progress!" "message" :string "utf8" message))
+    (when-not (and (integer? time-left) (<= -9223372036854775808 time-left 9223372036854775807))
+      (tapi/bad-argument! "gio.mount-operation/parent-show-unmount-progress!" "time-left" :integer "gint64" time-left -9223372036854775808 9223372036854775807))
+    (when-not (and (integer? bytes-left) (<= -9223372036854775808 bytes-left 9223372036854775807))
+      (tapi/bad-argument! "gio.mount-operation/parent-show-unmount-progress!" "bytes-left" :integer "gint64" bytes-left -9223372036854775808 9223372036854775807))
+    (c-parent-g-mount-operation-show-unmount-progress cls self-ptr message time-left bytes-left)
+    self))
+
 ;; Skipped (not generated yet):
 ;;   connect-ask-question! -- signal marshalling not implemented: array
 ;;   connect-show-processes! -- signal marshalling not implemented: array
+;;   GMountOperationClass.ask_question -- virtual function not implemented: argument array
+;;   GMountOperationClass.show_processes -- virtual function not implemented: argument array

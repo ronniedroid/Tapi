@@ -17,6 +17,7 @@
             [tapi.object :as obj]
             [tapi.ownership :as own]
             [tapi.signal :as signal]
+            [tapi.vfunc :as vfunc]
             [tapi.gtk]))
 
 (ffi/defcfn ^:private c-cairo-gobject-context-get-type "cairo_gobject_context_get_type" [] :size_t)
@@ -27,6 +28,7 @@
 (ffi/defcfn ^:private c-gtk-drawing-area-set-content-height "gtk_drawing_area_set_content_height" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-drawing-area-set-content-width "gtk_drawing_area_set_content_width" [:pointer :int] :void)
 (ffi/defcfn ^:private c-gtk-drawing-area-set-draw-func "gtk_drawing_area_set_draw_func" [:pointer :pointer :pointer :pointer] :void)
+(def ^:private c-parent-gtk-drawing-area-resize (vfunc/parent-fn "Gtk.DrawingArea.resize" 408 [:pointer :int :int] :void))
 
 (def ^:private tc-gtk-drawing-area (obj/type-check :GtkDrawingArea "Gtk.DrawingArea"))
 
@@ -119,4 +121,31 @@
                    (signal/sig {:args [{:ffi :int :marshal :none} {:ffi :int :marshal :none}]
                                 :ret {:ffi :void :marshal :none}})
                    f))
+
+(defn override-resize!
+  "GtkDrawingAreaClass.resize, for :class-init (see tapi.vfunc).
+
+  f: (self, width: gint, height: gint)"
+  [klass f]
+  (vfunc/override! klass (c-gtk-drawing-area-get-type)
+                   (vfunc/descr {:name "Gtk.DrawingArea.resize" :offset 408
+                                 :args [{:ffi :int :marshal :none} {:ffi :int :marshal :none}]
+                                 :ret {:ffi :void :marshal :none}})
+                   f))
+
+(defn parent-resize!
+  "GtkDrawingAreaClass.resize of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, width: gint, height: gint) -> none"
+  [cls self width height]
+  (let [self-ptr (obj/checked-ptr self tc-gtk-drawing-area)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gtk.drawing-area/parent-resize!" "self" :type "GtkDrawingArea" self))
+    (when-not (and (integer? width) (<= -2147483648 width 2147483647))
+      (tapi/bad-argument! "gtk.drawing-area/parent-resize!" "width" :integer "gint" width -2147483648 2147483647))
+    (when-not (and (integer? height) (<= -2147483648 height 2147483647))
+      (tapi/bad-argument! "gtk.drawing-area/parent-resize!" "height" :integer "gint" height -2147483648 2147483647))
+    (c-parent-gtk-drawing-area-resize cls self-ptr width height)
+    self))
 

@@ -13,6 +13,7 @@
             [tapi.boxed :as boxed]
             [tapi.object :as obj]
             [tapi.ownership :as own]
+            [tapi.vfunc :as vfunc]
             [gio.enums]))
 
 (ffi/defcfn ^:private c-g-date-time-get-type "g_date_time_get_type" [] :size_t)
@@ -30,6 +31,7 @@
 (ffi/defcfn ^:private c-g-tls-certificate-is-same "g_tls_certificate_is_same" [:pointer :pointer] :int)
 (ffi/defcfn ^:private c-g-tls-certificate-verify "g_tls_certificate_verify" [:pointer :pointer :pointer] :uint)
 (ffi/defcfn ^:private c-g-tls-certificate-list-new-from-file "g_tls_certificate_list_new_from_file" [:string :pointer] :pointer)
+(def ^:private c-parent-g-tls-certificate-verify (vfunc/parent-fn "Gio.TlsCertificate.verify" 136 [:pointer :pointer :pointer] :uint))
 
 (def ^:private tc-g-socket-connectable (obj/type-check :GSocketConnectable "Gio.SocketConnectable"))
 (def ^:private tc-g-tls-certificate (obj/type-check :GTlsCertificate "Gio.TlsCertificate"))
@@ -216,6 +218,36 @@
         (tapi/take-list ret :list :full (fn [e] (own/adopt e))))
       (finally
         (ffi/free err)))))
+
+(defn override-verify!
+  "GTlsCertificateClass.verify, for :class-init (see tapi.vfunc).
+
+  f: (self, identity: SocketConnectable, trusted_ca: TlsCertificate)
+
+  f answers a TlsCertificateFlags."
+  [klass f]
+  (vfunc/override! klass (c-g-tls-certificate-get-type)
+                   (vfunc/descr {:name "Gio.TlsCertificate.verify" :offset 136
+                                 :args [{:ffi :pointer :marshal :object} {:ffi :pointer :marshal :object}]
+                                 :ret {:ffi :uint :marshal :flags :table gio.enums/tls-certificate-flags}})
+                   f))
+
+(defn parent-verify
+  "GTlsCertificateClass.verify of the parent of class cls, the one
+  whose function calls this.
+
+  (cls, self, identity: SocketConnectable, trusted_ca: TlsCertificate) -> TlsCertificateFlags"
+  [cls self identity trusted-ca]
+  (let [self-ptr (obj/checked-ptr self tc-g-tls-certificate)
+        identity-ptr (obj/checked-ptr identity tc-g-socket-connectable)
+        trusted-ca-ptr (obj/checked-ptr trusted-ca tc-g-tls-certificate)]
+    (when (nil? self-ptr)
+      (tapi/bad-argument! "gio.tls-certificate/parent-verify" "self" :type "GTlsCertificate" self))
+    (when (and (some? identity) (nil? identity-ptr))
+      (tapi/bad-argument! "gio.tls-certificate/parent-verify" "identity" :type "GSocketConnectable" identity))
+    (when (and (some? trusted-ca) (nil? trusted-ca-ptr))
+      (tapi/bad-argument! "gio.tls-certificate/parent-verify" "trusted-ca" :type "GTlsCertificate" trusted-ca))
+    (tapi/flags-> gio.enums/tls-certificate-flags (obj/keep-alive (c-parent-g-tls-certificate-verify cls self-ptr (tapi/->ptr identity-ptr) (tapi/->ptr trusted-ca-ptr)) self identity trusted-ca))))
 
 ;; Skipped (not generated yet):
 ;;   g_tls_certificate_new_from_pkcs12 -- marshalling not implemented: array

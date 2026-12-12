@@ -575,6 +575,52 @@
     (testing "every ancestor is listed, nearest first"
       (is (str/includes? src "  demo.middle, demo.base, gobject.object\"")))))
 
+(deftest virtual-functions
+  (let [thing "<class name=\"Thing\" c:type=\"DemoThing\" parent=\"GObject.Object\"
+                      glib:type-name=\"DemoThing\" glib:get-type=\"demo_thing_get_type\" STRUCT>
+                 <virtual-method name=\"resize\">
+                   <return-value transfer-ownership=\"none\"><type name=\"gboolean\" c:type=\"gboolean\"/></return-value>
+                   <parameters>
+                     <instance-parameter name=\"self\"><type name=\"Thing\" c:type=\"DemoThing*\"/></instance-parameter>
+                     <parameter name=\"width\"><type name=\"gint\" c:type=\"int\"/></parameter>
+                     <parameter name=\"used\" direction=\"out\" transfer-ownership=\"full\"><type name=\"gint\" c:type=\"int*\"/></parameter>
+                   </parameters>
+                 </virtual-method>
+                 <virtual-method name=\"load\" throws=\"1\">
+                   <return-value transfer-ownership=\"none\"><type name=\"none\" c:type=\"void\"/></return-value>
+                   <parameters>
+                     <instance-parameter name=\"self\"><type name=\"Thing\" c:type=\"DemoThing*\"/></instance-parameter>
+                   </parameters>
+                 </virtual-method>
+               </class>
+               <record name=\"ThingClass\" c:type=\"DemoThingClass\" glib:is-gtype-struct-for=\"Thing\">
+                 <field name=\"g_type\"><type name=\"gsize\" c:type=\"gsize\"/></field>
+                 <field name=\"flags\"><type name=\"gint\" c:type=\"int\"/></field>
+                 <field name=\"resize\"><callback name=\"resize\"/></field>
+                 <field name=\"load\"><callback name=\"load\"/></field>
+               </record>"
+        source (fn [struct]
+                 (let [g (gir/parse-string
+                          (str "<repository xmlns=\"x\" xmlns:c=\"y\" xmlns:glib=\"z\"><namespace name=\"Demo\" version=\"1.0\">"
+                               (str/replace thing "STRUCT" struct) "</namespace></repository>"))]
+                   (gen/type-source g (types/registry [g]) "Thing" {})))
+        src    (source "glib:type-struct=\"ThingClass\"")]
+    (is (seq (read-all src)))
+    (testing "override-x! takes the class structure, at the offset its layout gives"
+      (is (str/includes? src "(defn override-resize!"))
+      (is (str/includes? src "(vfunc/override! klass (c-demo-thing-get-type)"))
+      (is (str/includes? src "(vfunc/descr {:name \"Demo.Thing.resize\" :offset 16"))
+      (is (str/includes? src "{:ffi :pointer :marshal :out :inner {:ffi :int :marshal :none}}"))
+      (is (str/includes? src "f answers [C's result used].")))
+    (testing "parent-x takes the calling class first; C's out parameters are results"
+      (is (str/includes? src "(defn parent-resize\n"))
+      (is (str/includes? src "  [cls self width]"))
+      (is (str/includes? src "(vfunc/parent-fn \"Demo.Thing.resize\" 16 [:pointer :int :pointer] :int)")))
+    (testing "one that reports a GError is skipped, with the reason"
+      (is (str/includes? src ";;   DemoThingClass.load -- virtual function not implemented: it reports a GError")))
+    (testing "a final class has none"
+      (is (not (str/includes? (source "") "override-"))))))
+
 (deftest type-with-nothing-to-bind
   (let [marker (gen/type-source g reg "Marker" {})
         forms  (read-all marker)]
