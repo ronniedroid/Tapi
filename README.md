@@ -466,7 +466,8 @@ A class can derive from a widget, and carry actions every instance has
 
 `:actions` is a shortcut for `(action/install-class! klass :todo {...})`
 in `:class-init`, which runs once with the class structure, as C's
-class_init does. Widgets GTK declares final (GtkLabel, GtkListBox: no
+class_init does. Children given to a widget of yours with
+`widget/set-parent!` are unparented for you when it is disposed. Widgets GTK declares final (GtkLabel, GtkListBox: no
 public class structure) cannot be a `:parent`; wrap one in a box.
 
 Generated functions check their arguments before calling C, and only build

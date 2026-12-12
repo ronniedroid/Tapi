@@ -56,7 +56,7 @@
 ;;   gsize flags; gsize n_construct_properties; gpointer pspecs;
 ;;   gsize n_pspecs; gpointer pdummy[3]; }
 ;; A class defined in Clojure (tapi.class) writes set_property and
-;; get_property.
+;; get_property, and dispose when it is a widget.
 (def object-class
   (ffi/layout [:struct [[:g-type-class [:struct [[:g-type :size_t]]]]
                         [:construct-properties :pointer]
@@ -168,6 +168,8 @@
   (ffi/field-offset object-class :set-property))
 (def object-class-get-property "GObjectClass.get_property, a :pointer"
   (ffi/field-offset object-class :get-property))
+(def object-class-dispose "GObjectClass.dispose, a :pointer"
+  (ffi/field-offset object-class :dispose))
 
 (def param-spec-ranges
   "Where each numeric ParamSpec keeps its minimum and maximum, by type

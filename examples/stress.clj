@@ -363,6 +363,9 @@
                                  (box/remove! (widget/parent c) c))
                        :on     {:property :on}}}})
 
+;; A widget with a child of its own, which only its dispose can unparent
+(class/defclass Holder {:parent (widget/gtype)})
+
 (def ^:private max-cards 40)
 
 (defn- widgets-tick! [tick]
@@ -372,6 +375,10 @@
             b (tracked (button/make-with-label "Remove"))]
         (swap! (class/state c) assoc :self c :cards cards)   ; refers back
         (box/append! c b)
+        (let [h (tracked (class/make Holder))]
+          (widget/set-parent! (tracked (label/make "held")) h)
+          (swap! (class/state h) assoc :self h :card c)
+          (box/append! c h))
         (tapi-action/set-action! b c :card :remove)
         (tapi-action/install! c :extra {:ping #(when (class/state c) (count! :class-actions))})
         (let [g (tracked (tapi-action/install! (simple-action-group/make)

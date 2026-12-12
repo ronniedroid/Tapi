@@ -16,7 +16,7 @@ need a display when there is none.
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
-| `jolt -A:dev run -m it.gtk-classes` | 26 | yes |
+| `jolt -A:dev run -m it.gtk-classes` | 33 | yes |
 | `jolt -A:dev run -m it.gtk-actions` | 87 | yes |
 | `jolt -A:dev run -m it.gtk-structs` | 26 | yes |
 | `jolt -A:dev run -m it.gtk-containers` | 20 | yes |
@@ -76,8 +76,11 @@ to calls, handles or signals.
   marshalled. The largest group left in SUPPORT.md.
 - **`inout` parameters.** Rejected for now.
 - **Classes defined in Clojure, the rest:**
-  - virtual function overrides (snapshot, measure, size_allocate, dispose:
-    a GtkWidget subclass with children of its own cannot unparent them yet)
+  - virtual function overrides, agreed and next: generated functions
+    called in `:class-init` (`(widget/override-snapshot! klass f)`), the
+    parent's version as `(widget/parent-snapshot! Class self snapshot)`.
+    No `:overrides` map (a lookup by name at run time stops the
+    tree-shake) and no dispose (see DONE.md, widget children)
   - templates
   - signals of their own
   - implementing interfaces (a Gio.ListModel of your own)
@@ -351,6 +354,7 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - GObject classes defined in Clojure (`tapi.class/defclass`), state in an
   atom.
 - Classes with a parent other than GObject, `:class-init`.
+- A widget class unparents its instances' children on dispose.
 - Class actions (`tapi.action/install-class!`, `:actions` in
   `defclass`).
 - Actions declared as data (`tapi.action/install!`) on an application, a

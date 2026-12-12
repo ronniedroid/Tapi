@@ -19,6 +19,11 @@
   take them. `:class-init` runs with the class structure, as class_init
   does in C, for whatever is set on a class (tapi.action/install-class!).
 
+  A widget class unparents the children its instances still have when they
+  are disposed, after the parent class has let go of its own, as C code
+  does by hand in dispose. So a child given with `widget/set-parent!`
+  needs no cleaning up.
+
   Each instance is a real GObject of a type registered with GLib, so GTK
   can hold it in a list store, bind its properties and watch them. Its
   properties are views onto the keys of one atom:
@@ -255,6 +260,56 @@
      nil)
    [:pointer :uint :pointer :pointer] :void :collect-safe))
 
+;; Children of a widget class. C code unparents them in dispose; here that
+;; works on raw pointers, and no dispose of the program's own is offered:
+;; a widget is usually disposed because its handle was collected, so its
+;; state is gone, and a handle made then would keep the object alive, to be
+;; disposed again at the next collection.
+
+(declare widget-type)
+
+(def ^:private call-with-object (ffi/pointer-fn [:pointer] :void))
+(def ^:private call-get-object (ffi/pointer-fn [:pointer] :pointer))
+
+(defonce ^:private parent-dispose (atom {}))   ; GType -> the dispose its class replaced
+
+(defonce ^:private child-functions
+  (delay {:first-child (ffi/find-symbol "gtk_widget_get_first_child")
+          :unparent    (ffi/find-symbol "gtk_widget_unparent")}))
+
+(defn- unparent-children! [o]
+  (let [{:keys [first-child unparent]} @child-functions]
+    (loop []
+      (let [child (call-get-object first-child o)]
+        (when-not (ffi/null? child)
+          (call-with-object unparent child)
+          (recur))))))
+
+(defonce ^:private widget-dispose
+  (ffi/foreign-callable
+   (fn [o]
+     (try
+       ;; the class whose dispose this is: the topmost one made here, as
+       ;; only that one sets it and those below inherit it
+       (let [c (last (class-chain (class-of-type (obj/instance-gtype o))))]
+         (call-with-object (get @parent-dispose (:gtype c)) o)
+         (unparent-children! o))
+       (catch Exception e (report! (str (type-name-of (obj/instance-gtype o)) " dispose") e)))
+     nil)
+   [:pointer] :void :collect-safe))
+
+(defn- install-dispose!
+  "Makes the widget class `klass` of `c` unparent its instances' children
+  when they are disposed. A class whose parent was made here has it."
+  [klass c]
+  (let [w (widget-type)]
+    (when (and w
+               (not (zero? (type-is-a (:gtype c) w)))
+               (nil? (class-of-type (:parent c))))
+      (swap! parent-dispose assoc (:gtype c)
+             (ffi/read klass :pointer abi/object-class-dispose))
+      (ffi/write klass :pointer widget-dispose abi/object-class-dispose))))
+
 (defn- param-spec [{:keys [name kind doc default min max of]}]
   (case kind
     :string  (tapi/call-with-cstring default #(spec-string name name doc % param-flags))
@@ -266,8 +321,8 @@
     :object  (spec-object name name doc (or of (object-get-type)) param-flags)))
 
 (defn- init-class!
-  "GObject's class_init: our set_property and get_property, a ParamSpec per
-  property, numbered from 1 in declaration order, then the class's own
+  "GObject's class_init: our set_property and get_property, a widget's
+  dispose, a ParamSpec per property, numbered from 1 in declaration order, then the class's own
   :class-init. The parent's class_init has run already: GLib copied its
   class structure into ours, so what we do not set stays the parent's."
   [klass c]
@@ -280,6 +335,7 @@
     ;; the value comes before the offset in ffi/write
     (ffi/write klass :pointer set-property abi/object-class-set-property)
     (ffi/write klass :pointer get-property abi/object-class-get-property)
+    (install-dispose! klass c)
     (doseq [[i p] (map-indexed vector (:properties c))]
       (let [ps (param-spec p)]
         (reset! (:pspec p) ps)

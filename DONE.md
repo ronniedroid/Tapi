@@ -592,6 +592,17 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   parent, class_init once, a two-level subclass, a refused clash, a
   throwing class_init, a widget subclass whose state refers back to it
   freed once removed from its parent, GtkLabel refused; 26 checks).
+- Widget children, unparented on dispose. A GtkWidget subclass must
+  unparent its children in dispose, or GTK warns at finalize and they are
+  never freed. Tapi does it for every widget class made with `defclass`:
+  the topmost class made here sets dispose, which calls the dispose it
+  replaced (a GtkBox lets go of its own children there) and then unparents
+  what is left, on raw pointers. Rejected: a dispose of the program's own.
+  The widget is usually disposed because its handle was collected, so its
+  state is gone (a handler saw the defaults), and a handle made there
+  revives the object: it was disposed again at every collection and never
+  freed. Tested in it.gtk-classes (33 checks), with G_DEBUG=fatal-warnings
+  too, and in the stress application's widgets section.
 - Class actions (`tapi.action/install-class!`, gtk_widget_class_install_action
   and install_property_action), called from `:class-init`, or given as
   `:actions {prefix actions}` in `defclass`, which tapi.class turns into

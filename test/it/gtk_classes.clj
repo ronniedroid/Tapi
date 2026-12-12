@@ -13,7 +13,8 @@
             [gobject.object :as gobject]
             [gtk.box :as box]
             [gtk.label :as label]
-            [gtk.widget :as widget]))
+            [gtk.widget :as widget]
+            [gtk.window :as window]))
 
 (ffi/defcfn gtk-init "gtk_init" [] :void)
 (ffi/defcfn g-weak "g_object_add_weak_pointer" [:pointer :pointer] :void)
@@ -57,6 +58,10 @@
 (class/defclass Broken
   {:parent     (box/gtype)
    :class-init (fn [_] (throw (ex-info "no good" {})))})
+
+;; children of their own, given with set-parent!
+(class/defclass Holder {:parent (widget/gtype)})
+(class/defclass BigHolder {:parent Holder})
 
 (gtk-init)
 (own/claim-main-thread!)
@@ -177,6 +182,45 @@
   (box/remove! outer (widget/first-child outer))
   (settle!)
   (check "removed, a widget whose state refers back to it is freed" (not (alive? @slot))))
+
+;; ---------------------------------------------------------------------------
+;; Children given with set-parent!: unparented when the widget is disposed.
+;; (GTK warns "still has children left" at finalize otherwise, and the
+;; children are never freed.)
+
+(doseq [[label cls] [["a GtkWidget subclass" Holder]
+                     ["a subclass of it" BigHolder]
+                     ["a GtkBox subclass" Card]]]
+  (let [kept  (label/make "held by the program")
+        slots (atom nil)]
+    ((fn []
+       (let [h     (class/make cls)
+             inner (class/make Holder)
+             leaf  (label/make "a grandchild")]
+         (widget/set-parent! leaf inner)
+         (widget/set-parent! inner h)
+         (widget/set-parent! kept h)
+         (reset! slots (mapv (comp track obj/ptr) [h inner leaf])))))
+    ;; the program's handle on a child does not hold the parent
+    (settle!)
+    (check (str label ": freed with its children, and theirs")
+           (= [false false false] (mapv alive? @slots)) (mapv alive? @slots))
+    (check (str label ": a child the program holds lives on, with no parent")
+           (and (nil? (widget/parent kept)) (= "held by the program" (label/label kept))))))
+
+(let [slots (atom nil)]
+  ((fn []
+     (let [w (window/make)
+           h (class/make Holder)
+           l (label/make "shown")]
+       (widget/set-parent! l h)
+       (window/set-child! w h)
+       (window/present! w)
+       (reset! slots (mapv (comp track obj/ptr) [w h l]))
+       (window/destroy! w))))
+  (settle!)
+  (check "in a window that is destroyed: window, widget and child are freed"
+         (= [false false false] (mapv alive? @slots)) (mapv alive? @slots)))
 
 (let [n (count @results) bad (count (remove true? @results))]
   (println (format "\n%d checks, %d failed" n bad))
