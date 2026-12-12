@@ -1,43 +1,22 @@
-{:paths ["src" "generated"]
+;; The whole of Tapi, for working on it. A project depends on one package
+;; (core, gtk or adw) instead; see "Use it in a project" in README.md.
+{:paths []
+ :deps  {tapi/adw {:local/root "adw"}}   ; and through it gtk and core
 
- ;; Tapi's own tools, tests and examples, kept off the classpath of a
- ;; project that depends on Tapi: jolt -A:dev run -m runner
+ ;; Tools, tests and examples: jolt -A:dev run -m runner
  :aliases {:dev {:extra-paths ["generator/src" "generator/dev" "generator/test"
-                               "dev" "test" "examples"]}}
+                               "core/test" "dev" "test" "examples"]}}
 
- ;; Jolt loads these before the bindings resolve their C symbols: at
- ;; startup when Tapi is the project, and on the first require of a Tapi
- ;; namespace when a project depends on Tapi, which then needs no list of
- ;; its own for them. Every library here must be installed. Add the library
- ;; of any namespace you generate (see the header comment of each generated
- ;; file).
- :jolt/native
- [{:name "glib"
-   :linux ["libglib-2.0.so.0"]}
-
-  {:name "gobject"
-   :linux ["libgobject-2.0.so.0"]}
-
-  {:name "gio"
-   :linux ["libgio-2.0.so.0"]}
-
-  {:name "cairo"
-   :linux ["libcairo.so.2"]}
-
-  {:name "cairo-gobject"
-   :linux ["libcairo-gobject.so.2"]}
-
-  {:name "pango"
-   :linux ["libpango-1.0.so.0"]}
-
-  {:name "pangocairo"
-   :linux ["libpangocairo-1.0.so.0"]}
-
-  {:name "graphene"
-   :linux ["libgraphene-1.0.so.0"]}
-
-  {:name "gtk"
-   :linux ["libgtk-4.so.1"]}
-
-  {:name "adwaita"
-   :linux ["libadwaita-1.so.0"]}]}
+ ;; Where the generator writes a namespace, by its first segment; without
+ ;; an entry here, under generated/ (see tapi.output).
+ :tapi/generated {"glib"       "core/generated"
+                  "gobject"    "core/generated"
+                  "gio"        "core/generated"
+                  "gtk"        "gtk/generated"
+                  "gdk"        "gtk/generated"
+                  "gsk"        "gtk/generated"
+                  "pango"      "gtk/generated"
+                  "pangocairo" "gtk/generated"
+                  "cairo"      "gtk/generated"
+                  "graphene"   "gtk/generated"
+                  "adw"        "adw/generated"}}

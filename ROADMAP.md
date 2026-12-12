@@ -12,7 +12,7 @@ need a display when there is none.
 
 | Command | Checks | Display |
 | --- | --- | --- |
-| `jolt -A:dev run -m runner` | 114 tests, 6815 assertions | no |
+| `jolt -A:dev run -m runner` | 116 tests, 6819 assertions | no |
 | `jolt -A:dev run -m it.gtk-smoke` | 158 | yes |
 | `jolt -A:dev run -m it.gtk-leaks` | 42 | yes |
 | `jolt -A:dev run -m it.gtk-callbacks` | 40 | yes |
@@ -22,6 +22,7 @@ need a display when there is none.
 | `jolt -A:dev run -m it.gtk-containers` | 20 | yes |
 | `jolt -A:dev run -m it.gtk-cairo` | 43 | yes |
 | `jolt -A:dev run -m it.gtk-holds` | 14 | yes |
+| `jolt -A:dev run -m it.late-gtk` | 6 | yes |
 | `jolt -A:dev run -m holds-check` | tapi.holds against the GIR files | no |
 | `jolt -A:dev run -m stress [seconds] [section]` | stress application | yes |
 
@@ -274,7 +275,7 @@ One line each; [DONE.md](DONE.md) has the full notes, in the same groups.
 - Naming rules (`tapi.names`): `x?`, `x`, `verb!`, `make`, kebab-case.
 - Type descriptors and FFI signatures (`tapi.types`).
 - The generator (`tapi.gen`), one type per namespace, committed under
-  `generated/`, with a skip list at the end of each file.
+  each package's `generated/`, with a skip list at the end of each file.
 - Native libraries from `deps.edn` under `:jolt/native`.
 - No `eval` at run time; `jolt build --closed-world` tree-shakes an app
   (8.7 MB minimal).

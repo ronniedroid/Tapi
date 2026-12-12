@@ -314,7 +314,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   `by-hand` (the main-loop priorities, each with its reason) and `io`
   (every io_priority and nullable cancellable, 350 functions). The rules
   that found `io` moved to `tapi.optional-rules`, which the generator does
-  not load; `jolt -A:dev run -m optional-check` (`dev/optional_check.clj`) runs
+  not load; `jolt -A:dev run -m optional-check` (`generator/dev/optional_check.clj`) runs
   them over the system's GIR files and lists where they and the table
   differ (none today; exit 1 if any), and `--print` writes their entries
   in the table's syntax. Tested: the table's shape (`tapi.optional-test`:
@@ -445,9 +445,9 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   records). `tapi.layout` computes each record's and union's C layout from
   its field types (GIR gives no offsets) as a Jolt `layout` descriptor,
   bitfields packed into units of their declared type, low bits first.
-  Checked twice: against libgirepository's offsets (test/tapi/layout_test,
+  Checked twice: against libgirepository's offsets (generator/test/tapi/layout_test,
   every record and union in the system typelibs) and against gcc itself
-  (`dev/layout_check.clj` compiles `offsetof`/`sizeof` for every field:
+  (`generator/dev/layout_check.clj` compiles `offsetof`/`sizeof` for every field:
   0 mismatches; the typelib is wrong for bitfields, anonymous unions and
   GThread, gcc is the judge there). No layout, said so in SUPPORT.md:
   Graphene's SIMD types (16-byte alignment, which Jolt layouts cannot
@@ -473,7 +473,7 @@ entry can supersede an earlier one. SUPPORT.md has today's numbers.
   GValue (with its data union), GError, GEnumValue/GFlagsValue,
   GEnumClass/GFlagsClass, GParamSpec and its ten numeric subclasses. No
   hand-written offset or pointer size is left in the runtime.
-  `test/tapi/abi_test.clj` checks every size and field offset against
+  `core/test/tapi/abi_test.clj` checks every size and field offset against
   libgirepository-2.0's typelib data (it fails on a wrong field type).
   Hot paths read with a type and an offset resolved from the layout at load
   time: a read through `place` or `read-field` costs about 190 ns, which

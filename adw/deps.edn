@@ -1,0 +1,5 @@
+;; libadwaita. Brings tapi/gtk and tapi/core with it.
+{:paths ["generated"]
+ :deps  {tapi/gtk {:local/root "../gtk"}}
+ :jolt/native
+ [{:name "adwaita" :linux ["libadwaita-1.so.0"]}]}

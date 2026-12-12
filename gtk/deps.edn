@@ -1,0 +1,10 @@
+;; GTK 4 and what it is drawn with: Gdk, Pango, PangoCairo, cairo, Graphene.
+{:paths ["src" "generated"]
+ :deps  {tapi/core {:local/root "../core"}}
+ :jolt/native
+ [{:name "cairo"         :linux ["libcairo.so.2"]}
+  {:name "cairo-gobject" :linux ["libcairo-gobject.so.2"]}
+  {:name "pango"         :linux ["libpango-1.0.so.0"]}
+  {:name "pangocairo"    :linux ["libpangocairo-1.0.so.0"]}
+  {:name "graphene"      :linux ["libgraphene-1.0.so.0"]}
+  {:name "gtk"           :linux ["libgtk-4.so.1"]}]}

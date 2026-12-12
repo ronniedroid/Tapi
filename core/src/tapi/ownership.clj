@@ -109,10 +109,16 @@
 ;; GTK is optional: found at run time, so this namespace works without it.
 (def ^:private call-get-type (ffi/pointer-fn [] :ulong))
 (def ^:private call-get-parent (ffi/pointer-fn [:pointer] :pointer))
-(defonce ^:private gtk
-  (delay (when-let [t (ffi/find-symbol "gtk_widget_get_type")]
-           {:widget-type (call-get-type t)
-            :get-parent  (ffi/find-symbol "gtk_widget_get_parent")})))
+(defonce ^:private gtk-found (atom nil))
+(defn- gtk
+  "{:widget-type :get-parent} once GTK is loaded, else nil. Only a success
+  is remembered: GTK is loaded by the first require of a tapi/gtk
+  namespace, which can come after the first GObject."
+  []
+  (or @gtk-found
+      (when-let [t (ffi/find-symbol "gtk_widget_get_type")]
+        (reset! gtk-found {:widget-type (call-get-type t)
+                           :get-parent  (ffi/find-symbol "gtk_widget_get_parent")}))))
 
 ;; ---------------------------------------------------------------------------
 ;; State
@@ -348,7 +354,7 @@
 (defn- widget-parent
   "The parent of `p` if it is a GtkWidget that has one, else nil."
   [p]
-  (when-let [{:keys [widget-type get-parent]} @gtk]
+  (when-let [{:keys [widget-type get-parent]} (gtk)]
     (when-not (zero? (g-type-check-instance-is-a p widget-type))
       (let [q (call-get-parent get-parent p)]
         (when-not (ffi/null? q) q)))))
@@ -378,7 +384,7 @@
 (defn- watch-parent!
   "For a GtkWidget: follows its parent from now on, and roots it now."
   [p]
-  (when-let [{:keys [widget-type]} @gtk]
+  (when-let [{:keys [widget-type]} (gtk)]
     (when-not (zero? (g-type-check-instance-is-a p widget-type))
       ;; once per object; GSignalMatchType FUNC is 1 << 3
       (when (zero? (g-signal-handler-find p 8 0 0 0 parent-notify 0))

@@ -8,7 +8,7 @@
 
       [:struct [[:red :float] [:green :float] [:blue :float] [:alpha :float]]]
 
-  is enough. test/tapi/layout_test.clj checks the result against the sizes
+  is enough. generator/test/tapi/layout_test.clj checks the result against the sizes
   and offsets libgirepository's typelibs record, for every record and union
   of the namespaces Tapi binds.
 
@@ -41,7 +41,7 @@
 
 (def ^:private no-layout
   "Types whose C layout cannot be computed from GIR, and why. Checked
-  against the C compiler by dev/layout_check.clj."
+  against the C compiler by generator/dev/layout_check.clj."
   {"Graphene.Simd4F"   "a SIMD vector, 16-byte aligned (a Jolt layout aligns to its fields)"
    "Graphene.Simd4X4F" "SIMD vectors, 16-byte aligned (a Jolt layout aligns to its fields)"
    ;; deprecated; the real structs hold pthread types GIR does not describe

@@ -1,5 +1,6 @@
 (ns generate
-  "Generate binding namespaces into ./generated.
+  "Generate binding namespaces into ./generated, or the folders the
+  project's deps.edn names (see tapi.output).
 
       jolt -A:dev run -m generate Gtk Button Window
 
@@ -11,6 +12,7 @@
   (:require [tapi.gir :as gir]
             [tapi.gen :as gen]
             [tapi.names :as names]
+            [tapi.output :as output]
             [tapi.types :as types]
             [clojure.java.shell :as sh]
             [clojure.string :as str]
@@ -50,12 +52,6 @@
         (when (zero? exit) (str/trim out)))
       (catch Exception _ nil))))
 
-(defn- target-path [clj-ns]
-  (str "generated/" (-> clj-ns
-                        (str/replace "-" "_")   ; gtk.constraint-target -> gtk/constraint_target
-                        (str/replace "." "/"))
-       ".clj"))
-
 (defn -main
   "Writes the namespace of each type, then the enum tables (`<lib>.enums`) of
   every GIR namespace those files refer to."
@@ -63,6 +59,7 @@
   (let [girs (types/with-cairo (keep load-gir dependencies))
         reg  (types/registry girs)
         g    (first (filter #(= ns-name (:name %)) girs))
+        target-path (partial output/path (output/folders))
         units (mapcat (fn [tn]
                         (cond
                           (= "functions" tn) (map #(str "functions." %) (gen/function-groups g))

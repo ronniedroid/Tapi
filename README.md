@@ -13,64 +13,58 @@ callables, signals and properties work, and what keeps the rest out.
 **Platform: Linux, tested on x86-64.** The GLib structures the runtime
 reads (GValue, GParamSpec, enum and flags classes, GError) are Jolt
 `layout`s in `tapi.abi`, so their sizes and offsets follow the machine, and
-`test/tapi/abi_test.clj` checks them against what libgirepository reports.
+`core/test/tapi/abi_test.clj` checks them against what libgirepository reports.
 Other Linux architectures should work but are untested. Other systems also
-need their library names under `:jolt/native` in `deps.edn`, which lists
+need their library names under `:jolt/native` in each `deps.edn`, which list
 Linux ones only.
 
 ## Layout
 
+One repository, four folders, each with its own `deps.edn`. `adw` depends on
+`gtk`, `gtk` on `core`; a project depends on the one it needs (see
+[Using Tapi from a project](#using-tapi-from-a-project)). `generator` stands
+alone: it needs neither the runtime nor any native library.
+
 ```
-deps.edn
-src/tapi/xml.clj        dependency-free XML reader (Jolt has no clojure.xml)
-src/tapi/gir.clj        GIR XML -> plain Clojure data                             (done)
-src/tapi/names.clj      gtk_window_set_title -> set-title!                        (done)
-src/tapi/types.clj      GIR type -> FFI type + marshalling                        (done)
-src/tapi/gen.clj        data -> generated .clj namespaces; objects are handles    (done)
-src/tapi/abi.clj        GLib structures the runtime reads, as Jolt layouts        (done)
-src/tapi/layout.clj     C layouts of records and unions, computed from GIR fields (done)
-src/tapi/core.clj       runtime: booleans, strings, GError, enums and flags       (done)
-src/tapi/object.clj     GIObject: canonical handle, owns a toggle reference and its handlers (done)
-src/tapi/ownership.clj  adopt/acquire, toggle-ref ownership, main-thread release  (done)
-src/tapi/signal.clj     connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
-src/tapi/callback.clj   Clojure functions as C callbacks, lifetime by GIR scope    (done)
-src/tapi/class.clj      GObject classes defined in Clojure, state in an atom        (done)
-src/tapi/property.clj   prop/get, prop/set! on any handle; GValue marshalling     (done)
-src/tapi/boxed.clj      GIBoxed: owns a struct, reads its fields; built from maps   (done)
-src/tapi/variant.clj    GIVariant: GVariant values to and from Clojure            (done)
-src/tapi/action.clj     actions declared as data on an app, a window or a widget  (done)
-src/tapi/support.clj    the support matrix: status of every callable, signal, property (done)
-src/tapi/main.clj       run-on-main (g_idle_add)                                  (research, after working applications)
-generated/            output of tapi.gen, committed: gtk.button, gtk.window, gtk.widget,
-                      gtk.box, gtk.label, gtk.list-box, gtk.list-box-row,
-                      gtk.string-object, gtk.file-dialog, gio.file, gio.file-info,
-                      gio.list-store, gio.list-model, gio.async-result,
-                      gio.cancellable,
-                      their interfaces (gtk.accessible, gtk.actionable,
-                      gtk.orientable, ...), gobject.object, gobject.initially-unowned,
-                      gobject.binding, gdk.rgba (a boxed record), gio.application,
-                      gtk.application, gio.simple-action, gio.action,
-                      gio.action-map, gio.action-group,
-                      glib.functions.main (free functions, one namespace per C
-                      header: timeouts, idles, the main loop),
-                      gio.application-command-line, gtk.application-window,
-                      adw.application, adw.application-window, adw.toolbar-view,
-                      adw.header-bar, adw.status-page, adw.toast,
-                      adw.toast-overlay, gtk.text-view, gtk.text-buffer,
-                      gtk.text-iter (a struct), gtk.text-tag, gtk.text-mark,
-                      gtk.text-tag-table, gtk.scale, gtk.range, gtk.color-dialog,
-                      gtk.color-dialog-button, gtk.functions.colorutils,
-                      gtk.drawing-area, gdk.functions.cairo, pango.layout,
-                      pango.font-description, pango.context,
-                      pangocairo.functions.pangocairo, pangocairo.font-map,
-                      pangocairo.font, and the enum and flags tables
-                      gtk.enums, gobject.enums, gio.enums, glib.enums, adw.enums,
-                      pango.enums, cairo.enums
-gir/                  vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
-dev/inspect.clj       print what the parser sees
-dev/support.clj       writes SUPPORT.md (jolt -A:dev run -m support)
-dev/layout_check.clj  checks every computed struct layout against gcc (jolt -A:dev run -m layout-check)
-dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt -A:dev run -m optional-check)
+core/                     the runtime, and GLib, GObject and Gio
+  src/tapi/abi.clj             GLib structures the runtime reads, as Jolt layouts        (done)
+  src/tapi/core.clj            runtime: booleans, strings, GError, enums and flags       (done)
+  src/tapi/object.clj          GIObject: canonical handle, owns a toggle reference and its handlers (done)
+  src/tapi/ownership.clj       adopt/acquire, toggle-ref ownership, main-thread release  (done)
+  src/tapi/signal.clj          connect!/disconnect!; handlers owned by the handle; exceptions never reach C (done)
+  src/tapi/callback.clj        Clojure functions as C callbacks, lifetime by GIR scope    (done)
+  src/tapi/class.clj           GObject classes defined in Clojure, state in an atom        (done)
+  src/tapi/property.clj        prop/get, prop/set! on any handle; GValue marshalling     (done)
+  src/tapi/boxed.clj           GIBoxed: owns a struct, reads its fields; built from maps   (done)
+  src/tapi/variant.clj         GIVariant: GVariant values to and from Clojure            (done)
+  src/tapi/action.clj          actions declared as data on an app, a window or a widget  (done)
+  src/tapi/main.clj           run-on-main (g_idle_add)                                  (research, after working applications)
+  generated/              glib.*, gobject.*, gio.*
+gtk/                      GTK, Gdk, Pango, PangoCairo, cairo, Graphene
+  src/tapi/cairo.clj          drawing with cairo
+  generated/              gtk.*, gdk.*, pango.*, pangocairo.*, cairo.enums, graphene.*
+adw/                      libadwaita
+  generated/              adw.*
+generator/                GIR files -> the generated/ folders above, which are committed
+  src/tapi/xml.clj             dependency-free XML reader (Jolt has no clojure.xml)
+  src/tapi/gir.clj             GIR XML -> plain Clojure data                             (done)
+  src/tapi/names.clj           gtk_window_set_title -> set-title!                        (done)
+  src/tapi/types.clj           GIR type -> FFI type + marshalling                        (done)
+  src/tapi/layout.clj          C layouts of records and unions, computed from GIR fields (done)
+  src/tapi/gen.clj             data -> generated .clj namespaces; objects are handles    (done)
+  src/tapi/support.clj         the support matrix: status of every callable, signal, property (done)
+  src/tapi/output.clj         which folder a namespace is written to
+  src/tapi/optional.clj       optional parameters, by hand; optional_rules.clj checks it
+  src/tapi/holds.clj          which C functions make one object hold another, by hand
+  gir/                    vendored .gir files (planned; empty, generate reads /usr/share/gir-1.0)
+  dev/generate.clj        writes binding namespaces (jolt -A:dev run -m generate)
+  dev/inspect.clj         print what the parser sees
+  dev/support.clj         writes SUPPORT.md (jolt -A:dev run -m support)
+  dev/layout_check.clj    checks every computed struct layout against gcc (jolt -A:dev run -m layout-check)
+  dev/optional_check.clj  checks tapi.optional's table against the GIR files (jolt -A:dev run -m optional-check)
+  dev/holds_check.clj     the same for tapi.holds (jolt -A:dev run -m holds-check)
+deps.edn                  all of it together, for working on Tapi: the :dev alias
+dev/                      benchmarks
 examples/hello.clj    testing ground: try generated bindings against real GTK (not documentation)
 examples/hello_repl.clj  experiment: a window rebuilt live on each REPL reload
 examples/notify_bindings.clj   notify handlers and binding names as keywords
@@ -87,7 +81,8 @@ examples/drawing.clj           custom drawing: a drawing area, tapi.cairo, Pango
 examples/stress.clj            churns windows, list rows and box children; checks the
                                ownership tables stay flat (needs a display)
                                (each runs with jolt -A:dev run -m and its namespace, e.g. app-actions)
-test/                 clojure.test suites; test/it/ needs a display
+test/                 the runner, and test/it/, which needs a display; unit tests are in
+                      core/test and generator/test
 ```
 
 ## Try it
@@ -107,7 +102,7 @@ jolt -A:dev run -m support                                     # rewrite SUPPORT
 
 ```
 jolt -A:dev run -m hello                           # examples/hello.clj, the testing ground
-jolt -A:dev run -m generate Gtk Button Window Widget   # writes generated/gtk/button.clj, ...
+jolt -A:dev run -m generate Gtk Button Window Widget   # writes gtk/generated/gtk/button.clj, ...
 jolt -A:dev run -m generate GLib functions.main    # free functions of gmain.h -> glib.functions.main
 xvfb-run -a jolt -A:dev run -m it.gtk-smoke        # 158 checks against real GTK
 xvfb-run -a jolt -A:dev run -m it.gtk-leaks        # object lifetime with real widgets, also inside an Application (41 checks)
@@ -116,6 +111,7 @@ xvfb-run -a jolt -A:dev run -m it.gtk-classes      # classes defined in Clojure:
 xvfb-run -a jolt -A:dev run -m it.gtk-actions      # actions declared as data (49 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-structs      # structs: text iterators, bounds, colours, maps (26 checks)
 xvfb-run -a jolt -A:dev run -m it.gtk-cairo        # drawing: cairo, Pango text, a drawing area (43 checks)
+xvfb-run -a jolt -A:dev run -m it.late-gtk         # GTK loaded after the first GObjects (6 checks)
 xvfb-run -a jolt -A:dev run -m stress 30           # the stress application, 30 s (default 10 minutes)
 ```
 
@@ -256,7 +252,7 @@ takes a map too, and one that fills a struct C allocates for you returns it:
 ```
 
 Layouts are computed from the GIR (`tapi.layout`) and checked against gcc
-(`dev/layout_check.clj`). Graphene's SIMD types have none yet (see
+(`generator/dev/layout_check.clj`). Graphene's SIMD types have none yet (see
 ROADMAP).
 
 Custom drawing goes through cairo. A drawing area's draw function gets a
@@ -488,25 +484,46 @@ GObject; an integer below 64 KiB is never taken for one.
 
 ## Using Tapi from a project
 
-Depend on it in the project's `deps.edn`:
+Depend on one package in the project's `deps.edn`: `adw` for a libadwaita
+app, `gtk` for a GTK one, `core` for GLib and Gio alone. Each brings the
+ones it builds on, from the same checkout, so their versions always match:
 
 ```clojure
 {:paths ["src"]
- :deps  {tapi/tapi {:local/root "../clj-gi"}}}
+ :deps  {tapi/gtk {:local/root "../clj-gi/gtk"}}}
+```
+
+or, from git:
+
+```clojure
+{:paths ["src"]
+ :deps  {tapi/gtk {:git/url "<this repository>" :git/sha "<commit>"
+                   :deps/root "gtk"}}}
 ```
 
 The project needs no `:jolt/native` list for Tapi's libraries: Jolt loads
-the libraries a dependency declares on the first require of one of its
-namespaces. So all of Tapi's libraries (GLib, GObject, Gio, cairo, Pango,
-PangoCairo, graphene, GTK, libadwaita) load together, and all must be
-installed, even for an app that uses only GTK; a missing one fails that
-first require with an error naming it. Only Tapi's `src` and `generated`
-are on the project's classpath; its tools, tests and examples are under
-the `:dev` alias, for working on Tapi itself (`jolt -A:dev run -m runner`).
+the libraries a package declares on the first require of one of its
+namespaces. Only the packages in use load theirs, so a GTK app runs without
+libadwaita installed, and a `core` one without GTK. A missing library fails
+that first require with an error naming it.
+
+To bind types Tapi does not ship, run the generator from your project: add
+its folder under an alias (it is a tool, not something an app needs), and it
+writes to `generated/`, which goes on your `:paths`:
+
+```clojure
+ :aliases {:gen {:extra-deps {tapi/generator {:local/root "../clj-gi/generator"}}}}
+```
+
+```
+jolt -A:gen run -m generate Gtk Spinner
+```
+
+For a library no Tapi package declares, add it to your own `:jolt/native`.
 
 ## Native libraries
 
-Libraries are declared in `deps.edn` under `:jolt/native`, and Jolt loads them
+Libraries are declared in each package's `deps.edn` under `:jolt/native`, and Jolt loads them
 before the bindings resolve their C symbols (no `load-library!` calls
 anywhere). Each generated file says which library it needs in its header
 comment, and `jolt -A:dev run -m generate` prints the list.

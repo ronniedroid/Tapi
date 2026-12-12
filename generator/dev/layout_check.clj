@@ -6,7 +6,7 @@
   Writes a C program that prints sizeof and offsetof for each record and
   union with a layout (top-level named fields; bitfields have no offset),
   compiles it with the flags pkg-config gives for gtk4 and libadwaita, and
-  compares. The unit test (test/tapi/layout_test.clj) checks against the
+  compares. The unit test (generator/test/tapi/layout_test.clj) checks against the
   typelibs instead, which need no compiler but are wrong for bitfields and
   cannot size anonymous unions; this is the check for those."
   (:require [clojure.java.shell :as sh]

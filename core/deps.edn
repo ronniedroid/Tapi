@@ -1,0 +1,11 @@
+;; The runtime, and the bindings of GLib, GObject and Gio. Needs no GTK.
+;;
+;; Jolt loads a package's :jolt/native libraries on the first require of one
+;; of its namespaces (at startup when the package is the project itself), and
+;; that require fails when a library is missing. So each package lists only
+;; the libraries its own bindings call.
+{:paths ["src" "generated"]
+ :jolt/native
+ [{:name "glib"    :linux ["libglib-2.0.so.0"]}
+  {:name "gobject" :linux ["libgobject-2.0.so.0"]}
+  {:name "gio"     :linux ["libgio-2.0.so.0"]}]}

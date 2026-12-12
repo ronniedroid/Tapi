@@ -332,12 +332,18 @@
 (def ^:private widget-only #{:actions})
 
 (def ^:private call-get-type (ffi/pointer-fn [] :size_t))
-(defonce ^:private widget-type
-  (delay (when-let [t (ffi/find-symbol "gtk_widget_get_type")] (call-get-type t))))
+(defonce ^:private widget-type-found (atom nil))
+(defn- widget-type
+  "GtkWidget's GType, or nil while GTK is not loaded (not remembered: it
+  may be loaded later)."
+  []
+  (or @widget-type-found
+      (when-let [t (ffi/find-symbol "gtk_widget_get_type")]
+        (reset! widget-type-found (call-get-type t)))))
 
 (defn- check-widget-only! [type-name parent opts]
   (when-let [ks (seq (filter #(seq (get opts %)) (sort widget-only)))]
-    (let [w @widget-type]
+    (let [w (widget-type)]
       (when-not (and w (not (zero? (type-is-a parent w))))
         (bad-declaration! type-name
                           (str (str/join " " ks) " needs a widget class: :parent "

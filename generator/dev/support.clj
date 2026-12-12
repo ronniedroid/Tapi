@@ -1,6 +1,6 @@
 (ns support
   "Writes SUPPORT.md, the support matrix (see tapi.support), from the system's
-  GIR files and the namespaces under generated/.
+  GIR files and the generated namespaces (see tapi.output).
 
       jolt -A:dev run -m support                  # Gtk Gdk Gsk Gio GObject GLib Adw Pango PangoCairo
       jolt -A:dev run -m support Gtk Adw          # only these
@@ -8,6 +8,7 @@
 
   Rerun it after generating new namespaces or implementing a construct."
   (:require [tapi.gir :as gir]
+            [tapi.output :as output]
             [tapi.support :as support]
             [tapi.types :as types]
             [clojure.java.io :as io]
@@ -32,8 +33,8 @@
     (catch Exception _ nil)))
 
 (defn- generated-types
-  "{\"Gtk\" #{\"Button\" ...}}: the GIR types with a namespace under
-  generated/, read from each file's docstring (\"Gtk.Button (GtkButton)\")."
+  "{\"Gtk\" #{\"Button\" ...}}: the GIR types with a generated
+  namespace, read from each file's docstring (\"Gtk.Button (GtkButton)\")."
   []
   (reduce (fn [m f]
             (if-let [[_ ns t] (re-find #"\n  \"(\w+)\.(\w+) \(" (slurp f))]
@@ -42,7 +43,9 @@
           {}
           (filter #(and (.isFile %) (str/ends-with? (.getName %) ".clj")
                         (not= "enums.clj" (.getName %)))
-                  (file-seq (io/file "generated")))))
+                  (mapcat #(file-seq (io/file %))
+                          (filter #(.exists (io/file %))
+                                  (output/all-folders (output/folders)))))))
 
 (defn -main [& args]
   (let [stdout?  (some #{"--stdout"} args)

@@ -3,7 +3,7 @@
 
   Jolt computes each size and offset from the field types for the machine it
   runs on, as the C compiler would, so nothing here assumes 8-byte pointers
-  or a particular padding. test/tapi/abi_test.clj checks every layout against
+  or a particular padding. core/test/tapi/abi_test.clj checks every layout against
   the sizes and offsets libgirepository reports from GLib's own typelibs.
 
   Field names follow C, in kebab-case. GType is a gsize (`:size_t`), GQuark

@@ -17,7 +17,7 @@
   tapi.property decides at run time by GType, so treat their row as a close
   estimate.
 
-  \"Expressible\" (what dev/typestats reports) is everything but
+  \"Expressible\" (what generator/dev/typestats reports) is everything but
   :unsupported: it counts :understood items that do not work yet.
 
   Only introspectable, non-deprecated items count, as the generator skips
